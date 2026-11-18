@@ -1614,7 +1614,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         // The glyph table's own markup, never the sender's string.
         if (!_anCore.firstChild) _anCore.innerHTML = ((window.WhipGlyphs && window.WhipGlyphs.glyphs) || {}).announce || '';
         _anText.textContent = a.text;
-        _anRow.textContent = a.from ? 'Announcement · ' + a.from : 'Announcement';
+        _anRow.textContent = a.from ? 'Server Announcement · ' + a.from : 'Server Announcement';
         announceEl.style.setProperty('--an-p', '1');
         _anCard.classList.add('visible');
         const start = performance.now();

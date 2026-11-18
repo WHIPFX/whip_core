@@ -682,19 +682,36 @@ devCommand('dv', function(source)
     end)
 end)
 
---- Each admin's /car: [source] = vehicleId. A new /car takes the last one away, and so does leaving.
+--- Each admin's /car cars: [source] = { vehicleId, ... }. They stay until /dv takes them, or their admin leaves.
 local adminCars = {}
 
---- Take an admin's /car away, if it is still there. Taking its key back waits.
+--- How far beside the car an admin sits in a new /car is made, in metres (centre to centre).
+local CAR_BESIDE = 4.0
+
+--- Take away the /car cars an admin left, those still there.
 ---@param source number
-local function dropAdminCar(source)
-    local vehicleId = adminCars[source]
+local function dropAdminCars(source)
+    local ids = adminCars[source]
     adminCars[source] = nil
-    if vehicleId and Vehicles.getDef(vehicleId) then Vehicles.cleanupSessionVehicle(vehicleId, 'despawned') end
+    for _, vehicleId in ipairs(ids or {}) do
+        local def = Vehicles.getDef(vehicleId)
+        if def and def.temp then Vehicles.cleanupSessionVehicle(vehicleId, 'despawned') end
+    end
 end
 
--- /car <model>: a temporary car where you stand, its key in the ignition (none in the pockets), and you in the driver's
--- seat.
+--- Where a new /car goes: where they stand, or, sitting in a car, beside it (its right, then its left).
+---@return vector3[]
+local function carSpots(ped)
+    local at = GetEntityCoords(ped)
+    local sitting = GetVehiclePedIsIn(ped, false)
+    if sitting == 0 or not DoesEntityExist(sitting) then return { at } end
+    local h = math.rad(GetEntityHeading(sitting))
+    local rx, ry = math.cos(h) * CAR_BESIDE, math.sin(h) * CAR_BESIDE
+    return { vector3(at.x + rx, at.y + ry, at.z), vector3(at.x - rx, at.y - ry, at.z) }
+end
+
+-- /car <model>: a temporary car where you stand (beside the car you sit in), its key in the ignition (none in the
+-- pockets), and you in the driver's seat.
 devCommand('car', function(source, args)
     if not inGame(source, 'car') then return end
     local model = args[1] and args[1]:lower()
@@ -706,36 +723,40 @@ devCommand('car', function(source, args)
         reply(source, 'You have no character loaded', 'error')
         return
     end
-    -- Taking the last one away and making the new one wait.
+    -- Making it waits.
     CreateThread(function()
-        dropAdminCar(source)
         local ped = GetPlayerPed(source)
-        if not ped or ped == 0 or not Players[source] then return end
-        -- (The last /car, just taken away, may still read as the one they sit in: it no longer exists.)
-        local sitting = GetVehiclePedIsIn(ped, false)
-        if sitting ~= 0 and DoesEntityExist(sitting) then
-            reply(source, 'Get out of the car you are in first', 'error')
-            return
+        if not ped or ped == 0 then return end
+        local heading = GetEntityHeading(ped)
+        local vehicleId, err
+        for _, spot in ipairs(carSpots(ped)) do
+            vehicleId, err = Vehicles.spawnTempFor(model, { x = spot.x, y = spot.y, z = spot.z, heading = heading }, {
+                forSource     = source,   -- (the spot may be where they stand)
+                giveKey       = false,
+                keyInIgnition = true,
+                locked        = false,
+                idleDespawn   = false,   -- it stays until /dv or they leave, not when they walk off
+                bucket        = GetPlayerRoutingBucket(source),
+            }, GetCurrentResourceName())
+            -- Only a taken spot is worth the next one (Vehicles.spotBlocked's words); a bad model is bad anywhere.
+            if vehicleId or not tostring(err):find('in that spot', 1, true) then break end
         end
-        local at = GetEntityCoords(ped)
-        local vehicleId, err = Vehicles.spawnTempFor(model, { x = at.x, y = at.y, z = at.z, heading = GetEntityHeading(ped) }, {
-            forSource     = source,   -- (the spot may be where they stand)
-            giveKey       = false,
-            keyInIgnition = true,
-            locked        = false,
-            idleDespawn   = false,   -- it goes with the next /car or when they leave, not when they walk off
-            bucket        = GetPlayerRoutingBucket(source),
-        }, GetCurrentResourceName())
         if not vehicleId then
             reply(source, ('No %s: %s'):format(model, tostring(err)), 'error')
             return
         end
-        -- Asked again after the waits: they may have left, or typed /car again meanwhile.
-        if not GetPlayerName(source) or adminCars[source] then
+        -- Asked again after the wait: they may have left.
+        if not GetPlayerName(source) then
             Vehicles.cleanupSessionVehicle(vehicleId, 'despawned')
             return
         end
-        adminCars[source] = vehicleId
+        -- Those /dv already took away drop off the list (ids are never given again in a run).
+        local mine = {}
+        for _, id in ipairs(adminCars[source] or {}) do
+            if Vehicles.getDef(id) then mine[#mine + 1] = id end
+        end
+        mine[#mine + 1] = vehicleId
+        adminCars[source] = mine
         -- Seated by their own game once the car has reached it (client/ov_effects.lua warpInto, as the Vehicles page's
         -- Teleport into vehicle): a seat set from here before their game has the car does nothing.
         local entity = Vehicles.getEntity(vehicleId)
@@ -748,7 +769,7 @@ end)
 
 AddEventHandler('playerDropped', function()
     local src = source
-    if adminCars[src] then CreateThread(function() dropAdminCar(src) end) end
+    if adminCars[src] then CreateThread(function() dropAdminCars(src) end) end
 end)
 
 -- /time <hour> [minute]: the server's clock, for everyone (the Time & Weather page's Set Time).
@@ -792,7 +813,8 @@ devCommand('weather', function(source, args)
 end)
 
 --- How long an announcement stays up (ms), and how many characters it may have.
-local ANNOUNCE_MS, ANNOUNCE_MAX = 10000, 200
+--- As many as the chat box takes (whip_chat's MAX_MESSAGE_LEN), so whatever fits after /announce goes out whole.
+local ANNOUNCE_MS, ANNOUNCE_MAX = 10000, 256
 
 -- /announce <text>: to every player, in the announcement capsule at the top of the screen (html/js/ui.js §11), with
 -- who sent it.

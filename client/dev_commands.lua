@@ -56,8 +56,6 @@ local function rememberSpot()
     lastSpot = { x = c.x, y = c.y, z = c.z, heading = GetEntityHeading(ped) }
 end
 
---- Heights the waypoint's ground is looked for from, highest first: the map gives no height.
-local PROBE_HEIGHTS = { 1000.0, 600.0, 300.0, 150.0, 50.0 }
 local COLLISION_WAIT_MS = 1500
 
 --- Wait (bounded) for the world's collision around the player to load.
@@ -70,29 +68,19 @@ local function waitForCollision(x, y, z)
     end
 end
 
---- The height to stand at x, y: the ground, or the water's surface over it. Moves the player (and the car they drive)
---- up there to load it. nil when no ground was found.
-local function groundAt(x, y)
-    local ped = PlayerPedId()
-    for _, h in ipairs(PROBE_HEIGHTS) do
-        SetPedCoordsKeepVehicle(ped, x, y, h)
-        waitForCollision(x, y, h)
-        local found, gz = GetGroundZFor_3dCoord(x, y, h, false)
-        if found then
-            local wet, wz = GetWaterHeight(x, y, h)
-            return (wet and wz > gz) and wz or gz
-        end
-    end
-    return nil
+--- A downed player moved by a teleport stands up (the move ends the death pose): they land and are laid down again,
+--- as after an escort drops them (client/death.lua).
+local function stayDown()
+    if PlayerIsDead then DeathRefreezeAfterDrop() end
 end
 
 local teleporting = false
 
---- Move there, with the car you drive, behind a short fade; no `z`: onto the ground under x, y. Remembers where it
---- left first. Waits: call it from a thread.
+--- Move there, with the car you drive, behind a short fade. Remembers where it left first. Waits: call it from a
+--- thread. (A teleport with no height, /tpm's, is client/main.lua's fadeTeleport.)
 ---@param x number
 ---@param y number
----@param z number|nil
+---@param z number
 ---@param heading number|nil
 local function teleport(x, y, z, heading)
     if teleporting then return end
@@ -101,10 +89,7 @@ local function teleport(x, y, z, heading)
         return
     end
     teleporting = true
-    local from = lastSpot
     rememberSpot()
-    local back = lastSpot
-    ---@cast back -nil
 
     DoScreenFadeOut(250)
     local untilT = GetGameTimer() + 1000
@@ -113,16 +98,6 @@ local function teleport(x, y, z, heading)
     local ped = PlayerPedId()
     PedHold.set('devTeleport', { frozen = true })
     local ok, err = pcall(function()
-        if not z then
-            z = groundAt(x, y)
-            if not z then
-                -- Nowhere to stand: back where it started, and /back as it was.
-                SetPedCoordsKeepVehicle(ped, back.x, back.y, back.z)
-                lastSpot = from
-                UI.Notify('No ground was found there', 'error')
-                return
-            end
-        end
         SetPedCoordsKeepVehicle(ped, x, y, z)
         if heading then
             local veh = GetVehiclePedIsIn(ped, false)
@@ -133,6 +108,7 @@ local function teleport(x, y, z, heading)
     if not ok then print(('[whip_core:dev] the teleport failed: %s'):format(tostring(err))) end
     -- Let go and fade back in whatever happened, so the screen always comes back.
     PedHold.release('devTeleport')
+    stayDown()
     DoScreenFadeIn(250)
     teleporting = false
 end
@@ -159,12 +135,13 @@ DevCommand('back', function()
     CreateThread(function() teleport(s.x, s.y, s.z, s.heading) end)
 end)
 
--- The Player Manager's Teleport and Bring, and /tp and /bring: the server says where. Remembered for /back.
+-- The Player Manager's Bring, /bring and Force escort: the server says where. Remembered for /back.
 RegisterNetEvent('whip_core:client:pmTeleport', function(x, y, z)
     x, y, z = tonumber(x), tonumber(y), tonumber(z)
     if not (x and y and z) then return end
     rememberSpot()
     SetEntityCoordsNoOffset(PlayerPedId(), x, y, z + 1.0, false, false, false)
+    stayDown()
 end)
 
 -- whip's fade teleports (client/main.lua), remembered for /back. This file loads before client/main.lua, so these run

@@ -1011,9 +1011,9 @@ html[data-input="pad"].pad-hints-up .ui-drawtext-bottom .dt-cap {
 
    An admin's /announce, for every player, where nothing else sits. The HUD capsule's ground and a disc at a gauge's
    size: the announce glyph on Signal Blue, inside a white ring that runs down the time it is up (--an-p, 1 to 0) with
-   no numbers. The words in display type, up to three lines (the command takes 200 characters), "Announcement" and
-   who sent it under them. One box scaled as a whole (a transform, never zoom), at the objective cards' size. On a
-   clean screen it hides with the rest of body's layers. */
+   no numbers. The words in display type, wrapping (the command takes what the chat box does, 256 characters: about
+   four lines), "Server Announcement" and who sent it under them. One box scaled as a whole (a transform, never
+   zoom), at the objective cards' size. On a clean screen it hides with the rest of body's layers. */
 #ui-announce {
     --an-k: calc(var(--ui-scale) * 1.25);
     position: fixed;
