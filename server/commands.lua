@@ -693,7 +693,8 @@ local function dropAdminCar(source)
     if vehicleId and Vehicles.getDef(vehicleId) then Vehicles.cleanupSessionVehicle(vehicleId, 'despawned') end
 end
 
--- /car <model>: a temporary car where you stand, with its key, and you in the driver's seat.
+-- /car <model>: a temporary car where you stand, its key in the ignition (none in the pockets), and you in the driver's
+-- seat.
 devCommand('car', function(source, args)
     if not inGame(source, 'car') then return end
     local model = args[1] and args[1]:lower()
@@ -705,7 +706,7 @@ devCommand('car', function(source, args)
         reply(source, 'You have no character loaded', 'error')
         return
     end
-    -- Taking the last one away and giving the new key both wait.
+    -- Taking the last one away and making the new one wait.
     CreateThread(function()
         dropAdminCar(source)
         local ped = GetPlayerPed(source)
@@ -718,7 +719,8 @@ devCommand('car', function(source, args)
         end
         local at = GetEntityCoords(ped)
         local vehicleId, err = Vehicles.spawnTempFor(model, { x = at.x, y = at.y, z = at.z, heading = GetEntityHeading(ped) }, {
-            forSource     = source,
+            forSource     = source,   -- (the spot may be where they stand)
+            giveKey       = false,
             keyInIgnition = true,
             locked        = false,
             idleDespawn   = false,   -- it goes with the next /car or when they leave, not when they walk off
@@ -734,8 +736,13 @@ devCommand('car', function(source, args)
             return
         end
         adminCars[source] = vehicleId
+        -- Seated by their own game once the car has reached it (client/ov_effects.lua warpInto, as the Vehicles page's
+        -- Teleport into vehicle): a seat set from here before their game has the car does nothing.
         local entity = Vehicles.getEntity(vehicleId)
-        if entity then SetPedIntoVehicle(GetPlayerPed(source), entity, -1) end
+        if entity then
+            TriggerClientEvent('whip_core:client:ovSelf', source, 'warpInto',
+                { netId = NetworkGetNetworkIdFromEntity(entity), quiet = true })
+        end
     end)
 end)
 

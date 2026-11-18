@@ -70,9 +70,10 @@ RegisterNetEvent('whip_core:client:ovEffect', function(netId, what)
     end)
 end)
 
---- Into a car's first free seat (the Vehicles page's Teleport players into vehicle). Beside it first: a car far away
---- has no entity in this game until it streams in, so it is waited for (5 s).
----@param arg table  { netId, x, y, z }
+--- Into a car's first free seat (the Vehicles page's Teleport players into vehicle, and /car's new car). Beside it
+--- first: a car far away, or one the server has only just made, has no entity in this game until it streams in, so it
+--- is waited for (5 s). `quiet`: no toast (the player asked for the car themselves).
+---@param arg table  { netId, x, y, z, quiet }
 local function warpInto(arg)
     local ped = PlayerPedId()
     if arg.x and arg.y and arg.z then SetEntityCoords(ped, arg.x + 2.5, arg.y, arg.z, false, false, false, true) end
@@ -88,7 +89,7 @@ local function warpInto(arg)
     for seat = -1, GetVehicleMaxNumberOfPassengers(veh) - 1 do
         if IsVehicleSeatFree(veh, seat) then
             SetPedIntoVehicle(ped, veh, seat)
-            UI.Notify('An admin put you in a vehicle', 'info')
+            if not arg.quiet then UI.Notify('An admin put you in a vehicle', 'info') end
             return
         end
     end
