@@ -3,8 +3,8 @@ game 'gta5'
 
 name 'whip_core'
 author 'Whippy'
-description 'Custom FiveM framework — Beta 1.2.0'
-version '1.2.0'   -- the start-up banner reads it
+description 'Custom FiveM framework — Beta 1.4.2'
+version '1.4.2'   -- the start-up banner reads it
 -- Where its releases are: the update check (server/updates.lua) compares the latest one with `version`.
 whip_updates 'WHIPFX/whip_core'
 
@@ -49,10 +49,12 @@ shared_script 'shared/gta_weapon_models.lua'
 shared_script 'shared/weapon_catalog.lua'
 shared_script 'shared/tattoo_list.lua'
 shared_script 'shared/hair_fades.lua'
+shared_script 'shared/hair_decor.lua'
 shared_script 'shared/interact_spec.lua'
 shared_script 'shared/cam_math.lua'
 shared_script 'shared/cam_sequence.lua'
 shared_script 'shared/take_track.lua'
+shared_script 'shared/throw_aim.lua'
 -- Before any Director file on either side.
 shared_script 'shared/director/kit.lua'
 shared_script 'shared/director/steps.lua'
@@ -105,6 +107,8 @@ server_scripts {
     'server/containers.lua',
     -- Before server/items/*.lua: wallet and duffle_bag call RegisterPanelItem.
     'server/panels.lua',
+    -- Before the catalogs: where each media pack's pictures come from (WHIP's CDN when it isn't installed).
+    'server/media.lua',
     -- The built-in list first: prop_catalog.lua seeds its table from it.
     'server/prop_catalog_seed.lua',
     'server/prop_catalog_seed_world.lua',
@@ -135,7 +139,9 @@ server_scripts {
     'server/vehicle_catalog.lua',
     'server/vehicle_catalog_list.lua',
     'server/jobs.lua',
+    'server/atm_positions.lua',   -- GTA's own cash machines, for IsNearAtm (generated)
     'server/atm.lua',
+    'server/gta_stores.lua',   -- GTA's own 24/7s and LTDs (Config.GtaStores)
     'server/shops.lua',
     'server/prices.lua',
     'server/zones.lua',
@@ -150,6 +156,7 @@ server_scripts {
     'server/hands.lua',
     'server/devtools_base.lua',
     'server/inventory_sync.lua',
+    'server/item_notices.lua',   -- the box when an item comes or goes (whip_core:item:added / :removed)
     -- Before player_lifecycle.lua, whose login sync rides it.
     'server/themes.lua',
     'server/requirements.lua',
@@ -292,6 +299,7 @@ client_scripts {
     'client/place_point.lua',   -- PlacePoint: a point placed in the world (OvMove's markers, tools/ov_move.lua)
     'client/portrait.lua',
     'client/inventory.lua',
+    'client/item_notices.lua',   -- hands server/item_notices.lua's box to the page
     -- After inventory.lua: it sets Inventory.freeHands at file scope.
     'client/hands.lua',
     -- Before every file that calls DuiPage.new at file scope.
@@ -341,6 +349,7 @@ client_scripts {
     'client/director_spots.lua',
     -- After world_quad.lua.
     'client/director_talk.lua',
+    'client/prompt_offset.lua',
     -- Before atm.lua: it calls PropPrompts.define at file scope.
     'client/prop_prompts.lua',
     'client/atm.lua',
@@ -430,6 +439,7 @@ client_scripts {
     'tools/ov_move.lua',
     'tools/place_point.lua',   -- the settings page's Place (client/place_point.lua's PlacePoint)
     'tools/hand_edit.lua',
+    'tools/prompt_offset.lua',
     -- Before every tool that shows it.
     'tools/editor_hud.lua',
     -- Before the wizard, which calls it at runtime.
@@ -440,6 +450,7 @@ client_scripts {
     'tools/property_wizard.lua',
     'tools/property_scale.lua',
     'tools/property_probe.lua',
+    'tools/throw_test.lua',   -- /throwtest: ThrowGroundItem tried in the world (a PropertyEditor mode)
 
     -- Last: it announces whip_core:onReady, which has to mean every file above has run.
     'client/ready.lua',
@@ -455,7 +466,9 @@ nui_callback_strict_mode 'true'
 
 files {
     'html/index.html',
-    -- A glob: the file does not exist until the first change, and a plain missing name warns at every start.
+    -- A glob: settings.json does not exist until whip_core writes it on its first start, and a plain missing name
+    -- warns at every start. settings.empty.json ({}) is there so the glob matches on that first start too: one that
+    -- matches nothing warns.
     'settings*.json',
     -- Globs, so a new file cannot 404 in game. html/js/package.json is deliberately not matched.
     'html/css/*.css',

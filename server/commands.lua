@@ -16,11 +16,12 @@ local DEV_COMMANDS = {}
 --- its own `command.<name>` ACE) and the handler asks whip.devtools, and says so when refused.
 ---@param name string
 ---@param fn fun(source: number, args: table, raw: string)
-local function devCommand(name, fn)
-    DEV_COMMANDS[name] = true
+---@param help table|nil  { help = 'What it does', params = { { name = 'id', help = '...' } } } for the chat's suggestion
+local function devCommand(name, fn, help)
+    DEV_COMMANDS[name] = type(help) == 'table' and help or true
     RegisterCommand(name, function(source, args, raw)
         if source ~= 0 and not DevTools.isAllowed(source) then
-            ShowError(source, 'That command needs whip.devtools')
+            ShowError(source, DevTools.isEligible(source) and DevTools.OFF_REASON or 'That command needs whip.devtools')
             return
         end
         return fn(source, args, raw)
@@ -44,6 +45,34 @@ end
 ---@return string|nil
 exports('GetCommandAce', function(name)
     return DEV_COMMANDS[name] and 'whip.devtools' or nil
+end)
+
+-- ============================================
+-- Chat suggestions for the admin commands
+-- ============================================
+-- Staff get these as chat suggestions when their character loads, and again on whip_core's start: one event each,
+-- only to players holding whip.devtools. The handlers still check developer mode when a command is run.
+
+--- Send the admin commands to one player's chat, if they hold whip.devtools.
+---@param src number
+local function suggestCommandsTo(src)
+    src = tonumber(src)
+    if not src or not IsPlayerAceAllowed(src, 'whip.devtools') then return end
+    local list = {}
+    for name, info in pairs(DEV_COMMANDS) do
+        local help = type(info) == 'table' and info or nil
+        list[#list + 1] = { name = '/' .. name, help = help and help.help or '', params = help and help.params or nil }
+    end
+    TriggerClientEvent('chat:addSuggestions', src, list)
+end
+
+Character.onLife('loaded', function(e) suggestCommandsTo(e.source) end)
+
+-- A restart of whip_core: the commands are registered again, so the staff in the game get them again. After a
+-- moment, so every devCommand below (and in other files) has been made.
+CreateThread(function()
+    Wait(2000)
+    for _, id in ipairs(GetPlayers()) do suggestCommandsTo(id) end
 end)
 
 --- Where a command's lines go: the server console, or the chat of the admin who typed it.
@@ -86,6 +115,24 @@ devCommand('whip_pending', function(source)
     end
     say(('Total pending players: %d'):format(count))
 end)
+
+-- /vector2, /vector3, /vector4 and /heading — where you stand, on your clipboard, ready to paste into a config
+-- ("vector4(215.76, -810.12, 30.73, 157.48)"). Short forms: /vec (a vector4, the usual one), /vec2, /vec3, /vec4.
+-- In-game only. Your game reads the position and copies it, the same way /w → Coords does with G
+-- (tools/coords.lua whip_core:client:copyCoords): one format for both.
+local COPY_COMMANDS = {
+    vector2 = 'vector2', vector3 = 'vector3', vector4 = 'vector4', heading = 'heading',
+    vec = 'vector4', vec2 = 'vector2', vec3 = 'vector3', vec4 = 'vector4',
+}
+for name, kind in pairs(COPY_COMMANDS) do
+    devCommand(name, function(source)
+        if source == 0 then
+            print('[whip_core] This command must be run in-game')
+            return
+        end
+        TriggerClientEvent('whip_core:client:copyCoords', source, kind)
+    end, { help = kind == 'heading' and 'Copy the way you face (staff)' or ('Copy where you stand as a %s (staff)'):format(kind) })
+end
 
 -- /whip_save — Force save all players
 devCommand('whip_save', function(source)
@@ -486,8 +533,8 @@ end)
 -- The /w tools and the panels' buttons, typed. Each goes through the function its button uses (server/devtools.lua,
 -- server/object_viewer.lua, server/time.lua), so a rule changed there holds here too. An id is the player's server
 -- id, the # on their Player Manager page. In the console, the ones that act on a player need an id; the ones that act
--- on you (/car, /dv, /fix, /tp, /bring) are for in game. Noclip, God Mode, Invisible and the teleports of your own
--- (/tpm, /tpc, /back) are your game's (client/dev_commands.lua).
+-- on you (/car, /dv, /fix, /bring) are for in game. Going to a player or a place is /tp, /tpto and /tpm (below).
+-- Noclip, God Mode, Invisible, /tpc and /back are your game's (client/dev_commands.lua).
 
 --- The player an id names: someone on the server, by server id. No id: the one typing, where `self` allows it (never
 --- the console). Answers the id, or nil once it has said why.
@@ -529,40 +576,21 @@ local function whoRan(source)
     return p and p.fullName or GetPlayerName(source) or ('player ' .. source)
 end
 
--- /revive [id]: a downed player stood up; no id, you.
+-- /revive [id]: a downed player stood up; no id, you. DevTools.revive, as the Player Manager's Revive and /whip_revive.
 devCommand('revive', function(source, args)
     local target = targetOf(source, args[1], 'Usage: revive <id>', true)
     if not target then return end
-    local player = Players[target]
-    if not player then
-        reply(source, 'They have no character loaded', 'error')
-        return
-    end
-    if not player.isDead then
-        reply(source, target == source and 'You are not down' or (player.fullName .. ' is not down'), 'error')
-        return
-    end
-    MarkPlayerAlive(target, player, target == source and 'revive:self' or 'revive:admin')
-    TriggerClientEvent('whip_core:client:revive', target)
-    reply(source, target == source and 'You are back up' or ('Revived ' .. player.fullName), 'success')
-    print(('[whip_core] %s [%d] revived by %s'):format(player.fullName, target, whoRan(source)))
+    local ok, msg = DevTools.revive(source, target)
+    reply(source, msg, ok and 'success' or 'error')
 end)
 
--- /heal [id]: health, armour, food and drink full, as the /w Restore Player Cores; down, revived first. No id, you.
+-- /heal [id]: full health, food and drink for a player who is up (a downed one is revived with /revive); no id, you.
+-- DevTools.heal, as the Player Manager's Heal and /whip_heal.
 devCommand('heal', function(source, args)
     local target = targetOf(source, args[1], 'Usage: heal <id>', true)
     if not target then return end
-    local player = Players[target]
-    local wasDown = player ~= nil and player.isDead
-    local ok, why = DevTools.restore(target)
-    if not ok then
-        reply(source, why, 'error')
-        return
-    end
-    ---@cast player -nil
-    local done = wasDown and 'Revived, with health, armour, food and drink restored' or 'Health, armour, food and drink restored'
-    reply(source, target == source and done or ('%s: %s'):format(player.fullName, done:lower()), 'success')
-    if wasDown then print(('[whip_core] %s [%d] revived by %s (/heal)'):format(player.fullName, target, whoRan(source))) end
+    local ok, msg = DevTools.heal(source, target)
+    reply(source, msg, ok and 'success' or 'error')
 end)
 
 -- /kick <id> [reason]: off the server, with a note on their account, as the panel's Kick: only someone below you.
@@ -591,19 +619,6 @@ devCommand('freeze', function(source, args)
     local on = ObjectViewer.togglePlayerHold(target, 'frozen')
     reply(source, (on and 'Froze %s' or 'Unfroze %s'):format(player.fullName), 'success')
     print(('[whip_core] %s [%d] %s by %s'):format(player.fullName, target, on and 'frozen' or 'unfrozen', whoRan(source)))
-end)
-
--- /tp <id>: you, to them (the panel's Teleport).
-devCommand('tp', function(source, args)
-    if not inGame(source, 'tp') then return end
-    local target = targetOf(source, args[1], 'Usage: tp <id>')
-    if not target then return end
-    if target == source then
-        reply(source, 'That id is yours', 'error')
-        return
-    end
-    local ok, why = DevTools.teleportTo(source, target)
-    if not ok then reply(source, why, 'error') end
 end)
 
 -- /bring <id>: them, to you (the panel's Bring).
@@ -793,6 +808,102 @@ devCommand('announce', function(source, _, raw)
     print(('[whip_core] Announcement by %s: %s'):format(whoRan(source), text))
 end)
 
+-- ============================================
+-- Death / Revive Commands
+-- ============================================
+
+-- /whip_revive <charId> — Revive a character by charId
+devCommand('whip_revive', function(source, args)
+    local charId = tonumber(args[1])
+    if not charId then
+        local msg = 'Usage: /whip_revive <charId>'
+        if source == 0 then
+            print('[whip_core] ' .. msg)
+        else
+            ShowError(source, msg)
+        end
+        return
+    end
+
+    local target, targetSrc = GetPlayerByCharId(charId)
+    if not target then
+        local msg = ('No active player with charId %d'):format(charId)
+        if source == 0 then
+            print('[whip_core] ' .. msg)
+        else
+            ShowError(source, msg)
+        end
+        return
+    end
+    ---@cast targetSrc -nil
+
+    if not target.isDead then
+        local msg = ('%s is not dead'):format(target.fullName)
+        if source == 0 then
+            print('[whip_core] ' .. msg)
+        else
+            ShowError(source, msg)
+        end
+        return
+    end
+
+    MarkPlayerAlive(targetSrc, target, 'revive:admin')
+    TriggerClientEvent('whip_core:client:revive', targetSrc)
+
+    local msg = ('Revived %s (charId: %d)'):format(target.fullName, charId)
+    if source == 0 then
+        print('[whip_core] ' .. msg)
+    else
+        ShowSuccess(source, msg)
+    end
+    print(('[whip_core] %s revived by source %d'):format(target.fullName, source))
+end)
+
+-- /whip_reviveme — Revive yourself
+devCommand('whip_reviveme', function(source)
+    if source == 0 then
+        print('[whip_core] This command must be run in-game')
+        return
+    end
+
+    local player = Players[source]
+    if not player then
+        ShowError(source, 'No character loaded')
+        return
+    end
+
+    if not player.isDead then
+        ShowError(source, 'You are not dead')
+        return
+    end
+
+    MarkPlayerAlive(source, player, 'revive:self')
+    TriggerClientEvent('whip_core:client:revive', source)
+    ShowSuccess(source, 'You have been revived')
+    print(('[whip_core] %s [%d] self-revived via /whip_reviveme'):format(player.fullName, source))
+end)
+
+--- A command that runs DevTools[name] on the character whose charId is typed, as /whip_revive takes one.
+---@param name 'heal'|'kill'
+local function onCharacter(name)
+    return function(source, args)
+        local charId = tonumber(args[1])
+        if not charId then return reply(source, ('Usage: /whip_%s <charId>'):format(name), 'error') end
+        local target, targetSrc = GetPlayerByCharId(charId)
+        if not target then return reply(source, ('No active player with charId %d'):format(charId), 'error') end
+        ---@cast targetSrc -nil
+        local ok, msg = DevTools[name](source, targetSrc)
+        reply(source, msg, ok and 'success' or 'error')
+    end
+end
+local CHAR_PARAM = { { name = 'charId', help = 'Their character id' } }
+
+-- /whip_heal <charId> — Full health, food and drink for a character who is up (DevTools.heal)
+devCommand('whip_heal', onCharacter('heal'), { help = 'Heal a character (staff)', params = CHAR_PARAM })
+
+-- /whip_kill <charId> — Down a character through the normal death flow (DevTools.kill)
+devCommand('whip_kill', onCharacter('kill'), { help = 'Down a character (staff)', params = CHAR_PARAM })
+
 -- /whip_statebag [id] — Print all statebag values for a player
 devCommand('whip_statebag', function(source, args)
     local say = linesTo(source)
@@ -821,3 +932,70 @@ devCommand('whip_statebag', function(source, args)
         say(('  %-14s = %s | %s'):format(key, tostring(state[key]), tostring(Sentinel.getTruth(id, key))))
     end
 end)
+
+-- /tp, /tpto and /tpm — move yourself while you build, test or help someone. In-game only (the console has no body).
+-- The move is the client's fade teleport (client/main.lua): behind a fade, onto the ground when no height is given,
+-- and with the car when you are driving one. Every teleport goes on the admin's activity log (DevTools.logTeleport).
+-- Going to a player is DevTools.goToPlayer (server/devtools.lua), shared with the Player Manager's Teleport To.
+-- The third argument of each is its line in the staff's chat suggestions (a devCommand without them ignores it).
+local TP_LIMIT_XY, TP_Z_MIN, TP_Z_MAX = 10000.0, -200.0, 2700.0
+
+--- The numbers in what was typed, however it was copied: "x y z h", "x, y, z", "vector3(x, y, z)", "vec4(...)".
+--- Words go first, so the 4 of vec4 is not one of them.
+---@param typed string
+---@return number[]
+local function typedNumbers(typed)
+    local out = {}
+    for n in typed:gsub('%a[%w_]*', ' '):gmatch('-?%d+%.?%d*') do out[#out + 1] = tonumber(n) end
+    return out
+end
+
+-- /tp x y [z] [heading] — to coordinates (no z: onto the ground there); /tp <serverId> — to a player
+devCommand('tp', function(source, args, raw)
+    if source == 0 then
+        print('[whip_core] This command must be run in-game')
+        return
+    end
+    local n = typedNumbers((raw or ''):gsub('^%S+%s*', ''))
+
+    -- One whole number: a player's server id (the same as /tpto <id>).
+    if #n == 1 and #args == 1 and math.type(n[1]) == 'integer' then
+        local ok, msg = DevTools.goToPlayer(source, n[1])
+        if not ok then reply(source, msg, 'error') end
+        return
+    end
+
+    if #n < 2 then
+        return reply(source, 'Use /tp x y [z] [heading], or /tp <server id>', 'error')
+    end
+    local x, y, z, h = n[1], n[2], n[3], n[4]
+    if math.abs(x) > TP_LIMIT_XY or math.abs(y) > TP_LIMIT_XY or (z and (z < TP_Z_MIN or z > TP_Z_MAX)) then
+        return reply(source, 'Those coordinates are off the map', 'error')
+    end
+    TriggerClientEvent('whip_core:client:fadeTeleport', source, x + 0.0, y + 0.0, z and z + 0.0, h and h + 0.0, true)
+    DevTools.logTeleport(source, ('to %.1f, %.1f%s'):format(x, y, z and (', %.1f'):format(z) or ''))
+end, { help = 'Teleport: to x y [z] [heading], or to a player by server id (staff)', params = { { name = 'x y [z] or id', help = 'Coordinates, or a server id' } } })
+
+-- /tpto <server id> — to a player. The same as /tp <id>, under a name that cannot be read as coordinates.
+devCommand('tpto', function(source, args)
+    if source == 0 then
+        print('[whip_core] This command must be run in-game')
+        return
+    end
+    local id = math.tointeger(tonumber(args[1]))
+    if not id or id < 1 or args[2] ~= nil then
+        return reply(source, 'Use /tpto <server id>', 'error')
+    end
+    local ok, msg = DevTools.goToPlayer(source, id)
+    if not ok then reply(source, msg, 'error') end
+end, { help = 'Go to a player (staff)', params = { { name = 'id', help = 'Their server id' } } })
+
+-- /tpm — to your map waypoint, onto the ground there (the waypoint is on your game: it goes from there)
+devCommand('tpm', function(source)
+    if source == 0 then
+        print('[whip_core] This command must be run in-game')
+        return
+    end
+    TriggerClientEvent('whip_core:client:tpWaypoint', source)
+    DevTools.logTeleport(source, 'to their map waypoint')
+end, { help = 'Go to your map waypoint (staff)' })

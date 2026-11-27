@@ -39,12 +39,13 @@ DevCommand('god', function() flipTool('God Mode') end)
 DevCommand('invis', function() flipTool('Invisible') end)
 
 -- ============================================
--- Teleports: /tpm, /tpc, /back
+-- Teleports: /tpc, /back
 -- ============================================
 --
--- To the map's waypoint, to coordinates, and back to where the last teleport took you from. Every teleport this game
--- is given remembers where it left, the Player Manager's and /tp's as well (pmTeleport, below), so /back goes there;
--- /back is a teleport too, so a second one goes back again.
+-- To coordinates, and back to where the last teleport took you from. Every teleport this game is given remembers
+-- where it left, so /back goes there: these, the Player Manager's Bring (pmTeleport, below), and whip's fade teleports
+-- (/tp, /tpto and /tpm in server/commands.lua, the Player Manager's Teleport To). /back is a teleport too, so a second
+-- one goes back again.
 
 --- Where the last teleport left from: { x, y, z, heading }, or nil before the first.
 local lastSpot = nil
@@ -136,17 +137,6 @@ local function teleport(x, y, z, heading)
     teleporting = false
 end
 
--- /tpm: to the waypoint on the map.
-DevCommand('tpm', function()
-    local wp = GetFirstBlipInfoId(8)
-    if not DoesBlipExist(wp) then
-        UI.Notify('Set a waypoint on the map first', 'error')
-        return
-    end
-    local c = GetBlipInfoIdCoord(wp)
-    CreateThread(function() teleport(c.x, c.y, nil, nil) end)
-end)
-
 -- /tpc <x> <y> <z>: to coordinates. What the Coords tool copies works too: vector4(x, y, z, heading).
 DevCommand('tpc', function(_, _, raw)
     local text = tostring(raw or ''):gsub('^%S+', ''):gsub('vector%d', '')
@@ -175,6 +165,13 @@ RegisterNetEvent('whip_core:client:pmTeleport', function(x, y, z)
     if not (x and y and z) then return end
     rememberSpot()
     SetEntityCoordsNoOffset(PlayerPedId(), x, y, z + 1.0, false, false, false)
+end)
+
+-- whip's fade teleports (client/main.lua), remembered for /back. This file loads before client/main.lua, so these run
+-- before its handlers move the player.
+RegisterNetEvent('whip_core:client:fadeTeleport', function() rememberSpot() end)
+RegisterNetEvent('whip_core:client:tpWaypoint', function()
+    if DoesBlipExist(GetFirstBlipInfoId(8)) then rememberSpot() end
 end)
 
 -- /whiperrors [resource]: this game's error log, grouped by resource, in F8 (the server console's is whiperrors there).

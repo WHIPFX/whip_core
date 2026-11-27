@@ -141,12 +141,15 @@ InteractSpec.ACTION_AT = {
     aimModels   = { with = { 'aimBox' } },
     radial      = { place = true },
     model       = { place = true },
-    heading     = { with = { 'coords', 'entity', 'netId', 'model' } },
+    list        = { place = true },   -- another prompt's list, by an option in it: 'atm:balance' (client/interact.lua)
+    heading     = { with = { 'coords', 'entity', 'netId', 'model', 'aimBox' } },
     follow      = { with = { 'coords' } },
-    offset      = { with = { 'entity', 'netId', 'model' } },
+    offset      = { with = { 'entity', 'netId', 'model', 'aimBox' } },
+    visualOffset = { with = { 'entity', 'netId', 'model', 'aimBox' } },
+    radius      = { with = { 'entity', 'netId', 'model', 'aimBox' } },
     bone        = { with = { 'entity', 'netId' } },
     faces       = { with = { 'model' } },
-    -- Per-model placement: { [model] = { offset, heading } }
+    -- Per-model placement: { [model] = { offset, heading, visualOffset, radius } }
     perModel    = { with = { 'model' } },
 }
 
@@ -164,7 +167,7 @@ InteractSpec.POINT_AT = {
 }
 
 --- One of a point's options (and of a menu's, any level down).
-InteractSpec.POINT_OPTION = { id = true, label = true, icon = true, require = true, options = true }
+InteractSpec.POINT_OPTION = { id = true, label = true, icon = true, require = true, options = true, reach = true }
 
 --- The words a `require` may use, on an action and on a point.
 InteractSpec.REQUIRE = {
