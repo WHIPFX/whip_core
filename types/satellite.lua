@@ -223,7 +223,7 @@ function WhipDirectorCard:log(fmt, ...) end
 ---@field outputs? string[]          Its outcomes, the pins it leaves by
 ---@field labels? table<string, string>
 ---@field bad? string[]              Outcomes drawn as going wrong
----@field props? table[]             { key, kind, label, default?, required?, options?, min?, max?, maxLength?, hint?, unit?, lines?, worldKind?, group?, showIf?, button?, add? } (worldKind: a 'world' field's kind of placed thing: 'spot', 'npc', 'vehicle'...; showIf: a bool field's key, shown only while it is on; kind 'entries': a list your Director button `button` (kinds { 'card' }) fills, `add` its words, max 1-12)
+---@field props? table[]             { key, kind, label, default?, required?, options?, min?, max?, maxLength?, hint?, unit?, lines?, worldKind?, group?, showIf?, button?, add? } (worldKind: a 'world' or 'worlds' field's kind of placed thing: 'spot', 'npc', 'vehicle'...; kind 'worlds': several placed things and groups of them, max 1-50, your run handed a list; showIf: a bool field's key, shown only while it is on; kind 'entries': a list your Director button `button` (kinds { 'card' }) fills, `add` its words, max 1-12)
 ---@field testSays? string           What a builder's Test says it would do ("{message}" fills in)
 ---@field test? 'run'                It runs in a Test too (card.test: sandbox yourself)
 ---@field instant? boolean           Returns at once, never waits

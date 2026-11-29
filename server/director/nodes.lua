@@ -258,6 +258,35 @@ function DirectorNodes.toList(props, key)
     return props
 end
 
+--- A card's "any of them or all of them" for its field `of` of several placed things (Go To's places, Search's
+--- containers, Wait for Press's prompts): its `which` field, never a card's own `who` (the players). Shown only while
+--- the field names more than one (a group counts); with one, any and all are the same.
+function DirectorNodes.whichField(of, label, extra)
+    local f = { key = 'which', kind = 'select', label = label or 'With more than one', options = DirectorNodes.ANY_ALL,
+                default = 'any', optionLabels = { any = 'Any one of them', all = 'All of them' }, when = { key = of, many = true } }
+    for k, v in pairs(extra or {}) do f[k] = v end
+    return f
+end
+function DirectorNodes.wantsEvery(ctx) return ctx:prop('which') == 'all' end
+
+--- THE PLACES A CARD WAITS AT: the placed things its field `key` names (groups as their members), each with where it
+--- was placed and its spot's marker rules (DirectorSpots.watch: drawn while the card waits, when shown). One with no
+--- spot is left out, and said. A card that puts its spot's rules to use asks here, once, as it starts.
+---@return table[] { { id, w, at, spot } }
+function DirectorNodes.placesOf(ctx, key)
+    local out = {}
+    for _, id in ipairs(DirectorNodes.things(ctx, key)) do
+        local w = ctx:place(id)
+        local at = DirectorKit.vec3(type(w) == 'table' and type(w.def) == 'table' and w.def.coords or nil)
+        if at then
+            out[#out + 1] = { id = id, w = w, at = at, spot = DirectorSpots.watch(ctx, w) }
+        else
+            ctx:log('%s has no spot', tostring(id))
+        end
+    end
+    return out
+end
+
 --- THE NPCs A HANDLE HOLDS (what a card made for a placed thing, or the standing one): every one of its group, or the
 --- one; {} for none. Every card asks here, never h.group or h.npcId by hand. (The list itself: read it, never change it.)
 ---@return integer[]
@@ -384,6 +413,16 @@ function DirectorNodes.carLook(ctx, worldId)
         wreckedFor = 0
         return ent, false
     end
+end
+
+--- Each of a car card's cars (its field `key`, groups as their members), with its own look (carLook, above: it counts
+--- that car's wrecked looks) and what it is: { { id, w, look } }. One per card activation, as carLook.
+function DirectorNodes.carsOf(ctx, key)
+    local out = {}
+    for _, id in ipairs(DirectorNodes.things(ctx, key)) do
+        out[#out + 1] = { id = id, w = ctx:place(id), look = DirectorNodes.carLook(ctx, id) }
+    end
+    return out
 end
 
 --- How damaged a car reads, 0 (new) to 100 (wrecked): the worse of its body and its engine. nil while no player's game

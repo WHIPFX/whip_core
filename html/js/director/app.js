@@ -25,7 +25,7 @@ import { groupName, expandThings } from './refs.js';
 import { TABS, isTab, ICON, renderTab, writeField, writeSeg, writeValue, refreshMenuUnder, growRows,
          tasksOf, pointNumbers, taskPoints, sliderPct, sliderText, renderCards, takesOf, rollLoot, worldsOf,
          dhmsChoices, carModels, MAX_CAR_MODELS, problemsFor, outfitRandom, defaultLore, FREEMODE, lookOf, repeatShown,
-         MANY, multiThings, sharedOf } from './panels.js';
+         MANY, multiThings, sharedOf, lootContainer } from './panels.js';
 import { initTutorial, tutorialOpened, tutorialKey, tutorialMenu, tutorialRunning } from './tutorial.js';
 import { initPad, padAnalog, padNav, padHints, padHide } from './pad.js';
 import { trySkillCheck, tryProgress } from './try.js';
@@ -1991,10 +1991,11 @@ async function onAct(act, el) {
         // Simulate randomness: one roll of every slot in place of the layout (Roll again), until Return to edit.
         case 'loot-sim': {
             const n = findNode(ed.doc, el.dataset.id);
-            const c = n && typeof n.props.container === 'string' && findWorld(ed.doc, n.props.container);
-            if (!c) return;
+            // (Laid out on the one of its containers with the most slots: panels.js lootContainer.)
+            const lc = n && lootContainer(ed, n);
+            if (!lc) return;
             commitField();
-            const slots = Math.max(1, Math.min(100, Math.floor(Number(c.def.slots) || 10)));
+            const slots = lc.slots;
             const loot = Array.isArray(n.props.loot) ? n.props.loot
                 : (n.props.item ? [{ slot: 1, item: n.props.item, min: n.props.amount || 1, max: n.props.amount || 1, chance: 100 }] : []);
             ed.lootSim = { node: n.id, items: rollLoot(loot, slots) };
@@ -2646,10 +2647,11 @@ function promptOf(w) {
     for (const n of ed.doc.nodes) {
         const p = n.props || {};
         const def = ed.cards.get(n.type);
-        // A card that puts a prompt on the thing its `at` names (its def.prompt: server/director/nodes_heist.lua): riding
-        // the kinds it rides, its `lift` above by kind, else at the thing's spot; a menu's top choices with it.
+        // A card that puts a prompt on each thing its `at` names (its def.prompt: server/director/nodes_heist.lua; one, or
+        // several and groups): riding the kinds it rides, its `lift` above by kind, else at the thing's spot; a menu's top
+        // choices with it.
         const pr = def && def.prompt;
-        if (pr && p[pr.at] === w.id) {
+        if (pr && expandThings(ed.doc.world, p[pr.at]).includes(w.id)) {
             const out = { label: textOf(p.label) || 'Use', icon: null, reach: numOf(p.reach, 2),
                           ride: pr.rides && pr.rides[w.kind] ? 'entity' : 'coords', lift: (pr.lift && pr.lift[w.kind]) || 0 };
             if (pr.menu) out.options = menuTop(n);

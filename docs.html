@@ -10815,7 +10815,7 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <tr><td>Goal cards</td><td>Show Objective, Show Blip, the wait and Clear Objective in one: Go To, Deliver the Car, Kill Them All, Collect, Bring Item To, Steal the Car, Search, Speak To, Survive</td></tr>
 <tr><td>Set Player Flag · If Player Flag</td><td>Remember something about the player for good (<a href="#player-flags">Player flags</a>), and branch on it</td></tr>
 <tr><td>Claim Car · Give Car</td><td>The run's car made the player's own (<code>ClaimVehicle</code>), or a new car of their own</td></tr>
-<tr><td>Fire Weapon</td><td>A Fixed Weapon (a firearm placed as a prop) fires real shots that hurt, in a Test too</td></tr>
+<tr><td>Fire Weapon</td><td>Fixed Weapons (firearms placed as props) fire real shots that hurt, every one picked at once, in a Test too</td></tr>
 <tr><td>Play on Speakers · Stop Speakers</td><td>Props play a song from a Fivemanage link, in step, heard through walls like a voice, until stopped or the run ends (<a href="#voice-speakers">Speakers</a>)</td></tr>
 <tr><td>Send Signal · Wait for Script Event</td><td>Talk to your scripts (<a href="#director-api">For other resources</a>)</td></tr>
 <tr><td>Phone Call · Lore Says</td><td>A lore character phones a player or speaks (<a href="#voice-lore-calls">Lore phone calls</a>, <a href="#voice-lore-lines">Lore characters speak</a>)</td></tr>
@@ -11020,7 +11020,7 @@ end)</code></pre>
   <tr><td>category, categoryTitle, color, icon</td><td>string?</td><td>Its palette group (default: your namespace) and the group's name; a colour (<code>blue</code>, <code>teal</code>, <code>green</code>, <code>amber</code>, <code>red</code>, <code>violet</code>, <code>slate</code>); an icon</td></tr>
   <tr><td>outputs</td><td>string[]</td><td>Its outcomes, one pin each. <code>labels = { sent = 'Sent' }</code> names them; <code>bad</code> lists the ones drawn as going wrong</td></tr>
   <tr><td>props</td><td>table[]?</td><td>Its fields, up to 40: <code>{ key, kind, label, default?, required?, hint?, unit?, group?, showIf? }</code>. <code>group</code> (30 characters) heads this field and those after it; <code>showIf</code> names a <code>bool</code> field that must be on</td></tr>
-  <tr><td>props[n].kind</td><td>string</td><td><code>text</code> (<code>maxLength</code>, <code>lines</code> 1–6), <code>number</code> or <code>duration</code> (<code>min</code>, <code>max</code>), <code>bool</code>, <code>select</code> (up to 200 <code>options</code>: text, or <code>{ value, label }</code>), <code>world</code> (a placed thing; <code>worldKind</code>: <code>'spot'</code>, <code>'npc'</code>…), <code>item</code>, <code>var</code>, <code>job</code>, <code>players</code>, <code>lore</code>, <code>entries</code></td></tr>
+  <tr><td>props[n].kind</td><td>string</td><td><code>text</code> (<code>maxLength</code>, <code>lines</code> 1–6), <code>number</code> or <code>duration</code> (<code>min</code>, <code>max</code>), <code>bool</code>, <code>select</code> (up to 200 <code>options</code>: text, or <code>{ value, label }</code>), <code>world</code> (a placed thing; <code>worldKind</code>: <code>'spot'</code>, <code>'npc'</code>…), <code>worlds</code> (several placed things and groups of them; <code>worldKind</code>, <code>max</code> 1–50), <code>item</code>, <code>var</code>, <code>job</code>, <code>players</code>, <code>lore</code>, <code>entries</code></td></tr>
   <tr><td>props[n] of kind entries: button, add, max</td><td>string, string, number</td><td>A list one of your <a href="#director-tasks-buttons">Director buttons</a> fills: <code>button</code> its id (kind <code>'card'</code>), <code>add</code> the words to add one, <code>max</code> 1–12. Each entry is plain data, its <code>text</code> shown on its row</td></tr>
   <tr><td>run</td><td>function(card)?</td><td>Its code; it may wait. Return an outcome, or nothing and answer later with <code>Whip.answerCard</code></td></tr>
   <tr><td>instant</td><td>boolean?</td><td>It returns at once and never waits</td></tr>
@@ -11061,7 +11061,7 @@ end)</code></pre>
   <tr><td>callId, runId, cardId</td><td>This call, its run, the card. <code>Whip.answerCard</code> takes <code>callId</code> to settle it later: never send it to a player's game</td></tr>
   <tr><td>scenario, name, rev, tag, test</td><td>The scenario's key, name and revision; the run's tag; <code>true</code> in a Test</td></tr>
   <tr><td>player, starter, players, trigger</td><td>Who the run acts for now, who started it, its players (server ids), what started it</td></tr>
-  <tr><td>props</td><td>The fields as the builder set them. A <code>world</code> field is the placed thing, <code>{ id, kind, label, coords = { x, y, z }, heading }</code> (<code>nil</code> when not placed); a <code>players</code> field a list of server ids</td></tr>
+  <tr><td>props</td><td>The fields as the builder set them. A <code>world</code> field is the placed thing, <code>{ id, kind, label, coords = { x, y, z }, heading }</code> (<code>nil</code> when not placed); a <code>worlds</code> field a list of them, a group as each thing in it; a <code>players</code> field a list of server ids</td></tr>
   <tr><td>card:var(name) · card:setVar(name, value)</td><td>The run's variables</td></tr>
   <tr><td>card:state() · card:setState(t)</td><td>This card's own state, kept between its calls</td></tr>
   <tr><td>card:place(id) · card:made(id)</td><td>A placed thing's place, and what the run made for it</td></tr>
@@ -11099,7 +11099,7 @@ end)</code></pre>
   <p>Runs one of your cards once for a player, until it has an outcome, with <code>card.test</code> true.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>type</td><td>string</td><td>One of your own cards</td></tr>
-  <tr><td>props</td><td>table?</td><td>Its fields; a place field takes <code>{ x, y, z, heading? }</code></td></tr>
+  <tr><td>props</td><td>table?</td><td>Its fields; a place field takes <code>{ x, y, z, heading? }</code>, a field of several (<code>worlds</code>) a list of them</td></tr>
   <tr><td>opts.player</td><td>number</td><td>Whose test run it is (required)</td></tr>
   <tr><td>opts.seconds</td><td>number?</td><td>How long to wait, 1 to 120 (default: its Give up after, and 5 more)</td></tr>
   <tr><td>opts.event</td><td>table?</td><td>An event card's payload, as <code>SendDirectorEvent</code>'s</td></tr></table>

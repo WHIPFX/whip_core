@@ -215,6 +215,12 @@ function summaryOf(doc, node, def, lore, cards) {
         const w = (doc.world || []).find((x) => x.id === id);
         return w ? (w.label || w.id) : (id ? id + ' (missing)' : '');
     };
+    // Several placed things (a 'worlds' field; one as a card saved it before its upgrade): two by name, more as how many.
+    const worldsName = (v) => {
+        if (typeof v === 'string') v = v ? [v] : [];
+        if (!Array.isArray(v) || !v.length) return '';
+        return v.length <= 2 ? v.map(worldName).join(', ') : `${worldName(v[0])} and ${v.length - 1} more`;
+    };
     // A face of its own (its ui.face): a talking card's who and what they say ('quote': its npc, Name shown and line,
     // the NPC's own name unless it is an Alternative name, server/director/nodes_world.lua shownName), an Interaction
     // Menu's ('menu').
@@ -232,7 +238,7 @@ function summaryOf(doc, node, def, lore, cards) {
             if (menuText(node, i)) { n++; if (opensMenu(node, i)) menus++; }
         }
         const line = (k, v) => `<div class="dr-card-line"><span>${escapeHtml(k)}</span> <em>${escapeHtml(v)}</em></div>`;
-        return line('On', worldName(p.at) || 'nothing yet') + line('Prompt', typeof p.label === 'string' && p.label ? p.label : 'Use')
+        return line('On', worldsName(p.at) || 'nothing yet') + line('Prompt', typeof p.label === 'string' && p.label ? p.label : 'Use')
             + line('Choices', `${n}${menus ? ` (${menus} open${menus === 1 ? 's' : ''} more)` : ''}`);
     }
     const rows = [];
@@ -242,9 +248,8 @@ function summaryOf(doc, node, def, lore, cards) {
         if (f.key === 'onlyOnce') continue;   // (on its head instead: "Once")
         if (f.kind === 'world') v = worldName(v);
         else if (f.kind === 'worlds') {
-            if (typeof v === 'string') v = [v];   // (one, as a card saved it before its upgrade)
-            if (!Array.isArray(v) || !v.length) continue;
-            v = v.length <= 2 ? v.map(worldName).join(', ') : `${worldName(v[0])} and ${v.length - 1} more`;
+            v = worldsName(v);
+            if (!v) continue;
         }
         else if (f.kind === 'lore' && typeof v === 'string') {
             const c = (lore || []).find((x) => x.key === v);

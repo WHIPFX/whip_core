@@ -459,7 +459,8 @@ function whip_core:CheckDirectorScenario(doc) end
 --- One of YOUR cards run once, without a builder: in a scenario of its own (Scenario Enabled -> the card
 --- -> each outcome ends it), as a Test played by `opts.player`. Its real code runs, but only ever in a
 --- Test: Give hands out what the run's end takes back, Pay only says, Charge charges nothing, and no
---- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }. WAITS until it
+--- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }, a 'worlds' field a list of
+--- them. WAITS until it
 --- has an outcome (or opts.seconds, 1-120; default its Give up after and 5 more; a longer Give up after is
 --- shortened to fit). Refused: Check's first problem, Didn't work's reason, no answer in time.
 --- Your code sees card.test = true: keep what it does to card.player then (never page the real police).

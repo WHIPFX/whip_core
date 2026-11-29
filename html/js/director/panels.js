@@ -20,7 +20,7 @@ import { findNode, findWorld, usesOfWorld, usesOfVar, problemCards, variantList 
 import { pinLabel, pinsOf, couldNot } from './canvas.js';
 import { holds, whenKeys } from './when.js';
 import { thingIs } from './things-data.js';
-import { GROUP, groupName, groupOfThing } from './refs.js';
+import { GROUP, groupName, groupOfThing, expandThings } from './refs.js';
 
 const e = escapeHtml;
 
@@ -275,7 +275,8 @@ function thingsField(ed, node, f, lab) {
     const kind = f.worldKind || '';
     const noun = kind ? thingIs(kind, 'noun') || 'thing' : 'thing';
     const many = (n) => plural(n, noun);
-    const ofKind = ed.doc.world.filter((w) => !kind || w.kind === kind);
+    // (`weaponsOnly`: only its Fixed Weapons, props that are a gun: Fire Weapon's, as worldOptions.)
+    const ofKind = ed.doc.world.filter((w) => (!kind || w.kind === kind) && (!f.weaponsOnly || (w.def && w.def.weapon)));
     const members = (g) => ofKind.filter((w) => groupOfThing(w) === g);
     let html = `<div class="dr-row">${label(lab, f.hint || '')}</div>`;
     for (const x of v) {
@@ -299,7 +300,8 @@ function thingsField(ed, node, f, lab) {
             + (free.length ? `<optgroup label="${e(things)}">${free.map((w) => `<option value="${e(w.id)}">${e(w.label || w.id)}</option>`).join('')}</optgroup>` : '')
             + '</select></div>';
     } else if (!v.length) {
-        html += `<div class="dr-hint">Place ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${e(noun)} in the World tab first.</div>`;
+        html += f.weaponsOnly ? '<div class="dr-hint">Place one from the world builder\'s More, Weapons first.</div>'
+            : `<div class="dr-hint">Place ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${e(noun)} in the World tab first.</div>`;
     }
     return html;
 }
@@ -355,12 +357,28 @@ function lootRange(key, mn, mx) {
     return (d && d.type === 'currency' ? '$' : '') + k(mn) + '–' + k(mx);
 }
 
+/** The container a Create Container's slots are laid out on: of the ones it picks (groups as their members), the one
+ *  with the most slots, so every slot any of them has can be filled. { c, slots, fewest, many }, or null. As the server
+ *  rolls them (nodes_heist.lua), a smaller one leaves out the slots past its last. */
+export function lootContainer(ed, node) {
+    let best = null, fewest = Infinity, many = 0;
+    for (const id of expandThings(ed.doc.world, node.props.container, 'container')) {
+        const c = findWorld(ed.doc, id);
+        if (!c || !c.def) continue;
+        const slots = Math.max(1, Math.min(100, Math.floor(Number(c.def.slots) || 10)));
+        many++;
+        fewest = Math.min(fewest, slots);
+        if (!best || slots > best.slots) best = { c, slots };
+    }
+    return best ? { ...best, fewest, many } : null;
+}
+
 /** The container's slots, as its inventory panel shows them (inventory.css's own classes), each with what it may
  *  hold; the picked slot's list under them; or one roll of them all. */
 function lootEditor(ed, node) {
-    const c = typeof node.props.container === 'string' ? findWorld(ed.doc, node.props.container) : null;
-    if (!c) return groupHead('What it holds') + '<div class="dr-hint">Pick its container first: its slots are laid out here.</div>';
-    const slots = Math.max(1, Math.min(100, Math.floor(Number(c.def.slots) || 10)));
+    const lc = lootContainer(ed, node);
+    if (!lc) return groupHead('What it holds') + '<div class="dr-hint">Pick its container first: its slots are laid out here.</div>';
+    const { c, slots } = lc;
     const id = e(node.id);
     const sim = ed.lootSim && ed.lootSim.node === node.id ? ed.lootSim.items : null;
     const sel = ed.lootSel && ed.lootSel.node === node.id ? ed.lootSel.slot : null;
@@ -395,7 +413,10 @@ function lootEditor(ed, node) {
         + '<div class="inv-col-right dr-loot-inv"><div class="inv-panel inv-container-panel">'
         + `<div class="inv-panel-header"><div class="inv-panel-title"><div>${e(c.label || c.id)}`
         + `<div class="inv-panel-subtitle">${slots} slots · holds ${e(String(Number(c.def.maxWeight) || 100))} kg</div></div></div></div>`
-        + `<div class="inv-slots-grid">${grid}</div></div></div>`;
+        + `<div class="inv-slots-grid">${grid}</div></div></div>`
+        // Several: each rolls these for itself; one with fewer slots leaves out the ones past its last.
+        + (lc.many > 1 ? `<div class="dr-hint">${lc.many} containers each roll these for themselves.${lc.fewest < slots
+            ? ` The smallest has ${lc.fewest} slots: past those, it leaves a slot out.` : ''}</div>` : '');
     if (sim) {
         return html + '<div class="dr-hint">One way it could come out, each slot rolled as the scenario rolls it.</div>'
             + `<div class="dr-btns"><button class="dr-btn primary" data-act="loot-sim" data-id="${id}">Roll again</button>`
@@ -2073,16 +2094,25 @@ const MARKER_SAYS = {
     thing: 'Goes on when that NPC or car is in it.',
 };
 
-/** The spot a field's placed thing is, when it has a marker (a look whip draws); else null. */
+/** The spot a field's placed thing is, when it has a marker (a look whip draws); else null. Several (a list, a group as
+ *  its members): the first, and only when every one is a marked spot; with any other the card's own field counts (for
+ *  those). Its `many`: how many it names. */
 function markedSpot(ed, id) {
-    const s = typeof id === 'string' && id ? findWorld(ed.doc, id) : null;
-    const m = s && s.kind === 'spot' && s.def && s.def.marker;
-    return m && (m.look === 'circle' || m.look === 'square' || m.look === 'garage') ? s : null;
+    const one = (x) => {
+        const s = typeof x === 'string' && x ? findWorld(ed.doc, x) : null;
+        const m = s && s.kind === 'spot' && s.def && s.def.marker;
+        return m && (m.look === 'circle' || m.look === 'square' || m.look === 'garage') ? s : null;
+    };
+    if (!Array.isArray(id)) return one(id);
+    const spots = expandThings(ed.doc.world, id).map(one);
+    if (!spots.length || !spots.every(Boolean)) return null;
+    return { ...spots[0], many: spots.length };
 }
 
 /** A field a spot's marker decides instead: said, not asked. */
 function bySpotRow(lab, spot) {
-    return `<div class="dr-row">${label(lab)}<div class="dr-where">Set by ${e(spot.label || spot.id)}'s marker</div></div>`;
+    const by = spot.many > 1 ? 'their markers' : `${e(spot.label || spot.id)}'s marker`;
+    return `<div class="dr-row">${label(lab)}<div class="dr-where">Set by ${by}</div></div>`;
 }
 
 function markerGroup(ed, w) {

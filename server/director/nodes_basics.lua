@@ -77,29 +77,60 @@ define({
 -- Has Item? / Has Weapon Equipped? / Has Money?
 -- ============================================
 
+-- Up to HAS_ITEMS items, each with how many: the first is `item` and `count`, the rest `item2`/`count2` on (the editor
+-- shows the ones written and Add another item: the card's `repeats`).
+local HAS_ITEMS = 5
+local NEEDS = { 'all', 'any' }
+
 define({
     type = 'player.hasItem', v = 1, category = 'flow', title = 'Player Has Item?',
-    desc = 'Goes Yes when the player carries the item (how many), otherwise No: the keycard, the package.',
+    desc = 'Goes Yes when the player carries the item (how many; or several items, every one or any one of them), otherwise No: the keycard, the package.',
     outputs = { 'yes', 'no' },
     branch = true,
-    props = {
-        { key = 'item', kind = 'item', label = 'Item', required = true },
-        { key = 'count', kind = 'number', label = 'At least', default = 1, min = 1, max = 1000 },
-        { key = 'who', kind = 'select', label = 'Who', options = WHO_HAS, default = WHO_HAS[1],
-          optionLabels = { [WHO_HAS[2]] = 'anyone in the scenario', [WHO_HAS[3]] = 'everyone in the scenario' } },
-    },
+    props = (function()
+        local list = {
+            { key = 'item', kind = 'item', label = 'Item', required = true },
+            { key = 'count', kind = 'number', label = 'At least', default = 1, min = 1, max = 1000 },
+        }
+        for i = 2, HAS_ITEMS do
+            list[#list + 1] = { key = 'item' .. i, kind = 'item', label = 'Item ' .. i }
+            list[#list + 1] = { key = 'count' .. i, kind = 'number', label = 'At least', default = 1, min = 1, max = 1000 }
+        end
+        -- With more than one: the keycard AND the drill, or a keycard OR a lockpick.
+        list[#list + 1] = { key = 'needs', kind = 'select', label = 'Needs', options = NEEDS, default = NEEDS[1],
+                            optionLabels = { all = 'Every one of them', any = 'Any one of them' }, when = { key = 'item2', set = true } }
+        list[#list + 1] = { key = 'who', kind = 'select', label = 'Who', options = WHO_HAS, default = WHO_HAS[1],
+                            optionLabels = { [WHO_HAS[2]] = 'anyone in the scenario', [WHO_HAS[3]] = 'everyone in the scenario' } }
+        return list
+    end)(),
+    repeats = { { keys = { 'item%d', 'count%d' }, from = 2, to = HAS_ITEMS, min = 0, add = 'Add another item' } },
     run = function(ctx)
-        local item = ctx:prop('item')
-        local count = math.max(1, math.floor(tonumber(ctx:prop('count')) or 1))
+        local wants = {}
+        for i = 1, HAS_ITEMS do
+            local item = ctx:prop(i == 1 and 'item' or ('item' .. i))
+            if type(item) == 'string' and item ~= '' then
+                wants[#wants + 1] = { item = item, count = math.max(1, math.floor(tonumber(ctx:prop(i == 1 and 'count' or ('count' .. i))) or 1)) }
+            end
+        end
+        local any = ctx:prop('needs') == 'any'
+        --- Does this player carry what it asks: every item, or (Needs: any) one of them, each its own number?
+        local function has(s)
+            for _, w in ipairs(wants) do
+                local ok = Director.carried(s, w.item, ctx.run) >= w.count
+                if ok and any then return true end
+                if not ok and not any then return false end
+            end
+            return not any and #wants > 0
+        end
         local who = ctx:prop('who')
         if who == 'this player' then
             local s = Director.playerOf(ctx)
-            return (s and Director.carried(s, item, ctx.run) >= count) and 'yes' or 'no'
+            return (s and has(s)) and 'yes' or 'no'
         end
         local list = ctx:players()
         local first, all = nil, #list > 0
         for _, s in ipairs(list) do
-            if Director.carried(s, item, ctx.run) >= count then first = first or s else all = false end
+            if has(s) then first = first or s else all = false end
         end
         if who == 'everyone in the run' then return all and 'yes' or 'no' end
         if first then return 'yes', { source = first } end

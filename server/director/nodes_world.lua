@@ -1284,43 +1284,58 @@ define({
 })
 
 define({
-    type = 'vehicle.reached', v = 1, category = 'world', title = 'Car Delivered',
+    type = 'vehicle.reached', v = 2, category = 'world', title = 'Car Delivered',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Waits until a player in the scenario drives the scenario\'s car to a placed thing (a drop-off spot). Car lost: it is gone, blown up or sunk.',
+    desc = 'Waits until a player in the scenario drives one of the scenario\'s cars picked to one of the placed things picked (a drop-off spot). Car lost: every one is gone, blown up or sunk.',
     outputs = { 'reached', 'lost', 'timeout' },
     labels = { lost = 'Car lost', timeout = 'Too late' },
     latent = true,
     pinWhen = DirectorFields.TIMES_OUT,   -- (with no time limit there is no Too late)
+    upgrade = function(props)
+        DirectorNodes.toList(props, 'car')
+        return DirectorNodes.toList(props, 'at')
+    end,
     props = {
-        { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Car', required = true },
-        { key = 'at', kind = 'world', label = 'Where (a placed thing)', required = true },
+        DirectorNodes.thingsField('car', 'vehicle', 'Cars (any one of them; or groups)'),
+        DirectorNodes.thingsField('at', nil, 'Where (placed things or groups: any one of them)'),
         { key = 'radius', kind = 'number', label = 'Within (metres)', default = 8, min = 1, max = 100, bySpot = 'at' },
         { key = 'driven', kind = 'bool', label = 'Driven by a player in the scenario', default = true },
         { key = 'seconds', kind = 'duration', label = 'Gives up after (seconds; empty: never)', min = 10, max = 86400 },
     },
     run = function(ctx)
-        local carW, atW = ctx.node.props.car, ctx.node.props.at
-        local w = ctx:place(atW)
-        local at = vec(type(w) == 'table' and type(w.def) == 'table' and w.def.coords or nil)
-        if not at then
-            ctx:log('%s has no spot', tostring(atW))
-            return 'lost'
-        end
-        local radius = tonumber(ctx:prop('radius')) or 8
-        local driven = ctx:prop('driven') ~= false
-        -- (A marker's shape only: its car is this card's.)
-        local spot = DirectorSpots.watch(ctx, w)
+        -- (A marker's shape only: its cars are this card's. One with no spot is said: placesOf.)
+        local places = DirectorNodes.placesOf(ctx, 'at')
         -- (Being claimed is not lost: Claim Car's record goes a moment before the owned one is out, and the run's
         -- handle follows it then, main.lua.)
-        local look = DirectorNodes.carLook(ctx, carW)
+        local cars = DirectorNodes.carsOf(ctx, 'car')
+        if #places == 0 or #cars == 0 then return 'lost' end
+        local radius = tonumber(ctx:prop('radius')) or 8
+        local driven = ctx:prop('driven') ~= false
+        local gone = {}
         ctx:poll(1000, function()
-            local ent, lost = look()
-            if not ent then return lost and 'lost' or nil end
-            local ok, src = DirectorSpots.delivered(ctx, spot, ent, at, radius, driven)
-            if not ok then return nil end
-            if not src then return 'reached' end
-            Director.event(ctx.run, ctx.node.id, 'delivered', src)
-            return 'reached', { source = src }
+            local lost = 0
+            for i, c in ipairs(cars) do
+                if gone[i] then
+                    lost = lost + 1
+                else
+                    local ent, isLost = c.look()
+                    if isLost then
+                        gone[i] = true
+                        lost = lost + 1
+                    elseif ent then
+                        for _, pl in ipairs(places) do
+                            local ok, src = DirectorSpots.delivered(ctx, pl.spot, ent, pl.at, radius, driven)
+                            if ok then
+                                if not src then return 'reached' end
+                                Director.event(ctx.run, ctx.node.id, 'delivered', src)
+                                return 'reached', { source = src }
+                            end
+                        end
+                    end
+                end
+            end
+            -- Lost when not one is left to bring.
+            return lost == #cars and 'lost' or nil
         end)
         local seconds = tonumber(ctx:prop('seconds'))
         if seconds then ctx:after(seconds * 1000, 'timeout') end
@@ -1339,61 +1354,77 @@ define({
 -- item anyone can pick up (ground items never expire, so one nobody takes lies there). A test's is
 -- stamped with the run and goes with it, on the ground or in a pocket: a test keeps nothing.
 
-local MAX_PILES = 10   -- a thing that does not stack is one ground item each: this many at most
+local MAX_PILES = 10        -- a thing that does not stack is one ground item each: this many at most at one place
+local MAX_PILES_CARD = 50   -- and this many from one card, all its places together
 
 define({
-    type = 'item.drop', v = 1, category = 'world', title = 'Drop Item', givesItems = true, giveUp = 15,
-    desc = 'Puts any item on the ground: where an NPC is (after NPC Killed: where that one fell), or at any placed thing.',
+    type = 'item.drop', v = 2, category = 'world', title = 'Drop Item', givesItems = true, giveUp = 15,
+    desc = 'Puts any item on the ground, the same at each place picked: where an NPC is (after NPC Killed: where that one fell), or at any placed thing.',
     outputs = { 'placed', 'failed', 'timeout' },
     latent = true, yields = true, heavy = true,
+    upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
     props = {
         { key = 'item', kind = 'item', label = 'Item', required = true },
-        { key = 'amount', kind = 'number', label = 'How many', default = 1, min = 1, max = 100 },
-        { key = 'at', kind = 'world', label = 'Where (an NPC, or any placed thing)', required = true },
+        { key = 'amount', kind = 'number', label = 'How many (at each place)', default = 1, min = 1, max = 100 },
+        DirectorNodes.thingsField('at', nil, 'Where (NPCs, placed things or groups)'),
     },
     run = function(ctx)
-        local run, atW = ctx.run, ctx.node.props.at
+        local run = ctx.run
         local item = ctx:prop('item')
         local def = type(item) == 'string' and type(Config) == 'table' and Config.Items and Config.Items[item] or nil
         if not def then
             ctx:log('%s is not an item on this server', tostring(item))
             return 'failed'
         end
-        local at = whereNow(ctx, atW)
-        if not at then
-            ctx:log('%s has no spot to drop it on', tostring(atW))
-            return 'failed'
-        end
         local amount = math.max(1, math.min(100, math.floor(tonumber(ctx:prop('amount')) or 1)))
         local perPile = (def.stack and tonumber(def.maxStack)) and math.max(1, math.floor(def.maxStack)) or 1
-        local piles, left = {}, amount
-        while left > 0 and #piles < MAX_PILES do
-            piles[#piles + 1] = math.min(left, perPile)
-            left = left - piles[#piles]
+        -- Each place's piles, where it is now (an NPC where it fell).
+        local drops, total, short = {}, 0, 0
+        for _, atW in ipairs(DirectorNodes.things(ctx, 'at')) do
+            local at = whereNow(ctx, atW)
+            if not at then
+                ctx:log('%s has no spot to drop it on', tostring(atW))
+            else
+                local piles, left = {}, amount
+                while left > 0 and #piles < MAX_PILES and total < MAX_PILES_CARD do
+                    piles[#piles + 1] = math.min(left, perPile)
+                    left = left - piles[#piles]
+                    total = total + 1
+                end
+                short = short + left
+                if #piles > 0 then drops[#drops + 1] = { atW = atW, at = at, piles = piles, n = amount - left } end
+            end
         end
-        if left > 0 then ctx:log('only %d of %d dropped: %s does not stack, and %d piles is the most', amount - left, amount, item, MAX_PILES) end
+        if #drops == 0 then return 'failed' end
+        if short > 0 then
+            ctx:log('%d of %s not dropped: it does not stack, and %d piles a place (%d a card) is the most', short, item, MAX_PILES, MAX_PILES_CARD)
+        end
         local made = {}
         ctx:call(function()
-            -- (The run's way: a test's listed before the first pile and each stamped as the run's; a live run's real,
-            -- marked only for its own cards to find: effects.lua.)
-            local stamp = DirectorEffects.stamper(run, item, { dworld = atW })
-            for _, n in ipairs(piles) do
-                -- The run ended meanwhile (its end has swept): no more piles.
-                if run.status ~= 'running' then break end
-                -- The item's own data, one a pile (a serial is per thing), then the run's stamp.
-                local g, err = GroundItems.createItem({ item = item, amount = n, coords = at, metadata = stamp(DirectorEffects.fresh(item)),
-                                                        reason = Director.reason(run) })
-                if not g then
-                    ctx:log('could not drop %s: %s', item, tostring(err))
-                    if #made == 0 then return 'failed' end
-                    break
+            local dropped = 0
+            for _, d in ipairs(drops) do
+                -- (The run's way: a test's listed before the first pile and each stamped as the run's; a live run's real,
+                -- marked only for its own cards to find: effects.lua. Each stamped with the place it lies at.)
+                local stamp = DirectorEffects.stamper(run, item, { dworld = d.atW })
+                for _, n in ipairs(d.piles) do
+                    -- The run ended meanwhile (its end has swept): no more piles.
+                    if run.status ~= 'running' then break end
+                    -- The item's own data, one a pile (a serial is per thing), then the run's stamp.
+                    local g, err = GroundItems.createItem({ item = item, amount = n, coords = d.at, metadata = stamp(DirectorEffects.fresh(item)),
+                                                            reason = Director.reason(run) })
+                    if not g then
+                        ctx:log('could not drop %s: %s', item, tostring(err))
+                        if #made == 0 then return 'failed' end
+                        break
+                    end
+                    made[#made + 1] = g.id
+                    dropped = dropped + n
+                    -- A test's, still on the ground when it ends, is cleared with the run's own (its ledger). A live
+                    -- run's stays there for whoever picks it up.
+                    if run.test then DirectorEffects.ownGround(ctx, g.id) end
                 end
-                made[#made + 1] = g.id
-                -- A test's, still on the ground when it ends, is cleared with the run's own (its ledger). A live
-                -- run's stays there for whoever picks it up.
-                if run.test then DirectorEffects.ownGround(ctx, g.id) end
             end
-            Director.event(run, ctx.node.id, 'dropped', nil, ('%s x%d'):format(item, amount - left))
+            Director.event(run, ctx.node.id, 'dropped', nil, ('%s x%d'):format(item, dropped))
             return 'placed'
         end, {
             -- Dropped after the card gave up: the run went another way, so they go.
