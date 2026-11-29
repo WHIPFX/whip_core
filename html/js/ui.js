@@ -51,6 +51,8 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     // markup — only the glyph and the tint are ever written. See renderToCapsule.
     const capsuleIcon    = capsuleBubble ? capsuleBubble.querySelector('.sh-icon') : null;
     const capsuleText    = document.getElementById('capsuleNotifyText');
+    // The words inside it, on one line that slides along when it is longer than the capsule.
+    const capsuleLine    = capsuleText ? capsuleText.querySelector('.cap-notify-line') : null;
     const MAX_NOTIFS = 5;
 
     const NOTIF_ICONS = {
@@ -109,6 +111,13 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
      * here" twelve seconds late describes a drag the player has long finished.
      */
     const NOTIF_MAX_STALE_MS = 8000;
+
+    /* A NOTICE LONGER THAN THE CAPSULE SCROLLS, rather than ending in "…": it shows still for
+       LONG_HOLD_MS, slides to its last word at LONG_SPEED_EM a second, rests there LONG_REST_MS and
+       goes. A caller's longer duration is kept: the rest at the end takes what is left of it. */
+    const LONG_HOLD_MS  = 3000;
+    const LONG_REST_MS  = 2000;
+    const LONG_SPEED_EM = 3.5;   // the text's own size a second: about seven letters
 
     /** Each type's drawn mark (js/glyphs.js): a tick, a cross, an i, a !, centred in their boxes. */
     const NOTIF_GLYPHS = { success: 'success', error: 'fail', info: 'info', warning: 'warning' };
@@ -178,13 +187,54 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         capsuleBubble.style.setProperty('--cap-bubble-color', NOTIF_COLORS[type] || NOTIF_COLORS.info);
 
         // textContent, not innerHTML: this string can carry an item name a player chose.
-        capsuleText.textContent = String(data.text || '');
+        capsuleLine.textContent = String(data.text || '');
+        // The last notice's scroll goes with it: no class left, so the line snaps home untransitioned.
+        capsuleText.classList.remove('cap-long', 'cap-moving', 'cap-at-end');
 
         setCapsuleMode('notify');
         capsuleShowing = true;
 
+        const duration = data.duration || 3000;
         if (capsuleTimer) clearTimeout(capsuleTimer);
-        capsuleTimer = setTimeout(finishCapsule, data.duration || 3000);
+        if (capsuleOverflows()) {
+            capsuleText.classList.add('cap-long');
+            capsuleTimer = setTimeout(() => scrollCapsule(duration), LONG_HOLD_MS);
+        } else {
+            capsuleTimer = setTimeout(finishCapsule, duration);
+        }
+    }
+
+    /** Is the notice longer than the capsule holds? Asked of the cap the box opens to
+     *  (status-hud.css --cap-notify-max), since the box itself is still opening. */
+    function capsuleOverflows() {
+        const cs = getComputedStyle(capsuleText);
+        const room = parseFloat(cs.getPropertyValue('--cap-notify-max'))
+            - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return capsuleLine.offsetWidth > room;
+    }
+
+    /** A long notice's still moment is over: slide it to its last word, then rest it there. The
+     *  distance is measured now, from the box as it opened. */
+    function scrollCapsule(duration) {
+        if (capsuleMode() !== 'notify') { finishCapsule(); return; }
+
+        const cs = getComputedStyle(capsuleText);
+        const room = capsuleText.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const over = capsuleLine.offsetWidth - room;
+        if (over <= 0) {
+            capsuleTimer = setTimeout(finishCapsule, Math.max(0, duration - LONG_HOLD_MS));
+            return;
+        }
+
+        const ms = Math.round(over / (parseFloat(cs.fontSize) * LONG_SPEED_EM) * 1000);
+        capsuleText.style.setProperty('--cap-scroll-x', -over + 'px');
+        capsuleText.style.setProperty('--cap-scroll-ms', ms + 'ms');
+        capsuleText.classList.add('cap-moving');
+
+        capsuleTimer = setTimeout(() => {
+            capsuleText.classList.add('cap-at-end');
+            capsuleTimer = setTimeout(finishCapsule, Math.max(LONG_REST_MS, duration - LONG_HOLD_MS - ms));
+        }, ms);
     }
 
     /** The current capsule notification's time is up. */
