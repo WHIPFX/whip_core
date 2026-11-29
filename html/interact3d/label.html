@@ -57,7 +57,16 @@ html, body {
     var ctx = atlas.getContext('2d');
     var T = window.WhipOutlinedText;
 
+    // Its size, from its address (client/interact_world.lua puts it there): right from the first paint, whatever messages
+    // arrive before this page listens. The setup message says the same. These numbers only for the page opened by hand.
     var state = { width: 1024, rowH: 96, rows: 8 };
+    (function () {
+        var q = /[?&]width=(\d+)&rowH=(\d+)&rows=(\d+)/.exec(location.search || '');
+        if (!q) return;
+        state.width = Number(q[1]);
+        state.rowH = Number(q[2]);
+        state.rows = Number(q[3]);
+    })();
     var texts = [];
     // Each row's type, from the style of the prompt that holds it (labelWeight and the rest), or
     // nothing for the default look.

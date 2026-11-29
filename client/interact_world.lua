@@ -222,8 +222,14 @@ function R.attach()
         return
     end
 
-    labelPage = DuiPage.new({ name = 'interact3d', url = 'interact3d/label.html', width = LABEL_W,
-        height = LABEL_ROW_H * rowCount, txd = TXD_LABEL, tex = TEX_LABEL, setup = labelSetup,
+    -- ITS SIZE IS IN ITS ADDRESS, read as it loads: rows painted at the wrong height are sampled half one label, half the
+    -- next (an option stack showed two). A setup message can arrive before the page listens (it loads a script first), so
+    -- the setup is the address's numbers again, sent once more a moment later; that resend forgets what each row was told,
+    -- so the rows in use are painted again (paintRow), in case those messages went the same way.
+    labelPage = DuiPage.new({ name = 'interact3d', width = LABEL_W, height = LABEL_ROW_H * rowCount,
+        url = ('interact3d/label.html?width=%d&rowH=%d&rows=%d'):format(LABEL_W, LABEL_ROW_H, rowCount),
+        txd = TXD_LABEL, tex = TEX_LABEL, setup = labelSetup, bootMs = 300, again = { 800 },
+        onAgain = function() for i = 1, #rows do rows[i].text = nil end end,
         without = 'prompts show no words' })
     labelPage:ensure()
 

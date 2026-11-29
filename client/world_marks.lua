@@ -118,11 +118,13 @@ local function forgetSlots()
     end
 end
 
---- The browser, made the first time a mark is drawn and given back when the builder closes (WorldMarks.stop). Nothing
---- is sent to it until BOOT_MS after it is made; then its layout, and once more RESEND_MS later with every slot
---- painted again, in case it was not listening yet (a missed setup is a blank atlas).
+--- The browser, made the first time a mark is drawn and given back when the builder closes (WorldMarks.stop). Its size
+--- is in its address, read as it loads, so its cells are where the quads sample from the first paint. Nothing is sent to
+--- it until BOOT_MS after it is made; then its layout, and once more RESEND_MS later with every slot painted again, in
+--- case it was not listening yet (a missed setup is a blank atlas).
 local page = DuiPage.new({
-    name = 'worldmarks', url = 'interact3d/marks.html', width = ATLAS_W, height = ATLAS_H, txd = TXD, tex = TEX,
+    name = 'worldmarks', width = ATLAS_W, height = ATLAS_H, txd = TXD, tex = TEX,
+    url = ('interact3d/marks.html?cell=%d&text=%d&slots=%d'):format(CELL, TEXT_W, SLOTS),
     bootMs = BOOT_MS, setup = setupMessage, again = { RESEND_MS }, onAgain = forgetSlots, assets = true,
     without = 'the world builder draws no marks',
 })

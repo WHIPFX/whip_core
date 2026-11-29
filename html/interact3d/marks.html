@@ -151,8 +151,16 @@ html, body {
              + '<path d="M3.5 13h17"/><path d="M12 12v3"/></svg>',
     };
 
-    // Lua's numbers (the setup message); these only so the page is not blank opened in a browser.
+    // Lua's numbers: the size from the address (client/world_marks.lua puts it there, so the cells are right from the
+    // first paint), the kinds from the setup message. These only so the page is not blank opened in a browser.
     var state = { cell: 128, text: 640, slots: 12, kinds: [] };
+    (function () {
+        var q = /[?&]cell=(\d+)&text=(\d+)&slots=(\d+)/.exec(location.search || '');
+        if (!q) return;
+        state.cell = Number(q[1]);
+        state.text = Number(q[2]);
+        state.slots = Number(q[3]);
+    })();
     var slots = [];
     // LAID OUT IN A 128PX CELL, PAINTED AT LUA'S. Every size in this page (the disc's edge, the outline, the stem) is a
     // 128px cell's; Lua sizes the cell to the screen (client/world_marks.lua CELL), and the atlas is scaled up to it by
