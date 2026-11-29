@@ -576,7 +576,7 @@ local function whoRan(source)
     return p and p.fullName or GetPlayerName(source) or ('player ' .. source)
 end
 
--- /revive [id]: a downed player stood up; no id, you. DevTools.revive, as the Player Manager's Revive and /whip_revive.
+-- /revive [id]: a downed player stood up; no id, you. DevTools.revive, as the Player Manager's Revive.
 devCommand('revive', function(source, args)
     local target = targetOf(source, args[1], 'Usage: revive <id>', true)
     if not target then return end
@@ -585,11 +585,20 @@ devCommand('revive', function(source, args)
 end)
 
 -- /heal [id]: full health, food and drink for a player who is up (a downed one is revived with /revive); no id, you.
--- DevTools.heal, as the Player Manager's Heal and /whip_heal.
+-- DevTools.heal, as the Player Manager's Heal.
 devCommand('heal', function(source, args)
     local target = targetOf(source, args[1], 'Usage: heal <id>', true)
     if not target then return end
     local ok, msg = DevTools.heal(source, target)
+    reply(source, msg, ok and 'success' or 'error')
+end)
+
+-- /kill [id]: a player downed through the normal death flow; no id, you. DevTools.kill, as the Player Manager's Kill:
+-- nobody of your rank or above.
+devCommand('kill', function(source, args)
+    local target = targetOf(source, args[1], 'Usage: kill <id>', true)
+    if not target then return end
+    local ok, msg = DevTools.kill(source, target)
     reply(source, msg, ok and 'success' or 'error')
 end)
 
@@ -836,102 +845,6 @@ devCommand('announce', function(source, _, raw)
     })
     print(('[whip_core] Announcement by %s: %s'):format(whoRan(source), text))
 end)
-
--- ============================================
--- Death / Revive Commands
--- ============================================
-
--- /whip_revive <charId> — Revive a character by charId
-devCommand('whip_revive', function(source, args)
-    local charId = tonumber(args[1])
-    if not charId then
-        local msg = 'Usage: /whip_revive <charId>'
-        if source == 0 then
-            print('[whip_core] ' .. msg)
-        else
-            ShowError(source, msg)
-        end
-        return
-    end
-
-    local target, targetSrc = GetPlayerByCharId(charId)
-    if not target then
-        local msg = ('No active player with charId %d'):format(charId)
-        if source == 0 then
-            print('[whip_core] ' .. msg)
-        else
-            ShowError(source, msg)
-        end
-        return
-    end
-    ---@cast targetSrc -nil
-
-    if not target.isDead then
-        local msg = ('%s is not dead'):format(target.fullName)
-        if source == 0 then
-            print('[whip_core] ' .. msg)
-        else
-            ShowError(source, msg)
-        end
-        return
-    end
-
-    MarkPlayerAlive(targetSrc, target, 'revive:admin')
-    TriggerClientEvent('whip_core:client:revive', targetSrc)
-
-    local msg = ('Revived %s (charId: %d)'):format(target.fullName, charId)
-    if source == 0 then
-        print('[whip_core] ' .. msg)
-    else
-        ShowSuccess(source, msg)
-    end
-    print(('[whip_core] %s revived by source %d'):format(target.fullName, source))
-end)
-
--- /whip_reviveme — Revive yourself
-devCommand('whip_reviveme', function(source)
-    if source == 0 then
-        print('[whip_core] This command must be run in-game')
-        return
-    end
-
-    local player = Players[source]
-    if not player then
-        ShowError(source, 'No character loaded')
-        return
-    end
-
-    if not player.isDead then
-        ShowError(source, 'You are not dead')
-        return
-    end
-
-    MarkPlayerAlive(source, player, 'revive:self')
-    TriggerClientEvent('whip_core:client:revive', source)
-    ShowSuccess(source, 'You have been revived')
-    print(('[whip_core] %s [%d] self-revived via /whip_reviveme'):format(player.fullName, source))
-end)
-
---- A command that runs DevTools[name] on the character whose charId is typed, as /whip_revive takes one.
----@param name 'heal'|'kill'
-local function onCharacter(name)
-    return function(source, args)
-        local charId = tonumber(args[1])
-        if not charId then return reply(source, ('Usage: /whip_%s <charId>'):format(name), 'error') end
-        local target, targetSrc = GetPlayerByCharId(charId)
-        if not target then return reply(source, ('No active player with charId %d'):format(charId), 'error') end
-        ---@cast targetSrc -nil
-        local ok, msg = DevTools[name](source, targetSrc)
-        reply(source, msg, ok and 'success' or 'error')
-    end
-end
-local CHAR_PARAM = { { name = 'charId', help = 'Their character id' } }
-
--- /whip_heal <charId> — Full health, food and drink for a character who is up (DevTools.heal)
-devCommand('whip_heal', onCharacter('heal'), { help = 'Heal a character (staff)', params = CHAR_PARAM })
-
--- /whip_kill <charId> — Down a character through the normal death flow (DevTools.kill)
-devCommand('whip_kill', onCharacter('kill'), { help = 'Down a character (staff)', params = CHAR_PARAM })
 
 -- /whip_statebag [id] — Print all statebag values for a player
 devCommand('whip_statebag', function(source, args)

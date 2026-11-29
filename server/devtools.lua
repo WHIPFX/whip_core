@@ -567,9 +567,9 @@ end
 
 -- ---- Revive, heal and kill ----
 --
--- One way each, for the Player Manager's Revive, Heal and Kill cards below and /whip_heal and /whip_kill
+-- One way each, for the Player Manager's Revive, Heal and Kill cards below and /revive, /heal and /kill
 -- (server/commands.lua). All go through whip's own flows: a revive is MarkPlayerAlive plus the client's revive, as
--- /whip_revive and the RevivePlayer export do, then full food and drink; a heal is full health, food and drink
+-- the RevivePlayer export does, then full food and drink; a heal is full health, food and drink
 -- through Stats, as /w Restore does (no armour: that is not healing); a kill drops the ped's health to 0 on its own
 -- game, as Kill Me does, so the death is reported, confirmed and logged like any other. Nobody downs a player
 -- of their own rank or above; the console may down anyone. Each one goes on the player's activity log, naming who
@@ -646,7 +646,7 @@ function DevTools.heal(actor, target)
     local player, own = subjectOf(actor, target)
     if not player then return false, own end
     if player.isDead then
-        return false, own and 'You are down: use /whip_reviveme' or ('%s is down: revive them'):format(player.fullName)
+        return false, own and 'You are down: use /revive' or ('%s is down: revive them'):format(player.fullName)
     end
     local why = own and 'heal:self' or 'heal:admin'
     Stats.set(target, 'health', 1e9, why)

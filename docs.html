@@ -3507,7 +3507,7 @@ AddEventHandler('whip_core:player:logout', function() setWalk(0) end)   -- loggi
 <h3>Respawning and reviving</h3>
 <p>The death screen counts down <code>Config.RespawnTime</code> (10 seconds, also in <code>/whip</code> → Settings → Config), then shows <strong>Hold E to respawn</strong> (<kbd>A</kbd> on a controller). Holding it 1.5 seconds respawns them at a random hospital from <code>Config.RespawnLocations</code> (<code>vector4</code>s), with damage modifiers back to normal; the server refuses an earlier respawn.</p>
 <p><kbd>H</kbd> (<kbd>Y</kbd> on a controller) hides and shows the screen; respawning needs it showing. Themes recolour it with <code>--ui-death-curtain</code>.</p>
-<p>Admins revive with <code>/whip_revive &lt;charId&gt;</code> (console, or in game with <code>whip.devtools</code>), or themselves with <code>/whip_reviveme</code> (in game, <code>whip.devtools</code>). No item is needed. <code>/whip_heal &lt;charId&gt;</code> fills a character's health, food and drink, and <code>/whip_kill &lt;charId&gt;</code> downs them through the normal death flow (both console, or in game with <code>whip.devtools</code>). The Player Manager has the same three as Revive, Heal and Kill. <code>/revive [id]</code> and <code>/heal [id]</code> do the same by a player's server id, or with no id for yourself (<a href="#admin-commands">Admin commands</a>). Every revive and respawn sets health to 200 and armour to 0 and starts the 10-second spawn guard, when low hunger and thirst cost no health.</p>
+<p>Admins revive with <code>/revive [id]</code>: a player's server id, or no id for yourself (console with an id, or in game with <code>whip.devtools</code>). No item is needed. <code>/heal [id]</code> fills a player's health, food and drink, and <code>/kill [id]</code> downs them through the normal death flow, never anyone else of your rank or above (<a href="#admin-commands">Admin commands</a>). The Player Manager has the same three as Revive, Heal and Kill. Every revive and respawn sets health to 200 and armour to 0 and starts the 10-second spawn guard, when low hunger and thirst cost no health.</p>
 
 <h3>Holding a respawn</h3>
 
@@ -11911,6 +11911,7 @@ end</code></pre>
 <tr><td><code>/fix</code></td><td>Repairs the car you're in: engine, body, fuel tank and dirt</td></tr>
 <tr><td><code>/revive [id]</code> (console)</td><td>Stands a downed player up, with full food and drink; no id, you. As the Player Manager's Revive</td></tr>
 <tr><td><code>/heal [id]</code> (console)</td><td>Full health, food and drink for a player who is up (a downed one needs <code>/revive</code>); no id, you. As the Player Manager's Heal</td></tr>
+<tr><td><code>/kill [id]</code> (console)</td><td>Downs a player through the normal death flow; no id, you. Never anyone else of your rank or above, as the Player Manager's Kill</td></tr>
 <tr><td><code>/kick &lt;id&gt; [reason]</code> (console)</td><td>Kicks them, with a note on their account. Only someone below you, as the Player Manager's Kick</td></tr>
 <tr><td><code>/freeze &lt;id&gt;</code> (console)</td><td>Freezes them in place; again lets them go</td></tr>
 <tr><td><code>/bring &lt;id&gt;</code></td><td>Brings them to you</td></tr>
@@ -11930,7 +11931,7 @@ end</code></pre>
 <tr><td><strong>Teleport to Waypoint</strong></td><td>Once: to your map waypoint, onto the ground there, as <code>/tpm</code></td></tr>
 <tr><td><strong>Invisible</strong></td><td>Nobody sees you; you see yourself at half opacity</td></tr>
 <tr><td><strong>God Mode</strong></td><td>No damage; health kept full</td></tr>
-<tr><td><strong>Restore Player Cores</strong></td><td>Once: revives you if down (as <code>/whip_revive</code>), then fills your health, armour, food and drink</td></tr>
+<tr><td><strong>Restore Player Cores</strong></td><td>Once: revives you if down (as <code>/revive</code>), then fills your health, armour, food and drink</td></tr>
 <tr><td><strong>Reveal Players</strong></td><td>Every player as a named blip, and within 250 m a tag over their head: character name, charId and account name</td></tr>
 <tr><td><strong>Kill Me</strong></td><td>Once: an ordinary death where you are. Noclip and God Mode go off first</td></tr>
 <tr><td><strong>Repair Vehicle</strong></td><td>Once: repairs the car you're in, driving or not</td></tr>
