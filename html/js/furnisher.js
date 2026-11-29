@@ -141,12 +141,12 @@ function source(tab = fzTab) {
    (director/app.js builder.lore: each { key, name, model, picture, pictureFrame }). One picked is placed as that
    character: its ped, its name, def.lore (client/furnish_builder.lua pick, app.js newWorldThing). */
 const LORE_CLUSTER = { key: 'lore', label: 'Lore characters', glyph: 'star' };
-/* THE NPCs' GROUP CARDS as pictures: People's and Story Mode Characters' three faces side by side, each its head and
-   shoulders as the selection's picture shows one (fitAttrs `head`); Animals' a pug, whole (wider than tall). The Lore
-   characters' card keeps its star. */
+/* THE NPCs' GROUP CARDS as pictures: People's and Story Mode Characters' one face, its head and shoulders as the
+   selection's picture shows one (fitAttrs `head`); Animals' a pug, whole (wider than tall). The Lore characters' card
+   keeps its star. */
 const PED_CLUSTER_ART = {
-    people: { faces: ['a_m_m_hillbilly_02', 'a_m_m_rurmeth_01', 'a_f_m_genstreet_01'] },
-    characters: { faces: ['player_zero', 'player_one', 'player_two'] },
+    people: { face: 'a_m_m_rurmeth_01' },
+    characters: { face: 'player_two' },
     animals: { model: 'a_c_pug' },
 };
 const PED_GROUPS = PED_CLUSTERS.map((c) => ({ ...c, ...(PED_CLUSTER_ART[c.key] || {}) }));
@@ -212,13 +212,13 @@ function glyph(name) {
     return GLYPHS[name] || GLYPHS.none;
 }
 
-/** A group card's art: its `faces` side by side (peds, each head and shoulders), or the picture of its `model` (a car,
- *  a ped, a prop, as the tab's tiles are drawn), its glyph standing in while there is none; else its glyph. */
+/** A group card's art: its `face` (a ped, head and shoulders), or the picture of its `model` (a car, a ped, a prop, as
+ *  the tab's tiles are drawn), its glyph standing in while there is none; else its glyph. */
 function clusterArt(c) {
     const kind = TAB_KIND[fzTab];
-    if (kind === 'npc' && Array.isArray(c.faces) && c.faces.length) {
-        return '<span class="fz-cluster-faces">' + c.faces.map((m) => '<span class="fz-cluster-pic fz-cluster-face">'
-            + pictureOr('fz-cluster', pedImageUrl(m), c.glyph, fitAttrs('npc', m, true)) + '</span>').join('') + '</span>';
+    if (kind === 'npc' && typeof c.face === 'string' && c.face) {
+        return '<span class="fz-cluster-pic fz-cluster-face">'
+            + pictureOr('fz-cluster', pedImageUrl(c.face), c.glyph, fitAttrs('npc', c.face, true)) + '</span>';
     }
     const url = c.model && { vehicle: vehicleImageUrl, npc: pedImageUrl, prop: propImageUrl }[kind];
     if (!url) return '<span class="fz-cluster-art">' + glyph(c.glyph) + '</span>';

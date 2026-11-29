@@ -883,22 +883,12 @@ html[data-input="pad"] #furnisher.fz-director #fz-stepchip { display: inline-fle
 .fz-cluster-pic.fz-noimg .fz-cluster-img { display: none; }
 .fz-cluster-pic.fz-noimg .fz-cluster-fallback { display: block; }
 
-/* A group shown by several of its own (its `faces`: the NPCs' People and Story Mode Characters), side by side: a square
-   each, the head and shoulders as the selection's picture shows one (fitPicture's head). */
-.fz-cluster-faces {
-    width: 100%;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-}
+/* A group shown by one of its own's face (its `face`: the NPCs' People and Story Mode Characters): a square, the head
+   and shoulders as the selection's picture shows one (fitPicture's head). */
 .fz-cluster-face {
-    flex: 1 1 0;
-    width: auto;
-    height: auto;
-    max-width: 44px;
-    aspect-ratio: 1;
+    width: 44px;
+    max-width: 100%;
+    height: 44px;
     border-radius: 6px;
 }
 .fz-cluster-face .fz-cluster-fallback { width: 16px; height: 16px; color: rgba(255, 255, 255, 0.75); }
