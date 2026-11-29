@@ -683,7 +683,7 @@ define({
         elseif what == ATTACKS[3] then
             local a = attackOf(ctx, ctx.node.props.thing)
             if not a then
-                ctx:log('%s is not in the world (a car or an NPC: spawn it first; an NPC: one still alive)', tostring(ctx.node.props.thing))
+                ctx:log('%s is not in the world (a vehicle or an NPC: spawn it first; an NPC: one still alive)', tostring(ctx.node.props.thing))
                 return 'out'
             end
             -- What it attacks, and no player: one who hits it is fought back as ever (its fightBack).
@@ -1151,8 +1151,8 @@ local function spawnOne(ctx, worldId, made, byW, asTrailer)
 end
 
 define({
-    type = 'vehicle.spawn', v = 2, category = 'world', title = 'Spawn Car',
-    desc = 'Makes cars from the World tab where they were placed (and starts their tasks, when switched on). They are the scenario\'s, and go when it ends.',
+    type = 'vehicle.spawn', v = 2, category = 'world', title = 'Spawn Vehicle',
+    desc = 'Makes vehicles from the World tab where they were placed (and starts their tasks, when switched on). They are the scenario\'s, and go when it ends.',
     outputs = { 'out', 'failed', 'timeout' },
     labels = { out = 'Made' },
     latent = true, yields = true, heavy = true,
@@ -1165,21 +1165,21 @@ define({
         return props
     end,
     props = {
-        { key = 'cars', kind = 'worlds', worldKind = 'vehicle', label = 'Cars', max = MAX_CARS },
+        { key = 'cars', kind = 'worlds', worldKind = 'vehicle', label = 'Vehicles', max = MAX_CARS },
         -- (Its key is the car's own setting: its page, Key settings. keyOf above.)
         { key = 'tasks', kind = 'bool', label = 'Start their tasks', default = false,
           hint = 'On: each with a list on its page (Tasks) starts it as it is made. Off: a Start Tasks card starts them' },
     },
     check = function(props)
         local n = #carList(props)
-        if n == 0 then return 'Pick its car (or cars)' end
-        if n > MAX_CARS then return ('%d cars at most on one card'):format(MAX_CARS) end
+        if n == 0 then return 'Pick its vehicle (or vehicles)' end
+        if n > MAX_CARS then return ('%d vehicles at most on one card'):format(MAX_CARS) end
         return nil
     end,
     run = function(ctx)
         local list = carList(ctx.node.props)
         if #list == 0 then
-            ctx:log('it has no car to make')
+            ctx:log('it has no vehicle to make')
             return 'failed'
         end
         -- One after another, each in its own spot: Made once one is, Could not when not one could be.
@@ -1207,13 +1207,13 @@ define({
 local GIVE_TO = { 'on the ground', 'the player who set it off', 'everyone in the run' }
 
 define({
-    type = 'vehicle.dropKey', v = 1, category = 'world', title = 'Give Car Key', giveUp = 15, handsOut = true,
-    desc = 'Gives the scenario\'s car key to a player or everyone in the scenario, or drops it where an NPC fell or at a placed thing.',
+    type = 'vehicle.dropKey', v = 1, category = 'world', title = 'Give Vehicle Key', giveUp = 15, handsOut = true,
+    desc = 'Gives the scenario\'s vehicle key to a player or everyone in the scenario, or drops it where an NPC fell or at a placed thing.',
     outputs = { 'placed', 'failed', 'timeout' },
     labels = { placed = 'Given', failed = 'Could not' },
     latent = true, yields = true, heavy = true,
     props = {
-        { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Car', required = true },
+        { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Vehicle', required = true },
         { key = 'to', kind = 'select', label = 'To', options = GIVE_TO, default = GIVE_TO[1],
           optionLabels = { [GIVE_TO[3]] = 'everyone in the scenario' } },
         { key = 'at', kind = 'world', label = 'Where, on the ground (an NPC, or any placed thing)' },
@@ -1228,7 +1228,7 @@ define({
         local run, carW = ctx.run, ctx.node.props.car
         local id = runCar(ctx, carW)
         if not id then
-            ctx:log('%s: this run has made no such car (Spawn Car first)', tostring(carW))
+            ctx:log('%s: this run has made no such vehicle (Spawn Vehicle first)', tostring(carW))
             return 'failed'
         end
         -- The key whip's own keys are (Vehicles.keyMetadata), marked as the run's: in a test its end takes it back from
@@ -1285,12 +1285,12 @@ define({
 
 -- (Several: an outcome for each car or group, unless One for all.)
 define(DirectorNodes.eachOutcome({
-    type = 'vehicle.entered', v = 3, category = 'events', title = 'Car Entered',
+    type = 'vehicle.entered', v = 3, category = 'events', title = 'Vehicle Entered',
     desc = 'When a player within the scenario has entered the selected vehicle(s) (each with its own outcome, or all with one).',
     outputs = { 'out' },
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
     props = {
-        DirectorNodes.thingsField('car', 'vehicle', 'Cars'),
+        DirectorNodes.thingsField('car', 'vehicle', 'Vehicles'),
         { key = 'driver', kind = 'bool', label = 'Only the driver\'s seat', default = true },
     },
     event = {
@@ -1314,13 +1314,14 @@ define(DirectorNodes.eachOutcome({
     },
 }, { key = 'car', pin = 'out', since = 3 }))
 
--- (Several drop-offs or cars: an outcome for each drop-off, or for each car, unless One for all.)
+-- (Several drop-offs or vehicles: one outcome, or one for each vehicle or for each drop-off. All vehicles: every one
+-- delivered, the one outcome.)
 define(DirectorNodes.eachOutcome({
-    type = 'vehicle.reached', v = 3, category = 'world', title = 'Car Delivered',
+    type = 'vehicle.reached', v = 3, category = 'world', title = 'Vehicle Delivered',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Waits until a player in the scenario drives one of the scenario\'s cars picked to one of the placed things picked (a drop-off spot): one outcome, or one for each drop-off or for each car. Car lost: every one is gone, blown up or sunk.',
+    desc = 'Waits until a player in the scenario drives one of the scenario\'s vehicles picked (or all of them) to one of the placed things picked (a drop-off spot): one outcome, or one for each vehicle or for each drop-off. Vehicle lost: every one is gone, blown up or sunk (with All vehicles, any one).',
     outputs = { 'reached', 'lost', 'timeout' },
-    labels = { lost = 'Car lost', timeout = 'Too late' },
+    labels = { lost = 'Vehicle lost', timeout = 'Too late' },
     latent = true,
     pinWhen = DirectorFields.TIMES_OUT,   -- (with no time limit there is no Too late)
     upgrade = function(props)
@@ -1328,7 +1329,7 @@ define(DirectorNodes.eachOutcome({
         return DirectorNodes.toList(props, 'at')
     end,
     props = {
-        DirectorNodes.thingsField('car', 'vehicle', 'Cars (any one of them; or groups)'),
+        DirectorNodes.thingsField('car', 'vehicle', 'Vehicles (or groups)'),
         DirectorNodes.thingsField('at', nil, 'Where (placed things or groups: any one of them)'),
         { key = 'radius', kind = 'number', label = 'Within (metres)', default = 8, min = 1, max = 100, bySpot = 'at' },
         { key = 'driven', kind = 'bool', label = 'Driven by a player in the scenario', default = true },
@@ -1337,17 +1338,22 @@ define(DirectorNodes.eachOutcome({
     run = function(ctx)
         -- (A marker's shape only: its cars are this card's. One with no spot is said: placesOf.)
         local places = DirectorNodes.placesOf(ctx, 'at')
-        -- (Being claimed is not lost: Claim Car's record goes a moment before the owned one is out, and the run's
+        -- (Being claimed is not lost: Claim Vehicle's record goes a moment before the owned one is out, and the run's
         -- handle follows it then, main.lua.)
         local cars = DirectorNodes.carsOf(ctx, 'car')
         if #places == 0 or #cars == 0 then return 'lost' end
         local radius = tonumber(ctx:prop('radius')) or 8
         local driven = ctx:prop('driven') ~= false
-        local gone = {}
+        -- All vehicles: every one delivered (one lost can never be); else the first one there.
+        local every = ctx:prop('outcomes') == 'all' and #cars > 1
+        local gone, done = {}, {}
+        local last
         ctx:poll(1000, function()
-            local lost = 0
+            local lost, delivered = 0, 0
             for i, c in ipairs(cars) do
-                if gone[i] then
+                if done[i] then
+                    delivered = delivered + 1
+                elseif gone[i] then
                     lost = lost + 1
                 else
                     local ent, isLost = c.look()
@@ -1358,17 +1364,25 @@ define(DirectorNodes.eachOutcome({
                         for _, pl in ipairs(places) do
                             local ok, src = DirectorSpots.delivered(ctx, pl.spot, ent, pl.at, radius, driven)
                             if ok then
-                                -- (Its outcome: the drop-off's, or the car's: whichever its Outcomes follows.)
-                                local at, carW = pl.id, c.id
-                                local out = DirectorNodes.outFor(ctx, 'reached', {
-                                    at = function(id) return id == at end, car = function(id) return id == carW end })
-                                if not src then return out end
-                                Director.event(ctx.run, ctx.node.id, 'delivered', src)
-                                return out, { source = src }
+                                if src then Director.event(ctx.run, ctx.node.id, 'delivered', src) end
+                                if not every then
+                                    -- (Its outcome: the drop-off's, or the vehicle's: whichever its Outcomes follows.)
+                                    local at, carW = pl.id, c.id
+                                    local out = DirectorNodes.outFor(ctx, 'reached', {
+                                        at = function(id) return id == at end, car = function(id) return id == carW end })
+                                    return out, src and { source = src } or nil
+                                end
+                                done[i], delivered, last = true, delivered + 1, src or last
+                                break
                             end
                         end
                     end
                 end
+            end
+            if every then
+                if lost > 0 then return 'lost' end
+                if delivered < #cars then return nil end
+                return 'reached', last and { source = last } or nil
             end
             -- Lost when not one is left to bring.
             return lost == #cars and 'lost' or nil
@@ -1377,8 +1391,8 @@ define(DirectorNodes.eachOutcome({
         if seconds then ctx:after(seconds * 1000, 'timeout') end
         return nil
     end,
-}, { key = 'at', pin = 'reached', since = 3, under = 'at', also = { key = 'car', value = 'car' },
-     field = { optionLabels = { any = 'One for all', each = 'One per drop-off', car = 'One per car' } } }))
+}, { key = 'at', pin = 'reached', since = 3, under = 'at', also = { key = 'car', value = 'car' }, more = { 'all' },
+     field = DirectorNodes.VEHICLE_OUTCOMES }))
 
 -- ============================================
 -- Drop Item: any item, anywhere

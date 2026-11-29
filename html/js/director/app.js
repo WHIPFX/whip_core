@@ -2740,7 +2740,7 @@ function builderExtras(w) {
 /** What a thing's mark in the world builder says (client/world_marks.lua): the line under its name (what
  *  it is, and the card that uses it), and an item spot's item, by name and picture. */
 const MARK_KIND = { spot: 'Spot', groundItem: 'Item spot', container: 'Container', door: 'Door', npc: 'NPC',
-    vehicle: 'Car', prop: 'Prop', route: 'Route' };
+    vehicle: 'Vehicle', prop: 'Prop', route: 'Route' };
 function markOf(w, uses) {
     const d = w.def || {};
     const used = uses.length ? ' · used by ' + (uses.length === 1 ? uses[0] : uses.length + ' cards') : '';
@@ -2892,7 +2892,7 @@ function recHud(d) {
     q('.dr-rec-time').textContent = clock((d.ms || 0) / 1000, true);
     q('.dr-rec-of').textContent = 'of ' + clock(Math.round((d.max || 0) / 1000));
     q('.dr-rec-sub').textContent = d.phase === 'held' ? `Stopped: ${d.why || 'held'}. Save it, or start again`
-        : d.phase === 'saving' ? `Sending it to the server${d.why ? ` (${d.why})` : ''}` : d.phase === 'count' ? 'The car is held on its spot' : 'Drive';
+        : d.phase === 'saving' ? `Sending it to the server${d.why ? ` (${d.why})` : ''}` : d.phase === 'count' ? 'The vehicle is held on its spot' : 'Drive';
     q('.dr-rec-count').textContent = d.phase === 'count' && d.count ? String(d.count) : '';
 }
 
@@ -3838,7 +3838,7 @@ export const builder = {
         if (!w) return 'It is not one of the scenario\'s things yet';
         if (w.kind === 'door') return 'A door is the world\'s own: it cannot be copied';
         if (!thingIs(w.kind, 'copy')) return 'That cannot be copied';
-        if (w.kind === 'groundItem' && typeof w.def.keyOf === 'string') return 'A car\'s key spot comes with its car: duplicate the car';
+        if (w.kind === 'groundItem' && typeof w.def.keyOf === 'string') return 'A vehicle\'s key spot comes with its vehicle: duplicate the vehicle';
         if (!w.def.coords) return 'Put it down first';
         commitField();
         const c = copyOfThing(w);
@@ -4761,7 +4761,7 @@ export function message(d) {
             ed.takeOpen = w.id + '#' + d.id;
             ed.changed();
             status(filled ? 'Driving event saved, and picked in the task or card that had none: Save the scenario to keep it'
-                : 'Driving event saved: Save the scenario to keep it on the car', 'ok');
+                : 'Driving event saved: Save the scenario to keep it on the vehicle', 'ok');
             break;
         }
         case 'directorPlaceRefused':

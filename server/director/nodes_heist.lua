@@ -261,7 +261,7 @@ end
 define({
     type = 'point.menu', v = 2, category = 'world', title = 'Interaction Menu',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A prompt with a menu on each placed thing, NPC, car or container picked (the same menu on all of them). Each choice is an output; choices can nest three deep.',
+    desc = 'A prompt with a menu on each placed thing, NPC, vehicle or container picked (the same menu on all of them). Each choice is an output; choices can nest three deep.',
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
     outputs = { 'item1', 'item2', 'item3', 'item4', 'item5', 'item6', 'item7', 'item8', 'timeout' },
     labels = { item1 = 'Choice 1', item2 = 'Choice 2', item3 = 'Choice 3', item4 = 'Choice 4', item5 = 'Choice 5',

@@ -488,7 +488,7 @@ end
 
 --- What each kind's mark calls it, when the page sent nothing better.
 local MARK_TEXT = { spot = 'Spot', groundItem = 'Item spot', container = 'Container', door = 'Door', npc = 'NPC',
-                    hero = 'Character', vehicle = 'Car', prop = 'Prop', point = 'Point', route = 'Route',
+                    hero = 'Character', vehicle = 'Vehicle', prop = 'Prop', point = 'Point', route = 'Route',
                     prompt = 'Interaction point' }
 
 --- [item] = its mark, kept and refilled frame to frame (client/world_marks.lua).

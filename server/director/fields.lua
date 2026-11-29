@@ -247,7 +247,7 @@ K('runItem', { card = true,
     check = function(f, v, cx)
         if type(v) ~= 'string' or v == '' then return name(f) .. ' must name an item' end
         if not DirectorGraph.scenarioItems(cx.doc)[v] then
-            return ('%s: "%s" is not one the scenario places or gives (an item spot, Give Item, Drop Item, Put in Car or Create Container)')
+            return ('%s: "%s" is not one the scenario places or gives (an item spot, Give Item, Drop Item, Put in Vehicle or Create Container)')
                 :format(name(f), v)
         end
     end,
@@ -303,16 +303,16 @@ K('take', { card = true, step = true,
                 if type(t) == 'table' and math.tointeger(tonumber(t.id)) == id then listed = true end
             end
         end
-        if not id or not listed then return ('%s: pick one of the car\'s driving events (record one on its page)'):format(name(f)) end
+        if not id or not listed then return ('%s: pick one of the vehicle\'s driving events (record one on its page)'):format(name(f)) end
     end,
     read = function(f, v, cx)
         local n = math.tointeger(tonumber(v))
         if not n or n < 1 then
-            if f.required then return nil, 'has no driving event picked (record one on the car\'s page)' end
+            if f.required then return nil, 'has no driving event picked (record one on the vehicle\'s page)' end
             return nil
         end
         -- (One its car no longer has, removed from its page, is never played.)
-        if cx.owner and not DirectorTakes.onCar(cx.owner, n) then return nil, 'was removed from the car: pick another' end
+        if cx.owner and not DirectorTakes.onCar(cx.owner, n) then return nil, 'was removed from the vehicle: pick another' end
         return n
     end })
 

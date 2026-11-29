@@ -236,21 +236,22 @@ goalCard(DirectorNodes.eachOutcome({
 -- Deliver the Car
 -- ============================================
 
--- (Any one car, to one of several drop-offs: an outcome for each drop-off, or for each car, unless One for all. Each car:
--- the one.)
+-- (Any one vehicle, to one of several drop-offs: one outcome, or one for each vehicle or for each drop-off. All vehicles:
+-- every one to a drop-off, the one outcome.)
 goalCard(DirectorNodes.eachOutcome({
-    type = 'goal.deliverCar', v = 3, title = 'Goal: Deliver the Car', objective = 'Deliver the car to the marked spot',
-    desc = 'Tells the players to drive the scenario\'s car (one of several, or each of them) to a drop-off (any one of several), and marks it: one outcome, or one for each drop-off or for each car. Car lost: destroyed or gone.',
+    type = 'goal.deliverCar', v = 4, title = 'Goal: Deliver the Vehicle', objective = 'Deliver the vehicle to the marked spot',
+    desc = 'Tells the players to drive the scenario\'s vehicle (any one of several, or all of them) to a drop-off (any one of several), and marks it: one outcome, or one for each vehicle or for each drop-off. Vehicle lost: destroyed or gone.',
     outputs = { 'done', 'lost' },
-    labels = { done = 'Delivered', lost = 'Car lost' },
+    labels = { done = 'Delivered', lost = 'Vehicle lost' },
     upgrade = function(props)
         DirectorNodes.toList(props, 'car')
+        -- (Its Deliver choice, Each one of them, is All vehicles in its Outcomes now.)
+        if props.which == 'all' then props.outcomes = 'all' end
+        props.which = nil
         return DirectorNodes.toList(props, 'at')
     end,
     props = {
-        DirectorNodes.thingsField('car', 'vehicle', 'Cars (or groups)'),
-        -- Each of them: every car to a drop-off (a car lost is the goal lost); any one: the first one there.
-        DirectorNodes.whichField('car', 'Deliver', { optionLabels = { any = 'Any one of them', all = 'Each one of them' } }),
+        DirectorNodes.thingsField('car', 'vehicle', 'Vehicles (or groups)'),
         DirectorNodes.thingsField('at', nil, 'Drop-off (placed things or groups: any one of them)'),
         { key = 'radius', kind = 'number', label = 'Within (metres)', default = 8, min = 1, max = 100, bySpot = 'at' },
         { key = 'driven', kind = 'bool', label = 'Only a player in the scenario can complete this goal', default = true },
@@ -262,7 +263,8 @@ goalCard(DirectorNodes.eachOutcome({
         if #cars == 0 or #places == 0 then return 'lost' end
         local radius = tonumber(ctx:prop('radius')) or 8
         local driven = ctx:prop('driven') ~= false
-        local every = DirectorNodes.wantsEvery(ctx) and #cars > 1
+        -- All vehicles: every one to a drop-off (one lost is the goal lost); else the first one there.
+        local every = ctx:prop('outcomes') == 'all' and #cars > 1
         local g = up(every and ('%s (0/%d)'):format(text, #cars) or nil)
         if ctx:prop('mark') ~= false then
             for i, pl in ipairs(places) do g.mark('at' .. i, pl.at, { label = pl.w.label, route = #places == 1 }) end
@@ -315,9 +317,8 @@ goalCard(DirectorNodes.eachOutcome({
         end)
         return nil
     end,
-}, { key = 'at', pin = 'done', only = { key = 'which', isnt = 'all' }, since = 3, under = 'at',
-     also = { key = 'car', value = 'car' },
-     field = { optionLabels = { any = 'One for all', each = 'One per drop-off', car = 'One per car' } } }))
+}, { key = 'at', pin = 'done', since = 3, under = 'at', also = { key = 'car', value = 'car' }, more = { 'all' },
+     field = DirectorNodes.VEHICLE_OUTCOMES }))
 
 -- ============================================
 -- Kill Them All
@@ -592,13 +593,13 @@ goalCard(DirectorNodes.eachOutcome({
 
 -- (Several to steal: an outcome for each car, unless One for all.)
 goalCard(DirectorNodes.eachOutcome({
-    type = 'goal.stealCar', v = 3, title = 'Goal: Steal the Car', objective = 'Steal the car',
-    desc = 'Tells the players to steal one of the scenario\'s cars (any of those picked, each with its own outcome or all with one), and marks them. Done when one of them is in a driver\'s seat. Car lost: every one destroyed or gone.',
+    type = 'goal.stealCar', v = 3, title = 'Goal: Steal the Vehicle', objective = 'Steal the vehicle',
+    desc = 'Tells the players to steal one of the scenario\'s vehicles (any of those picked, each with its own outcome or all with one), and marks them. Done when one of them is in a driver\'s seat. Vehicle lost: every one destroyed or gone.',
     outputs = { 'done', 'lost' },
-    labels = { done = 'In the car', lost = 'Car lost' },
+    labels = { done = 'In the vehicle', lost = 'Vehicle lost' },
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
     props = {
-        DirectorNodes.thingsField('car', 'vehicle', 'Cars (any one of them; or groups)'),
+        DirectorNodes.thingsField('car', 'vehicle', 'Vehicles (any one of them; or groups)'),
         { key = 'driver', kind = 'bool', label = 'Only the driver\'s seat', default = true },
     },
     run = function(ctx, up)
@@ -619,7 +620,7 @@ goalCard(DirectorNodes.eachOutcome({
                     else
                         left = left + 1
                         if ent then
-                            if mark then g.mark('car' .. i, GetEntityCoords(ent), { label = type(c.w) == 'table' and c.w.label or 'Car', color = 3 }) end
+                            if mark then g.mark('car' .. i, GetEntityCoords(ent), { label = type(c.w) == 'table' and c.w.label or 'Vehicle', color = 3 }) end
                             local driver = GetPedInVehicleSeat(ent, -1)
                             for _, s in ipairs(ctx:players()) do
                                 local ped = GetPlayerPed(s)

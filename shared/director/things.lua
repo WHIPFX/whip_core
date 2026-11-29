@@ -17,9 +17,10 @@ local T = DirectorThings
 T.KINDS = {
     npc = { label = 'New NPC', base = 'npc', title = 'NPC', noun = 'NPC', needs = { key = 'model', what = 'ped model' },
             tasks = true, builder = true, copy = true, remodel = true, spawn = 'NPC' },
-    vehicle = { label = 'New car', base = 'car', title = 'Car', noun = 'car', group = 'Car', needs = { key = 'model', what = 'car model' },
-                runOnly = true, notStanding = '"%s" is a car: cars are made by a run (Spawn Car), not standing',
-                tasks = true, builder = true, copy = true, remodel = true, spawn = 'car' },
+    vehicle = { label = 'New vehicle', base = 'car', title = 'Vehicle', noun = 'vehicle', group = 'Vehicle',
+                needs = { key = 'model', what = 'vehicle model' },
+                runOnly = true, notStanding = '"%s" is a vehicle: vehicles are made by a run (Spawn Vehicle), not standing',
+                tasks = true, builder = true, copy = true, remodel = true, spawn = 'vehicle' },
     prop = { label = 'New prop', base = 'prop', title = 'Prop', noun = 'prop', group = 'Prop', needs = { key = 'model', what = 'prop model' },
              tasks = true, builder = true, copy = true, remodel = true, spawn = 'prop' },
     spot = { label = 'Spot', base = 'spot', title = 'Spot', noun = 'spot', place = true, builder = true, copy = true },
@@ -44,7 +45,7 @@ T.NAMED_IN = {
     { kind = 'vehicle', path = 'riders[].npc', says = 'rides in it' },
     { kind = 'vehicle', path = 'takes[].tow.tracks{}', says = 'a trailer its driving event hitched' },
     { kind = 'vehicle', path = 'takes[].tow.events[].w', says = 'a trailer its driving event hitched' },
-    { kind = 'groundItem', path = 'keyOf', says = 'the car it is the key spot of' },
+    { kind = 'groundItem', path = 'keyOf', says = 'the vehicle it is the key spot of' },
     { kind = 'spot', path = 'marker.thing', says = 'sets its marker off' },
     { kind = 'prop', path = 'attach.to', says = 'what it is attached to' },
 }

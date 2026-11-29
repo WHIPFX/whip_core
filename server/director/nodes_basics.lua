@@ -409,7 +409,7 @@ end
 
 define({
     type = 'world.remove', v = 2, category = 'world', title = 'Remove', giveUp = 15,
-    desc = 'Takes away what the scenario made for the placed things (or groups) picked, there and then: their NPCs, cars, props, items on the ground and containers.',
+    desc = 'Takes away what the scenario made for the placed things (or groups) picked, there and then: their NPCs, vehicles, props, items on the ground and containers.',
     outputs = { 'out', 'timeout' },
     labels = { out = 'Done' },
     latent = true, yields = true,
@@ -423,7 +423,7 @@ define({
                 ctx:log('%s: this run has made nothing for it', tostring(worldId))
             elseif h.claimed then
                 -- A claimed car is the player's own now: never taken away.
-                ctx:log('%s is the player\'s car now: it stays', tostring(worldId))
+                ctx:log('%s is the player\'s vehicle now: it stays', tostring(worldId))
             else
                 made[#made + 1] = { worldId, h }
             end
@@ -450,21 +450,21 @@ define({
 
 -- (Several: an outcome for each car or group, unless One for all.)
 define(DirectorNodes.eachOutcome({
-    type = 'vehicle.destroyed', v = 3, category = 'world', title = 'Car Destroyed',
+    type = 'vehicle.destroyed', v = 3, category = 'world', title = 'Vehicle Destroyed',
     once = false,   -- (the run waits here for what happens to the car: never Only Once, nodes.lua)
-    desc = 'Waits until one of the cars picked is blown up, sunk, or gone from the world (each with its own outcome, or all with one).',
+    desc = 'Waits until one of the vehicles picked is blown up, sunk, or gone from the world (each with its own outcome, or all with one).',
     outputs = { 'destroyed' },
     labels = { destroyed = 'Destroyed or gone' },
     latent = true,
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
-    props = { DirectorNodes.thingsField('car', 'vehicle', 'Cars') },
+    props = { DirectorNodes.thingsField('car', 'vehicle', 'Vehicles') },
     run = function(ctx)
         local cars = DirectorNodes.carsOf(ctx, 'car')
         ctx:poll(1000, function()
             for _, c in ipairs(cars) do
                 local _, lost = c.look()
                 if lost then
-                    Director.event(ctx.run, ctx.node.id, 'car destroyed')
+                    Director.event(ctx.run, ctx.node.id, 'vehicle destroyed')
                     return DirectorNodes.outFor(ctx, 'destroyed', function(id) return id == c.id end)
                 end
             end
@@ -476,15 +476,15 @@ define(DirectorNodes.eachOutcome({
 
 -- (Several: an outcome for each car or group, unless One for all.)
 define(DirectorNodes.eachOutcome({
-    type = 'vehicle.damaged', v = 3, category = 'world', title = 'Car Damaged',
+    type = 'vehicle.damaged', v = 3, category = 'world', title = 'Vehicle Damaged',
     once = false,   -- (the run waits here for what happens to the car: never Only Once, nodes.lua)
-    desc = 'When one of the cars picked takes more damage than set, from when this card starts (each with its own outcome, or all with one). Destroyed or gone counts too.',
+    desc = 'When one of the vehicles picked takes more damage than set, from when this card starts (each with its own outcome, or all with one). Destroyed or gone counts too.',
     outputs = { 'damaged' },
     labels = { damaged = 'Damaged' },
     latent = true,
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
     props = {
-        DirectorNodes.thingsField('car', 'vehicle', 'Cars'),
+        DirectorNodes.thingsField('car', 'vehicle', 'Vehicles'),
         { key = 'percent', kind = 'number', label = 'More than (% damage)', default = 5, min = 1, max = 100 },
     },
     run = function(ctx)
@@ -508,7 +508,7 @@ define(DirectorNodes.eachOutcome({
                     elseif d ~= nil then
                         if d - base[carW] > limit then reads[carW] = (reads[carW] or 0) + 1 else reads[carW] = 0 end
                         if reads[carW] >= 2 then
-                            Director.event(ctx.run, ctx.node.id, 'car damaged', nil, ('%d%%'):format(math.floor(d - base[carW])))
+                            Director.event(ctx.run, ctx.node.id, 'vehicle damaged', nil, ('%d%%'):format(math.floor(d - base[carW])))
                             return DirectorNodes.outFor(ctx, 'damaged', function(id) return id == carW end)
                         end
                     end

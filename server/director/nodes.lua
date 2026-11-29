@@ -307,13 +307,19 @@ end
 --- `o.field`: the card's own words for its Outcomes field (label, options' order, optionLabels: Go To's Get to).
 --- `o.under`: the field it sits under (else `only`'s, else the list's). `o.name(entry)`: an entry as Check names it (a
 --- slot's item). `o.also`: { key, value }, a second list the outcomes may follow instead, picked as the Outcomes field's
---- third value (Deliver the Car: one per drop-off, or one per car); the numbered outcomes are then that list's entries.
---- Answers the definition.
+--- third value (Deliver the Vehicle: one per drop-off, or one per vehicle); the numbered outcomes are then that list's
+--- entries. `o.more`: further values of the Outcomes field, each of them the one outcome, for the card to read itself
+--- (Deliver the Vehicle's All vehicles); their words go in `o.field`. Answers the definition.
 function DirectorNodes.eachOutcome(def, o)
     local key, slots, pin, only, since, also = o.key, o.slots, o.pin, o.only, o.since, o.also
+    local more = o.more or {}
     assert((key == nil) ~= (slots == nil), def.type .. ': eachOutcome takes a key or slots')
     assert(not also or (key and type(also.key) == 'string' and type(also.value) == 'string' and also.value ~= 'each'
         and also.value ~= 'any'), def.type .. ': eachOutcome also is { key, value } beside a list key')
+    for _, v in ipairs(more) do
+        assert(type(v) == 'string' and v ~= 'each' and v ~= 'any' and not (also and v == also.value),
+            def.type .. ': eachOutcome more is values of its own')
+    end
     local max = slots and #slots or DirectorNodes.EACH_MAX
     assert(math.type(since) == 'integer' and math.type(def.v) == 'integer' and since <= def.v,
         def.type .. ': eachOutcome needs since, a version the card has reached')
@@ -354,14 +360,15 @@ function DirectorNodes.eachOutcome(def, o)
         off = { all = { notWhen(onEach), notWhen(onAlso) } }
         for i = 1, max do pw[pin .. i] = { any = { axis('each', key, i), axis(also.value, also.key, i) } } end
     else
-        on = { all = { { key = 'outcomes', isnt = 'any' }, many } }
-        off = { any = { { key = 'outcomes', is = 'any' }, notWhen(many) } }
+        -- ('each' (or left at its default): one for each; any other value, One for all's or one of `more`, the one.)
+        on = { all = { { key = 'outcomes', is = 'each' }, many } }
+        off = { any = { { key = 'outcomes', isnt = 'each' }, notWhen(many) } }
         if only then
             on.all[#on.all + 1] = only
             off.any[#off.any + 1] = notWhen(only)
         end
         for i = 1, max do
-            local c = { all = { { key = 'outcomes', isnt = 'any' }, many, has(i) } }
+            local c = { all = { { key = 'outcomes', is = 'each' }, many, has(i) } }
             if only then c.all[#c.all + 1] = only end
             pw[pin .. i] = c
         end
@@ -377,22 +384,25 @@ function DirectorNodes.eachOutcome(def, o)
         if out == pin then for i = 1, max do outs[#outs + 1] = pin .. i end end
     end
     def.outputs = outs
-    -- Its Outcomes field, two keys (three with `also`): under the field it is for (or under `only`'s, which hides it: a
-    -- choice below never takes away one above), asked only while there is a choice to make.
+    -- Its Outcomes field, two keys (more with `also` and `more`): under the field it is for (or under `only`'s, which
+    -- hides it: a choice below never takes away one above), asked only while there is a choice to make.
     local shown = many
     if also then shown = { any = { { key = key, atLeast = 2 }, { key = also.key, atLeast = 2 } } } end
     local field = { key = 'outcomes', kind = 'select', label = 'Outcomes', options = { 'any', 'each' }, default = 'each',
                     optionLabels = { any = 'One for all', each = 'One for each' }, look = 'seg',
                     when = only and { all = { shown, only } } or shown }
-    if also then field.options[3] = also.value end
+    if also then field.options[#field.options + 1] = also.value end
+    for _, v in ipairs(more) do field.options[#field.options + 1] = v end
     -- (Its own words only: its key, values and when stay, so outFor and the wires read every card alike.)
     local words = type(o.field) == 'table' and o.field or {}
     if type(words.label) == 'string' then field.label = words.label end
     if type(words.options) == 'table' then
-        local set = {}
+        local set, own = {}, {}
         for _, v in ipairs(words.options) do set[v] = true end
-        assert(#words.options == #field.options and set.each and set.any and (not also or set[also.value]),
-            def.type .. ': its Outcomes options are its own values, in any order')
+        for _, v in ipairs(field.options) do own[v] = true end
+        local same = #words.options == #field.options
+        for v in pairs(own) do same = same and set[v] == true end
+        assert(same, def.type .. ': its Outcomes options are its own values, in any order')
         field.options = words.options
     end
     if type(words.optionLabels) == 'table' then field.optionLabels = words.optionLabels end
@@ -444,6 +454,13 @@ function DirectorNodes.eachOutcome(def, o)
     end
     return def
 end
+
+--- The vehicle cards' Outcomes (Deliver the Vehicle, Vehicle Delivered: eachOutcome with also = their vehicles and
+--- more = { 'all' }), in this order.
+DirectorNodes.VEHICLE_OUTCOMES = {
+    options = { 'any', 'all', 'car', 'each' },
+    optionLabels = { any = 'Any vehicle', all = 'All vehicles', car = 'One per vehicle', each = 'One per drop-off' },
+}
 
 --- Is a card of one outcome for each (eachOutcome) set to One for each now, with a choice to make?
 function DirectorNodes.eachOn(ctx)

@@ -219,7 +219,7 @@ function worldsField(ed, node, f, lab) {
     const kind = f.worldKind || (tasks ? '' : 'npc');
     const car = kind === 'vehicle';
     const point = kind === 'prompt';
-    const word = kind === 'npc' ? 'NPC' : car ? 'car' : point ? 'interaction point' : 'thing';
+    const word = kind === 'npc' ? 'NPC' : car ? 'vehicle' : point ? 'interaction point' : 'thing';
     // (What its page sets: an NPC's ped, a car's model, a point's prompt; the open button's tooltip says the same.)
     const sets = car ? 'model, plate, key and tasks' : point ? 'words, look and ranges' : 'ped, weapon and tasks';
     const say = tasks ? (ids.length > 1 ? `${ids.length}, all started at once` : 'each one\'s list is on its page (Tasks)')
@@ -258,7 +258,7 @@ function worldsField(ed, node, f, lab) {
     if (tasks) {
         if (!full && !free.length) {
             html += `<div class="dr-hint">${ids.length ? 'Everything with tasks is on it.' : 'Nothing has tasks yet.'}`
-                + ' Only an NPC, car or prop with tasks (its page: Tasks) can go on this card.</div>';
+                + ' Only an NPC, vehicle or prop with tasks (its page: Tasks) can go on this card.</div>';
         }
     } else if (!full && !ed.inBuilder && !free.length) {
         // (A new one is made in the World tab, never from here: the New NPC button went, Josh, 10 Nov 2026.)
@@ -564,7 +564,7 @@ function itemPicker(ed) {
         + `${own ? ' the scenario places or gives' : ''}</div>`
         + '</div>'
         + `<div class="dr-pal-list dr-pick-list">${rows || (own && !own.size
-            ? '<div class="dr-none">The scenario places or gives no items yet: an item spot (World), or a Give Item, Drop Item, Put in Car or Create Container card</div>'
+            ? '<div class="dr-none">The scenario places or gives no items yet: an item spot (World), or a Give Item, Drop Item, Put in Vehicle or Create Container card</div>'
             : '<div class="dr-none">No item matches</div>')}</div>`;
 }
 
@@ -829,7 +829,7 @@ function fieldHtml(ed, node, f, t, v, lab) {
             // One of the car's takes (the car the field named by `of` holds): recorded on that car's page.
             const car = node && f.of ? findWorld(ed.doc, node.props[f.of]) : null;
             const takes = car ? takesOf(car) : [];
-            const hint = !car ? 'pick the car first' : takes.length ? '' : 'record one on the car\'s page: Scripted Driving Events';
+            const hint = !car ? 'pick the vehicle first' : takes.length ? '' : 'record one on the vehicle\'s page: Scripted Driving Events';
             return selectField(t, f.key, v == null ? '' : String(v), takes.map((k) => [String(k.id), takeText(k)]),
                 { label: lab, hint, none: '— pick a driving event —' });
         }
@@ -1667,8 +1667,8 @@ function takesGroup(ed, w) {
     const placed = w.def.coords && typeof w.def.coords.x === 'number';
     // (How recording goes is said while it is under way: client/director_takes.lua. Only why the button is off is said here.)
     html += `<div class="dr-btns"><button class="dr-btn primary" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>Record a Scripted Driving Event</button></div>`
-        + (placed ? '' : '<div class="dr-hint">Place the car first: you drive from where it is placed.</div>')
-        + (placed ? '<div class="dr-hint">While you record, the scenario\'s other cars with no take stand where they are placed: back into a trailer to hook it. A trailer you hook is saved as it went, and plays that way with the car. Cars with a take drive it beside you, with their trailers.</div>' : '');
+        + (placed ? '' : '<div class="dr-hint">Place the vehicle first: you drive from where it is placed.</div>')
+        + (placed ? '<div class="dr-hint">While you record, the scenario\'s other vehicles with no take stand where they are placed: back into a trailer to hook it. A trailer you hook is saved as it went, and plays that way with the vehicle. Vehicles with a take drive it beside you, with their trailers.</div>' : '');
     return html;
 }
 
@@ -2060,7 +2060,7 @@ function carKeyGroup(ed, w) {
     const inside = k.exists === true && (k.where === 'ignition' || k.where === 'glovebox' || k.where === 'trunk');
     if (k.exists === true) {
         html += selectField(t, 'where', k.where, KEY_WHERE, { label: 'Where the key is', none: '— pick where —' });
-        if (k.where === 'card') html += '<div class="dr-hint">Spawn Car makes it without its key: a Give Car Key card gives it, when and to whom the card says.</div>';
+        if (k.where === 'card') html += '<div class="dr-hint">Spawn Vehicle makes it without its key: a Give Vehicle Key card gives it, when and to whom the card says.</div>';
         if (k.where === 'world') {
             const spot = typeof k.spot === 'string' ? findWorld(ed.doc, k.spot) : null;
             const placed = spot && spot.def && spot.def.coords;
@@ -2089,8 +2089,8 @@ const MARKER_ACTIVATE = [['one', 'Any player'], ['all', 'All players'], ['vehicl
 const MARKER_SAYS = {
     one: 'Goes on when one of the scenario\'s players stands in it.',
     all: 'Goes on when every one of the scenario\'s players is in it.',
-    vehicle: 'Goes on when one of the scenario\'s players drives a car into it.',
-    thing: 'Goes on when that NPC or car is in it.',
+    vehicle: 'Goes on when one of the scenario\'s players drives a vehicle into it.',
+    thing: 'Goes on when that NPC or vehicle is in it.',
 };
 
 /** The spot a field's placed thing is, when it has a marker (a look whip draws); else null. Several (a list, a group as
@@ -2131,7 +2131,7 @@ function markerGroup(ed, w) {
                 fallback: typeof m.w === 'number' ? m.w : 4, unit: ' m' })
             + symbol();
     } else {
-        html += '<div class="dr-hint">The garages\' own bay, turned with the spot. A car must stand square to it, either way round.</div>'
+        html += '<div class="dr-hint">The garages\' own bay, turned with the spot. A vehicle must stand square to it, either way round.</div>'
             // The symbol in its middle: the garage unless another is picked (client/director_spots.lua draws it).
             + glyphField(ed, t, 'icon', m.icon, { label: 'Symbol', fallback: 'garage', open: ed.glyphOpen === t + '|icon' });
     }
@@ -2143,12 +2143,12 @@ function markerGroup(ed, w) {
         + segField(t, 'activate', m.activate, MARKER_ACTIVATE, { label: 'Set off by', fallback });
     if (act === 'thing') {
         const things = worldOptions(ed).filter(([id]) => { const o = findWorld(ed.doc, id); return o && (o.kind === 'npc' || o.kind === 'vehicle'); });
-        html += selectField(t, 'thing', m.thing, things, { label: 'Which', none: '— an NPC or a car —' });
+        html += selectField(t, 'thing', m.thing, things, { label: 'Which', none: '— an NPC or a vehicle —' });
     }
     if (act === 'vehicle' || act === 'thing') {
-        html += switchField(t, 'still', m.still, { label: 'Stopped in it', fallback: true, hint: 'A car must stand still: parked' });
+        html += switchField(t, 'still', m.still, { label: 'Stopped in it', fallback: true, hint: 'A vehicle must stand still: parked' });
     }
-    return html + `<div class="dr-hint">${e(MARKER_SAYS[act])} Deliver the Car, Car Delivered and Bring Item To take only its shape.</div>`;
+    return html + `<div class="dr-hint">${e(MARKER_SAYS[act])} Deliver the Vehicle, Vehicle Delivered and Bring Item To take only its shape.</div>`;
 }
 
 /** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec), under its name
@@ -2293,12 +2293,12 @@ function generalFields(ed, w, i) {
                 // (Each player's own game, while they stand on it: client/director_standon.lua; an NPC on it, its owner's:
                 // client/npcs.lua ride.)
                 + switchField(d, 'standOn', w.def.standOn, { label: 'Players and NPCs can stand on it while it moves',
-                    hint: 'Most cars throw you off once they move (trucks and trailers do not). A very sharp turn can still slide a player off' })
+                    hint: 'Most vehicles throw you off once they move (trucks and trailers do not). A very sharp turn can still slide a player off' })
                 + carKeyGroup(ed, w);
         } else if (w.kind === 'groundItem' && typeof w.def.keyOf === 'string') {
             // A car's key spot (its Key settings, Placed in the world): the key of that car, made there with it.
             const car = findWorld(ed.doc, w.def.keyOf);
-            html += `<div class="dr-hint">The key of <b>${e(car ? car.label || car.id : w.def.keyOf)}</b>: Spawn Car puts it here when it makes the car.</div>`;
+            html += `<div class="dr-hint">The key of <b>${e(car ? car.label || car.id : w.def.keyOf)}</b>: Spawn Vehicle puts it here when it makes the vehicle.</div>`;
         } else if (w.kind === 'door') {
             // Picked off the door itself (the world builder's More > Door, then a click on it). Any door
             // works, saved in the Door Editor or not.
@@ -2310,13 +2310,13 @@ function generalFields(ed, w, i) {
             // (`gun`: a firearm with a world model, client/director.lua weapons(): nothing thrown or melee.)
             const guns = (ed.weapons || []).filter((x) => x.gun);
             const onto = (ed.doc.world || []).filter((o) => o.id !== w.id && (o.kind === 'vehicle' || o.kind === 'npc' || o.kind === 'prop'))
-                .map((o) => [o.id, `${o.label || o.id} (${o.kind === 'vehicle' ? 'car' : o.kind === 'npc' ? 'NPC' : 'prop'})`]);
+                .map((o) => [o.id, `${o.label || o.id} (${o.kind === 'vehicle' ? 'vehicle' : o.kind === 'npc' ? 'NPC' : 'prop'})`]);
             const at = w.def.attach && typeof w.def.attach.to === 'string' ? w.def.attach.to : '';
             html += (guns.length
                     ? selectField(d, 'weapon', weaponValue(ed, w.def.weapon), guns.map((x) => [x.name, weaponText(x)]), { label: 'Gun', noEmpty: true })
                     : picked('Gun', w.def.weapon, 'none'))
                 + selectField('attach:' + w.id, 'to', at, onto, { label: 'Attached to', none: 'nothing: it stays where it is placed',
-                    hint: 'a car, an NPC or a prop: it rides on it, sitting where you placed it beside it' })
+                    hint: 'a vehicle, an NPC or a prop: it rides on it, sitting where you placed it beside it' })
                 + '<div class="dr-hint">Selected in the world builder, a red line shows where it fires. Fire Weapon fires it.</div>';
         } else if (w.kind === 'prop') {
             const still = propStillWhy(w);
@@ -2580,7 +2580,7 @@ function worldTab(ed) {
         + `<button class="dr-sw" role="switch" aria-checked="${auto}" data-act="autosave">`
         + '<span class="dr-sw-name">Auto-save in the world builder<small>Every 5 minutes, while there is something to save</small></span>'
         + `<span class="dr-switch${auto ? ' on' : ''}"></span></button>`
-        + '<div class="dr-hint">Always present things are there whenever the scenario is on (a quest giver, the crates in the warehouse). Things that only activate via card are made by a card while the scenario plays (Spawn NPC, Place Item, Spawn Car, Create Container, Show Prop) and go when it ends; the scenario holds a door with Lock / Unlock Door and gives it back as it was. A spot is just a place: for a blip, a waypoint, a drop-off or an area. A route is points an NPC walks (More, Route).</div>'
+        + '<div class="dr-hint">Always present things are there whenever the scenario is on (a quest giver, the crates in the warehouse). Things that only activate via card are made by a card while the scenario plays (Spawn NPC, Place Item, Spawn Vehicle, Create Container, Show Prop) and go when it ends; the scenario holds a door with Lock / Unlock Door and gives it back as it was. A spot is just a place: for a blip, a waypoint, a drop-off or an area. A route is points an NPC walks (More, Route).</div>'
         + (ed.doc.world.length ? ed.doc.world.map((w) => worldRow(ed, w)).join('') : '<div class="dr-none">Nothing placed yet: Place in the world</div>');
 }
 

@@ -247,7 +247,7 @@ local function checkWorld(doc, world, problems)
                 if not p then
                     worldProblem(problems, 'error', ('"%s" is attached to "%s", which is not placed in this scenario'):format(name, to), id, uses, 'world')
                 elseif p.kind ~= 'vehicle' and p.kind ~= 'npc' and p.kind ~= 'prop' then
-                    worldProblem(problems, 'error', ('"%s" can ride on a car, an NPC or a prop, not a %s'):format(name, tostring(p.kind)), id, uses, 'world')
+                    worldProblem(problems, 'error', ('"%s" can ride on a vehicle, an NPC or a prop, not a %s'):format(name, tostring(p.kind)), id, uses, 'world')
                 elseif w.layer == 'standing' then
                     worldProblem(problems, 'warning', ('"%s" is standing: it stays where it was placed (only one a run shows rides on what it is attached to)')
                         :format(name), id, uses, 'world')
@@ -375,7 +375,7 @@ local function checkWorld(doc, world, problems)
                 if not t then
                     bad('"%s" is set off by a placed thing in it, but none is picked (its Marker)')
                 elseif t.kind ~= 'npc' and t.kind ~= 'vehicle' then
-                    bad('"%s" is set off by a placed thing in it: pick an NPC or a car (its Marker)')
+                    bad('"%s" is set off by a placed thing in it: pick an NPC or a vehicle (its Marker)')
                 end
             end
         end
@@ -392,7 +392,7 @@ local function checkWorld(doc, world, problems)
             if def.tow ~= nil and def.tow ~= '' then
                 local t = type(def.tow) == 'string' and world[def.tow] or nil
                 if not t or t.kind ~= 'vehicle' or def.tow == id then
-                    worldProblem(problems, 'error', ('"%s" tows "%s", which is not another of this scenario\'s cars (its page: Tows)')
+                    worldProblem(problems, 'error', ('"%s" tows "%s", which is not another of this scenario\'s vehicles (its page: Tows)')
                         :format(name, tostring(def.tow)), id, uses, 'world')
                 end
             end
@@ -413,7 +413,7 @@ local function checkWorld(doc, world, problems)
                 if not KEY_WHERE[key.where] then
                     worldProblem(problems, 'error', ('"%s" has a key, but where it is is not picked (Key settings)'):format(name), id, uses, 'world')
                 elseif key.where == 'card' and not keyGiven[id] then
-                    worldProblem(problems, 'warning', ('"%s": its key is given by a card, but no Give Car Key card gives it'):format(name),
+                    worldProblem(problems, 'warning', ('"%s": its key is given by a card, but no Give Vehicle Key card gives it'):format(name),
                         id, uses, 'world')
                 elseif key.where == 'world' then
                     local spot = type(key.spot) == 'string' and world[key.spot] or nil
@@ -424,7 +424,7 @@ local function checkWorld(doc, world, problems)
                     end
                 end
             elseif keyGiven[id] then
-                worldProblem(problems, 'warning', ('"%s" has no key (Key settings), but a Give Car Key card gives it one'):format(name),
+                worldProblem(problems, 'warning', ('"%s" has no key (Key settings), but a Give Vehicle Key card gives it one'):format(name),
                     id, uses, 'world')
             end
         end
@@ -432,7 +432,7 @@ local function checkWorld(doc, world, problems)
         if w.kind == 'groundItem' and type(def.keyOf) == 'string' then
             local car = world[def.keyOf]
             if not (car and car.kind == 'vehicle') then
-                worldProblem(problems, 'warning', ('"%s" is the key spot of a car that is not here any more'):format(name), id, uses, 'world')
+                worldProblem(problems, 'warning', ('"%s" is the key spot of a vehicle that is not here any more'):format(name), id, uses, 'world')
             end
         end
         if w.kind == 'vehicle' then
@@ -1218,7 +1218,7 @@ function DirectorGraph.check(raw)
             if type(plate) == 'string' and plate ~= '' then
                 local up = plate:upper()
                 if plates[up] and plates[up] ~= i then
-                    problem(problems, 'warning', nil, ('%s and %s both make a car with the plate %s: run at the same time, one of them gets none')
+                    problem(problems, 'warning', nil, ('%s and %s both make a vehicle with the plate %s: run at the same time, one of them gets none')
                         :format(nameOf(variants[plates[up]], plates[up]), nameOf(v, i), up))
                 end
                 plates[up] = plates[up] or i

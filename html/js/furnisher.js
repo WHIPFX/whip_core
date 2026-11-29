@@ -69,7 +69,7 @@ const SEARCH_HINT_BYNAME = { catalog: 'Search props, or type a model\'s name', v
 /* Said over the by-name offer when nothing in the list matches the text. (A ped by its name: Input ped name.) */
 const BYNAME_NONE = { catalog: 'No prop in the catalog is called that.', vehicles: 'No vehicle in the list is called that.' };
 /* What the list calls each kind, and the glyph it draws one with when there is no picture. */
-const KIND_TEXT = { prop: 'Prop', npc: 'NPC', vehicle: 'Car', spot: 'Spot', groundItem: 'Item', container: 'Container', door: 'Door',
+const KIND_TEXT = { prop: 'Prop', npc: 'NPC', vehicle: 'Vehicle', spot: 'Spot', groundItem: 'Item', container: 'Container', door: 'Door',
                     point: 'Point', route: 'Route' };
 const KIND_GLYPH = { prop: 'box', npc: 'person', vehicle: 'car', spot: 'pin', groundItem: 'box', container: 'chest', door: 'door',
                      point: 'pin', route: 'pin' };

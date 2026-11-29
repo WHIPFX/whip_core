@@ -542,25 +542,54 @@ RegisterTestModule({
                 stop(key)
             end
         end },
-        { name = 'The car cards\' outcomes: the list picked, its entries; Check names the car; each car of each: the one', fn = function()
+        { name = 'The vehicle cards\' outcomes: the list picked, its entries; Check names the vehicle; All vehicles: the one', fn = function()
             local def = DirectorNodes.get('goal.deliverCar') --[[@as table]]
             local pw, F = def.pinWhen, def.props
             local byCar = { car = { 'c1', 'c2', 'c3' }, at = { 'a' }, outcomes = 'car' }
-            assertTrue(holds(pw.done3, byCar, F) and not holds(pw.done4, byCar, F), 'one per car: three')
+            assertTrue(holds(pw.done3, byCar, F) and not holds(pw.done4, byCar, F), 'one per vehicle: three')
             assertFalse(holds(pw.done, byCar, F), 'not the one')
             local byDrop = { car = { 'c1', 'c2', 'c3' }, at = { 'a' } }
             assertTrue(holds(pw.done, byDrop, F) and not holds(pw.done1, byDrop, F), 'one per drop-off, one drop-off: the one')
             local unset = { car = { 'c1', 'c2', 'c3' }, at = { 'a', 'b' } }
             assertTrue(holds(pw.done2, unset, F) and not holds(pw.done3, unset, F), 'left unset: one per drop-off')
-            local every = { car = { 'c1', 'c2' }, at = { 'a', 'b' }, which = 'all', outcomes = 'car' }
-            assertTrue(holds(pw.done, every, F) and not holds(pw.done1, every, F), 'each car of each: the one')
+            for _, v in ipairs({ 'all', 'any' }) do
+                local one = { car = { 'c1', 'c2' }, at = { 'a', 'b' }, outcomes = v }
+                assertTrue(holds(pw.done, one, F) and not holds(pw.done1, one, F), v .. ': the one')
+            end
             local field
             for _, f in ipairs(F) do if f.key == 'outcomes' then field = f end end
-            assertEqual(field and table.concat(field.options, ','), 'any,each,car', 'three choices')
-            assertEqual(field and field.optionLabels.car, 'One per car', 'One per car')
-            assertTrue(holds(field.when, { car = { 'c1', 'c2' }, at = { 'a' } }, F), 'asked with two cars and one drop-off')
-            assertEqual(def.pinName(byCar, 'done2', { c2 = { id = 'c2', label = 'The van' } }), 'the outcome for "The van"', 'named by its car')
+            assertEqual(field and table.concat(field.options, ','), 'any,all,car,each', 'four choices, in order')
+            assertEqual(field and field.optionLabels.all, 'All vehicles', 'All vehicles')
+            assertTrue(holds(field.when, { car = { 'c1', 'c2' }, at = { 'a' } }, F), 'asked with two vehicles and one drop-off')
+            assertFalse(holds(field.when, { car = { 'c1' }, at = { 'a' } }, F), 'not asked with one of each')
+            assertNil(F.which, 'no Deliver field')
+            for _, f in ipairs(F) do assertTrue(f.key ~= 'which', 'no Deliver field') end
+            assertEqual(def.pinName(byCar, 'done2', { c2 = { id = 'c2', label = 'The van' } }), 'the outcome for "The van"', 'named by its vehicle')
             for _, p in ipairs({ pw.done, pw.done1, field.when }) do assertNil(DirectorFields.whenProblem(p), 'a when Check takes') end
+            -- Saved with Deliver: Each one of them, it is All vehicles; Any one of them keeps its outcomes.
+            local up = def.upgrade({ car = { 'c1', 'c2' }, at = { 'a', 'b' }, which = 'all' }, 3)
+            assertEqual(up.outcomes, 'all', 'each one of them: All vehicles')
+            assertNil(up.which, 'its Deliver choice gone')
+            assertNil(def.upgrade({ car = { 'c1', 'c2' }, at = { 'a', 'b' }, which = 'any' }, 3).outcomes, 'any one: as it was')
+            assertEqual(def.upgrade({ car = 'c1', at = 'a', which = 'all' }, 1).outcomes, 'all', 'from v1 too')
+        end },
+        { name = 'Vehicle Delivered, All vehicles: on with the last one there; one lost is lost', fn = function()
+            for _, case in ipairs({ { lose = false, want = 'succeeded' }, { lose = true, want = 'failed' } }) do
+                reset()
+                cars[1], cars[2] = { at = vec(0.0, 0.0, 0.0) }, { at = vec(0.0, 0.0, 0.0) }
+                local key = 'mt_all' .. tostring(case.lose)
+                local run = start(key, oneCard('vehicle.reached', { car = { 'c1', 'c2' }, at = { 'a', 'b' }, outcomes = 'all',
+                    radius = 5, driven = false }, { 'reached', 'lost' }, 3))
+                run.world.c1, run.world.c2 = { vehicleId = 1 }, { vehicleId = 2 }
+                tick(30)
+                cars[1].at = vec(200.0, 0.0, 0.0)
+                tick(30)
+                assertEqual(run.status, 'running', 'one of two')
+                if case.lose then cars[2].wrecked = true else cars[2].at = vec(100.0, 0.0, 0.0) end
+                tick(80)
+                assertEqual(run.status, case.want, (case.lose and 'one lost' or 'both there') .. ' (' .. tostring(run.reason) .. ')')
+                stop(key)
+            end
         end },
         -- ---- numbered slots: Collect's and Player Has Item?'s items ----
         { name = 'Goal: Collect, Individual item (a new card): the first kind to its number goes out of its own', fn = function()
