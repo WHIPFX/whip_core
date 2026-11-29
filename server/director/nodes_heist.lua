@@ -75,12 +75,13 @@ local function putPrompts(ctx, count, spec, what)
     return drop
 end
 
-define({
-    type = 'point.press', v = 2, category = 'world', title = 'Wait for Press',
+-- (One of several pressed: an outcome for each, unless One for all. Each one pressed: the one.)
+define(DirectorNodes.eachOutcome({
+    type = 'point.press', v = 3, category = 'world', title = 'Wait for Press',
     ui = { page = 'pressPreview' },   -- (its page shows the prompt as it looks: panels.js cardTry)
     prompt = { at = 'at' },           -- (its prompt: at the spot each thing `at` names has, whatever it is: spotOf)
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Puts a prompt at each placed thing picked (a keypad, a safe) for the scenario\'s players, and goes on when one of them presses one, or once every one has been pressed.',
+    desc = 'Puts a prompt at each placed thing picked (a keypad, a safe) for the scenario\'s players, and goes on when one of them presses one (each with its own outcome, or all with one), or once every one has been pressed.',
     outputs = { 'used', 'timeout' },
     labels = { used = 'Pressed', timeout = 'Too late' },
     latent = true,
@@ -114,7 +115,7 @@ define({
             Director.event(run, node.id, 'pressed', p.source, ctx:prop('label'))
             -- What follows hears which one was pressed (a talk on the NPC pressed: talk.lua).
             local out = { source = p.source, useId = p.useId, from = { source = p.source, useId = p.useId, world = pl.id } }
-            if not every then return 'used', out end
+            if not every then return DirectorNodes.outFor(ctx, 'used', function(id) return id == pl.id end), out end
             pressed[p.place], left = true, left - 1
             drop(p.place)
             if left > 0 then return nil end
@@ -129,7 +130,7 @@ define({
         if seconds then ctx:after(seconds * 1000, 'timeout') end
         return nil
     end,
-})
+}, { key = 'at', pin = 'used', only = { key = 'which', isnt = 'all' }, since = 3 }))
 
 -- ============================================
 -- Interaction Menu
@@ -701,9 +702,10 @@ define({
     end,
 })
 
-define({
-    type = 'container.opened', v = 2, category = 'events', title = 'Container Opened',
-    desc = 'When a player in the scenario opens one of the containers picked.',
+-- (Several: an outcome for each container, unless One for all.)
+define(DirectorNodes.eachOutcome({
+    type = 'container.opened', v = 3, category = 'events', title = 'Container Opened',
+    desc = 'When a player in the scenario opens one of the containers picked (each with its own outcome, or all with one).',
     outputs = { 'out' },
     upgrade = function(props) return DirectorNodes.toList(props, 'container') end,
     props = {
@@ -713,28 +715,33 @@ define({
         name = 'container.opened', once = true,
         filter = function(ctx, p)
             if type(p) ~= 'table' or not ctx:isPlayer(p.source) then return nil end
+            --- Is this placed container the one opened?
+            local function opened(wid)
+                local h = ctx:handle(wid)
+                return type(h) == 'table' and h.containerId == p.containerId
+            end
             local mine = false
             for _, wid in ipairs(DirectorNodes.things(ctx, 'container')) do
-                local h = ctx:handle(wid)
-                if type(h) == 'table' and h.containerId == p.containerId then mine = true break end
+                if opened(wid) then mine = true break end
             end
             if not mine then return nil end
             -- The server's own word that they have it open now (any resource could fire the event).
             if not Stores.isViewer(p.source, 'container:' .. tostring(p.containerId)) then return nil end
             Director.event(ctx.run, ctx.node.id, 'opened', p.source)
-            return 'out', { source = p.source }
+            return DirectorNodes.outFor(ctx, 'out', opened), { source = p.source }
         end,
     },
-})
+}, { key = 'container', pin = 'out', since = 3 }))
 
 -- ============================================
 -- Areas
 -- ============================================
 
-define({
-    type = 'area.entered', v = 2, category = 'world', title = 'Player Arrives',
+-- (Several places: an outcome for each, unless One for all.)
+define(DirectorNodes.eachOutcome({
+    type = 'area.entered', v = 3, category = 'world', title = 'Player Arrives',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Waits until a player in the scenario (or every player in it) gets within a distance of one of the placed things picked.',
+    desc = 'Waits until a player in the scenario (or every player in it) gets within a distance of one of the placed things picked (each with its own outcome, or all with one).',
     outputs = { 'entered', 'timeout' },
     labels = { timeout = 'Too late' },
     latent = true,
@@ -765,7 +772,7 @@ define({
                         local ok, why = Director.claim(ctx.run, e.src)
                         if ok then
                             Director.event(ctx.run, ctx.node.id, 'arrived', e.src, pl.w.label)
-                            return 'entered', { source = e.src }
+                            return DirectorNodes.outFor(ctx, 'entered', function(id) return id == pl.id end), { source = e.src }
                         end
                         if not told[e.src] then
                             told[e.src] = true
@@ -775,16 +782,16 @@ define({
                 end
                 return nil
             end
-            local ok, src = DirectorSpots.arrivedAny(ctx, places, radius, all)
+            local ok, src, wid = DirectorSpots.arrivedAny(ctx, places, radius, all)
             if not ok then return nil end
             Director.event(ctx.run, ctx.node.id, 'arrived', src)
-            return 'entered', { source = src }
+            return DirectorNodes.outFor(ctx, 'entered', function(id) return id == wid end), { source = src }
         end)
         local seconds = tonumber(ctx:prop('seconds'))
         if seconds then ctx:after(seconds * 1000, 'timeout') end
         return nil
     end,
-})
+}, { key = 'at', pin = 'entered', since = 3 }))
 
 define({
     type = 'area.left', v = 2, category = 'world', title = 'Player Leaves',

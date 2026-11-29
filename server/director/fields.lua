@@ -396,6 +396,7 @@ K('speechLine', { step = true, read = readText })
 --   { key = k, set = true }  k has a value saved, not empty                            set = false: it has none
 --   { key = k, above = n }   k's value (or its default) is a number above n
 --   { key = k, many = true } k names more than one placed thing: two or more, or a group   many = false: one or none
+--   { key = k, atLeast = n } k's list has n entries or more (a thing or a group each)     under = n: fewer than n
 --   { all = { ... } }        every one of them holds          { any = { ... } }  one of them does
 --   false                    never: an outcome a card no longer takes, kept so wires already drawn from it still
 --                            show and Check says they can never happen (Skill Check's No answer)
@@ -426,6 +427,12 @@ local function namesMany(v)
     return n > 1
 end
 
+--- How many entries a field's list has (a placed thing or a group each); one saved as a single thing is one.
+local function entries(v)
+    if type(v) == 'table' then return #v end
+    return (type(v) == 'string' and v ~= '') and 1 or 0
+end
+
 --- Does `c` hold for these values (a card's props, a step)? `fields`: theirs, for defaults. No `c`: it does.
 function F.holds(c, values, fields)
     if c == false then return false end
@@ -441,6 +448,8 @@ function F.holds(c, values, fields)
     local raw = valueAt(type(values) == 'table' and values or {}, c.key)
     if c.set ~= nil then return (raw ~= nil and raw ~= '') == c.set end
     if c.many ~= nil then return namesMany(raw) == c.many end
+    if c.atLeast ~= nil then return entries(raw) >= c.atLeast end
+    if c.under ~= nil then return entries(raw) < c.under end
     local v = raw
     if v == nil then v = defaultOf(fields, c.key) end
     if c.is ~= nil then return v == c.is end
@@ -456,7 +465,7 @@ F.TIMES_OUT = { timeout = { key = 'seconds', set = true } }
 function F.whenProblem(c, depth)
     depth = depth or 1
     if c == false and depth == 1 then return nil end
-    if type(c) ~= 'table' or depth > 4 then return 'a when is { key, is | isnt | set | above | many }, { all } / { any } of them, or false' end
+    if type(c) ~= 'table' or depth > 4 then return 'a when is { key, is | isnt | set | above | many | atLeast | under }, { all } / { any } of them, or false' end
     local list = c.all or c.any
     if list ~= nil then
         if type(list) ~= 'table' or #list == 0 then return 'all and any are lists of whens' end
@@ -468,10 +477,13 @@ function F.whenProblem(c, depth)
     end
     if type(c.key) ~= 'string' or not c.key:match('^[%a][%w_.]*$') then return 'a when names the key of a field' end
     local n = (c.is ~= nil and 1 or 0) + (c.isnt ~= nil and 1 or 0) + (c.set ~= nil and 1 or 0) + (c.above ~= nil and 1 or 0)
-        + (c.many ~= nil and 1 or 0)
-    if n ~= 1 then return ('a when on %s says one of is, isnt, set, above or many'):format(c.key) end
+        + (c.many ~= nil and 1 or 0) + (c.atLeast ~= nil and 1 or 0) + (c.under ~= nil and 1 or 0)
+    if n ~= 1 then return ('a when on %s says one of is, isnt, set, above, many, atLeast or under'):format(c.key) end
     if c.set ~= nil and type(c.set) ~= 'boolean' then return 'set is true or false' end
     if c.many ~= nil and type(c.many) ~= 'boolean' then return 'many is true or false' end
+    for _, op in ipairs({ 'atLeast', 'under' }) do
+        if c[op] ~= nil and math.type(c[op]) ~= 'integer' then return op .. ' is a whole number' end
+    end
     if c.above ~= nil and not finite(c.above) then return 'above is a number' end
     return nil
 end

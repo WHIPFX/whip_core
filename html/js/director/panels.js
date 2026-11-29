@@ -1241,7 +1241,7 @@ function taskSummary(ed, w, def, s, pointN) {
             const node = typeof s.card === 'string' && findNode(ed.doc, s.card);
             const cdef = node && ed.cards.get(node.type);
             const outs = Array.isArray(v) ? v : [];
-            parts.push(outs.length ? 'on ' + outs.map((pin) => (cdef && pinLabel(node, cdef, pin)) || pin).join(' or ') : 'no outcome picked');
+            parts.push(outs.length ? 'on ' + outs.map((pin) => (cdef && pinLabel(node, cdef, pin, ed.doc)) || pin).join(' or ') : 'no outcome picked');
         } else if (f.kind === 'number' && f.slider) { if (v !== undefined && v !== null) parts.push(`${f.label.toLowerCase()} ${v}${f.unit || ''}`); }
         else if (f.kind === 'take') { const k = takesOf(w).find((x) => String(x.id) === String(v)); parts.push(k ? takeText(k) : 'no driving event picked'); }
         else if (f.kind === 'bool') { if (v === true) parts.push(f.label.toLowerCase()); }
@@ -2768,7 +2768,7 @@ function lastTestHtml(ed) {
         const n = findNode(ed.doc, s.node);
         const def = n && ed.cards.get(n.type);
         const title = def ? def.title : (n ? n.type : s.node + ' (gone)');
-        const pins = s.pins.map((p) => pinLabel(n, def, p)).filter(Boolean);
+        const pins = s.pins.map((p) => pinLabel(n, def, p, ed.doc)).filter(Boolean);
         // (An outcome that means it could not do its work, in red: the card is red on the grid too.)
         const bad = s.pins.length > 0 && s.pins.every((p) => couldNot(p));
         const went = pins.length ? (bad ? ` <span class="dr-step-bad">→ ${e(pins.join(', '))}</span>` : ' → ' + e(pins.join(', '))) : '';

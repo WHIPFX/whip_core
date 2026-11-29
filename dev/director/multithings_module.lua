@@ -416,3 +416,124 @@ RegisterTestModule({
         end },
     },
 })
+
+-- One outcome for each placed thing picked (the Outcomes field: One for each, a new card's way, or One for all), and a
+-- card saved before it keeping its one. (n's v: 2 is saved before; 3 is a card placed now.)
+local holds = DirectorFields.holds
+RegisterTestModule({
+    category = 'One outcome for each placed thing', order = 2,
+    tests = {
+        { name = 'One for each (a new card): Go To three places, the third reached goes out of its own', fn = function()
+            reset()
+            local run = start('mt_e1', oneCard('goal.goTo', { at = { 'a', 'b', 'c' }, radius = 5 }, { 'done3', 'done1', 'done2', 'timeout' }, 3))
+            tick(30)
+            at(300.0)
+            tick(30)
+            assertEqual(run.status, 'succeeded', 'out of the third one\'s (' .. tostring(run.reason) .. ')')
+            stop('mt_e1')
+        end },
+        { name = 'One for each: the first place reached goes out of its own, not the third\'s', fn = function()
+            reset()
+            local run = start('mt_e2', oneCard('goal.goTo', { at = { 'a', 'b', 'c' }, radius = 5 }, { 'done3', 'done1', 'done2', 'timeout' }, 3))
+            tick(30)
+            at(100.0)
+            tick(30)
+            assertEqual(run.status, 'failed', 'out of the first one\'s (' .. tostring(run.reason) .. ')')
+            stop('mt_e2')
+        end },
+        { name = 'One for all: the one Arrived, whichever place', fn = function()
+            reset()
+            local run = start('mt_e3', oneCard('goal.goTo', { at = { 'a', 'b', 'c' }, outcomes = 'any', radius = 5 }, { 'done', 'timeout' }, 3))
+            tick(30)
+            at(200.0)
+            tick(30)
+            assertEqual(run.status, 'succeeded', 'Arrived (' .. tostring(run.reason) .. ')')
+            stop('mt_e3')
+        end },
+        { name = 'Wait for Press on two spots, one for each: the second pressed goes out of its own', fn = function()
+            reset()
+            local run = start('mt_e4', oneCard('point.press', { at = { 'a', 'b' } }, { 'used2', 'used1', 'timeout' }, 3))
+            tick(10)
+            press((pointAt(200.0)))
+            tick(10)
+            assertEqual(run.status, 'succeeded', 'out of b\'s (' .. tostring(run.reason) .. ')')
+            stop('mt_e4')
+        end },
+        { name = 'Which outcomes there are: one for each entry while there is a choice; else the one', fn = function()
+            local def = DirectorNodes.get('goal.goTo') --[[@as table]]
+            local pw, F = def.pinWhen, def.props
+            local three = { at = { 'a', 'b', 'c' } }
+            assertTrue(holds(pw.done3, three, F), 'the third one\'s')
+            assertFalse(holds(pw.done4, three, F), 'none past the last')
+            assertFalse(holds(pw.done, three, F), 'not the one')
+            local all = { at = { 'a', 'b', 'c' }, outcomes = 'any' }
+            assertTrue(holds(pw.done, all, F), 'One for all: the one')
+            assertFalse(holds(pw.done1, all, F), 'One for all: none for each')
+            assertTrue(holds(pw.done, { at = { 'a' } }, F), 'one place: the one')
+            assertFalse(holds(pw.done1, { at = { 'a' } }, F), 'one place: none for each')
+            local each = { at = { 'a', 'b' }, which = 'all' }
+            assertTrue(holds(pw.done, each, F), 'Each one of them: the one (the last reached is no choice)')
+            assertFalse(holds(pw.done1, each, F), 'Each one of them: none for each')
+            local field
+            for _, f in ipairs(F) do if f.key == 'outcomes' then field = f end end
+            assertNotNil(field, 'an Outcomes field')
+            assertTrue(holds(field.when, three, F), 'asked with several')
+            assertFalse(holds(field.when, { at = { 'a' } }, F), 'not with one')
+            assertFalse(holds(field.when, each, F), 'not with Each one of them')
+            assertNil(DirectorFields.whenProblem(pw.done3), 'its whens are ones Check takes')
+        end },
+        { name = 'Check names each outcome by its entry; more than eight for each is refused', fn = function()
+            local def = DirectorNodes.get('goal.goTo') --[[@as table]]
+            local world = { a = { id = 'a', label = 'The gate' } }
+            assertEqual(def.pinName({ at = { 'a', 'b' } }, 'done1', world), 'the outcome for "The gate"', 'by its label')
+            assertEqual(def.pinName({ at = { 'a', 'group:Posts' } }, 'done2', world), 'the outcome for the group "Posts"', 'a group by its name')
+            local nine = {}
+            for i = 1, 9 do nine[i] = 's' .. i end
+            assertNotNil(def.check({ at = nine }, { world = {} }), 'nine for each: refused')
+            assertNil(def.check({ at = nine, outcomes = 'any' }, { world = {} }), 'nine for all: fine')
+        end },
+        { name = 'A card saved before keeps One for all, its wires on the one; a new one is One for each', fn = function()
+            local old = DirectorDoc.load(oneCard('goal.goTo', { at = { 'a', 'b' } }, { 'done' }, 2))
+            local new = DirectorDoc.load(oneCard('goal.goTo', { at = { 'a', 'b' } }, { 'done1' }, 3))
+            assertEqual(old and old.nodes[2].props.outcomes, 'any', 'saved before: One for all')
+            assertNil(new and new.nodes[2].props.outcomes, 'placed now: its default, One for each')
+            local def = DirectorNodes.get('npc.killed') --[[@as table]]
+            assertEqual(def.upgrade({ npc = 'g1' }, 1).npc[1], 'g1', 'its own upgrade still runs first')
+        end },
+        -- ---- spawn cards: Start their tasks ----
+        { name = 'Spawn NPC, Spawn Car, Show Prop: Start their tasks off for a new card, kept on for one saved before', fn = function()
+            for _, t in ipairs({ 'npc.spawn', 'vehicle.spawn', 'prop.show' }) do
+                local def = DirectorNodes.get(t) --[[@as table]]
+                local field
+                for _, f in ipairs(def.props) do if f.key == 'tasks' then field = f end end
+                assertEqual(field and field.default, false, t .. ': off by default')
+                assertEqual(def.upgrade({}, 1).tasks, true, t .. ': saved before with it on (its old default): kept on')
+                assertEqual(def.upgrade({ tasks = false }, 1).tasks, false, t .. ': saved off: kept off')
+            end
+        end },
+        { name = 'Check: a spawn card with Start their tasks on, its NPC also started by Start Tasks, is warned', fn = function()
+            local npc = { id = 'npc1', kind = 'npc', layer = 'run', label = 'Guard', def = { model = 's_m_m_security_01',
+                          coords = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 }, tasks = { list = { { k = 'a', t = 'wait', sec = 60 } }, after = 'stop' } } }
+            local function warned(tasks, straight)
+                local d = doc({ n('s', 'scenario.started'), n('sn', 'npc.spawn', { npcs = { 'npc1' }, tasks = tasks }, 3),
+                                n('st', 'tasks.start', { things = { 'npc1' } }, 1), n('win', 'scenario.succeed') },
+                              { l('a', 's', 'out', 'sn'), straight and l('b', 'sn', 'out', 'st') or l('b', 'sn', 'out', 'win'),
+                                straight and l('c', 'st', 'out', 'win') or l('c', 's', 'out', 'st') })
+                d.world = { npc }
+                local _, problems = DirectorGraph.check(d)
+                for _, p in ipairs(problems or {}) do
+                    if p.severity == 'warning' and tostring(p.message):find('tasks start as this card makes it', 1, true) then return p end
+                end
+                return nil
+            end
+            local p = warned(true, true)
+            assertNotNil(p, 'on, Start Tasks straight after: warned')
+            assertEqual(p and p.node, 'sn', 'on the spawn card, where the switch is')
+            assertTrue(p and tostring(p.message):find('again from the top', 1, true) ~= nil, 'straight after: twice, said')
+            local q = warned(true, false)
+            assertNotNil(q, 'on, Start Tasks elsewhere: warned')
+            assertNil(q and tostring(q.message):find('again from the top', 1, true), 'not straight after: once')
+            assertNil(warned(false, true), 'off: nothing to say')
+        end },
+    },
+})

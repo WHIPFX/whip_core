@@ -15,6 +15,7 @@
 // ========================================
 
 import { renameRef, cardUses, cardUsesAll, eachRef } from './refs.js';
+import { holds } from './when.js';
 
 export const FORMAT = 2;   // (server/director/doc.lua DirectorDoc.FORMAT: the server says which it reads, catalogue.format)
 const UNDO_LIMIT = 120;
@@ -410,6 +411,42 @@ export function breakPin(doc, nodeId, pin, side) {
 }
 
 export function removeLink(doc, id) { doc.links = doc.links.filter((l) => l.id !== id); }
+
+/** A card with one outcome for each entry of a list (its type's `each`: server/director/nodes.lua eachOutcome) whose
+ *  list was just written: its wires follow their entries. One whose entry moved along the list moves with it; one whose
+ *  entry went goes too; down to one entry, its wire is on the card's one outcome, and from one to several, on that
+ *  entry's own. `before`: the card's props as they were (its old list in them). */
+export function followEach(doc, node, def, before) {
+    const e = def && def.each;
+    if (!e || !e.on || !node || !before) return;
+    const was = holds(e.on, before, def.props), is = holds(e.on, node.props, def.props);
+    if (!was && !is) return;
+    const asList = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : []);
+    const oldList = asList(before[e.key]), newList = asList(node.props[e.key]);
+    /** The entry an outcome of this card was for, or undefined (another outcome, or none). */
+    const entryOf = (pin) => {
+        if (!was) return pin === e.pin ? oldList[0] : undefined;
+        if (typeof pin !== 'string' || pin === e.pin || !pin.startsWith(e.pin)) return undefined;
+        const i = Number(pin.slice(e.pin.length));
+        return Number.isInteger(i) && i >= 1 ? oldList[i - 1] : undefined;
+    };
+    /** The outcome an entry's wire goes out of now: its own, the one, or null (it went). */
+    const pinNow = (entry) => {
+        const j = newList.indexOf(entry);
+        if (j < 0) return null;
+        if (!is) return e.pin;
+        return j < e.max ? e.pin + (j + 1) : null;
+    };
+    doc.links = doc.links.filter((l) => {
+        if (l.from.node !== node.id) return true;
+        const entry = entryOf(l.from.pin);
+        if (entry === undefined) return true;
+        const pin = pinNow(entry);
+        if (!pin) return false;
+        l.from.pin = pin;
+        return true;
+    });
+}
 
 /** Is anything wired to this pin? */
 export function isWired(doc, nodeId, pin, side) {

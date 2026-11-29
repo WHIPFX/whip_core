@@ -84,9 +84,30 @@ function pinWords(node, def, pin) {
     return typeof v === 'string' ? v.trim() : '';
 }
 
-/** What a pin is called beside its card: the words of its field (pinText: an answer's, with its `after`), the type's
- *  label, or its name ('' for in/out). */
-export function pinLabel(node, def, pin) {
+/** An outcome of one for each (its card's `each`: server/director/nodes.lua eachOutcome): the number of its entry, or 0. */
+function eachIndex(def, pin) {
+    const e = def && def.each;
+    if (!e || typeof pin !== 'string' || pin === e.pin || !pin.startsWith(e.pin)) return 0;
+    const i = Number(pin.slice(e.pin.length));
+    return Number.isInteger(i) && i >= 1 && i <= e.max ? i : 0;
+}
+
+/** What one outcome for each is called: its entry's placed thing (by its name in `doc`) or group, else its number. */
+function eachName(doc, node, def, i) {
+    const v = node && node.props ? node.props[def.each.key] : undefined;
+    const entry = Array.isArray(v) ? v[i - 1] : (i === 1 ? v : undefined);
+    if (typeof entry !== 'string' || !entry) return `For ${i}`;
+    const g = groupName(entry);
+    if (g) return `Group: ${g}`;
+    const w = doc && (doc.world || []).find((x) => x.id === entry);
+    return w ? (w.label || w.id) : entry;
+}
+
+/** What a pin is called beside its card: the words of its field (pinText: an answer's, with its `after`), the entry an
+ *  outcome for each is for (named from `doc` when given), the type's label, or its name ('' for in/out). */
+export function pinLabel(node, def, pin, doc) {
+    const ei = eachIndex(def, pin);
+    if (ei) return eachName(doc, node, def, ei);
     const words = pinWords(node, def, pin);
     if (words) return words + (def.pinText[pin].after || '');
     if (def && def.labels && def.labels[pin]) return def.labels[pin];
@@ -178,9 +199,10 @@ export function pinsOf(doc, node, def) {
             const i = pin.slice(4);
             if ((!menuText(node, i) || opensMenu(node, i)) && !isWired(doc, node.id, pin, 'out')) continue;
         }
-        // (One called by a field's words: those, or its `empty` while there are none.)
+        // (One called by a field's words: those, or its `empty` while there are none. One for each: its entry's name.)
         const pt = def.pinText && def.pinText[pin];
-        const text = pt && !pinWords(node, def, pin) && pt.empty ? pt.empty : pt ? pinLabel(node, def, pin) : label(pin);
+        const text = eachIndex(def, pin) ? pinLabel(node, def, pin, doc)
+            : pt && !pinWords(node, def, pin) && pt.empty ? pt.empty : pt ? pinLabel(node, def, pin) : label(pin);
         outputs.push({ pin, label: text, tone: badPin(node, def, pin) ? 'bad' : '' });
     }
     return { inputs, outputs };

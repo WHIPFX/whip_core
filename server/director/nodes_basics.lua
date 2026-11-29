@@ -429,36 +429,37 @@ define({
 
 -- (The run's car, gone or not, and how damaged it reads: DirectorNodes.runCar and carDamage, nodes.lua.)
 
-define({
-    type = 'vehicle.destroyed', v = 2, category = 'world', title = 'Car Destroyed',
+-- (Several: an outcome for each car or group, unless One for all.)
+define(DirectorNodes.eachOutcome({
+    type = 'vehicle.destroyed', v = 3, category = 'world', title = 'Car Destroyed',
     once = false,   -- (the run waits here for what happens to the car: never Only Once, nodes.lua)
-    desc = 'Waits until one of the cars picked is blown up, sunk, or gone from the world.',
+    desc = 'Waits until one of the cars picked is blown up, sunk, or gone from the world (each with its own outcome, or all with one).',
     outputs = { 'destroyed' },
     labels = { destroyed = 'Destroyed or gone' },
     latent = true,
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
     props = { DirectorNodes.thingsField('car', 'vehicle', 'Cars') },
     run = function(ctx)
-        local looks = {}
-        for _, carW in ipairs(DirectorNodes.things(ctx, 'car')) do looks[#looks + 1] = DirectorNodes.carLook(ctx, carW) end
+        local cars = DirectorNodes.carsOf(ctx, 'car')
         ctx:poll(1000, function()
-            for _, look in ipairs(looks) do
-                local _, lost = look()
+            for _, c in ipairs(cars) do
+                local _, lost = c.look()
                 if lost then
                     Director.event(ctx.run, ctx.node.id, 'car destroyed')
-                    return 'destroyed'
+                    return DirectorNodes.outFor(ctx, 'destroyed', function(id) return id == c.id end)
                 end
             end
             return nil
         end)
         return nil
     end,
-})
+}, { key = 'car', pin = 'destroyed', since = 3 }))
 
-define({
-    type = 'vehicle.damaged', v = 2, category = 'world', title = 'Car Damaged',
+-- (Several: an outcome for each car or group, unless One for all.)
+define(DirectorNodes.eachOutcome({
+    type = 'vehicle.damaged', v = 3, category = 'world', title = 'Car Damaged',
     once = false,   -- (the run waits here for what happens to the car: never Only Once, nodes.lua)
-    desc = 'When one of the cars picked takes more damage than set, from when this card starts. Destroyed or gone counts too.',
+    desc = 'When one of the cars picked takes more damage than set, from when this card starts (each with its own outcome, or all with one). Destroyed or gone counts too.',
     outputs = { 'damaged' },
     labels = { damaged = 'Damaged' },
     latent = true,
@@ -478,7 +479,7 @@ define({
                 seen[carW] = seen[carW] or made
                 if not ent then
                     -- (Not made yet: nothing to damage, it waits. Gone once seen: destroyed or gone counts.)
-                    if gone and seen[carW] then return 'damaged' end
+                    if gone and seen[carW] then return DirectorNodes.outFor(ctx, 'damaged', function(id) return id == carW end) end
                 else
                     local d = DirectorNodes.carDamage(ent)
                     if d ~= nil and base[carW] == nil then
@@ -489,7 +490,7 @@ define({
                         if d - base[carW] > limit then reads[carW] = (reads[carW] or 0) + 1 else reads[carW] = 0 end
                         if reads[carW] >= 2 then
                             Director.event(ctx.run, ctx.node.id, 'car damaged', nil, ('%d%%'):format(math.floor(d - base[carW])))
-                            return 'damaged'
+                            return DirectorNodes.outFor(ctx, 'damaged', function(id) return id == carW end)
                         end
                     end
                 end
@@ -498,4 +499,4 @@ define({
         end)
         return nil
     end,
-})
+}, { key = 'car', pin = 'damaged', since = 3 }))

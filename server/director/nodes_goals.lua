@@ -178,7 +178,11 @@ local function goalCard(def)
         props[#props + 1] = { key = 'seconds', kind = 'duration', label = 'Time limit (seconds; empty: none)', min = 5, max = 86400 }
         def.outputs[#def.outputs + 1] = 'timeout'
         def.labels.timeout = 'Out of time'
-        def.pinWhen = NO_LIMIT
+        -- (Beside its own: one outcome for each, eachOutcome.)
+        local pw = {}
+        for k, v in pairs(def.pinWhen or {}) do pw[k] = v end
+        for k, v in pairs(NO_LIMIT) do pw[k] = v end
+        def.pinWhen = pw
     end
     def.props = props
     def.run = function(ctx)
@@ -194,9 +198,10 @@ end
 -- Go To
 -- ============================================
 
-goalCard({
-    type = 'goal.goTo', v = 2, title = 'Goal: Go To', objective = 'Go to the marked spot',
-    desc = 'Tells the players to go somewhere (one of several places, or each of them), marks it on their map, and goes on when they get there.',
+-- (With several places, any one of them: an outcome for each, unless One for all. All of them: the one.)
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.goTo', v = 3, title = 'Goal: Go To', objective = 'Go to the marked spot',
+    desc = 'Tells the players to go somewhere (one of several places, each with its own outcome or all with one; or each of them), marks it on their map, and goes on when they get there.',
     outputs = { 'done' },
     labels = { done = 'Arrived' },
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
@@ -231,10 +236,10 @@ goalCard({
         marks()
         ctx:poll(1000, function()
             if not every then
-                local ok, src = DirectorSpots.arrivedAny(ctx, places, radius, all)
+                local ok, src, wid = DirectorSpots.arrivedAny(ctx, places, radius, all)
                 if not ok then return nil end
                 Director.event(ctx.run, ctx.node.id, 'arrived', src)
-                return 'done', { source = src }
+                return DirectorNodes.outFor(ctx, 'done', function(id) return id == wid end), { source = src }
             end
             local got, last
             for i, pl in ipairs(places) do
@@ -259,15 +264,16 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { key = 'at', pin = 'done', only = { key = 'which', isnt = 'all' }, since = 3 }))
 
 -- ============================================
 -- Deliver the Car
 -- ============================================
 
-goalCard({
-    type = 'goal.deliverCar', v = 2, title = 'Goal: Deliver the Car', objective = 'Deliver the car to the marked spot',
-    desc = 'Tells the players to drive the scenario\'s car (one of several, or each of them) to a drop-off (any one of several), and marks it. Car lost: destroyed or gone.',
+-- (Any one car, to one of several drop-offs: an outcome for each drop-off, unless One for all. Each car: the one.)
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.deliverCar', v = 3, title = 'Goal: Deliver the Car', objective = 'Deliver the car to the marked spot',
+    desc = 'Tells the players to drive the scenario\'s car (one of several, or each of them) to a drop-off (any one of several, each with its own outcome or all with one), and marks it. Car lost: destroyed or gone.',
     outputs = { 'done', 'lost' },
     labels = { done = 'Delivered', lost = 'Car lost' },
     upgrade = function(props)
@@ -313,7 +319,10 @@ goalCard({
                             local ok, src = DirectorSpots.delivered(ctx, pl.spot, ent, pl.at, radius, driven)
                             if ok then
                                 if src then Director.event(ctx.run, ctx.node.id, 'delivered', src, type(c.w) == 'table' and c.w.label or nil) end
-                                if not every then return 'done', src and { source = src } or nil end
+                                if not every then
+                                    local at = pl.id
+                                    return DirectorNodes.outFor(ctx, 'done', function(id) return id == at end), src and { source = src } or nil
+                                end
                                 done[i], delivered, last = true, delivered + 1, src or last
                                 break
                             end
@@ -336,7 +345,7 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { key = 'at', pin = 'done', only = { key = 'which', isnt = 'all' }, since = 3 }))
 
 -- ============================================
 -- Kill Them All
@@ -501,9 +510,10 @@ goalCard({
 -- Bring Item To
 -- ============================================
 
-goalCard({
-    type = 'goal.bring', v = 2, title = 'Goal: Bring Item To', objective = 'Bring it to the marked spot',
-    desc = 'Tells the players to bring one of the scenario\'s items to a placed thing or an NPC (any one of several). Done when a player gets there with it.',
+-- (Several to bring it to: an outcome for each, unless One for all.)
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.bring', v = 3, title = 'Goal: Bring Item To', objective = 'Bring it to the marked spot',
+    desc = 'Tells the players to bring one of the scenario\'s items to a placed thing or an NPC (any one of several, each with its own outcome or all with one). Done when a player gets there with it.',
     outputs = { 'done' },
     labels = { done = 'Brought' },
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
@@ -545,24 +555,28 @@ goalCard({
                     g.mark('at' .. i, now[i], { label = type(pl.w) == 'table' and pl.w.label or nil, route = #places == 1 })
                 end
             end
+            --- The place they are at (its id), or nil.
             local function there(p)
                 for i, pl in ipairs(places) do
-                    if now[i] and DirectorSpots.near(pl.spot, p, now[i], radius) then return true end
+                    if now[i] and DirectorSpots.near(pl.spot, p, now[i], radius) then return pl.id end
                 end
-                return false
+                return nil
             end
             for _, s in ipairs(ctx:players()) do
                 local p = playerPos(s)
-                if p and there(p) and Director.carried(s, item, run, true) >= want then
+                local at = p and there(p)
+                if at and Director.carried(s, item, run, true) >= want then
+                    -- (Its outcome: the place's own, with one for each.)
+                    local out = DirectorNodes.outFor(ctx, 'done', function(id) return id == at end)
                     if not take then
                         Director.event(run, ctx.node.id, 'brought', s, item)
-                        return 'done', { source = s }
+                        return out, { source = s }
                     end
                     -- A test takes nothing (as Sell to NPC and an answer's cost): it says what it would take.
                     if run.test then
                         NotifyPlayer(s, ('Test: this would take %d× %s'):format(want, itemName(item)), 'info')
                         Director.event(run, ctx.node.id, 'brought (test)', s, item)
-                        return 'done', { source = s }
+                        return out, { source = s }
                     end
                     taking = true
                     ctx:call(function()
@@ -571,7 +585,7 @@ goalCard({
                         taking = false
                         if not ok then return nil end
                         Director.event(run, ctx.node.id, 'handed over', s, ('%s x%d'):format(item, want))
-                        return 'done', { source = s }
+                        return out, { source = s }
                     end)
                     return nil
                 end
@@ -580,15 +594,16 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { key = 'at', pin = 'done', since = 3 }))
 
 -- ============================================
 -- Steal the Car
 -- ============================================
 
-goalCard({
-    type = 'goal.stealCar', v = 2, title = 'Goal: Steal the Car', objective = 'Steal the car',
-    desc = 'Tells the players to steal one of the scenario\'s cars (any of those picked), and marks them. Done when one of them is in a driver\'s seat. Car lost: every one destroyed or gone.',
+-- (Several to steal: an outcome for each car, unless One for all.)
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.stealCar', v = 3, title = 'Goal: Steal the Car', objective = 'Steal the car',
+    desc = 'Tells the players to steal one of the scenario\'s cars (any of those picked, each with its own outcome or all with one), and marks them. Done when one of them is in a driver\'s seat. Car lost: every one destroyed or gone.',
     outputs = { 'done', 'lost' },
     labels = { done = 'In the car', lost = 'Car lost' },
     upgrade = function(props) return DirectorNodes.toList(props, 'car') end,
@@ -620,7 +635,8 @@ goalCard({
                                 local ped = GetPlayerPed(s)
                                 if ped and ped ~= 0 and (driver == ped or (not driverOnly and GetVehiclePedIsIn(ped, false) == ent)) then
                                     Director.event(ctx.run, ctx.node.id, 'got in', s)
-                                    return 'done', { source = s }
+                                    local carW = c.id
+                                    return DirectorNodes.outFor(ctx, 'done', function(id) return id == carW end), { source = s }
                                 end
                             end
                         end
@@ -633,15 +649,16 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { key = 'car', pin = 'done', since = 3 }))
 
 -- ============================================
 -- Search
 -- ============================================
 
-goalCard({
-    type = 'goal.search', v = 2, title = 'Goal: Search', objective = 'Search the marked spot',
-    desc = 'Tells the players to search the scenario\'s containers (Create Container first), marks them, and goes on when one of them is opened, or once every one has been.',
+-- (One of several: an outcome for each container, unless One for all. Each one: the one.)
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.search', v = 3, title = 'Goal: Search', objective = 'Search the marked spot',
+    desc = 'Tells the players to search the scenario\'s containers (Create Container first), marks them, and goes on when one of them is opened (each with its own outcome, or all with one), or once every one has been.',
     outputs = { 'done' },
     labels = { done = 'Opened' },
     upgrade = function(props) return DirectorNodes.toList(props, 'container') end,
@@ -683,7 +700,10 @@ goalCard({
             -- The server's own word that they have it open now (any resource could fire the event).
             if not Stores.isViewer(p.source, 'container:' .. tostring(p.containerId)) then return nil end
             Director.event(ctx.run, ctx.node.id, 'searched', p.source)
-            if not every then return 'done', { source = p.source } end
+            if not every then
+                local cW = list[which]
+                return DirectorNodes.outFor(ctx, 'done', function(id) return id == cW end), { source = p.source }
+            end
             left[which] = nil
             local n = 0
             for _ in pairs(left) do n = n + 1 end
@@ -696,7 +716,7 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { key = 'container', pin = 'done', only = { key = 'which', isnt = 'all' }, since = 3 }))
 
 -- ============================================
 -- Speak To
