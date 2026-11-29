@@ -82,9 +82,14 @@ define({
 local HAS_ITEMS = 5
 local NEEDS = { 'all', 'any' }
 
-define({
-    type = 'player.hasItem', v = 1, category = 'flow', title = 'Player Has Item?',
-    desc = 'Goes Yes when the player carries the item (how many; or several items, every one or any one of them), otherwise No: the keycard, the package.',
+-- (Any one of several, for this player or anyone: a Yes for each item, unless One Yes. Every one, or everyone in the
+-- run, has no one item to go by: the one Yes.)
+local HAS_SLOTS = {}
+for i = 1, HAS_ITEMS do HAS_SLOTS[i] = i == 1 and 'item' or ('item' .. i) end
+
+define(DirectorNodes.eachOutcome({
+    type = 'player.hasItem', v = 2, category = 'flow', title = 'Player Has Item?',
+    desc = 'Goes Yes when the player carries the item (how many; or several items, every one or any one of them, any one with a Yes of its own), otherwise No: the keycard, the package.',
     outputs = { 'yes', 'no' },
     branch = true,
     props = (function()
@@ -113,30 +118,44 @@ define({
             end
         end
         local any = ctx:prop('needs') == 'any'
-        --- Does this player carry what it asks: every item, or (Needs: any) one of them, each its own number?
+        --- Does this player carry what it asks: every item, or (Needs: any) one of them, each its own number? Answers
+        --- the item it went by too (Needs: any: the first one they carry).
         local function has(s)
             for _, w in ipairs(wants) do
                 local ok = Director.carried(s, w.item, ctx.run) >= w.count
-                if ok and any then return true end
+                if ok and any then return true, w.item end
                 if not ok and not any then return false end
             end
             return not any and #wants > 0
         end
+        --- Its Yes: the item's own with a Yes for each, else the one.
+        local function yes(item)
+            return DirectorNodes.outFor(ctx, 'yes', function(v) return v == item end)
+        end
         local who = ctx:prop('who')
         if who == 'this player' then
             local s = Director.playerOf(ctx)
-            return (s and has(s)) and 'yes' or 'no'
+            if not s then return 'no' end
+            local ok, item = has(s)
+            return ok and yes(item) or 'no'
         end
         local list = ctx:players()
-        local first, all = nil, #list > 0
+        local first, firstItem, all = nil, nil, #list > 0
         for _, s in ipairs(list) do
-            if has(s) then first = first or s else all = false end
+            local ok, item = has(s)
+            if ok then
+                if not first then first, firstItem = s, item end
+            else
+                all = false
+            end
         end
         if who == 'everyone in the run' then return all and 'yes' or 'no' end
-        if first then return 'yes', { source = first } end
+        if first then return yes(firstItem), { source = first } end
         return 'no'
     end,
-})
+}, { slots = HAS_SLOTS, pin = 'yes', since = 2, under = 'who', name = function(item) return DirectorKit.itemName(item) end,
+     only = { all = { { key = 'needs', is = 'any' }, { key = 'who', isnt = 'everyone in the run' } } },
+     field = { options = { 'any', 'each' }, optionLabels = { any = 'One Yes', each = 'A Yes for each' } } }))
 
 local function weaponName(value)
     if type(value) ~= 'string' then return nil end

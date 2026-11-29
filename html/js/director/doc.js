@@ -421,6 +421,29 @@ export function followEach(doc, node, def, before) {
     if (!e || !e.on || !node || !before) return;
     const was = holds(e.on, before, def.props), is = holds(e.on, node.props, def.props);
     if (!was && !is) return;
+    // A card's numbered slots (Collect's item, item2..): each slot keeps its number, so only a slot emptied takes its
+    // wire, and going between one and several moves the first one's between the one outcome and its own.
+    if (Array.isArray(e.slots)) {
+        const set = (props, i) => { const v = props[e.slots[i - 1]]; return v !== undefined && v !== null && v !== ''; };
+        const first = (props) => { for (let i = 1; i <= e.slots.length; i++) if (set(props, i)) return i; return 0; };
+        doc.links = doc.links.filter((l) => {
+            if (l.from.node !== node.id) return true;
+            let i = 0;
+            if (was) {
+                const n = Number(String(l.from.pin).slice(e.pin.length));
+                if (l.from.pin === e.pin || !String(l.from.pin).startsWith(e.pin) || !Number.isInteger(n)) return true;
+                i = n;
+            } else {
+                if (l.from.pin !== e.pin) return true;
+                i = first(before);
+            }
+            if (!i) return true;
+            if (!set(node.props, i)) return false;
+            l.from.pin = is ? e.pin + i : e.pin;
+            return true;
+        });
+        return;
+    }
     const asList = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : []);
     const oldList = asList(before[e.key]), newList = asList(node.props[e.key]);
     /** The entry an outcome of this card was for, or undefined (another outcome, or none). */

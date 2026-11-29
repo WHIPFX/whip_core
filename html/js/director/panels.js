@@ -779,7 +779,10 @@ function fieldHtml(ed, node, f, t, v, lab) {
             const short = opts.length <= 4 && opts.reduce((n, [, text]) => n + String(text).length, 0) <= 26;
             // Left empty, it runs at its default: the empty choice says which.
             // Left empty, it runs at its default: that choice shows picked (never a second line for it).
-            return short ? segField(t, f.key, v, opts, { label: lab, fallback: f.default, inline: opts.length <= 2 })
+            // (A field that asks for keys (`look: 'seg'`: an Outcomes choice) has them, under its label when too long
+            // to sit beside it.)
+            const seg = f.look === 'seg' && opts.length <= 4;
+            return short || seg ? segField(t, f.key, v, opts, { label: lab, fallback: f.default, inline: short && opts.length <= 2 })
                 : selectField(t, f.key, v != null && v !== '' ? v : dflt, opts, { label: lab, noEmpty: !!dflt });
         }
         case 'job': {

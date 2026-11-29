@@ -511,6 +511,63 @@ RegisterTestModule({
             local def = DirectorNodes.get('npc.killed') --[[@as table]]
             assertEqual(def.upgrade({ npc = 'g1' }, 1).npc[1], 'g1', 'its own upgrade still runs first')
         end },
+        -- ---- numbered slots: Collect's and Player Has Item?'s items ----
+        { name = 'Goal: Collect, Individual item (a new card): the first kind to its number goes out of its own', fn = function()
+            reset()
+            local run = start('mt_e5', oneCard('goal.collect', { item = 'food', count = 2, item2 = 'water', count2 = 1 }, { 'done2', 'done1', 'timeout' }, 3))
+            tick(20)
+            POCKET.food = 1
+            tick(20)
+            assertEqual(run.status, 'running', 'one food is short of two')
+            POCKET.water = 1
+            tick(20)
+            assertEqual(run.status, 'succeeded', 'out of water\'s (' .. tostring(run.reason) .. ')')
+            stop('mt_e5')
+        end },
+        { name = 'Goal: Collect, All items: every kind to its number, the one outcome', fn = function()
+            reset()
+            local run = start('mt_e6', oneCard('goal.collect', { item = 'food', count = 2, item2 = 'water', count2 = 1, outcomes = 'any' }, { 'done', 'timeout' }, 3))
+            tick(20)
+            POCKET.water = 1
+            tick(20)
+            assertEqual(run.status, 'running', 'water alone is not all')
+            POCKET.food = 2
+            tick(20)
+            assertEqual(run.status, 'succeeded', 'both (' .. tostring(run.reason) .. ')')
+            stop('mt_e6')
+        end },
+        { name = 'Player Has Item?, any one, a Yes for each: the item they carry picks its Yes', fn = function()
+            reset()
+            POCKET.water = 1
+            local run = start('mt_e7', oneCard('player.hasItem', { item = 'food', item2 = 'water', needs = 'any', who = 'anyone in the run' },
+                { 'yes2', 'yes1', 'no' }, 2))
+            tick(10)
+            assertEqual(run.status, 'succeeded', 'water\'s Yes (' .. tostring(run.reason) .. ')')
+            stop('mt_e7')
+        end },
+        { name = 'Slots: an outcome for each item set, gaps kept; every one, or everyone, the one Yes', fn = function()
+            local c = DirectorNodes.get('goal.collect') --[[@as table]]
+            local pw, F = c.pinWhen, c.props
+            assertTrue(holds(pw.done, { item = 'food' }, F), 'one item: the one')
+            assertFalse(holds(pw.done1, { item = 'food' }, F), 'one item: none for each')
+            local gap = { item = 'food', item3 = 'water' }
+            assertTrue(holds(pw.done1, gap, F) and holds(pw.done3, gap, F), 'item and item3: theirs')
+            assertFalse(holds(pw.done2, gap, F), 'item2 empty: none')
+            assertFalse(holds(pw.done, gap, F), 'not the one')
+            assertTrue(tostring(c.pinName(gap, 'done3')):lower():find('water', 1, true) ~= nil, 'named by its item')
+            local h = DirectorNodes.get('player.hasItem') --[[@as table]]
+            local hw, HF = h.pinWhen, h.props
+            local two = { item = 'food', item2 = 'water', needs = 'any' }
+            assertTrue(holds(hw.yes2, two, HF) and not holds(hw.yes, two, HF), 'any one: a Yes for each')
+            assertTrue(holds(hw.yes, { item = 'food', item2 = 'water' }, HF), 'every one: the one Yes')
+            local everyone = { item = 'food', item2 = 'water', needs = 'any', who = 'everyone in the run' }
+            assertTrue(holds(hw.yes, everyone, HF) and not holds(hw.yes1, everyone, HF), 'everyone: the one Yes')
+            for _, p in ipairs({ pw.done1, pw.done, hw.yes1, hw.yes }) do assertNil(DirectorFields.whenProblem(p), 'a when Check takes') end
+            local old = DirectorDoc.load(oneCard('goal.collect', { item = 'food', item2 = 'water' }, { 'done' }, 2))
+            assertEqual(old and old.nodes[2].props.outcomes, 'any', 'Collect saved before: All items')
+            local oldHas = DirectorDoc.load(oneCard('player.hasItem', { item = 'food', item2 = 'water', needs = 'any' }, { 'yes', 'no' }, 1))
+            assertEqual(oldHas and oldHas.nodes[2].props.outcomes, 'any', 'Player Has Item? saved before: One Yes')
+        end },
         -- ---- spawn cards: Start their tasks ----
         { name = 'Spawn NPC, Spawn Car, Show Prop: Start their tasks off for a new card, kept on for one saved before', fn = function()
             for _, t in ipairs({ 'npc.spawn', 'vehicle.spawn', 'prop.show' }) do

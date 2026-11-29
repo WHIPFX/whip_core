@@ -2014,7 +2014,13 @@ async function onAct(act, el) {
         case 'pick-clear': {
             const p = ed.picker;
             if (!p) return;
+            // (A card with an outcome for each of its item slots, Collect's: its wires follow the items, doc.js followEach.)
+            const n = typeof p.t === 'string' && p.t.startsWith('node:') ? findNode(ed.doc, p.t.slice(5)) : null;
+            const def = n && ed.cards.get(n.type);
+            const follows = def && def.each && Array.isArray(def.each.slots) && def.each.slots.includes(p.k);
+            const before = follows ? { ...n.props } : null;
             const changed = writeValue(ed, p.t, p.k, act === 'pick-item' ? el.dataset.key : '');
+            if (changed && follows) followEach(ed.doc, n, def, before);
             closePicker();
             if (changed) ed.changed();
             return;

@@ -42,6 +42,7 @@ import { escapeHtml } from '../utils.js';
 import { findNode, addLink, breakPin, isWired, removeLink, findComment, COMMENT_MIN, COMMENT_TEXT_MAX } from './doc.js';
 import { holds } from './when.js';
 import { groupName } from './refs.js';
+import { getItemDefs } from '../core/item-defs.js';
 
 export const GEO = { W: 236, W_WIDE: 284, HEAD: 30, PAD: 6, ROW: 22, SNAP: 16, DOT_W: 32, DOT_H: 24 };
 // THE CARD STYLES (each builder's own pick, kept on their PC: app.js cardStyle; Canvas.setStyle). Each has its own head,
@@ -92,9 +93,18 @@ function eachIndex(def, pin) {
     return Number.isInteger(i) && i >= 1 && i <= e.max ? i : 0;
 }
 
-/** What one outcome for each is called: its entry's placed thing (by its name in `doc`) or group, else its number. */
+/** What one outcome for each is called: its entry's placed thing (by its name in `doc`) or group; a slot's item (Collect's
+ *  item2: by the item's name); else its number. */
 function eachName(doc, node, def, i) {
-    const v = node && node.props ? node.props[def.each.key] : undefined;
+    const props = (node && node.props) || {};
+    const slots = Array.isArray(def.each.slots) ? def.each.slots : null;
+    if (slots) {
+        const item = props[slots[i - 1]];
+        if (typeof item !== 'string' || !item) return `Item ${i}`;
+        const d = (getItemDefs() || {})[item];
+        return d && d.name ? d.name : item;
+    }
+    const v = props[def.each.key];
     const entry = Array.isArray(v) ? v[i - 1] : (i === 1 ? v : undefined);
     if (typeof entry !== 'string' || !entry) return `For ${i}`;
     const g = groupName(entry);

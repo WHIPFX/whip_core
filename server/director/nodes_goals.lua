@@ -401,14 +401,22 @@ local function inWords(names)
     return table.concat(names, ', ', 1, #names - 1) .. ' and ' .. names[#names]
 end
 
-goalCard({
-    type = 'goal.collect', v = 2, title = 'Goal: Collect', objective = '',
+-- (Several kinds: All items, every one to its number and the one outcome; or Individual item, the first kind to reach its
+-- number, out of its own.)
+local COLLECT_SLOTS = {}
+for i = 1, COLLECT_ITEMS do COLLECT_SLOTS[i] = i == 1 and 'item' or ('item' .. i) end
+
+goalCard(DirectorNodes.eachOutcome({
+    type = 'goal.collect', v = 3, title = 'Goal: Collect', objective = '',
     objectiveOf = function(ctx)
         local names = {}
         for _, e in ipairs(collectList(ctx)) do names[#names + 1] = itemName(e.item) end
+        if DirectorNodes.eachOn(ctx) and #names > 1 then
+            return ('Collect %s or %s'):format(table.concat(names, ', ', 1, #names - 1), names[#names])
+        end
         return ('Collect %s'):format(inWords(names))
     end,
-    desc = 'Tells the players to collect a number of the scenario\'s items (one or several kinds, each its own number), counted across the whole team, from wherever they were placed.',
+    desc = 'Tells the players to collect a number of the scenario\'s items (one or several kinds, each its own number: all of them, or any one with its own outcome), counted across the whole team, from wherever they were placed.',
     outputs = { 'done' },
     labels = { done = 'Collected' },
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
@@ -441,7 +449,11 @@ goalCard({
             base[s] = {}
             for _, e in ipairs(list) do base[s][e.item] = Director.carried(s, e.item, ctx.run, true) end
         end
-        local g = up(total > 1 and ('%s (0/%d)'):format(text, total) or text)
+        -- Individual item: the first kind to reach its own number, no count of them all. (Its outcomes are its slots':
+        -- one item in two slots is still that one's, never the hidden one outcome.)
+        local each = DirectorNodes.eachOn(ctx)
+        local counted = total > 1 and not each
+        local g = up(counted and ('%s (0/%d)'):format(text, total) or text)
         if ctx:prop('mark') ~= false then
             local radius = tonumber(ctx:prop('radius')) or 50
             for i, id in ipairs(DirectorNodes.things(ctx, 'at')) do
@@ -457,10 +469,15 @@ goalCard({
                 for _, s in ipairs(ctx:players()) do
                     n = n + math.max(0, Director.carried(s, e.item, ctx.run, true) - (base[s] and base[s][e.item] or 0))
                 end
+                if each and n >= e.want then
+                    Director.event(ctx.run, ctx.node.id, 'collected', nil, ('%s x%d'):format(e.item, e.want))
+                    local item = e.item
+                    return DirectorNodes.outFor(ctx, 'done', function(v) return v == item end)
+                end
                 if n < e.want then short = true end
                 got = got + math.min(n, e.want)
             end
-            if got ~= shown and total > 1 then g.say(('%s (%d/%d)'):format(text, got, total)) end
+            if counted and got ~= shown then g.say(('%s (%d/%d)'):format(text, got, total)) end
             shown = got
             if short then return nil end
             local said = {}
@@ -470,7 +487,8 @@ goalCard({
         end)
         return nil
     end,
-})
+}, { slots = COLLECT_SLOTS, pin = 'done', since = 3, under = 'count' .. COLLECT_ITEMS, name = itemName,
+     field = { label = 'Collect', options = { 'any', 'each' }, optionLabels = { any = 'All items', each = 'Individual item' } } }))
 
 -- ============================================
 -- Bring Item To
