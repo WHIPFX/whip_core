@@ -333,7 +333,7 @@ end)
 --- room again; `roomId` and `seq` say what its page has, and the room's scenario comes back only when it
 --- has moved on since (others changed it, or it was saved elsewhere), with the draft's revision.
 cb('watch', { { 'key', 'key', 64 }, { 'rev', 'int', 0, 1000000000, 0 }, { 'join', 'bool', false },
-              { 'roomId', 'int', 0, 1000000000, 0 }, { 'seq', 'int', 0, 1000000000, 0 } },
+              { 'roomId', 'id', 0, 1000000000 }, { 'seq', 'int', 0, 1000000000, 0 } },
 function(source, player, key, rev, join, roomId, seq)
     local why = off()
     if why then return false, why end

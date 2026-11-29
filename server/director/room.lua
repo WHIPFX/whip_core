@@ -71,7 +71,7 @@ end
 local function membersOf(room)
     local out = {}
     for src, m in pairs(room and room.members or {}) do
-        out[#out + 1] = { src = src, name = m.name, colour = m.colour, state = m.state }
+        out[#out + 1] = { src = src, name = m.name, colour = m.colour, state = m.presence }
     end
     table.sort(out, function(a, b) return a.colour < b.colour or (a.colour == b.colour and a.src < b.src) end)
     return out
@@ -144,7 +144,7 @@ function DirectorRoom.join(key, src, name)
     for c = 1, COLOURS do
         if not taken[c] then colour = c break end
     end
-    room.members[src] = { name = name, colour = colour or (n % COLOURS + 1), state = fresh(), epoch = 1, lastN = 0 }
+    room.members[src] = { name = name, colour = colour or (n % COLOURS + 1), presence = fresh(), epoch = 1, lastN = 0 }
     roomOf[src] = key
     tellRoom(key)
     return room.members[src].colour
@@ -582,9 +582,9 @@ SecureEvent('whip_core:server:directorPresence', {
     local me = room and room.members[source]
     -- (Not in a room: the Director closed while this was on its way. Nothing to pass on.)
     if not me then return end
-    local moved = me.state.where ~= where
+    local moved = me.presence.where ~= where
     local inBuilder = where == 'builder'
-    me.state = {
+    me.presence = {
         where = where,
         variant = variant:match('^v%d+$') and variant or 'v1',
         cursor = cursor and { x = cx, y = cy } or nil,
@@ -597,13 +597,13 @@ SecureEvent('whip_core:server:directorPresence', {
         drag = drag ~= '' and drag:match(REF) and drag or nil,
     }
     -- (Where the thing they move is now: the world builder's, with what it moves.)
-    if hasHold and inBuilder and me.state.drag then me.state.hold = hold end
+    if hasHold and inBuilder and me.presence.drag then me.presence.hold = hold end
     -- Between the page, the builder and a test: everyone gets the whole room again, so one who just came into the
     -- world builder sees the others' cameras where they stand, not only once they move.
     if moved then tellRoom(key) return end
     for src in pairs(room.members) do
         if src ~= source and hears(src) then
-            TriggerClientEvent('whip_core:client:directorPresence', src, key, source, me.state)
+            TriggerClientEvent('whip_core:client:directorPresence', src, key, source, me.presence)
         end
     end
 end)
