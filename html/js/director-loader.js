@@ -52,8 +52,9 @@ for (const action of ['directorClose', 'directorHide', 'directorShow', 'director
     'directorCardsChanged',
     // Done in the world builder: the scenario's things as it left them
     'directorBuilt',
-    // A task's point just put down in the world builder, and one moved there (once it stops)
-    'directorPointPlaced', 'directorPointMoved',
+    // A task's point just put down in the world builder, and one moved there (once it stops); an interaction point aimed
+    // in the world (client/director.lua directorAimPoint)
+    'directorPointPlaced', 'directorPointMoved', 'directorPromptPlaced',
     // An emote clicked in the emote menu opened for a Play Emote step
     'directorEmotePicked',
     // A route put down in the world builder (it becomes its point 1), and a route's point or a group's spot removed there;

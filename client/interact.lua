@@ -331,7 +331,7 @@ end
 ---@return string|nil reason
 ---
 --- `heading`: world renderer only. Omitted, the prompt faces the player like a billboard; given, it stands
---- as a sign, readable from the front and hidden from behind.
+--- as a sign, readable from the front and hidden from behind; `tilt` leans that sign back (degrees).
 --- `follow`: a function returning `x, y, z, heading`, called each frame while visible, for a point that
 --- moves (a door handle). nil keeps the last position. Optional further answers, in order:
 --- `pull` (metres toward the camera, so the prompt does not sit inside its prop; 0 = none),
@@ -368,6 +368,8 @@ function Interactions.register(data)
         icon      = data.icon or 'E',
         -- Numbers go through tonumber so a satellite passing '2.0' cannot throw in the loop.
         heading   = tonumber(data.heading),   -- nil = billboard
+        -- A sign's lean back, in degrees (90: lying face up on a table); a follow's own answer wins while it has one.
+        tilt      = data.heading ~= nil and tonumber(data.tilt) or nil,
         follow    = data.follow,
         visual    = data.visual,
         pull      = tonumber(data.pull),   -- a follow may change it

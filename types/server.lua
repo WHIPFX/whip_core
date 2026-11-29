@@ -3801,6 +3801,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@class WhipPointAt One place: coords, netId, vehicle, ground or container
 ---@field coords vector3|vector4|{ x: number, y: number, z: number }|nil A spot
 ---@field heading number|nil Stands like a sign facing this way; none: turns to face the player
+---@field tilt number|nil With coords and a heading: degrees the sign leans back, -90 to 90 (90 lies face up on a table)
 ---@field netId number|nil Rides this networked entity (an NPC): shown while a player's game has it
 ---@field vehicle number|table|nil Rides this whip car (a vehicleId, { plate }, ...) wherever it is out; nothing while it is in a garage
 ---@field ground number|nil Over this ground pile (gone once it is picked up)
@@ -3837,6 +3838,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field enabled boolean|nil false: there, but not offered
 ---@field style string|table|nil How it looks on every player's game: a style's name or table, as AddAction's (WhipPromptStyle). false clears it
 ---@field holdMs number|nil Hold E this long to use it (only the options that are pressed; Back stays a press). onUse is still the check. false clears it
+---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
 ---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player
 

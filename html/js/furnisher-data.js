@@ -46,6 +46,8 @@ export const GLYPHS = {
     keyboard: svg('<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8.5 14h7"/>'),
     car:     svg('<path d="M4 15v-3l2-5h12l2 5v3"/><path d="M3 15h18v3H3Z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/><path d="M6.5 12h11"/>'),
     pin:     svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.5"/>'),
+    // An interaction point: the prompt's disc with its key.
+    press:   svg('<circle cx="12" cy="12" r="8.5"/><path d="M14.5 8h-5v8h5"/><path d="M9.5 12h4"/>'),
     door:    svg('<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M4 21h16"/><path d="M14.5 12.5h.01"/>'),
     chest:   svg('<rect x="3.5" y="9" width="17" height="10" rx="1"/><path d="M3.5 9a8.5 4.5 0 0 1 17 0"/><path d="M3.5 13h17"/><path d="M11 12h2v3h-2Z"/>'),
     // Every prop in the game (28 Oct 2026): the categories and clusters past the furniture ones (config.lua).

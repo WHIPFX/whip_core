@@ -264,6 +264,25 @@ async function editLook(w, fromBuilder) {
     else showPage();
 }
 
+/** An interaction point placed in the world as a property's sign is (client/director.lua directorAimPoint): the Director
+ *  steps aside, and where it is put comes back as directorPromptPlaced. In the world builder: its Done first (the camera
+ *  kept), then the placer once the world is written (directorShow: aimAfter), the builder open on the point again after. */
+async function aimPoint(w, fromBuilder) {
+    commitField();
+    if (building) {
+        ed.aimAfter = w.id;
+        nuiCallback('directorBuilderDone', { aside: true });
+        return;
+    }
+    const d = w.def || {};
+    const r = await nuiCallback('directorAimPoint', { id: w.id, label: w.label || w.id, text: d.text, icon: d.icon,
+        size: d.size, flat: d.billboard === false, coords: d.coords, builder: fromBuilder === true });
+    if (r && r.ok) return;
+    status((r && r.why) || 'The placer could not open', 'error');
+    if (fromBuilder) openBuilder(w.id, true);
+    else showPage();
+}
+
 /** `model`: a random vehicle's, pressed for that one of its models (its page's Models list); else its first. */
 function sendPress(w, b, inBuilder, model) {
     const ext = w.def.ext && typeof w.def.ext === 'object' ? w.def.ext : {};
@@ -2157,6 +2176,12 @@ async function onAct(act, el) {
             if (w) editLook(w);
             return;
         }
+        // An interaction point aimed in the world (panels.js promptGroup); in the world builder, its Done first.
+        case 'point-aim': {
+            const w = findWorld(ed.doc, el.dataset.id);
+            if (w && w.kind === 'prompt') aimPoint(w);
+            return;
+        }
         case 'npc-look-off': {
             const w = findWorld(ed.doc, el.dataset.id);
             if (!w || !w.def.look) return;
@@ -2661,6 +2686,8 @@ function promptOf(w) {
             const out = { label: textOf(p.label) || 'Use', icon: null, reach: numOf(p.reach, 2),
                           ride: pr.rides && pr.rides[w.kind] ? 'entity' : 'coords', lift: (pr.lift && pr.lift[w.kind]) || 0 };
             if (pr.menu) out.options = menuTop(n);
+            // (A menu on an interaction point: the card's words and choices, the point's look.)
+            if (w.kind === 'prompt') return { ...pointLook(w), ...out, lift: 0 };
             return out;
         }
         // (A card that talks, its conversation's Talk prompt on its NPC: its def.talks, server/director/talk.lua.)
@@ -2670,7 +2697,19 @@ function promptOf(w) {
     }
     // A container is a prompt of its own in the world: Open, by its name (nodes_heist.lua Containers.create).
     if (w.kind === 'container') return { label: textOf(w.label) || 'Container', icon: null, reach: null, ride: 'coords', lift: 0 };
+    // An interaction point is its own prompt, card or no card.
+    if (w.kind === 'prompt') return { label: textOf(w.def.text) || 'Use', icon: textOf(w.def.icon) || null, reach: numOf(w.def.reach, 2),
+                                      ride: 'coords', lift: 0, ...pointLook(w) };
     return null;
+}
+
+/** An interaction point's look as the world builder draws its prompt (client/furnish_builder.lua previewRegister): how
+ *  big, how far it is seen, and flat as placed (turned with it, leaning back by its tilt). */
+function pointLook(w) {
+    const d = w.def || {};
+    const flat = d.billboard === false;
+    return { size: typeof d.size === 'number' ? d.size : null, see: typeof d.see === 'number' ? d.see : null,
+             flat, tilt: flat && typeof d.tilt === 'number' ? d.tilt : null };
 }
 
 /** THE WORLD BUILDER: the furnisher, anywhere, on this scenario's things (the kinds it places: their builder,
@@ -2682,7 +2721,7 @@ let builderSent = null;   // the ids handed to the builder, so Done can tell wha
 function builderModel(w) {
     const d = w.def || {};
     if (w.kind === 'container') return d.prop || '';
-    if (w.kind === 'spot' || w.kind === 'groundItem' || w.kind === 'route') return '';
+    if (w.kind === 'spot' || w.kind === 'groundItem' || w.kind === 'route' || w.kind === 'prompt') return '';
     return d.model == null ? '' : d.model;
 }
 
@@ -3248,6 +3287,8 @@ function newWorldThing(kind, t, id) {
     else if (kind === 'container') w.def = { slots: 10, maxWeight: 100 };
     // A spot is a circle (its marker: panels.js markerGroup), drawn in the builder and shown to the run's players.
     else if (kind === 'spot') w.def = { marker: { look: 'circle' } };
+    // An interaction point: Use, facing the player (its page: panels.js promptGroup; a run: nodes_heist.lua promptSpec).
+    else if (kind === 'prompt') w.def = { text: 'Use', billboard: true };
     else if (kind === 'door' || kind === 'prop') w.def = { model: t.model };
     // A Remote Control Firearm (the builder's More): a prop that is that gun, and fires as it (Fire Weapon).
     if (kind === 'prop' && typeof t.weapon === 'string' && /^WEAPON_[A-Z0-9_]+$/.test(t.weapon)) w.def.weapon = t.weapon;
@@ -4248,7 +4289,8 @@ function bindPanel(pane, bodyOf, render = () => renderTab(ed)) {
         if (el.dataset && el.dataset.t && el.dataset.f !== 'select') {
             if (writeField(ed, el)) touched(el.dataset.t);
         }
-        // A card's look (Show Objective's card, Wait for Press's prompt: panels.js cardTry) says what is typed as it is.
+        // A look on a page (Show Objective's card: panels.js cardTry; an interaction point's prompt: promptGroup) says what is
+        // typed as it is.
         if (el.dataset && el.dataset.t && el.dataset.k) {
             const pv = pane.querySelector(`[data-preview="${CSS.escape(el.dataset.t + '|' + el.dataset.k)}"]`);
             if (pv) pv.textContent = el.value.trim() || pv.dataset.empty || '';
@@ -4692,6 +4734,12 @@ export function message(d) {
                 ed.lookAfter = null;
                 if (w && ed.page === 'editor') { editLook(w, true); break; }
             }
+            // An interaction point's Place in the world, pressed in the world builder: the same, then the placer.
+            if (ed.aimAfter) {
+                const w = ed.doc && findWorld(ed.doc, ed.aimAfter);
+                ed.aimAfter = null;
+                if (w && ed.page === 'editor') { aimPoint(w, true); break; }
+            }
             // Another resource's button that takes over, pressed in the world builder: its Done has written the world,
             // now the press (the Director steps aside, and the builder opens on the thing again once it is over).
             if (ed.pressAfter) {
@@ -4766,6 +4814,23 @@ export function message(d) {
         case 'directorThingData':
             thingData(d);
             break;
+        // An interaction point aimed in the world (client/director.lua directorAimPoint): where it went, as an edit (its
+        // heading; set flat, its lean too). `why`: the placer did not open. Left as it was, nothing comes.
+        case 'directorPromptPlaced': {
+            if (d.why) { status(d.why, 'error'); break; }
+            const w = ed.doc && typeof d.id === 'string' ? findWorld(ed.doc, d.id) : null;
+            const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+            const x = n(d.x), y = n(d.y), z = n(d.z);
+            if (!w || w.kind !== 'prompt' || x === null || y === null || z === null) break;
+            w.def.coords = { x, y, z, heading: Math.round(((n(d.heading) || 0) % 360) * 10) / 10 };
+            if (w.def.billboard === false) {
+                const tilt = n(d.tilt);
+                if (tilt !== null && Math.abs(tilt) >= 0.5) w.def.tilt = Math.round(tilt); else delete w.def.tilt;
+            }
+            ed.changed();
+            status('Placed: Save the scenario to keep it', 'ok');
+            break;
+        }
         // A freemode NPC's look, made in the character editor (client/director.lua directorEditLook): kept on it as an
         // edit, its ped the look's, the Outfit's own parts gone (the look has its clothes). `why`: it did not open.
         case 'directorLookMade': {

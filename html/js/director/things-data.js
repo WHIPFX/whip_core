@@ -53,6 +53,16 @@ export const THINGS = {
         "tasks": true,
         "title": "NPC"
     },
+    "prompt": {
+        "base": "press",
+        "builder": true,
+        "copy": true,
+        "group": "Interaction point",
+        "label": "Interaction point",
+        "noun": "interaction point",
+        "place": true,
+        "title": "Interaction point"
+    },
     "prop": {
         "base": "prop",
         "builder": true,

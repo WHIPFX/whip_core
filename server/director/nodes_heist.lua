@@ -28,6 +28,30 @@ end
 
 local playerPos = DirectorKit.playerPos
 
+--- AN INTERACTION POINT'S PROMPT (a placed thing of kind 'prompt': its page's words, look and ranges), as RuntimePoints
+--- takes it: { at, label, icon, reach, seeFrom, scale } and `once` (gone once pressed, for the rest of the run). Facing
+--- the player unless set flat, when it stands as placed: its heading, leaning back by its tilt. nil when it is not one,
+--- or has no spot.
+---@return table|nil
+local function promptSpec(w)
+    if type(w) ~= 'table' or w.kind ~= 'prompt' or type(w.def) ~= 'table' then return nil end
+    local d = w.def
+    local c = vec(d.coords)
+    if not c then return nil end
+    local num = DirectorKit.num
+    local at = { coords = c }
+    if d.billboard == false then
+        at.heading = num(type(d.coords) == 'table' and d.coords.heading or nil, 0.0, -360.0, 360.0) % 360.0
+        local tilt = num(d.tilt, 0.0, -90.0, 90.0)
+        if tilt ~= 0.0 then at.tilt = tilt end
+    end
+    local text = type(d.text) == 'string' and d.text ~= '' and DirectorKit.cut(d.text, 40) or 'Use'
+    local icon = type(d.icon) == 'string' and d.icon:match('^[%w_]+$') and #d.icon <= 32 and d.icon or nil
+    return { at = at, label = text, icon = icon, reach = num(d.reach, 2.0, 0.5, 10.0),
+             seeFrom = d.see ~= nil and num(d.see, 10.0, 1.0, 100.0) or nil,
+             scale = d.size ~= nil and num(d.size, 1.0, 0.25, 4.0) or nil, once = d.once == true }
+end
+
 -- ============================================
 -- Wait for Press
 -- ============================================
@@ -75,34 +99,42 @@ local function putPrompts(ctx, count, spec, what)
     return drop
 end
 
--- (One of several pressed: an outcome for each, unless One for all. Each one pressed: the one.)
+-- (One of several pressed: an outcome for each, unless One for all. Each one pressed: the one.) Version 4: it presses
+-- interaction points, each with its own words, look and ranges; one saved before named spots and things, with its words
+-- on the card: doc.lua turned those into points (pressToPoints), and the words go from here.
 define(DirectorNodes.eachOutcome({
-    type = 'point.press', v = 3, category = 'world', title = 'Wait for Press',
-    ui = { page = 'pressPreview' },   -- (its page shows the prompt as it looks: panels.js cardTry)
-    prompt = { at = 'at' },           -- (its prompt: at the spot each thing `at` names has, whatever it is: spotOf)
+    type = 'point.press', v = 4, category = 'world', title = 'Wait for Press',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Puts a prompt at each placed thing picked (a keypad, a safe) for the scenario\'s players, and goes on when one of them presses one (each with its own outcome, or all with one), or once every one has been pressed.',
+    desc = 'Puts up the interaction points picked (a keypad, a safe: their words, look and ranges are on their own pages) for the scenario\'s players, and goes on when one of them presses one (each with its own outcome, or all with one), or once every one has been pressed.',
     outputs = { 'used', 'timeout' },
     labels = { used = 'Pressed', timeout = 'Too late' },
     latent = true,
     pinWhen = DirectorFields.TIMES_OUT,
-    upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
+    upgrade = function(props, from)
+        DirectorNodes.toList(props, 'at')
+        if from < 4 then props.label, props.icon, props.reach = nil, nil, nil end
+        return props
+    end,
     props = {
-        DirectorNodes.thingsField('at', nil, 'Where (placed things or groups)'),
+        DirectorNodes.thingsField('at', 'prompt', 'Interaction points', { groups = false }),
         -- All of them: each prompt goes as it is pressed (three switches to flip); the last press goes on.
         DirectorNodes.whichField('at', 'Goes on when', { optionLabels = { any = 'One of them is pressed', all = 'Each one has been pressed' } }),
-        { key = 'label', kind = 'text', label = 'Prompt', default = 'Use', maxLength = 40 },
-        -- The prompt's disc: one of whip's glyphs (html/js/glyphs.js); none picked, the key (E).
-        { key = 'icon', kind = 'glyph', label = 'Icon' },
-        { key = 'reach', kind = 'number', label = 'From (metres)', default = 2, min = 1, max = 5 },
         { key = 'seconds', kind = 'duration', label = 'Gives up after (seconds; empty: never)', min = 5, max = 86400 },
     },
     run = function(ctx)
         local run, node = ctx.run, ctx.node
+        -- (A point set Gone once pressed stays gone for the rest of the run, whichever card puts it up next.)
+        run.promptsPressed = run.promptsPressed or {}
         local places = {}
         for _, id in ipairs(DirectorNodes.things(ctx, 'at')) do
-            local at = spotOf(ctx, id)
-            if at then places[#places + 1] = { id = id, at = at } else ctx:log('%s has no spot for the prompt', tostring(id)) end
+            local s = promptSpec(ctx:place(id))
+            if not s then
+                ctx:log('%s is no interaction point with a spot', tostring(id))
+            elseif s.once and run.promptsPressed[id] then
+                ctx:log('%s was pressed already, and is gone once pressed', tostring(id))
+            else
+                places[#places + 1] = { id = id, spec = s }
+            end
         end
         if #places == 0 then return nil end
         local every = DirectorNodes.wantsEvery(ctx) and #places > 1
@@ -112,8 +144,9 @@ define(DirectorNodes.eachOutcome({
             if p.runId ~= run.id or p.nodeId ~= node.id or not ctx:isPlayer(p.source) then return nil end
             local pl = places[p.place]
             if not pl or pressed[p.place] then return nil end
-            Director.event(run, node.id, 'pressed', p.source, ctx:prop('label'))
-            -- What follows hears which one was pressed (a talk on the NPC pressed: talk.lua).
+            Director.event(run, node.id, 'pressed', p.source, pl.spec.label)
+            if pl.spec.once then run.promptsPressed[pl.id] = true end
+            -- What follows hears which one was pressed.
             local out = { source = p.source, useId = p.useId, from = { source = p.source, useId = p.useId, world = pl.id } }
             if not every then return DirectorNodes.outFor(ctx, 'used', function(id) return id == pl.id end), out end
             pressed[p.place], left = true, left - 1
@@ -121,10 +154,9 @@ define(DirectorNodes.eachOutcome({
             if left > 0 then return nil end
             return 'used', out
         end)
-        local icon = ctx:prop('icon')
         drop = putPrompts(ctx, #places, function(i)
-            return { at = { coords = places[i].at }, label = ctx:prop('label') or 'Use', reach = tonumber(ctx:prop('reach')) or 2,
-                     icon = type(icon) == 'string' and icon ~= '' and icon or nil }
+            local s = places[i].spec
+            return { at = s.at, label = s.label, icon = s.icon, reach = s.reach, seeFrom = s.seeFrom, scale = s.scale }
         end, 'prompt')
         local seconds = tonumber(ctx:prop('seconds'))
         if seconds then ctx:after(seconds * 1000, 'timeout') end
@@ -203,9 +235,13 @@ end
 local MENU_LIFT = { npc = 0.6, vehicle = RuntimePoints.LIFT.vehicle, groundItem = RuntimePoints.LIFT.ground,
                     container = RuntimePoints.LIFT.container }
 
---- Where a menu goes, as RuntimePoints reads `at`: on what the run made, else the placed spot.
+--- Where a menu goes, as RuntimePoints reads `at`: on what the run made, else the placed spot. On an interaction point:
+--- its spot and how it stands, and its look as a second answer (its size and how far it is seen; the menu's own words
+--- and choices stay the card's).
 local function menuAt(ctx, worldId)
     local w = ctx:place(worldId)
+    local s = promptSpec(w)
+    if s then return s.at, s end
     local h = Director.handleOf(ctx.run, worldId)
     local kind = type(w) == 'table' and w.kind or nil
     if type(h) == 'table' then
@@ -272,8 +308,8 @@ define({
         local run, node = ctx.run, ctx.node
         local places = {}
         for _, id in ipairs(DirectorNodes.things(ctx, 'at')) do
-            local at = menuAt(ctx, id)
-            if at then places[#places + 1] = { id = id, at = at } else ctx:log('%s has no spot for the menu', tostring(id)) end
+            local at, look = menuAt(ctx, id)
+            if at then places[#places + 1] = { id = id, at = at, look = look } else ctx:log('%s has no spot for the menu', tostring(id)) end
         end
         if #places == 0 then return nil end
         -- The menu, built from the choices: ids c1..c8, so a press names its path ('c2/c5').
@@ -313,7 +349,9 @@ define({
         end)
         -- The same menu on each of them (anyone's while there is no crew, the first to choose joins: putPrompts).
         putPrompts(ctx, #places, function(i)
-            return { at = places[i].at, label = ctx:prop('label') or 'Use', reach = tonumber(ctx:prop('reach')) or 2, options = options }
+            local look = places[i].look
+            return { at = places[i].at, label = ctx:prop('label') or 'Use', reach = tonumber(ctx:prop('reach')) or 2, options = options,
+                     scale = look and look.scale or nil, seeFrom = look and look.seeFrom or nil }
         end, 'menu')
         local seconds = tonumber(ctx:prop('seconds'))
         if seconds then ctx:after(seconds * 1000, 'timeout') end

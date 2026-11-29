@@ -506,7 +506,7 @@ BUILD_KINDS.point = true
 local function modelOf(t)
     if t.kind == 'door' then return tonumber(t.model) end
     if t.kind == 'container' then return type(t.model) == 'string' and t.model or '' end
-    if t.kind == 'spot' or t.kind == 'groundItem' or t.kind == 'point' or t.kind == 'route' then return '' end
+    if t.kind == 'spot' or t.kind == 'groundItem' or t.kind == 'point' or t.kind == 'route' or t.kind == 'prompt' then return '' end
     if t.kind == 'vehicle' and t.random == true and (type(t.model) ~= 'string' or t.model == '') then return '' end
     -- A Fixed Weapon is its gun's own model, whatever the page last saved.
     if t.kind == 'prop' and WeaponCatalog.modelOf(t.weapon) then return WeaponCatalog.modelOf(t.weapon) end
@@ -514,16 +514,23 @@ local function modelOf(t)
 end
 
 --- The prompt a run puts on a thing, cleaned: { label, icon, reach, ride 'entity'|'coords', lift, options }; nil when none.
+--- An interaction point's has its look too: `see` (metres it is seen from), `size`, `flat` (stands as placed, turned
+--- with the thing, leaning back by `tilt`).
 local function promptOf(p)
     if type(p) ~= 'table' then return nil end
     local function text(v, max) return (type(v) == 'string' and v ~= '') and v:sub(1, max) or nil end
     local reach, lift = tonumber(p.reach), tonumber(p.lift)
+    local see, size, tilt = tonumber(p.see), tonumber(p.size), tonumber(p.tilt)
     local out = {
         label = text(p.label, 40) or 'Use',
         icon  = text(p.icon, 32),
         reach = reach and math.max(0.5, math.min(10.0, reach)) or nil,
         ride  = p.ride == 'entity' and 'entity' or 'coords',
         lift  = lift and math.max(-2.0, math.min(3.0, lift)) or 0.0,
+        see   = see and math.max(1.0, math.min(100.0, see)) or nil,
+        size  = size and math.max(0.25, math.min(4.0, size)) or nil,
+        flat  = p.flat == true or nil,
+        tilt  = p.flat == true and tilt and math.max(-90.0, math.min(90.0, tilt)) or nil,
     }
     if type(p.options) == 'table' then
         local opts = {}
@@ -1023,6 +1030,46 @@ RegisterNUICallback('directorEditLook', function(d, cb)
             DirectorScreen.back(reopen, asideN)
         end
     end)
+end)
+
+--- An interaction point placed in the world, as a property's sign is (PropertyEditor.aimSign): the Director steps aside,
+--- the point's own prompt follows your aim on a wall, a prop or the floor (laid flat on it when it is set flat), Enter puts
+--- it there and C leaves it as it was. Where it went comes to the page (directorPromptPlaced), then the Director returns
+--- (`builder`: in the world builder on the point). Answers { ok } at once, or { ok = false, why }.
+RegisterNUICallback('directorAimPoint', function(d, cb)
+    d = type(d) == 'table' and d or {}
+    local id = type(d.id) == 'string' and #d.id <= 64 and d.id or nil
+    if not id then cb({ ok = false, why = 'Which interaction point?' }) return end
+    if not (PropertyEditor and PropertyEditor.aimSign) then cb({ ok = false, why = 'The placer is not here' }) return end
+    if PropertyEditor.isActive() then cb({ ok = false, why = 'Another placing mode is open' }) return end
+    local asideN = DirectorScreen.aside()
+    if not asideN then cb({ ok = false, why = 'The Director cannot step aside now' }) return end
+    cb({ ok = true })
+    local reopen = d.builder == true and id or nil
+    local function back()
+        -- Wait out a death so the Director does not return over the death screen.
+        CreateThread(function()
+            while PlayerIsDead do Wait(500) end
+            DirectorScreen.back(reopen, asideN)
+        end)
+    end
+    local text = type(d.text) == 'string' and d.text ~= '' and DirectorKit.cut(d.text, 40) or 'Use'
+    local icon = type(d.icon) == 'string' and d.icon:match('^[%w_]+$') and #d.icon <= 32 and d.icon or nil
+    local c = type(d.coords) == 'table' and tonumber(d.coords.x) and tonumber(d.coords.y) and tonumber(d.coords.z) and d.coords or nil
+    local started = PropertyEditor.aimSign({
+        name = type(d.label) == 'string' and d.label ~= '' and DirectorKit.cut(d.label, 60) or id,
+        what = 'Interaction point', forText = 'this scenario', icon = icon or 'E', label = text,
+        scale = tonumber(d.size), lean = d.flat == true,
+        start = c and { x = tonumber(c.x), y = tonumber(c.y), z = tonumber(c.z), heading = tonumber(c.heading) } or nil,
+        onPlaced = function(x, y, z, heading, tilt)
+            SendNUIMessage({ action = 'directorPromptPlaced', id = id, x = x, y = y, z = z, heading = heading, tilt = tilt })
+        end,
+        onExit = back,
+    })
+    if not started then
+        SendNUIMessage({ action = 'directorPromptPlaced', id = id, why = 'The placer could not start' })
+        back()
+    end
 end)
 
 --- Checks a typed random-vehicle model is a vehicle this game has. { ok, model } (lower case), or { ok = false, why }.

@@ -7,6 +7,7 @@ multithings_module.lua                   36 passed, 0 failed, 0 skipped
 npcattacks_module.lua                    10 passed, 0 failed, 0 skipped
 objsub_module.lua                        6 passed, 0 failed, 0 skipped
 openrun_module.lua                       10 passed, 0 failed, 0 skipped
+prompts_module.lua                       5 passed, 0 failed, 0 skipped
 removedtake_module.lua                   6 passed, 0 failed, 0 skipped
 ridealong_module.lua                     9 passed, 0 failed, 0 skipped
 standon_module.lua                       2 passed, 0 failed, 0 skipped

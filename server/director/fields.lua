@@ -32,6 +32,14 @@ local F = DirectorFields
 
 local finite, coords = DirectorKit.finite, DirectorKit.place
 
+--- A kind of placed thing as a sentence says one: 'a spot', 'an interaction point' (its noun: shared/director/things.lua).
+local function aKind(kind)
+    local noun = DirectorThings and DirectorThings.is(kind, 'noun') or tostring(kind)
+    -- (Said as letters, a name says its first one: an NPC.)
+    local an = noun:match('^[aeiouAEIOU]') or (noun:match('^%u%u') and noun:match('^[AEFHILMNORSX]'))
+    return (an and 'an ' or 'a ') .. noun
+end
+
 -- ============================================
 -- What the server has
 -- ============================================
@@ -180,7 +188,7 @@ K('world', { card = true, step = true, satCard = true, satStep = true, names = '
     check = function(f, v, cx)
         if type(v) ~= 'string' or not cx.world[v] then return ('%s points at a placed thing that does not exist'):format(f.key) end
         if f.worldKind and cx.world[v].kind ~= f.worldKind then
-            return ('%s must be a %s, not a %s'):format(f.key, f.worldKind, tostring(cx.world[v].kind))
+            return ('%s must be %s, not %s'):format(f.key, aKind(f.worldKind), aKind(cx.world[v].kind))
         end
     end,
     read = function(f, v, cx)
@@ -216,7 +224,7 @@ K('worlds', { card = true, satCard = true, names = 'worlds',
                 local w = type(id) == 'string' and cx.world[id] or nil
                 if not w then return ('%s names a placed thing that does not exist'):format(name(f)) end
                 if f.worldKind and w.kind ~= f.worldKind then
-                    return ('%s: "%s" is a %s, not a %s'):format(name(f), tostring(w.label or id), tostring(w.kind), f.worldKind)
+                    return ('%s: "%s" is %s, not %s'):format(name(f), tostring(w.label or id), aKind(w.kind), aKind(f.worldKind))
                 end
                 if seen[id] then return ('%s: "%s" is in it twice'):format(name(f), tostring(w.label or id)) end
             end

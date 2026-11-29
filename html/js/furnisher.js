@@ -43,6 +43,8 @@ const MORE = {
     categories: [{ key: 'marks', label: 'Places', cluster: 'places', glyph: 'pin' }],
     props: [
         { model: 'spot', kind: 'spot', category: 'marks', name: 'Spot', glyph: 'pin' },
+        // A prompt players press (Wait for Press): its words, look and ranges on its page; Place in the world aims it.
+        { model: 'prompt', kind: 'prompt', category: 'marks', name: 'Interaction Point', glyph: 'press' },
         { model: 'groundItem', kind: 'groundItem', category: 'marks', name: 'Item spot', glyph: 'box', hasImage: true, fit: 'prop_cs_cardbox_01' },
         { model: 'container', kind: 'container', category: 'marks', name: 'Container', glyph: 'chest', hasImage: true, fit: 'prop_ld_int_safe_01' },
         { model: 'door', kind: 'door', category: 'marks', name: 'Door: click one', glyph: 'door', hasImage: true, fit: 'v_ilev_fh_frontdoor' },

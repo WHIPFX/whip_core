@@ -218,9 +218,10 @@ function worldsField(ed, node, f, lab) {
     const tasks = f.withTasks === true;
     const kind = f.worldKind || (tasks ? '' : 'npc');
     const car = kind === 'vehicle';
-    const word = kind === 'npc' ? 'NPC' : car ? 'car' : 'thing';
-    // (What its page sets: an NPC's ped, a car's model; the open button's tooltip says the same.)
-    const sets = car ? 'model, plate, key and tasks' : 'ped, weapon and tasks';
+    const point = kind === 'prompt';
+    const word = kind === 'npc' ? 'NPC' : car ? 'car' : point ? 'interaction point' : 'thing';
+    // (What its page sets: an NPC's ped, a car's model, a point's prompt; the open button's tooltip says the same.)
+    const sets = car ? 'model, plate, key and tasks' : point ? 'words, look and ranges' : 'ped, weapon and tasks';
     const say = tasks ? (ids.length > 1 ? `${ids.length}, all started at once` : 'each one\'s list is on its page (Tasks)')
         : ids.length > 1 ? `${ids.length}, each its own` : `its page sets its ${sets}`;
     let html = `<div class="dr-row">${label(lab, say)}</div>`;
@@ -234,7 +235,9 @@ function worldsField(ed, node, f, lab) {
         const placed = w.def && w.def.coords && typeof w.def.coords.x === 'number';
         const n = tasksOf(w).list.length;
         const pool = car && w.def && w.def.random ? (Array.isArray(w.def.models) ? w.def.models.length : 0) : -1;
-        const model = pool >= 0 ? `a pool of ${plural(pool, 'model')}`
+        // (An interaction point: its words, as the prompt says them.)
+        const model = point ? `"${(w.def && typeof w.def.text === 'string' && w.def.text.trim()) || 'Use'}"`
+            : pool >= 0 ? `a pool of ${plural(pool, 'model')}`
             : w.def && w.def.model ? w.def.model : car ? 'No model yet' : 'No ped yet';
         const sub = (tasks ? [n ? plural(n, 'task') : 'no tasks yet', w.def && w.def.model ? w.def.model : null]
             : [model]).concat([placed ? null : 'not placed']).filter(Boolean).join(' · ');
@@ -493,14 +496,6 @@ const PAGES = {
             : ed.inBuilder ? 'Look at the door' : 'Show the door in the world');
         return '<div class="dr-btns">' + doors.map((d) => `<button class="dr-btn" data-act="look-world" data-id="${e(d.id)}">${e(say(d))}</button>`).join('')
             + '</div>';
-    },
-    pressPreview: (ed, node, p, id) => {
-        const all = glyphTable();
-        const icon = typeof p.icon === 'string' && all[p.icon] ? all[p.icon] : '<b>E</b>';
-        const text = typeof p.label === 'string' && p.label.trim() ? p.label : 'Use';
-        return groupHead('How it looks') + '<div class="dr-preview dr-preview-prompt">'
-            + `<span class="dr-pr-disc">${icon}</span><span class="dr-pr-label" data-preview="node:${id}|label" data-empty="Use">${e(text)}</span></div>`
-            + '<div class="dr-hint">The prompt at the placed thing, when it is the one E acts on.</div>';
     },
 };
 
@@ -2156,6 +2151,33 @@ function markerGroup(ed, w) {
     return html + `<div class="dr-hint">${e(MARKER_SAYS[act])} Deliver the Car, Car Delivered and Bring Item To take only its shape.</div>`;
 }
 
+/** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec): how it looks
+ *  when it is the one E acts on, its words and icon, its size, how far it is seen and pressed from, facing the player or
+ *  flat as placed (leaning back), gone once pressed; and Place in the world, aimed as a property's sign is (app.js
+ *  aimPoint). Its defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
+function promptGroup(ed, w) {
+    const p = w.def;
+    const t = 'def:' + w.id;
+    const all = glyphTable();
+    const disc = typeof p.icon === 'string' && all[p.icon] ? all[p.icon] : '<b>E</b>';
+    const text = typeof p.text === 'string' && p.text.trim() ? p.text : 'Use';
+    const flat = p.billboard === false;
+    return groupHead('Prompt') + '<div class="dr-preview dr-preview-prompt">'
+        + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
+        + textField(t, 'text', p.text, { label: 'Words', max: 40, placeholder: 'Use' })
+        + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' })
+        + sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
+        + sliderField(t, 'see', p.see, { label: 'Seen from', min: 1, max: 100, step: 1, fallback: 5, unit: ' m' })
+        + sliderField(t, 'reach', p.reach, { label: 'Pressed from', min: 0.5, max: 10, step: 0.5, fallback: 2, unit: ' m' })
+        + switchField(t, 'billboard', p.billboard, { label: 'Faces the player', fallback: true,
+            hint: 'Off: it stands flat as placed, on a wall, a prop or a table' })
+        + (flat ? sliderField(t, 'tilt', p.tilt, { label: 'Leans back', hint: '90: lying face up', min: -90, max: 90, step: 5, fallback: 0, unit: '°' }) : '')
+        + switchField(t, 'once', p.once, { label: 'Gone once pressed', fallback: false,
+            hint: 'Pressed once, no card puts it up again for the rest of the run' })
+        + `<div class="dr-btns"><button class="dr-btn primary" data-act="point-aim" data-id="${e(w.id)}">Place in the world</button></div>`
+        + '<div class="dr-hint">Aim it at a wall, a prop or the floor: Q and E turn it, Enter puts it there, C leaves it where it was.</div>';
+}
+
 // (What Spawn Logic's Always present calls a thing of each kind: its spawn, things-data.js.)
 
 /** Other resources' buttons for this kind of thing (client/director_buttons.lua), under their head: each runs that
@@ -2211,7 +2233,8 @@ function worldPage(ed, w) {
     return html + groupHead('Place')
         + `<div class="dr-row"><div class="dr-where${i.placed ? '' : ' none'}">${e(i.placed || 'Not placed yet')}</div></div>`
         // In the world builder, selected there (or put down, if it is not placed yet; a door is picked).
-        + `<div class="dr-btns"><button class="dr-btn primary" data-act="build" data-id="${e(w.id)}" title="The world builder, with this one selected">${i.placed ? 'Show in the world' : 'Place in the world'}</button>`
+        // (An interaction point's own Place in the world aims it: its Prompt group. This one is the world builder.)
+        + `<div class="dr-btns"><button class="dr-btn primary" data-act="build" data-id="${e(w.id)}" title="The world builder, with this one selected">${w.kind === 'prompt' ? 'In the world builder' : i.placed ? 'Show in the world' : 'Place in the world'}</button>`
         + `<button class="dr-btn danger" data-act="remove-world" data-id="${e(w.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`;
 }
 
@@ -2234,6 +2257,7 @@ function generalFields(ed, w, i) {
             + (w.layer === 'standing'
                 ? `<div class="dr-hint">This ${thingIs(w.kind, 'spawn') || 'thing'} will exist at all times, regardless of active players.</div>` : ''));
     if (w.kind === 'spot') html += markerGroup(ed, w);
+    if (w.kind === 'prompt') html += promptGroup(ed, w);
     if (w.kind === 'npc') {
         // (Who it is, a lore character, and its ped are picked in the world builder's NPCs: said in the page's head. Its
         // Group, as a prop's: a guard's Eye sight alerts its group, server/director/guards.lua.)
@@ -2509,7 +2533,8 @@ function propStillWhy(w) {
 /** A thing's picture on its row, as the furnisher's Placed list draws one: a car's or an
  *  NPC's picture (a glyph standing in until there is one), a prop's, or its kind's glyph. A Vehicle pool's: its first
  *  car's (its page shows them all: poolArt, POOL_ART of them, then how many more). */
-const KIND_GLYPH = { prop: 'box', npc: 'person', vehicle: 'car', spot: 'pin', groundItem: 'box', container: 'chest', door: 'door', route: 'pin' };
+const KIND_GLYPH = { prop: 'box', npc: 'person', vehicle: 'car', spot: 'pin', groundItem: 'box', container: 'chest', door: 'door', route: 'pin',
+                     prompt: 'press' };
 const POOL_ART = 4;
 function carArt(model) {
     return `<span class="dr-world-art"><img src="${e(vehicleImageUrl(model))}" alt="" data-fit="vehicle" data-model="${e(model)}"`
