@@ -10815,7 +10815,7 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <tr><td>Goal cards</td><td>Show Objective, Show Blip, the wait and Clear Objective in one: Go To, Deliver the Car, Kill Them All, Collect, Bring Item To, Steal the Car, Search, Speak To, Survive</td></tr>
 <tr><td>Set Player Flag · If Player Flag</td><td>Remember something about the player for good (<a href="#player-flags">Player flags</a>), and branch on it</td></tr>
 <tr><td>Claim Car · Give Car</td><td>The run's car made the player's own (<code>ClaimVehicle</code>), or a new car of their own</td></tr>
-<tr><td>Fire Weapon</td><td>Fixed Weapons (firearms placed as props) fire real shots that hurt, every one picked at once, in a Test too</td></tr>
+<tr><td>Fire Weapon</td><td>Remote Control Firearms (firearms placed from the world builder's More, a rifle until you change its Gun) fire real shots that hurt, every one picked at once, in a Test too</td></tr>
 <tr><td>Play on Speakers · Stop Speakers</td><td>Props play a song from a Fivemanage link, in step, heard through walls like a voice, until stopped or the run ends (<a href="#voice-speakers">Speakers</a>)</td></tr>
 <tr><td>Send Signal · Wait for Script Event</td><td>Talk to your scripts (<a href="#director-api">For other resources</a>)</td></tr>
 <tr><td>Phone Call · Lore Says</td><td>A lore character phones a player or speaks (<a href="#voice-lore-calls">Lore phone calls</a>, <a href="#voice-lore-lines">Lore characters speak</a>)</td></tr>
@@ -10842,7 +10842,7 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <h3 id="director-live">Dungeon Mode<span class="owner-tag">Server owners</span></h3>
 <p>The world builder with no scenario: what a <strong>Dungeon Master</strong> (<code>director.live</code>) makes goes into the live world, for everyone, with nothing to save. Open it from <code>/whip</code> → Director → <strong>Dungeon Mode</strong> → <strong>Start Dungeon Mode</strong>, or the <strong>Dungeon Mode</strong> row under Panels in <code>/w</code> (full admins).</p>
 <ul>
-<li><strong>Put down</strong> props, NPCs, cars or a Fixed Weapon (a gun as a prop). Click one of yours to move it, open its <strong>Options</strong> (an NPC attacks, follows or guards; a Fixed Weapon fires) or <strong>Remove</strong> it.</li>
+<li><strong>Put down</strong> props, NPCs, cars or a Remote Control Firearm (a gun as a prop). Click one of yours to move it, open its <strong>Options</strong> (an NPC attacks, follows or guards; a Remote Control Firearm fires) or <strong>Remove</strong> it.</li>
 <li><strong>Click a player</strong> for <strong>Spawn a car for them</strong> (its key in their pocket) and <strong>Send NPCs after them</strong>, or anything else for <a href="#ov-options">the Object Viewer's options</a>.</li>
 <li><strong>Cars</strong> are made unlocked with no key; their <strong>Dungeon car</strong> options set where the key is, <strong>Locked</strong> and <strong>Only its key opens it</strong>.</li>
 <li><strong>The map's own props</strong>, once changed, are hidden on every game until a restart, with <strong>Put back</strong> on the Dungeon Mode page.</li>
@@ -11217,13 +11217,13 @@ end)</code></pre>
 <div class="export-card" data-search="whip.weapons addweapons add-on weapon addon weapons.meta director npc weapon fixed weapon gunny list satellite">
 <div class="export-header"><span class="export-name">Whip.weapons(list, opts)</span><span class="export-side side-server">SERVER</span> <span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>Offers your add-on weapons (the <code>WEAPON_*</code> names in your weapons.meta) beside GTA's wherever WHIP lists weapons: an NPC's Weapon, the Hold a Weapon task, the world builder (a firearm with a world model can be a Fixed Weapon), Dungeon Mode, the Object Viewer. Each shows your tag: <em>Pump Shotgun (gunny)</em>.</p>
+  <p>Offers your add-on weapons (the <code>WEAPON_*</code> names in your weapons.meta) beside GTA's wherever WHIP lists weapons: an NPC's Weapon, the Hold a Weapon task, the world builder (a firearm with a world model can be a Remote Control Firearm's Gun), Dungeon Mode, the Object Viewer. Each shows your tag: <em>Pump Shotgun (gunny)</em>.</p>
   <p>Call it once, in a file <strong>both sides load</strong>: the server's list decides what Check and a run accept, each game's what its editor offers. Calling it again replaces your list.</p>
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>list[n].name</td><td>string</td><td><code>WEAPON_</code> and capitals, digits or <code>_</code> (64 at most); never GTA's own</td></tr>
   <tr><td>list[n].label</td><td>string</td><td>Its name in the lists (40 letters at most)</td></tr>
   <tr><td>list[n].group</td><td>string</td><td><code>pistol</code>, <code>smg</code>, <code>rifle</code>, <code>machine gun</code>, <code>shotgun</code>, <code>sniper</code>, <code>heavy</code>, <code>thrown</code>, <code>stun gun</code> or <code>melee</code></td></tr>
-  <tr><td>list[n].model</td><td>string?</td><td>A firearm's world model (its <code>&lt;Model&gt;</code>), so it can be a Fixed Weapon; never GTA's</td></tr>
+  <tr><td>list[n].model</td><td>string?</td><td>A firearm's world model (its <code>&lt;Model&gt;</code>), so it can be a Remote Control Firearm; never GTA's</td></tr>
   <tr><td>opts.tag</td><td>string?</td><td>What shows after each label (16 letters at most). Default: your resource's name</td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false</code> when it isn't a list (printed). When whip_core refuses one, its answer is printed and none of the list is added. <code>Whip.removeWeapons()</code> takes yours away on the side it's called on.</div>
 <pre><code class="lang-lua">-- config/weapon_catalog.lua, in shared_scripts
@@ -11954,7 +11954,7 @@ end</code></pre>
 <tr><td>Anything</td><td><strong>Copy details</strong> (name, hash, <code>vector4</code>), <a href="#interactions-offset"><strong>Prompt offset</strong></a> (preview and print a placement). Both leave the original entity unchanged, including a local-only object of another script</td></tr>
 <tr><td>A map prop</td><td><strong>Make it a Dungeon prop</strong>, <strong>Change model</strong>, <strong>Remove for everyone</strong>; until a restart, or <em>Put back</em> in <a href="#director-live">Dungeon Mode</a></td></tr>
 <tr><td>A networked object</td><td><strong>Move</strong>, <strong>Turn invisible</strong>, <strong>Freeze in place</strong>, <strong>Swap for a Dungeon prop</strong>, <strong>Remove</strong> (its resource may make it again)</td></tr>
-<tr><td>A Dungeon prop</td><td><strong>Move</strong>, <strong>Change model</strong>, <strong>Solid</strong>, <strong>Put the map's one back</strong>, <strong>Remove</strong>; in Dungeon Mode also <strong>Duplicate</strong> and a Fixed Weapon's <strong>Fire</strong></td></tr>
+<tr><td>A Dungeon prop</td><td><strong>Move</strong>, <strong>Change model</strong>, <strong>Solid</strong>, <strong>Put the map's one back</strong>, <strong>Remove</strong>; in Dungeon Mode also <strong>Duplicate</strong> and a Remote Control Firearm's <strong>Fire</strong></td></tr>
 <tr><td>A ground item</td><td><strong>Move</strong>, <strong>Change item</strong> (a gun gets a new serial), <strong>Set how many</strong>, <strong>Remove</strong>. Full admins only; logged on the item log</td></tr>
 <tr><td>Any prop or ground item</td><td><strong>Effects</strong>: <strong>Smoke</strong>, <strong>Sparks</strong>, <strong>Flames</strong> (harmless), <strong>Steam</strong>, <strong>Glow</strong> (80 at most, server-wide); <strong>Explode</strong> (real, it hurts)</td></tr>
 <tr><td>A Dungeon car</td><td><strong>Key settings</strong>: where its key is, <strong>Locked</strong>, <strong>Only its key opens it</strong></td></tr>

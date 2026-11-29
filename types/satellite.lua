@@ -321,10 +321,10 @@ function WhipSatellite.removeTask(t) end
 ---@field name string             'WEAPON_' then capitals, digits or _ (64 at most); never one of GTA's own
 ---@field label string            what the lists show (40 at most)
 ---@field group WhipWeaponGroup   exactly one of these (spaces as written)
----@field model? string           its world model, a firearm's only: with one it can be a Fixed Weapon
+---@field model? string           its world model, a firearm's only: with one it can be a Remote Control Firearm
 
 --- BOTH SIDES (one call in a file both load). Your own weapons beside GTA's in every weapon list whip has: the
---- Director's NPC weapons and Hold a Weapon step, its Fixed Weapons, Dungeon Mode, the Object Viewer's Give a weapon.
+--- Director's NPC weapons and Hold a Weapon step, its Remote Control Firearms, Dungeon Mode, the Object Viewer's Give a weapon.
 --- Called again, the new list replaces the old; they go when your resource stops. ONE bad entry refuses the WHOLE
 --- list (printed with why). An NPC given one carries the gun itself, never your item: your ammo and reload code is
 --- not on it.

@@ -15,15 +15,17 @@ local isolated = false        -- in a world of our own (Isolate world: server/di
 -- Open and close
 
 --- The weapons an NPC can carry (shared/weapon_catalog.lua), only those this game build has. `from`: which resource
---- added it; `gun`: it has a world model (it can be a Fixed Weapon). Rebuilt when the catalog changes.
+--- added it; `gun`: it has a world model (it can be a Remote Control Firearm), `model` that model (the builder's copy of
+--- one shows it: its page's Gun). Rebuilt when the catalog changes.
 local weaponList, weaponListAt
 local function weapons()
     if weaponList and weaponListAt == WeaponCatalog.version then return weaponList end
     weaponList, weaponListAt = {}, WeaponCatalog.version
     for _, w in ipairs(WeaponCatalog.list()) do
         if IsWeaponValid(GetHashKey(w.name)) then
+            local model = WeaponCatalog.modelOf(w.name)
             weaponList[#weaponList + 1] = { name = w.name, label = w.label, group = w.group, from = w.from,
-                                            gun = WeaponCatalog.modelOf(w.name) ~= nil or nil }
+                                            gun = model ~= nil or nil, model = model }
         end
     end
     return weaponList
@@ -662,12 +664,49 @@ local function vehicles()
     return vehicleList
 end
 
--- More, Weapons: a Fixed Weapon, each firearm this game has, by group.
+-- More's firearms. The Director's world builder has one tile, the Remote Control Firearm: a rifle, its gun changed on
+-- its page (Gun) to any firearm. Dungeon Mode keeps a tile for each (DirectorScreen.lists: there a placed one is its gun).
 
 local WEAPON_GROUP_LABEL = { pistol = 'Pistols', smg = 'SMGs', rifle = 'Rifles', ['machine gun'] = 'Machine guns',
                              shotgun = 'Shotguns', sniper = 'Snipers', heavy = 'Heavy' }
 
---- The tiles: { categories, props }, each prop { model, kind = 'prop', weapon, category, name }; rebuilt when the catalog changes.
+--- The firearm a new Remote Control Firearm is, of those this game has: the assault rifle, else the first rifle, else the
+--- first firearm.
+local FIREARM_DEFAULT = 'WEAPON_ASSAULTRIFLE'
+
+--- A firearm this game can make: its world model, or nil.
+local function gameModelOf(name)
+    local model = WeaponCatalog.modelOf(name)
+    if model and IsWeaponValid(GetHashKey(name)) and IsModelInCdimage(GetHashKey(model)) then return model end
+    return nil
+end
+
+--- The Director builder's More tile: { categories = {}, props = { the Remote Control Firearm } } (in Places, its first
+--- category), or none when this game has no firearm with a model; rebuilt when the catalog changes.
+local firearmTileList, firearmTileAt
+local function firearmTile()
+    if firearmTileList and firearmTileAt == WeaponCatalog.version then return firearmTileList end
+    local pick, model = nil, gameModelOf(FIREARM_DEFAULT)
+    if model then pick = FIREARM_DEFAULT end
+    if not pick then
+        for _, w in ipairs(WeaponCatalog.list()) do
+            local m = gameModelOf(w.name)
+            if m and (w.group == 'rifle' or not pick) then
+                pick, model = w.name, m
+                if w.group == 'rifle' then break end
+            end
+        end
+    end
+    local props = {}
+    if pick then
+        props[1] = { model = model, kind = 'prop', weapon = pick, category = 'marks', name = 'Remote Control Firearm', glyph = 'rifle' }
+    end
+    firearmTileList, firearmTileAt = { categories = {}, props = props }, WeaponCatalog.version
+    return firearmTileList
+end
+
+--- Dungeon Mode's tiles: { categories, props }, each prop { model, kind = 'prop', weapon, category, name }; rebuilt when
+--- the catalog changes.
 local weaponTileList, weaponTilesAt
 local function weaponTiles()
     if weaponTileList and weaponTilesAt == WeaponCatalog.version then return weaponTileList end
@@ -676,8 +715,8 @@ local function weaponTiles()
         categories[#categories + 1] = { key = 'weapons_' .. g:gsub(' ', '_'), label = WEAPON_GROUP_LABEL[g] or g, cluster = 'weapons', glyph = 'gun' }
     end
     for _, w in ipairs(WeaponCatalog.list()) do
-        local model = WeaponCatalog.modelOf(w.name)
-        if model and IsWeaponValid(GetHashKey(w.name)) and IsModelInCdimage(GetHashKey(model)) then
+        local model = gameModelOf(w.name)
+        if model then
             props[#props + 1] = { model = model, kind = 'prop', weapon = w.name, category = 'weapons_' .. w.group:gsub(' ', '_'),
                                   name = WeaponCatalog.title(w), glyph = 'gun' }
         end
@@ -785,7 +824,7 @@ RegisterNUICallback('directorBuild', function(d, cb)
         -- `director`: the page's Configure and Blueprint window. `autosave`: the page saves every five minutes
         -- while there is something to save. `configure`: the thing whose Configure opens first.
         page = { tabs = { 'catalog', 'npcs', 'vehicles', 'more', 'placed' }, done = 'Save', byName = true, vehicles = vehicles(),
-                 weapons = weaponTiles(),
+                 weapons = firearmTile(),
                  director = true, autosave = d.autosave ~= false, configure = view and d.focus or nil },
         onDone = function(payload)
             SendNUIMessage({ action = 'directorBuilt', things = builtRows(payload, held and held.was or was), took = held and held.took or took })

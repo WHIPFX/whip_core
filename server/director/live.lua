@@ -235,7 +235,7 @@ function DirectorLive.make(src, spec, opts)
     things[id] = t
     if t.npcId then byNpc[t.npcId] = id end
     if t.vehicleId then byVehicle[t.vehicleId] = id end
-    DirectorLive.log(src, ('made %s %s (%s)'):format(t.kind == 'npc' and 'an' or 'a', t.weapon and 'Fixed Weapon' or KIND_WORD[t.kind],
+    DirectorLive.log(src, ('made %s %s (%s)'):format(t.kind == 'npc' and 'an' or 'a', t.weapon and 'Remote Control Firearm' or KIND_WORD[t.kind],
         t.weapon or model), at)
     return view(t, src)
 end
@@ -542,7 +542,7 @@ function DirectorLive.setProp(src, t, patch)
     patch = type(patch) == 'table' and patch or {}
     local was = { model = t.model, label = t.label, solid = t.solid }
     if patch.model ~= nil then
-        if t.weapon then return false, 'A Fixed Weapon is its gun: put another one down' end
+        if t.weapon then return false, 'A Remote Control Firearm is its gun: put another one down' end
         local m = modelName(patch.model)
         if not m then return false, 'That is not a model name' end
         t.model = m
@@ -782,7 +782,7 @@ SecureEvent('whip_core:server:liveFired', {
 }, function(source, _, id, shots)
     local t = things[id]
     if not t or t.kind ~= 'prop' or not t.weapon then return end
-    DirectorLive.log(source, ('fired a Fixed Weapon (%s, %d %s)'):format(t.weapon, shots, shots == 1 and 'shot' or 'shots'), t.coords)
+    DirectorLive.log(source, ('fired a Remote Control Firearm (%s, %d %s)'):format(t.weapon, shots, shots == 1 and 'shot' or 'shots'), t.coords)
 end)
 
 --- Everything I made (`all`: an admin's, everyone's). Answers how many went.

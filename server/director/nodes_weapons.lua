@@ -1,5 +1,5 @@
--- Fire Weapon: Fixed Weapons (World-tab props whose def.weapon names a gun, shared/weapon_catalog.lua) fire, every
--- one picked at once. Only one game fires each, so there is one shot, not one per player: the player who set the
+-- Fire Weapon: Remote Control Firearms (World-tab props whose def.weapon names a gun, shared/weapon_catalog.lua) fire,
+-- every one picked at once. Only one game fires each, so there is one shot, not one per player: the player who set the
 -- card off when near it, else the run player nearest it (within FIRE_RANGE). The shots are real, in a Test too. Each
 -- game reports back through whip_core:server:directorFired; the card goes on once every one has.
 
@@ -19,13 +19,13 @@ local function worldOf(doc, id)
     return nil
 end
 
---- Check: every placed thing it names (a group as its props) is a Fixed Weapon (a prop with a gun).
+--- Check: every placed thing it names (a group as its props) is a Remote Control Firearm (a prop with a gun).
 local function isWeapon(v, doc)
     local world = type(doc) == 'table' and doc.world or {}
     for _, id in ipairs(DirectorNodes.expandThings(world, v, 'prop')) do
         local w = worldOf(doc, id)
         if w and (w.kind ~= 'prop' or type(w.def) ~= 'table' or not WeaponCatalog.modelOf(w.def.weapon)) then
-            return ('"%s" is not a Fixed Weapon (place one from the world builder\'s More, Weapons)'):format(tostring(w.label or w.id))
+            return ('"%s" is not a Remote Control Firearm (place one from the world builder\'s More)'):format(tostring(w.label or w.id))
         end
     end
     return nil
@@ -60,7 +60,7 @@ local function gunOf(ctx, wid)
     local w = ctx:place(wid)
     local gun = type(w) == 'table' and type(w.def) == 'table' and WeaponCatalog.modelOf(w.def.weapon) and w.def.weapon:upper() or nil
     if not gun then
-        ctx:log('%s is not a Fixed Weapon', tostring(wid))
+        ctx:log('%s is not a Remote Control Firearm', tostring(wid))
         return nil
     end
     -- Its prop set and slot: from Show Prop, or the scenario's standing one.
@@ -87,14 +87,14 @@ end
 
 define({
     type = 'weapon.fire', v = 2, category = 'world', title = 'Fire Weapon',
-    desc = 'The Fixed Weapons picked fire, all at once, where each points or at a placed thing. The shots are real, in a Test too.',
+    desc = 'The Remote Control Firearms picked fire, all at once, where each points or at a placed thing. The shots are real, in a Test too.',
     outputs = { 'fired', 'failed', 'timeout' },
     labels = { fired = 'Fired', failed = 'Could not', timeout = 'No answer' },
     latent = true, yields = true,
     upgrade = function(props) return DirectorNodes.toList(props, 'weapon') end,
     props = {
-        -- `weaponsOnly`: the picker lists only Fixed Weapons.
-        DirectorNodes.thingsField('weapon', 'prop', 'Fixed Weapons (or groups)', { weaponsOnly = true, check = isWeapon }),
+        -- `weaponsOnly`: the picker lists only Remote Control Firearms.
+        DirectorNodes.thingsField('weapon', 'prop', 'Remote Control Firearms (or groups)', { weaponsOnly = true, check = isWeapon }),
         { key = 'shots', kind = 'number', label = 'Shots', default = 1, min = 1, max = 20 },
         { key = 'gap', kind = 'number', label = 'Between shots (seconds)', default = 0.5, min = 0.05, max = 5 },
         { key = 'at', kind = 'select', label = 'At', options = AT, default = AT[1] },

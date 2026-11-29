@@ -2706,9 +2706,10 @@ function builderExtras(w) {
     // A random vehicle: the models its copy goes through (client/furnish_builder.lua).
     if (w.kind === 'vehicle' && d.random) return { random: true, models: carModels(w).map((m) => m.model) };
     // A spot's marker, drawn where it stands (client/director_spots.lua): its look and size, and the symbol in its
-    // middle (a garage bay's own unless another is picked; a circle's or a square's only when it has one).
+    // middle (a garage bay's own unless another is picked; a circle's or a square's only when it has one). Not while
+    // its page says hidden in the world builder (its Shown in the world builder: panels.js markerGroup).
     const m = d.marker;
-    if (w.kind === 'spot' && m && (m.look === 'circle' || m.look === 'square' || m.look === 'garage')) {
+    if (w.kind === 'spot' && m && m.editor !== false && (m.look === 'circle' || m.look === 'square' || m.look === 'garage')) {
         const mw = Number(m.w) || 4;
         return { zone: { look: m.look, w: mw, l: m.look === 'square' ? Number(m.l) || mw : mw,
                          icon: typeof m.icon === 'string' && m.icon ? m.icon : undefined } };
@@ -2735,7 +2736,7 @@ function markOf(w, uses) {
         return { name: ((def && def.name) || d.item) + ' ×' + (Number(d.amount) || 1), detail: 'Item spot' + used,
                  pic: itemImageUrl(d.item) };
     }
-    if (w.kind === 'prop' && d.weapon) return { detail: 'Fixed Weapon' + (d.attach && d.attach.to ? ' · attached' : '') + used };
+    if (w.kind === 'prop' && d.weapon) return { detail: 'Remote Control Firearm' + (d.attach && d.attach.to ? ' · attached' : '') + used };
     return { detail: (MARK_KIND[w.kind] || 'Thing') + used };
 }
 
@@ -3235,8 +3236,10 @@ function newWorldThing(kind, t, id) {
     else if (kind === 'vehicle') w.def = { model: t.model, locked: true };
     else if (kind === 'groundItem') w.def = { item: '', amount: 1 };
     else if (kind === 'container') w.def = { slots: 10, maxWeight: 100 };
+    // A spot is a circle (its marker: panels.js markerGroup), drawn in the builder and shown to the run's players.
+    else if (kind === 'spot') w.def = { marker: { look: 'circle' } };
     else if (kind === 'door' || kind === 'prop') w.def = { model: t.model };
-    // A Fixed Weapon (the builder's More, Weapons): a prop that is that gun, and fires as it (Fire Weapon).
+    // A Remote Control Firearm (the builder's More): a prop that is that gun, and fires as it (Fire Weapon).
     if (kind === 'prop' && typeof t.weapon === 'string' && /^WEAPON_[A-Z0-9_]+$/.test(t.weapon)) w.def.weapon = t.weapon;
     else if (kind === 'route') w.def = { points: [], order: 'loop', pace: 'walk' };
     return w;

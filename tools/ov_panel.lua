@@ -417,7 +417,7 @@ end
 local function subLine(t, d)
     -- One made in Dungeon Mode says whose it is.
     if type(d.live) == 'table' then
-        local noun = t.kind == 'vehicle' and 'Dungeon car' or t.kind == 'object' and (d.live.weapon and 'Fixed Weapon' or 'Dungeon prop')
+        local noun = t.kind == 'vehicle' and 'Dungeon car' or t.kind == 'object' and (d.live.weapon and 'Remote Control Firearm' or 'Dungeon prop')
             or 'Dungeon NPC'
         return ('%s · made by %s'):format(noun, d.live.mine and 'you' or tostring(d.live.by))
     end

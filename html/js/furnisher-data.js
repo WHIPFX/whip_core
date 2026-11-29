@@ -55,6 +55,7 @@ export const GLYPHS = {
     medkit:    svg('<rect x="3.5" y="7" width="17" height="12.5" rx="1.5"/><path d="M9 7V5h6v2"/><path d="M12 10.5V16"/><path d="M9.25 13.25h5.5"/>'),
     bin:       svg('<path d="M5 7h14"/><path d="M10 7V5h4v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 10.5V17"/><path d="M14 10.5V17"/>'),
     gun:       svg('<path d="M3 7.5h17.5v4h-9l-1.2 7.5H6.8l1.3-7.5H3Z"/><path d="M11.5 11.5c0 2 1 2.5 2.5 2.5"/>'),
+    rifle:     svg('<path d="M1.5 9h5l1-1.2h9v1.7h6v2h-6V13h-3.4l.9 4h-2.3l-.9-4H9.1l-.9 3H5.9l.7-3L1.5 14Z"/><path d="M9.8 7.8V6.4h3.4v1.4"/>'),
     pill:      svg('<rect x="2.8" y="8.5" width="18.4" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>'),
     dice:      svg('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>'),
     ball:      svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5a12 12 0 0 1 0 17"/><path d="M12 3.5a12 12 0 0 0 0 17"/>'),

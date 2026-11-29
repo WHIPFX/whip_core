@@ -64,7 +64,7 @@ local physReg = Registry.new('directorPhysicsProp', {
 function DirectorNodes.physicsOff(w, piece)
     local d = type(w) == 'table' and type(w.def) == 'table' and w.def or {}
     if d.physics == false then return 'switched to static' end
-    if piece.weapon then return 'a Fixed Weapon' end
+    if piece.weapon then return 'a Remote Control Firearm' end
     if piece.attachTo then return 'attached to something' end
     if piece.interior then return 'inside an interior' end
     if not piece.collision then return 'not solid' end
