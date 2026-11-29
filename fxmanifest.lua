@@ -451,7 +451,6 @@ client_scripts {
     'tools/property_scale.lua',
     'tools/property_probe.lua',
     'tools/throw_test.lua',   -- /throwtest: ThrowGroundItem tried in the world (a PropertyEditor mode)
-    'tools/capsule_test.lua',   -- TEMPORARY /capsuletest: the hint capsule's layouts (take out before merging)
 
     -- Last: it announces whip_core:onReady, which has to mean every file above has run.
     'client/ready.lua',
