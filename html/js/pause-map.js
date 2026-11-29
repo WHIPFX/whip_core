@@ -32,6 +32,7 @@
 
 import { screenRect } from './pad-cursor.js';
 import { assetUrl } from './utils.js';
+import { pref, onPrefs } from './prefs.js';
 
 /** px0 per world metre (toPx0's slope). Screen px per metre is K0 * 2^zoom. */
 const K0 = 0.33 / 16;
@@ -184,6 +185,35 @@ export function blipImage(sprite, colour, number) {
     return mark;
 }
 
+// ---- GTA's own shapes (map3d/realmap.js), the player's choice (Settings → Server → Minimap → Map detail) ----
+//
+// 'real' (the default): GTA's own buildings, bridges and hills when tilted, coloured by the 2D map (top-down stays
+// the 2D map); 'high': the same with GTA's finer detail streamed in round the view; 'classic': the 2D map's shapes
+// raised to the game's heights, as before. The files (map/real/: std.js, and hi/<n>.js for 'high') are scripts in a
+// media pack, loaded as whip-map3d.js is.
+const REAL = { script: true, src: (name) => assetUrl('map/real/' + name) };
+const mapDetail = () => pref('map.detail', 'real');
+
+/** Follow the setting: GTA's shapes on or off, the finer detail on or off. */
+function applyDetail() {
+    if (!gl) return;
+    const d = mapDetail();
+    if (d === 'classic') gl.useReal(false);
+    else {
+        gl.useReal(REAL);
+        gl.setDetail({ high: d === 'high' });
+    }
+    redrawGl();
+}
+
+/** Draw again for whoever drew the 3D map last (a streamed piece came or went; the setting changed). */
+function redrawGl() {
+    const o = glOwner;
+    if (o && typeof o.draw === 'function') o.draw();
+}
+
+onPrefs(applyDetail);
+
 /** Load the data and build the 3D map, once for the page. three.js and the renderer are imported here, not at the
  *  page's load: the data's <script> first (a script, not a fetch, as gtav-map.js was: a media pack is another origin). */
 function loadGl() {
@@ -206,12 +236,17 @@ function loadGl() {
         import('./map3d/map3d.js').then((mod) => {
             // Off the page (each map copies the picture: draw). antialias 2: a 2-sample target, about two thirds of the
             // canvas's own 4x MSAA in GPU memory (the 3D map's README, section 5).
-            const m = new mod.WhipMap3D(document.createElement('canvas'), { data: window.WHIP_MAP3D, antialias: 2 });
+            // GTA's shapes load with it unless the player chose the classic map (if their files fail, it carries on
+            // with its own: map3d.js)
+            const m = new mod.WhipMap3D(document.createElement('canvas'),
+                { data: window.WHIP_MAP3D, antialias: 2, real: mapDetail() === 'classic' ? null : REAL });
             return m.ready.then(() => {
                 window.WHIP_MAP3D = null;   // the built map is all that is kept
                 gl = m;
                 glModule = mod;
                 glState = 'ready';
+                m.onUpdate = redrawGl;
+                applyDetail();
                 glFailFns.length = 0;   // built: nobody is told it failed
                 // Each caller on its own: one that throws is logged, and the build stands for the rest (a throw here
                 // would reach .catch(failed) below and black the map out for the session)

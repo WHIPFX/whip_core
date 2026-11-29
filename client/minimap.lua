@@ -85,6 +85,17 @@ PlayerPrefs.define({
     page = true, forced = server('fps'),
 })
 
+-- The 3D map's buildings, here and on the pause map and the spawn picker (html/js/pause-map.js): GTA's own shapes
+-- (whip_media_map's map/real, drawn by html/js/map3d/realmap.js), with its finer detail streamed in round the view
+-- for 'high', or the classic map's shapes raised from the 2D map. Top-down, all three are the 2D map.
+PlayerPrefs.define({
+    key = 'map.detail', group = 'Minimap', type = 'choice', label = 'Map detail',
+    help = 'Real: GTA\'s own buildings, bridges and hills. High: the same with finer detail near you (more memory). Classic: the older, lighter blocks.',
+    options = { { value = 'real', label = 'Real' }, { value = 'high', label = 'High' }, { value = 'classic', label = 'Classic' } },
+    default = 'real',
+    page = true,
+})
+
 -- The border round it, with the black HUD (client/hud_skin.lua draws the game's own frame only for /radardebug):
 --   true       the white frame: black, white, black from the map's edge out
 --   'outline'  an empty gauge's rim: the track's faint grey, then the black edge (css/hud-skin.css)
