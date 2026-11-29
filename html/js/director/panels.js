@@ -2152,7 +2152,7 @@ function markerGroup(ed, w) {
 }
 
 /** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec), under its name
- *  in General Setup: how it looks when it is the one E acts on, its words and icon. Then its look and range: its size,
+ *  in General Setup: how it looks when it is the one E acts on, its Interaction Text and icon. Then its look and range: its size,
  *  how far it is seen and pressed from, facing the player or locked as placed (leaning back), gone once pressed. Its
  *  defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
 function promptGroup(ed, w) {
@@ -2164,7 +2164,7 @@ function promptGroup(ed, w) {
     const flat = p.billboard === false;
     return '<div class="dr-preview dr-preview-prompt">'
         + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
-        + textField(t, 'text', p.text, { label: 'Words', max: 40, placeholder: 'Use' })
+        + textField(t, 'text', p.text, { label: 'Interaction Text', max: 40, placeholder: 'Use' })
         + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' })
         + groupHead('Look and Range')
         + sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
