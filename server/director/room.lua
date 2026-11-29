@@ -117,6 +117,25 @@ local function measure(room)
     return room.size
 end
 
+-- Who hears of the rooms: fn(key, src) as someone comes into a room or leaves it, fn(key) as its scenario is edited
+-- (hub.lua: a test lobby's word to newcomers, testers told it changed).
+local hooks = { joined = {}, left = {}, edited = {} }
+
+--- Hear of the rooms: `what` 'joined' | 'left' (fn(key, src)) or 'edited' (fn(key): a member's change, not one made
+--- as a page opens).
+function DirectorRoom.on(what, fn)
+    local list = hooks[what]
+    assert(list and type(fn) == 'function', 'DirectorRoom.on: joined, left or edited, and a function')
+    list[#list + 1] = fn
+end
+
+local function tell(what, ...)
+    for _, fn in ipairs(hooks[what]) do
+        local ok, err = pcall(fn, ...)
+        if not ok then print(('^1[whip_core:director] a room hook (%s) failed: %s^0'):format(what, tostring(err))) end
+    end
+end
+
 -- ============================================
 -- Coming and going
 -- ============================================
@@ -147,6 +166,7 @@ function DirectorRoom.join(key, src, name)
     room.members[src] = { name = name, colour = colour or (n % COLOURS + 1), presence = fresh(), epoch = 1, lastN = 0 }
     roomOf[src] = key
     tellRoom(key)
+    tell('joined', key, src)
     return room.members[src].colour
 end
 
@@ -175,6 +195,7 @@ function DirectorRoom.leave(src, gone)
         if next(room.members) == nil then emptied(key) else tellRoom(key) end
     end
     if not gone and Players[src] then TriggerClientEvent('whip_core:client:directorRoom', src, key, {}) end
+    tell('left', key, src)
 end
 
 --- The scenario is gone (deleted): its room empties, and its members are told so.
@@ -185,6 +206,7 @@ function DirectorRoom.close(key)
     for src in pairs(room.members) do
         roomOf[src] = nil
         if Players[src] then TriggerClientEvent('whip_core:client:directorRoom', src, key, {}) end
+        tell('left', key, src)
     end
 end
 
@@ -205,6 +227,20 @@ end
 --- Everyone with a scenario open, each once: fn(src).
 function DirectorRoom.each(fn)
     for src in pairs(roomOf) do fn(src) end
+end
+
+--- A member's colour in scenario `key`'s room (1..COLOURS), or nil: not in it.
+function DirectorRoom.colourOf(key, src)
+    local room = rooms[key]
+    local m = room and room.members[src]
+    return m and m.colour or nil
+end
+
+--- The scenario as its room has it now, a copy, or nil (nobody has it open, or not yet): THE scenario, as the
+--- builders have it, saved or not. A test starting again plays this (hub.lua).
+function DirectorRoom.current(key)
+    local room = rooms[key]
+    return room and room.doc and copy(room.doc) or nil
 end
 
 -- ============================================
@@ -489,6 +525,7 @@ SecureEvent('whip_core:server:directorRoomOps', {
     room.seq = room.seq + 1
     m.lastN = n
     if not quiet then room.dirty, room.lastEdit = true, room.seq end
+    if not quiet then tell('edited', key) end
     local orders = ordersAfter(room.doc, ops)
     TriggerClientEvent('whip_core:client:directorRoomAck', source, key, room.id, room.seq, n, orders)
     -- To the others, as it came (each value's text, so nothing is lost on the way through Lua), the orders after.

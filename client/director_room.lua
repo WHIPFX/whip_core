@@ -307,6 +307,12 @@ AddEventHandler('whip_core:player:logout', function()
     key, members, others, camPose, aimAt, hold, rec = nil, {}, 0, nil, nil, nil, nil
 end)
 
+--- One of the room by their server id: { name, rgb }, or nil (not in it).
+function DirectorRoom.member(src)
+    local m = key and members[math.tointeger(tonumber(src)) or -1]
+    return m and { name = m.name, rgb = m.rgb } or nil
+end
+
 --- Is thing `id` being moved in the world builder by someone else? Their name, or nil (the builder leaves it to them:
 --- client/furnish_builder.lua FurnishBuilder.lockedOut).
 function DirectorRoom.heldBy(id)
@@ -587,10 +593,44 @@ local function drawRecording(src, m, now)
     if pid ~= -1 then SetEntityLocallyInvisible(GetPlayerPed(pid)) end
 end
 
---- The builder closing: every copy of another's recorded car goes with it (FurnishBuilder.stop).
+-- What the others have in the world builder, in their colour (client/highlight.lua: the box round a ped or a car, the
+-- outline round an object), as this game's own pick is blue.
+local highlighted = false
+
+--- Each thing another builder has picked or moves in the world builder (or the car whose drive they record), in the
+--- colour of the first of them on it.
+local function highlightWork(w)
+    local tint = nil
+    for id, x in pairs(w) do
+        local m = nil
+        for _, o in ipairs(x.list) do
+            if o.rec or o.hold or o.state.where == 'builder' then m = o break end
+        end
+        if m then
+            local mi = x.rec and x.rec.mirror
+            local it = FurnishBuilder.itemOf(id)
+            local ent = mi and mi.veh or (it and it.obj)
+            if ent and DoesEntityExist(ent) then
+                tint = tint or {}
+                tint[ent] = m.rgb
+            end
+        end
+    end
+    if tint or highlighted then Highlight.set('directorRoom', tint and { tint = tint } or nil) end
+    highlighted = tint ~= nil
+end
+
+local function letGoOfHighlight()
+    if not highlighted then return end
+    highlighted = false
+    Highlight.set('directorRoom', nil)
+end
+
+--- The builder closing: every copy of another's recorded car goes with it, and their colours (FurnishBuilder.stop).
 function DirectorRoom.stopDrawing()
     dropMirrors()
     tags = {}
+    letGoOfHighlight()
 end
 
 -- ============================================
@@ -637,7 +677,10 @@ end
 
 --- This game's camera, pointer and held thing, said when they move; the others' drawn.
 function DirectorRoom.frame()
-    if not key or others == 0 or not DirectorEditorOpen then return end
+    if not key or others == 0 or not DirectorEditorOpen then
+        letGoOfHighlight()
+        return
+    end
     local now = GetGameTimer()
     measureCamera()
     measureAim(now)
@@ -673,8 +716,9 @@ function DirectorRoom.frame()
             if m.rec then drawRecording(src, m, now) elseif m.mirror then dropMirror(m) end
         end
     end
-    -- One tag over each thing they are on, however many of them.
+    -- One tag over each thing they are on, however many of them; what they have in the builder in their colour.
     local w = workNow()
     for id, x in pairs(w) do thingTag(id, x) end
     for id in pairs(tags) do if not w[id] then tags[id] = nil end end
+    highlightWork(w)
 end

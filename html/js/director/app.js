@@ -35,7 +35,8 @@ import { emoteMenuUp } from '../emotes.js';
 import { primeLorePortraits } from '../lore-faces.js';
 import { testWindowMessage } from './testwin.js';
 import { initRoom, roomMessage, roomSay, roomDraw, drawWho, roomOpen, roomLeave, roomEdited, roomSettle, roomOn, roomOthers,
-         roomKnown, roomClean, roomSaved, roomFlushNow, roomIds, roomPending, roomPutBack } from './room.js';
+         roomKnown, roomClean, roomSaved, roomFlushNow, roomIds, roomPending, roomPutBack, roomMe, roomPeople, onWho } from './room.js';
+import { initLobby, lobbyMessage, drawLobby, lobbyMine, lobbyHost } from './lobby.js';
 
 const e = escapeHtml;
 
@@ -1265,9 +1266,25 @@ async function activate() {
     drawColumn();
 }
 
-/** Test mode: the document as it is now, played by you alone (client/director.lua takes it from here). */
+/** Test mode: the document as it is now, played by you alone (client/director.lua takes it from here). With others in
+ *  the scenario, asked first: alone, in a world of your own, or offered to them (lobby.js, hub.lua's test lobby). */
 async function test() {
     if (ed.busy) return;
+    if (lobbyMine()) { status('Your test is offered to the others: start it or call it off at the top', 'warn'); return; }
+    const offered = lobbyHost();
+    if (offered) { status(`${offered} is starting a test of it: join theirs at the top`, 'warn'); return; }
+    if (roomOn() && roomOthers() > 0) {
+        const pick = await ask('Start this with other players?', 'Others are working on this scenario with you.', [
+            { label: 'Isolate & Test Alone', value: 'alone' },
+            { label: 'Offer other players to join', value: 'offer', tone: 'primary' },
+        ]);
+        if (!pick) return;
+        if (pick === 'offer') return offerTest();
+        if (!ed.isolated) {
+            await toggleIsolate();
+            if (!ed.isolated) return;   // (refused: it said why)
+        }
+    }
     commitField();
     status('Starting a test…');
     await settleQuiet();
@@ -1282,6 +1299,22 @@ async function test() {
     ed.lastTest = null;
     ed.testedAt = Date.now();
     status('');
+}
+
+/** Offer a test to the others with the scenario open (hub.lua's test lobby): it is checked as a test is, and they are
+ *  asked at the top of their screens. It starts once they have all answered, or when you start it (lobby.js). */
+async function offerTest() {
+    commitField();
+    status('Offering the test…');
+    await settleQuiet();
+    const r = await send('directorTestOffer', { key: ed.key, doc: packed(), variant: openVariant() });
+    if (!r.ok) { status(r.why, 'error'); return; }
+    if (r.data.ok === false) {
+        setProblems(r.data.problems);
+        status('Not ready to test: ' + showProblems(), 'error');
+        return;
+    }
+    status('Test offered: the others are asked at the top', 'ok');
 }
 
 /** What a test's trace says ran: the cards, the wires between them, and the steps in order. */
@@ -4722,6 +4755,9 @@ function build() {
         },
         watch: (known) => call('watch', { key: ed.key, rev: ed.baseRev || 0, join: true, roomId: known.id, seq: known.seq }),
     });
+    // The test lobby's banner (lobby.js), drawn again as where this page is changes (room.js drawWho).
+    initLobby({ key: () => ed.key, where: roomWhere, me: roomMe, others: roomPeople, status });
+    onWho(drawLobby);
     drawDock();
     initTutorial({
         ed, root: () => root, col: () => colEl, canvas: () => canvas, drawColumn,
@@ -4903,6 +4939,11 @@ export function message(d) {
             closeSearch();
             closeAsk(null);
             hide();
+            drawLobby();
+            break;
+        // A test offered in the scenario open here (lobby.js).
+        case 'directorTestLobby':
+            lobbyMessage(d);
             break;
         case 'directorHide':
             away = true;
@@ -5135,6 +5176,7 @@ export function message(d) {
             if (d.action === 'directorTestWindow' && typeof d.on === 'boolean') {
                 roomTesting = d.on;
                 roomSay();
+                drawLobby();
             }
             break;
         // The others with this scenario open, what one of them said of themselves, and the scenario's changes (room.js).

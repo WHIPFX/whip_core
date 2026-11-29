@@ -903,9 +903,25 @@ end, 2000, ADMIN)
 --   * Reset ends the run, takes back what it gave, puts the tester back where the test began, and
 --     starts it again; Stop does the same without the restart, and answers the run's trace, which
 --     the editor shows as the cards and wires that ran.
+--   * Starting again plays THE scenario as the builders have it now (DirectorRoom.current): another builder's changes
+--     made while it ran are in the new run, and its testers are told when there are some, and that the new run has
+--     them. What a run plays never changes under it.
+--
+-- TESTING TOGETHER (the test lobby, below): a builder offers a test to the others with the scenario open; those who
+-- join play one run together, in a world of their own (TOGETHER_BASE + the host's id), each on their own test map.
+-- Reset is anyone's and starts it again for all of them; Stop takes only that one out, back to the world they were in,
+-- and the test ends with its last.
 
-local tests = {}        -- [src] = { key, doc, dbId, rev, home, sc, run, flow, dropped, flushing }
+local tests = {}        -- [src] = their test: { key, doc, dbId, rev, variant, host, players = { src, ... },
+                        --   homes = { [src] = { x, y, z, heading } }, bucket, was = { [src] = bucket | false }, sc, run,
+                        --   flow, dropped, flushing, changed, told }
 local STEP_EVERY_MS = 250
+local TOGETHER_BASE = 200000   -- a test played together: its world, by its host's id (clear of Isolate world's)
+
+--- Each of a test's players, told: event and its values.
+local function tellTesters(t, event, ...)
+    for _, s in ipairs(t.players) do TriggerClientEvent(event, s, ...) end
+end
 
 --- Is this player in Test mode (their run going or not)? The Systems Creator asks: one editor's test at
 --- a time, as the two share F5 / F9 (server/systems/hub.lua).
@@ -963,8 +979,9 @@ local function queuedOf(run)
     return out
 end
 
---- Start (or start again) a test's run. Answers true, or false, why and the placed thing it failed on.
-local function beginTest(src, t)
+--- Start (or start again) a test's run, its host its starter and the rest of its players in it too. Answers true, or
+--- false, why and the placed thing it failed on.
+local function beginTest(t)
     -- Check first, a Reset too: another resource's card that has gone since
     -- the test began is said, never half-run.
     -- (A run that can never succeed is tested all the same: a job half made: DirectorGraph.testable.)
@@ -973,14 +990,16 @@ local function beginTest(src, t)
         for _, p in ipairs(probs or {}) do if p.severity == 'error' and not p.live then return false, p.message end end
         return false, 'it no longer passes Check'
     end
-    -- A builder in a world of their own (Isolate world, below) tests in it: its NPCs and cars are made
-    -- there, its props shown to them alone.
-    local bucket = Director.isolated[src]
+    -- A builder in a world of their own (Isolate world, below) tests in it, and a test played together in its own:
+    -- its NPCs and cars are made there, its props shown to its players alone.
+    local bucket = t.bucket or Director.isolated[t.host]
     local sc, why, worldId = Director.build(t.key, t.doc, { dbId = t.dbId, rev = t.rev, prefix = 'test',
-        bucket = bucket, audience = bucket and { people = { src } } or nil })
+        bucket = bucket, audience = bucket and { people = t.players } or nil })
     if not sc then return false, why, worldId end
     -- (The variant open in their editor: its own cards and things.)
-    local run, rwhy = Director.startRun(sc, src, { source = src }, { test = true, variant = t.variant })
+    local with = {}
+    for _, s in ipairs(t.players) do if s ~= t.host then with[#with + 1] = s end end
+    local run, rwhy = Director.startRun(sc, t.host, { source = t.host }, { test = true, variant = t.variant, with = with })
     if not run then
         Registry.releaseTag(CORE, sc.tag)
         return false, rwhy
@@ -992,11 +1011,11 @@ local function beginTest(src, t)
     for _, e in ipairs(DirectorRuntime.trace(run)) do t.flow[#t.flow + 1] = flowOf(run, e) end
     local function flush()
         t.flushing = false
-        if tests[src] ~= t or t.run ~= run then return end
+        if t.run ~= run then return end
         local list, dropped = t.flow, t.dropped
         t.flow, t.dropped = {}, 0
-        TriggerClientEvent('whip_core:client:directorTestFlow', src, { steps = list, dropped = dropped, waiting = waitingOf(run),
-                                                                       queued = queuedOf(run), status = run.status, runId = run.id })
+        tellTesters(t, 'whip_core:client:directorTestFlow', { steps = list, dropped = dropped, waiting = waitingOf(run),
+                                                              queued = queuedOf(run), status = run.status, runId = run.id })
     end
     run.onTrace = function(e)
         if #t.flow < FLOW_MAX then t.flow[#t.flow + 1] = flowOf(run, e) else t.dropped = t.dropped + 1 end
@@ -1019,6 +1038,40 @@ local function endTest(_, t, why)
     t.ending = false
     if t.sc then Registry.releaseTag(CORE, t.sc.tag) end
     t.sc = nil
+end
+
+--- A player of a test played together, back in the world they were in before it (the shared one, or their own Isolate
+--- world). Only one still in the test's world is moved (one moved since is left where they are). `gone`: they left.
+local function restoreWorld(src, t, gone)
+    if not t.bucket or Director.isolated[src] ~= t.bucket then return end
+    local was = t.was and t.was[src] or nil
+    Director.isolated[src] = was or nil
+    if gone or not Players[src] then return end
+    if GetPlayerRoutingBucket(src) == t.bucket then
+        if HeldProps then HeldProps.drop(src) end
+        SetPlayerRoutingBucket(src, was or 0)
+    end
+    TriggerClientEvent('whip_core:client:directorIsolated', src, was ~= nil)
+end
+
+--- `src` out of their test: alone in it, it ends; one of several leaves it to the rest (the run goes on without them,
+--- what it gave them taken back). Answers the test and its run, or nil (in none). `gone`: they left the game.
+local function leaveTest(src, why, gone)
+    local t = tests[src]
+    if not t then return nil end
+    tests[src] = nil
+    local run = t.run
+    local rest = {}
+    for _, s in ipairs(t.players) do if s ~= src then rest[#rest + 1] = s end end
+    t.players = rest
+    if #rest == 0 then
+        endTest(src, t, why)
+    else
+        if t.host == src then t.host = rest[1] end
+        if run and run.status == 'running' and run.players[src] then Director.takeOut(run, src, why) end
+    end
+    restoreWorld(src, t, gone)
+    return t, run
 end
 
 --- A test run ended by itself (Succeed, Fail, a fault): the test map says so; the session stays for
@@ -1174,7 +1227,9 @@ function(source, _, seq, node, pin)
     return { ok = true, removed = removed }
 end, 500)
 
-cb('test', { { 'key', 'key', 64 }, { 'token', 'id' }, { 'variant', 'string', 16, '' } }, function(source, _, key, token, variant)
+--- The scenario a builder sends to test (or to offer a test of), read and asked as a test asks it. Answers the document
+--- and its row, or false and the answer to give: why (a string), or { ok = false, problems } (it does not pass Check).
+local function testable(source, key, token)
     local why = off()
     if why then return false, why end
     local doc, uwhy = takeUpload(source, token)
@@ -1196,17 +1251,28 @@ cb('test', { { 'key', 'key', 64 }, { 'token', 'id' }, { 'variant', 'string', 16,
         return false, 'It is on: switch it off to test it (its live things stand where the test\'s would)'
     end
     local _, problems = DirectorGraph.check(doc)
-    if not DirectorGraph.testable(problems) then return { ok = false, problems = problems } end
-    if tests[source] then
-        endTest(source, tests[source], 'a new test started')
-        tests[source] = nil
-    end
-    local ped = GetPlayerPed(source)
+    if not DirectorGraph.testable(problems) then return false, { ok = false, problems = problems } end
+    return doc, row
+end
+
+--- Where a player stands now, to come back to as a test starts again.
+local function homeOf(src)
+    local ped = GetPlayerPed(src)
     local c = GetEntityCoords(ped)
+    return { x = c.x, y = c.y, z = c.z, heading = GetEntityHeading(ped) }
+end
+
+cb('test', { { 'key', 'key', 64 }, { 'token', 'id' }, { 'variant', 'string', 16, '' } }, function(source, _, key, token, variant)
+    local doc, row = testable(source, key, token)
+    if not doc then
+        if type(row) == 'table' then return row end
+        return false, row
+    end
+    if tests[source] then leaveTest(source, 'a new test started') end
     local t = { key = key, doc = doc, dbId = row.id, rev = row.draftRev, variant = variant ~= '' and variant or nil,
-                home = { x = c.x, y = c.y, z = c.z, heading = GetEntityHeading(ped) } }
+                host = source, players = { source }, homes = { [source] = homeOf(source) } }
     tests[source] = t
-    local started, swhy, worldId = beginTest(source, t)
+    local started, swhy, worldId = beginTest(t)
     if not started then
         tests[source] = nil
         -- As a problem, tied to the placed thing and the cards that name it.
@@ -1216,23 +1282,19 @@ cb('test', { { 'key', 'key', 64 }, { 'token', 'id' }, { 'variant', 'string', 16,
 end, 1000)
 
 cb('testStop', {}, function(source)
-    local t = tests[source]
+    local t, run = leaveTest(source, 'the test was stopped')
     if not t then return { trace = {} } end
-    local run = t.run
-    endTest(source, t, 'the test was stopped')
-    tests[source] = nil
     return { trace = run and DirectorRuntime.trace(run) or {}, outcome = run and run.status or nil,
              reason = run and run.reason or nil, faultNode = run and run.faultNode or nil }
 end, 300, false)   -- their own test: ended even if they no longer build
 
 -- No permission key: a builder who lost access mid-test still gets their test ENDED by F5 (its NPCs
--- and cars go), only not started again.
+-- and cars go), only not started again. A test played together starts again for all of its players.
 SecureEvent('whip_core:server:directorTestReset', { whileDead = true, rateLimit = 1000, burst = 2 }, function(source)
     local t = tests[source]
     if not t then return false, 'No test is running' end
     if not Permissions.has(source, BUILD) then
-        endTest(source, t, 'they no longer have Director access')
-        tests[source] = nil
+        leaveTest(source, 'they no longer have Director access')
         -- What a reset that could not start again says: their game leaves Test mode.
         TriggerClientEvent('whip_core:client:directorTestReset', source, false, 'you no longer have Director access')
         return
@@ -1243,24 +1305,266 @@ SecureEvent('whip_core:server:directorTestReset', { whileDead = true, rateLimit 
     t.resetting = true
     endTest(source, t, 'reset')
     t.run = nil
-    local h = t.home
-    -- The client's own teleport (client/main.lua): a fade, and the ground loaded first.
-    TriggerClientEvent('whip_core:client:fadeTeleport', source, h.x, h.y, h.z, h.heading)
+    -- The client's own teleport (client/main.lua): a fade, and the ground loaded first. Each where they began.
+    for _, s in ipairs(t.players) do
+        local h = t.homes[s]
+        if h then TriggerClientEvent('whip_core:client:fadeTeleport', s, h.x, h.y, h.z, h.heading) end
+    end
+    local by = Players[source] and Players[source].fullName or 'Someone'
     SetTimeout(1200, function()
         t.resetting = nil
-        if tests[source] ~= t then return end
-        local ok, why = beginTest(source, t)
-        if not ok then tests[source] = nil end
-        TriggerClientEvent('whip_core:client:directorTestReset', source, ok, why)
+        if #t.players == 0 or tests[t.players[1]] ~= t then return end
+        -- THE scenario as the builders have it now: what another changed while it ran is in this run.
+        local changed = t.changed
+        local live = DirectorRoom.current(t.key)
+        if live then t.doc = live end
+        t.changed, t.told = nil, nil
+        local ok, why = beginTest(t)
+        local players = t.players
+        if not ok then
+            for _, s in ipairs(players) do
+                tests[s] = nil
+                restoreWorld(s, t)
+            end
+            t.players = {}
+        end
+        for _, s in ipairs(players) do
+            TriggerClientEvent('whip_core:client:directorTestReset', s, ok, why)
+            if ok and changed then
+                TriggerClientEvent('whip_core:client:directorTestNote', s, 'This run has the latest changes to the scenario')
+            end
+            if ok and s ~= source then
+                TriggerClientEvent('whip_core:client:directorTestNote', s, ('%s started the test again'):format(by))
+            end
+        end
     end)
 end)
 
-local function stopTestOf(src)
-    local t = tests[src]
-    if not t then return end
-    endTest(src, t, 'the tester left')
-    tests[src] = nil
+local function stopTestOf(src, gone)
+    leaveTest(src, 'the tester left', gone)
 end
+
+-- Another builder changed the scenario while a test of it runs: its testers are told once a run (what they play stays
+-- as it was until they start again).
+DirectorRoom.on('edited', function(key)
+    local seen = {}
+    for _, t in pairs(tests) do
+        if t.key == key and t.run and not t.told and not seen[t] then
+            seen[t] = true
+            t.changed, t.told = true, true
+            tellTesters(t, 'whip_core:client:directorTestNote',
+                'The scenario was changed while you test it: F5 starts it again with the changes')
+        end
+    end
+end)
+
+-- ============================================
+-- Testing together: the test lobby
+-- ============================================
+--
+-- A builder offers a test (Test, with others in the room: Offer other players to join). Each of the others is asked
+-- (their page's banner): Join or Not now. It starts by itself once every other one has answered and one has joined,
+-- or when its host starts it; its host can call it off. Starting, those who joined go with the host into a world of
+-- their own (TOGETHER_BASE + the host's id) and play one run of the scenario as the room has it now (beginTest), each on
+-- their own test map. One who cannot go now (down, in a car, in a job) is told so and left out. Someone coming into the
+-- room is shown it; the host leaving the room calls it off, another leaving takes their answer with them.
+
+local lobbies = {}   -- [key] = { host, doc, dbId, rev, variant, said = { [src] = 'join' | 'no' }, order = { src, ... } }
+
+--- Why `src` cannot go into another world now (Isolate world, a test played together), or nil: the server's own word on
+--- each, never a bag a client could write.
+local function whyNotMove(src)
+    local player = Players[src]
+    if not player then return 'They are not here' end
+    if player.isDead then return 'Not while you are down' end
+    if Sentinel.getTruth(src, PLAYER_ESCORTED_KEY) then return 'Not while you are being escorted' end
+    for s in pairs(Players) do
+        if s ~= src and Sentinel.getTruth(s, PLAYER_ESCORTER_KEY) == src then return 'Not while you are escorting someone' end
+    end
+    local ped = GetPlayerPed(src)
+    if ped and ped ~= 0 and GetVehiclePedIsIn(ped, false) ~= 0 then return 'Get out of the vehicle first: it would stay behind' end
+    for _, run in ipairs(DirectorRuntime.list()) do
+        if run.players[src] and not run.test then return 'You are in a job: finish it first' end
+    end
+    return nil
+end
+
+--- The lobby as the room's games are told it: { host, joined = { src, ... } (in the order they joined), declined }, or
+--- false (none). Their names and colours are the room's (client/director_room.lua).
+local function lobbyView(l)
+    if not l then return false end
+    local joined, declined = {}, {}
+    for _, s in ipairs(l.order) do
+        if l.said[s] == 'join' then joined[#joined + 1] = s elseif l.said[s] == 'no' then declined[#declined + 1] = s end
+    end
+    return { host = l.host, joined = joined, declined = declined }
+end
+
+--- Everyone with the scenario open is told the lobby as it is now (`only`: that one).
+local function tellLobby(key, only)
+    local view = lobbyView(lobbies[key])
+    for s in pairs(DirectorRoom.members(key)) do
+        if not only or s == only then TriggerClientEvent('whip_core:client:directorTestLobby', s, key, view) end
+    end
+end
+
+--- The test lobby's players into their world and their run. Answers true, or false and why (the host is told).
+local function startTogether(key)
+    local l = lobbies[key]
+    if not l then return false, 'That test has started or been called off' end
+    lobbies[key] = nil
+    local members = DirectorRoom.members(key)
+    local list = { l.host }
+    for _, s in ipairs(l.order) do if l.said[s] == 'join' then list[#list + 1] = s end end
+    local players = {}
+    for _, s in ipairs(list) do
+        local why = nil
+        if not members[s] then why = 'they closed the Director'
+        elseif tests[s] then why = 'already testing'
+        elseif Systems and Systems.tests and Systems.tests[s] then why = 'a Systems test is running'
+        else why = whyNotMove(s) end
+        if why and s == l.host then
+            tellLobby(key)
+            return false, why
+        elseif why then
+            NotifyPlayer(s, 'You could not join the test: ' .. why, 'error')
+        else
+            players[#players + 1] = s
+        end
+    end
+    -- Their own world, made as Isolate world's is: no traffic, no passers-by.
+    local bucket = TOGETHER_BASE + l.host
+    SetRoutingBucketPopulationEnabled(bucket, false)
+    local homes, was = {}, {}
+    for _, s in ipairs(players) do
+        homes[s], was[s] = homeOf(s), Director.isolated[s] or false
+        if HeldProps then HeldProps.drop(s) end
+        SetPlayerRoutingBucket(s, bucket)
+        Director.isolated[s] = bucket
+        TriggerClientEvent('whip_core:client:directorIsolated', s, true)
+    end
+    -- THE scenario as the room has it now (what the host offered, if nobody has it open).
+    local t = { key = key, doc = DirectorRoom.current(key) or l.doc, dbId = l.dbId, rev = l.rev, variant = l.variant,
+                host = l.host, players = players, homes = homes, bucket = bucket, was = was }
+    for _, s in ipairs(players) do tests[s] = t end
+    local ok, why = beginTest(t)
+    if not ok then
+        for _, s in ipairs(players) do
+            tests[s] = nil
+            restoreWorld(s, t)
+        end
+        for _, s in ipairs(players) do if s ~= l.host then NotifyPlayer(s, 'The test could not start: ' .. tostring(why), 'error') end end
+        tellLobby(key)
+        return false, why
+    end
+    -- More of them than its Team size: the run took the first (the host, then in the order they joined); the rest
+    -- are told, and back where they were.
+    local kept = {}
+    for _, s in ipairs(players) do
+        if t.run.players[s] then
+            kept[#kept + 1] = s
+        else
+            tests[s] = nil
+            restoreWorld(s, t)
+            NotifyPlayer(s, ('The test is full (its Team size is %d): you are not in it'):format(Director.teamSize(t.sc)), 'error')
+        end
+    end
+    t.players = kept
+    for _, s in ipairs(kept) do
+        TriggerClientEvent('whip_core:client:directorTestJoined', s, { name = t.doc.name or key, runId = t.run.id, together = #kept })
+    end
+    tellLobby(key)
+    return true
+end
+
+--- Every other one in the room has answered, and one has joined: it starts.
+local function maybeStart(key)
+    local l = lobbies[key]
+    if not l then return end
+    local joined = false
+    for s in pairs(DirectorRoom.members(key)) do
+        if s ~= l.host then
+            local said = l.said[s]
+            if not said then return end
+            if said == 'join' then joined = true end
+        end
+    end
+    if not joined then return end
+    local ok, why = startTogether(key)
+    if not ok then NotifyPlayer(l.host, 'The test could not start: ' .. tostring(why), 'error') end
+end
+
+-- Offer a test to the others with it open: the scenario as the host sends it, read and asked as Test does.
+cb('testOffer', { { 'key', 'key', 64 }, { 'token', 'id' }, { 'variant', 'string', 16, '' } }, function(source, _, key, token, variant)
+    local doc, row = testable(source, key, token)
+    if not doc then
+        if type(row) == 'table' then return row end
+        return false, row
+    end
+    if tests[source] then return false, 'Stop your test first' end
+    local members = DirectorRoom.members(key)
+    if not members[source] then return false, 'Open it first' end
+    local l = lobbies[key]
+    if l and l.host ~= source then
+        return false, ('%s is offering a test of it already: join theirs'):format(members[l.host] or 'Someone')
+    end
+    local why = whyNotMove(source)
+    if why then return false, why end
+    lobbies[key] = { host = source, doc = doc, dbId = row.id, rev = row.draftRev, variant = variant ~= '' and variant or nil,
+                     said = {}, order = {} }
+    tellLobby(key)
+    return { ok = true }
+end, 1000)
+
+-- Join or Not now (another in the room), Start or Call off (its host).
+cb('testLobby', { { 'key', 'key', 64 }, { 'act', 'enum', { 'join', 'no', 'start', 'cancel' } } }, function(source, _, key, act)
+    local l = lobbies[key]
+    if not l then return false, 'That test has started or been called off' end
+    if act == 'start' or act == 'cancel' then
+        if l.host ~= source then return false, 'Only who offered it can' end
+        if act == 'cancel' then
+            lobbies[key] = nil
+            tellLobby(key)
+            return { ok = true }
+        end
+        local ok, why = startTogether(key)
+        if not ok then return false, 'The test could not start: ' .. tostring(why) end
+        return { ok = true }
+    end
+    if source == l.host then return false, 'It is your own test' end
+    if not DirectorRoom.members(key)[source] then return false, 'Open it first' end
+    if act == 'join' then
+        if tests[source] then return false, 'Stop your own test first' end
+        local why = whyNotMove(source)
+        if why then return false, why end
+    end
+    if not l.said[source] then l.order[#l.order + 1] = source end
+    l.said[source] = act
+    tellLobby(key)
+    maybeStart(key)
+    return { ok = true }
+end, 300)
+
+-- Someone opens the scenario: they see the lobby. The host closes it: called off. Another closes it: their answer goes,
+-- and the rest may all have answered now.
+DirectorRoom.on('joined', function(key, src)
+    if lobbies[key] then tellLobby(key, src) end
+end)
+DirectorRoom.on('left', function(key, src)
+    local l = lobbies[key]
+    if not l then return end
+    if l.host == src then
+        lobbies[key] = nil
+        tellLobby(key)
+        return
+    end
+    if l.said[src] then
+        l.said[src] = nil
+        for i, s in ipairs(l.order) do if s == src then table.remove(l.order, i) break end end
+        tellLobby(key)
+    end
+    maybeStart(key)
+end)
 
 -- ============================================
 -- Isolate world
@@ -1299,7 +1603,7 @@ local function unisolate(src, leaving)
     TriggerClientEvent('whip_core:client:directorIsolated', src, false)
 end
 
-cb('isolate', { { 'on', 'bool' } }, function(source, player, on)
+cb('isolate', { { 'on', 'bool' } }, function(source, _, on)
     if not on then
         unisolate(source)
         return { isolated = false }
@@ -1307,21 +1611,9 @@ cb('isolate', { { 'on', 'bool' } }, function(source, player, on)
     if Director.isolated[source] then return { isolated = true } end
     if tests[source] then return false, 'Stop the test first' end
     if GetPlayerRoutingBucket(source) ~= 0 then return false, 'You are not in the shared world just now' end
-    -- Not to slip away: the server's own word on each, never a bag a client could write.
-    if player and player.isDead then return false, 'Not while you are down' end
-    if Sentinel.getTruth(source, PLAYER_ESCORTED_KEY) then return false, 'Not while you are being escorted' end
-    for s in pairs(Players) do
-        if s ~= source and Sentinel.getTruth(s, PLAYER_ESCORTER_KEY) == source then
-            return false, 'Not while you are escorting someone'
-        end
-    end
-    local ped = GetPlayerPed(source)
-    if ped and ped ~= 0 and GetVehiclePedIsIn(ped, false) ~= 0 then
-        return false, 'Get out of the vehicle first: it would stay behind'
-    end
-    for _, run in ipairs(DirectorRuntime.list()) do
-        if run.players[source] and not run.test then return false, 'You are in a job: finish it first' end
-    end
+    -- Not to slip away (down, escorted or escorting, in a car, in a job): as a test played together asks.
+    local why = whyNotMove(source)
+    if why then return false, why end
     local bucket = ISOLATE_BASE + source
     if HeldProps then HeldProps.drop(source) end
     SetRoutingBucketPopulationEnabled(bucket, false)
@@ -1417,7 +1709,7 @@ end)
 
 AddEventHandler('playerDropped', function()
     closed(source, true)
-    stopTestOf(source)
+    stopTestOf(source, true)
     unisolate(source, true)
 end)
 Character.onLife('logout', function(e)

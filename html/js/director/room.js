@@ -136,6 +136,15 @@ export function roomOn() { return !!(sync && sync.on && host && syncKey === host
 /** How many others are in the room now. */
 export function roomOthers() { return others().length; }
 
+/** The others in the room: { src, name } each. */
+export function roomPeople() { return others().map((m) => ({ src: m.src, name: m.name })); }
+
+/** This page's own server id in the room, or null (not in one). */
+export function roomMe() {
+    const me = members.find((m) => m.me);
+    return me ? me.src : null;
+}
+
 /** What this page has of the room ({ id, seq }), or null: not in one. */
 export function roomKnown() { return roomOn() ? { id: sync.roomId, seq: sync.seq } : null; }
 
@@ -432,8 +441,14 @@ function whoHtml() {
         + `${WHERE_TEXT[m.state.where]}">${escapeAttr(initials(m.name))}</span>`).join('');
 }
 
+let whoHook = null;   // drawn again with who is in (lobby.js: the test lobby's banner follows where this page is)
+
+/** `fn` runs each time who is in is drawn again: the room changed, or where this page is. */
+export function onWho(fn) { whoHook = fn; }
+
 /** The row in the editor's dock (app.js drawDock makes its .dr-who), and over the world builder while it is open. */
 export function drawWho() {
+    if (whoHook) whoHook();
     if (!host) return;
     const html = whoHtml();
     for (const el of document.querySelectorAll('#director .dr-who')) {

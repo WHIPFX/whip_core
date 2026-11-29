@@ -2354,6 +2354,32 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
     height: calc(22px * var(--rz)); padding: 0 calc(5px * var(--rz)); box-sizing: border-box; border-radius: calc(5px * var(--rz));
     background: #fff; color: #0b0d12; font-family: var(--ui-font); font-size: calc(11px * var(--rz)); font-weight: 700; }
 
+/* ---- testing together: the test lobby's banner (js/director/lobby.js) ----
+   On the body, at the top, over the editor and the world builder alike: the host in their colour, what is asked, who
+   has joined, and the answers. */
+.dr-lobby { --lz: calc(var(--ui-scale) * 1.2); position: fixed; left: 0; right: 0; top: calc(18px * var(--lz)); z-index: 9565;
+    display: flex; justify-content: center; pointer-events: none; font-family: var(--ui-font); color: var(--ui-text); }
+.dr-lobby[hidden] { display: none; }
+.dr-lobby-card { display: flex; align-items: center; gap: calc(12px * var(--lz)); max-width: 92vw;
+    padding: calc(8px * var(--lz)) calc(10px * var(--lz)) calc(8px * var(--lz)) calc(8px * var(--lz)); border-radius: 999px;
+    background: rgba(12, 14, 20, 0.92); border: 2px solid var(--peer); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    pointer-events: auto; }
+.dr-lobby-one { display: inline-flex; align-items: center; justify-content: center; flex: none;
+    min-width: calc(30px * var(--lz)); height: calc(30px * var(--lz)); padding: 0 calc(6px * var(--lz)); box-sizing: border-box;
+    border-radius: 999px; background: var(--peer); color: var(--ui-pill-ink); font-size: calc(12px * var(--lz));
+    font-weight: var(--ui-fw-bold); letter-spacing: 0.02em; line-height: 1; }
+.dr-lobby-text { font-size: calc(15px * var(--lz)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-lobby-text b { font-family: var(--ui-font-display); font-weight: 800; }
+.dr-lobby-who { display: flex; gap: calc(4px * var(--lz)); }
+.dr-lobby-who:empty { display: none; }
+.dr-lobby-who .dr-lobby-one { min-width: calc(24px * var(--lz)); height: calc(24px * var(--lz)); font-size: calc(10px * var(--lz)); }
+.dr-lobby-btn { flex: none; padding: calc(7px * var(--lz)) calc(14px * var(--lz)); border-radius: 999px; cursor: pointer;
+    font-family: var(--ui-font); font-size: calc(13px * var(--lz)); font-weight: 700; color: var(--ui-text);
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); }
+.dr-lobby-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.dr-lobby-btn.main { background: var(--peer); border-color: transparent; color: var(--ui-pill-ink); }
+.dr-lobby-btn.main:hover { filter: brightness(1.1); }
+
 /* ---- on a controller (js/director/pad.js) ----
    The circle, and the white ring on what it would press, are the shared cursor's: css/pad-cursor.css. */
 
