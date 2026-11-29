@@ -11,10 +11,10 @@ import { NuiRouter } from './router.js';
 import { setItemImage } from './utils.js';
 import { invItemDefs } from './core/item-defs.js';
 import { inv, invRegisterHotbarHooks } from './core/inv-state.js';
-import { hotbarSlot, onHintChange } from './hint.js';
+import { hotbarSlot, onHintChange, hintWillChange } from './hint.js';
 
 const SHOW_MS = 1000;    // a tap or a used slot
-const MERGE_MS = 320;    // the segment closing out of the hint capsule (css: max-width 0.3s)
+const MERGE_MS = 320;    // the hotbar fading out, before its lit slot is cleared
 
 const hotbarEl = document.getElementById('hotbar');
 const homeEl = document.getElementById('hotbar-cap');
@@ -78,14 +78,20 @@ function syncHotbar() {
 /** Back into its own capsule at once: the hint capsule it sat in went. */
 function goHome() {
     segEl.classList.remove('open');
-    const cap = mergedSlot && mergedSlot.closest('.dt-cap');
-    if (cap) cap.classList.remove('hb-merged');
     mergedSlot = null;
-    if (segEl.parentNode !== homeEl) homeEl.appendChild(segEl);
+    toHome();
 }
 
-/** Into the hint capsule, opening from nothing. Its own capsule goes without a fade, so no empty glass
- *  lingers over the merged one. */
+/** Into its own capsule. The hint capsule is told first, so the rest there move up rather than jump; `leaving`: a
+ *  copy fades where the discs stood. */
+function toHome(leaving) {
+    if (segEl.parentNode === homeEl) return;
+    hintWillChange(leaving);
+    homeEl.appendChild(segEl);
+}
+
+/** Into the hint capsule, fading in while the rest there make room. Its own capsule goes without a fade, so no
+ *  empty glass lingers over the merged one. */
 function merge(slot) {
     if (hotbarEl.classList.contains('visible')) {
         hotbarEl.classList.add('instant');
@@ -95,14 +101,12 @@ function merge(slot) {
     mergedSlot = slot;
     if (segEl.parentNode !== slot) {
         segEl.classList.remove('open');
+        hintWillChange();
         slot.appendChild(segEl);   // the hint capsule lays its place out as the discs arrive
     }
-    // A frame later, so it opens from max-width 0 in its place.
+    // A frame later, so it fades in from nothing.
     requestAnimationFrame(() => {
-        if (mergedSlot !== slot || segEl.parentNode !== slot) return;
-        const cap = slot.closest('.dt-cap');
-        if (cap) cap.classList.add('hb-merged');
-        segEl.classList.add('open');
+        if (mergedSlot === slot && segEl.parentNode === slot) segEl.classList.add('open');
     });
 }
 
@@ -121,7 +125,7 @@ function place() {
     // Its own capsule. The segment may still be closing out of a hint capsule (hideHotbar): fetch it now.
     if (segEl.parentNode !== homeEl) {
         segEl.classList.remove('open');
-        homeEl.appendChild(segEl);
+        toHome();
     }
     hotbarEl.classList.add('visible');
 }
@@ -149,14 +153,10 @@ function hideHotbar() {
     clearHideTimer();
     shown = false;
     if (mergedSlot) {
-        // Close the seam: the segment shrinks out of the hint capsule, which stays, then goes home.
-        const cap = mergedSlot.closest('.dt-cap');
+        // Out of the hint capsule, which stays: a copy fades where the discs stood while the rest close up (hint.js).
         mergedSlot = null;
-        if (cap) cap.classList.remove('hb-merged');
+        toHome(true);
         segEl.classList.remove('open');
-        setTimeout(() => {
-            if (!shown && !mergedSlot && segEl.parentNode !== homeEl) homeEl.appendChild(segEl);
-        }, MERGE_MS);
     } else {
         hotbarEl.classList.remove('visible');
     }

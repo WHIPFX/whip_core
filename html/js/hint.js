@@ -17,6 +17,9 @@
 // in columns, and a shorter second line is centred. It goes back to one row only once that has fitted for
 // COLLAPSE_MS, so a part coming and going does not make it jump.
 //
+// Every change moves rather than jumps (change, flip): the capsule eases to its new size, the parts slide from where
+// they were, a new part grows in and a part that goes fades out where it stood.
+//
 // Text asked for at the top ('top') gets a capsule of its own there, laid out the same way.
 //
 // Callers write their controls as one string: "[E] Place Burger  |  [Scroll] Rotate  |  [C] Cancel", {pad:a} for a
@@ -37,8 +40,9 @@ const ROOM = 0.6;            // of the window's width: about the room between th
 const SEP_W = 41;            // css: .dt-sep and its margins
 const COLLAPSE_MS = 2000;
 const FAIL_MS = 2600;
+const MOVE_MS = 300;         // css: .dt-cap.dt-sizing, .dt-part.dt-slide
 
-/** [pos] = { pos, el, lines, parts: Map(kind → { cell, key }), slot, two, collapseTimer, hideTimer, arranged } */
+/** [pos] = { pos, el, lines, parts: Map(kind → { cell, key }), slot, two, before, timers..., arranged } */
 const caps = { bottom: null, top: null };
 const listeners = [];
 let failTimer = null;
@@ -130,11 +134,12 @@ function capAt(pos) {
     const el = div('sh-capsule dt-cap dt-at-' + pos);
     const lines = div('dt-lines');
     el.appendChild(lines);
-    c = { pos, el, lines, parts: new Map(), slot: null, two: false, collapseTimer: null, hideTimer: null, arranged: '' };
+    c = { pos, el, lines, parts: new Map(), slot: null, two: false, before: null, arranged: '',
+        collapseTimer: null, hideTimer: null, moveTimer: null };
     if (pos === 'bottom') {
-        // The hotbar's place. Its discs coming and going changes the layout.
+        // The hotbar's place. Its discs coming and going changes the layout (hotbar.js says first: hintWillChange).
         c.slot = div('dt-part dt-hotbar-slot');
-        new MutationObserver(() => layout(c)).observe(c.slot, { childList: true });
+        new MutationObserver(() => change(c)).observe(c.slot, { childList: true });
     }
     caps[pos] = c;
     root.appendChild(el);
@@ -146,7 +151,7 @@ function capAt(pos) {
     return c;
 }
 
-/** Nothing left in it: fade out, then go. */
+/** Nothing left in it: it fades out as it stands, then goes. */
 function hideIfEmpty(c) {
     if (c.parts.size || c.hideTimer) return;
     c.el.classList.remove('shown');
@@ -154,7 +159,8 @@ function hideIfEmpty(c) {
     c.hideTimer = setTimeout(() => {
         c.hideTimer = null;
         if (c.parts.size) return;
-        if (c.collapseTimer) clearTimeout(c.collapseTimer);
+        clearTimeout(c.collapseTimer);
+        clearTimeout(c.moveTimer);
         c.el.remove();
         caps[c.pos] = null;
         if (!caps.bottom && !caps.top) root.style.display = 'none';
@@ -172,12 +178,6 @@ function cellsOf(c) {
         }
     }
     return cells;
-}
-
-/** A cell's width with nothing stretching it. The hotbar's discs open from nothing, so theirs is read whole. */
-function naturalWidth(cell) {
-    const seg = cell.classList.contains('dt-hotbar-slot') ? cell.querySelector('.hb-seg') : null;
-    return seg ? seg.scrollWidth : cell.offsetWidth;
 }
 
 /** The cells into lines: one (`top` 0) or two, the first `top` on top. Only rebuilt when the arrangement changes,
@@ -209,41 +209,146 @@ function layout(c) {
     });
     c.el.classList.toggle('dt-fail', c.parts.has('fail'));
     if (cells.length < 2) {
-        if (c.collapseTimer) { clearTimeout(c.collapseTimer); c.collapseTimer = null; }
+        clearTimeout(c.collapseTimer);
+        c.collapseTimer = null;
         c.two = false;
         arrange(c, cells, 0);
-        return;
-    }
-
-    // As it stands first, so a new cell can be measured.
-    arrange(c, cells, c.two ? Math.ceil(cells.length / 2) : 0);
-    const cs = getComputedStyle(c.el);
-    let total = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    cells.forEach((cell, i) => {
-        total += naturalWidth(cell) + (i > 0 ? SEP_W : 0);
-    });
-    const zoom = parseFloat(getComputedStyle(root).zoom) || 1;
-    if (total > (window.innerWidth * ROOM) / zoom) {
-        if (c.collapseTimer) { clearTimeout(c.collapseTimer); c.collapseTimer = null; }
-        c.two = true;
-    } else if (c.two && !c.collapseTimer) {
-        c.collapseTimer = setTimeout(() => {
+    } else {
+        // As it stands first, so a new cell can be measured.
+        arrange(c, cells, c.two ? Math.ceil(cells.length / 2) : 0);
+        const cs = getComputedStyle(c.el);
+        let total = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        cells.forEach((cell, i) => { total += cell.offsetWidth + (i > 0 ? SEP_W : 0); });
+        const zoom = parseFloat(getComputedStyle(root).zoom) || 1;
+        if (total > (window.innerWidth * ROOM) / zoom) {
+            clearTimeout(c.collapseTimer);
             c.collapseTimer = null;
-            c.two = false;
-            layout(c);
-        }, COLLAPSE_MS);
-    }
-
-    const top = c.two ? Math.ceil(cells.length / 2) : 0;
-    arrange(c, cells, top);
-    // Two full lines line up in columns.
-    if (top && cells.length === top * 2) {
-        for (let i = 0; i < top; i++) {
-            const w = Math.max(naturalWidth(cells[i]), naturalWidth(cells[i + top])) + 'px';
-            cells[i].style.minWidth = w;
-            cells[i + top].style.minWidth = w;
+            c.two = true;
+        } else if (c.two && !c.collapseTimer) {
+            c.collapseTimer = setTimeout(() => {
+                c.collapseTimer = null;
+                change(c, () => { c.two = false; });
+            }, COLLAPSE_MS);
+        }
+        const top = c.two ? Math.ceil(cells.length / 2) : 0;
+        arrange(c, cells, top);
+        // Two full lines line up in columns.
+        if (top && cells.length === top * 2) {
+            for (let i = 0; i < top; i++) {
+                const w = Math.max(cells[i].offsetWidth, cells[i + top].offsetWidth) + 'px';
+                cells[i].style.minWidth = w;
+                cells[i + top].style.minWidth = w;
+            }
         }
     }
+    // The hotbar's discs end a single row: the capsule's end padding is theirs (inventory.css .hb-merged).
+    c.el.classList.toggle('hb-merged', !c.two && !!(c.slot && c.slot.firstChild && c.slot.isConnected));
+}
+
+// ---- moving, not jumping ----
+
+/** Where a capsule and its parts are seen now, for a change to move from. Null while it is not on screen. Sizes in
+ *  the capsule's own px; places as the screen has them, `ratio` turning those into its px (it is zoomed). */
+function snapshot(c) {
+    if (!c.el.isConnected || !c.el.classList.contains('shown')) return null;
+    const box = c.el.getBoundingClientRect();
+    const cells = new Map();
+    c.lines.querySelectorAll('.dt-part').forEach((cell) => cells.set(cell, cell.getBoundingClientRect()));
+    return { at: performance.now(), w: c.el.offsetWidth, h: c.el.offsetHeight,
+        ratio: c.el.offsetWidth ? box.width / c.el.offsetWidth : 1, cells };
+}
+
+/** Called just before something outside this file changes a capsule: the hotbar's discs coming or going. With
+ *  `leaving`, they are about to go: a copy of them fades where they stood. */
+export function hintWillChange(leaving) {
+    const c = caps.bottom;
+    if (!c) return;
+    c.before = snapshot(c);
+    c.leaving = null;
+    if (leaving && c.before && c.before.cells.has(c.slot)) {
+        const copy = c.slot.cloneNode(true);
+        copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+        c.before.cells.set(copy, c.before.cells.get(c.slot));
+        c.leaving = copy;
+    }
+}
+
+/** Change a capsule: `mutate` does it (a part it takes out goes in `gone`), the layout follows, and everything moves
+ *  there from where it was. */
+function change(c, mutate) {
+    const fresh = c.before && performance.now() - c.before.at < 250 ? c.before : null;
+    const before = fresh || snapshot(c);
+    const gone = fresh && c.leaving ? [c.leaving] : [];
+    c.before = null;
+    c.leaving = null;
+    if (mutate) mutate(gone);
+    layout(c);
+    if (before) flip(c, before, gone);
+    else gone.forEach((cell) => cell.remove());
+}
+
+/** From `before` to now: the capsule eases from its old size, each part slides from its old place (laid out in the
+ *  old size, so the two motions add up to exactly the new place), a new one grows in, a gone one fades where it was. */
+function flip(c, before, gone) {
+    const el = c.el;
+    clearTimeout(c.moveTimer);
+    el.classList.remove('dt-sizing');
+    el.style.width = el.style.height = '';
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.style.width = before.w + 'px';
+    el.style.height = before.h + 'px';
+    const box = el.getBoundingClientRect();
+    const r = before.ratio || 1;
+
+    const moving = [];
+    c.lines.querySelectorAll('.dt-part').forEach((cell) => {
+        cell.classList.remove('dt-slide');
+        cell.style.transform = '';
+        const was = before.cells.get(cell);
+        if (!was) {
+            // A failure has its own entrance (css §9 dtFail*).
+            if (!cell.classList.contains('dt-fail')) {
+                cell.classList.add('dt-enter');
+                moving.push(cell);
+            }
+            return;
+        }
+        const now = cell.getBoundingClientRect();
+        const dx = (was.left - now.left) / r, dy = (was.top - now.top) / r;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+        cell.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+        moving.push(cell);
+    });
+    for (const cell of gone) {
+        const was = before.cells.get(cell);
+        if (!was) { cell.remove(); continue; }
+        cell.classList.remove('dt-slide', 'dt-enter');
+        cell.style.transform = '';
+        cell.classList.add('dt-ghost');
+        cell.style.left = (was.left - box.left) / r - el.clientLeft + 'px';
+        cell.style.top = (was.top - box.top) / r - el.clientTop + 'px';
+        el.appendChild(cell);
+    }
+
+    void el.offsetWidth;
+    if (w !== before.w || h !== before.h) el.classList.add('dt-sizing');
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    for (const cell of moving) {
+        cell.classList.add('dt-slide');
+        cell.classList.remove('dt-enter');
+        cell.style.transform = '';
+    }
+    for (const cell of gone) {
+        if (!cell.isConnected) continue;
+        cell.classList.add('dt-gone');
+        setTimeout(() => cell.remove(), MOVE_MS);
+    }
+    c.moveTimer = setTimeout(() => {
+        el.classList.remove('dt-sizing');
+        el.style.width = el.style.height = '';
+        c.lines.querySelectorAll('.dt-slide').forEach((cell) => cell.classList.remove('dt-slide'));
+    }, MOVE_MS + 40);
 }
 
 /** A part, made if it is new. */
@@ -272,14 +377,14 @@ export function setPart(kind, o) {
     const { c, part } = partAt(kind, pos);
     const key = String(o.text) + '\u0000' + (o.icon || '') + '\u0000' + (o.tone || '') + '\u0000' + (o.bar ? 1 : 0)
         + '\u0000' + (o.item ? o.item.item + JSON.stringify(o.item.metadata || null) : '');
-    if (key !== part.key) {
-        // dtInside escapes every word it is given (dtPart, dtDisc); the rest is fixed markup and glyphs.js's drawings.
-        part.cell.innerHTML = dtInside(o.text, o.icon, o.tone, !!o.bar, false, o.item);
-        if (o.item) dtItemPicture(part.cell, o.item);
-        part.key = key;
-        layout(c);
-    } else if (!part.cell.isConnected) {
-        layout(c);
+    if (key !== part.key || !part.cell.isConnected) {
+        change(c, () => {
+            if (key === part.key) return;
+            // dtInside escapes every word it is given (dtPart, dtDisc); the rest is fixed markup and glyphs.js's drawings.
+            part.cell.innerHTML = dtInside(o.text, o.icon, o.tone, !!o.bar, false, o.item);
+            if (o.item) dtItemPicture(part.cell, o.item);
+            part.key = key;
+        });
     }
     setPartFill(kind, o.pct);
 }
@@ -292,14 +397,20 @@ export function setPartFill(kind, pct) {
     }
 }
 
-/** Take a part away. The capsule goes with its last one. */
+/** Take a part away: it fades where it stands while the rest move up. With the last one, the capsule goes. */
 export function removePart(kind, only) {
     for (const c of only ? [only] : [caps.bottom, caps.top]) {
         if (!c || !c.parts.has(kind)) continue;
-        c.parts.get(kind).cell.remove();
-        c.parts.delete(kind);
-        layout(c);
-        hideIfEmpty(c);
+        const cell = c.parts.get(kind).cell;
+        if (c.parts.size === 1) {
+            c.parts.delete(kind);
+            hideIfEmpty(c);
+            continue;
+        }
+        change(c, (gone) => {
+            c.parts.delete(kind);
+            gone.push(cell);
+        });
     }
 }
 
@@ -311,20 +422,21 @@ export function failPart(why, what, ms) {
     const label = String(what || '').replace(/(\.\.\.|…)\s*$/, '').trim();
     const bar = caps.bottom && caps.bottom.parts.get('bar');
     const from = bar ? parseFloat(bar.cell.style.getPropertyValue('--dt-p')) || 0 : 0;
-    if (bar) {
-        bar.cell.remove();
-        caps.bottom.parts.delete('bar');
-    }
     const { c, part } = partAt('fail', 'bottom');
-    // A second failure plays the swap (and the capsule's shake) again.
-    part.cell.classList.remove('dt-fail');
-    c.el.classList.remove('dt-fail');
-    part.cell.innerHTML = dtInside(String(why) + (label ? '  |  ' + label : ''), null, null, false, true, null);   // escaped (dtInside)
-    part.key = '';
-    part.cell.style.setProperty('--dt-from', String(Math.max(0, Math.min(1, from))));
-    void c.el.offsetWidth;
-    part.cell.classList.add('dt-fail');
-    layout(c);
+    change(c, () => {
+        if (bar) {
+            bar.cell.remove();
+            c.parts.delete('bar');
+        }
+        // A second failure plays the swap (and the capsule's shake) again.
+        part.cell.classList.remove('dt-fail');
+        c.el.classList.remove('dt-fail');
+        part.cell.innerHTML = dtInside(String(why) + (label ? '  |  ' + label : ''), null, null, false, true, null);   // escaped (dtInside)
+        part.key = '';
+        part.cell.style.setProperty('--dt-from', String(Math.max(0, Math.min(1, from))));
+        void c.el.offsetWidth;
+        part.cell.classList.add('dt-fail');
+    });
     if (failTimer) clearTimeout(failTimer);
     failTimer = setTimeout(() => {
         failTimer = null;
@@ -353,18 +465,19 @@ window.addEventListener('resize', () => {
 // ========================================
 //
 // server/item_notices.lua says what changed (whip_core:item:added / :removed, so every way an item comes or goes).
-// It shows as one part: the item's picture in the disc, its name and how many in green (got) or red (lost), for
-// ITEM_MS. Several in a row take turns on the same part: each second it rolls down to the next, the new one
-// dropping in from the top with a little spring, like one pull of a slot machine's lever. The same item again
-// while it shows or waits adds to its count. A name too long for the part holds still for ITEM_MS, scrolls to its
-// end, rests ITEM_MS, then the next comes.
+// It shows as one part: the item's picture in the disc, ringed, and its name and how many, in green (got) or red
+// (lost), for ITEM_MS. Several in a row take turns on the same part: each second it rolls down to the next, the new
+// one dropping in from the top with a little spring, like one pull of a slot machine's lever. The same item again
+// while it shows or waits adds to its count; while it shows, its words bump and its second starts again. A name too
+// long for the part holds still for ITEM_MS, scrolls to its end, rests ITEM_MS, then the next comes.
 
 const ITEM_MS = 1000;
 const ROLL_MS = 460;          // css: .dt-reel-strip.rolling, the words' delay included
 const SCROLL_EM = 3.5;        // a long name's scroll, the words' own size a second
+const BUMP_MS = 400;          // css: .dt-reel-word.dt-bump
 const MAX_WAITING = 5;
 
-/** phase: 'roll' (rolling in), 'hold' (its second), 'long' (a long name's still, scroll, still). */
+/** phase: 'roll' (rolling in), 'hold' (its second), 'still' / 'scroll' / 'end' (a long name's). */
 const reel = { cur: null, waiting: [], timer: null, phase: '' };
 
 /** "Burger x2". */
@@ -382,7 +495,7 @@ function itemsPart() {
             + '<div class="dt-reel-pics"><div class="dt-reel-strip"></div></div></div>'
             + '<div class="dt-body"><div class="dt-title dt-reel-words"><div class="dt-reel-strip"></div></div></div>';
     }
-    return { c, part, box: part.cell.querySelector('.dt-reel-words'),
+    return { c, part, disc: part.cell.querySelector('.dt-reel-disc'), box: part.cell.querySelector('.dt-reel-words'),
         pics: part.cell.querySelector('.dt-reel-pics .dt-reel-strip'),
         words: part.cell.querySelector('.dt-reel-words .dt-reel-strip') };
 }
@@ -406,62 +519,80 @@ function itemFaces(e) {
     return { pic, words };
 }
 
-/** Show `e` now: straight in, or rolled in over the one showing. */
+/** Show `e` now: straight in, or rolled in over the one showing. Its ring takes its colour. */
 function showItem(e) {
-    const { c, pics, words } = itemsPart();
+    const { c, disc, box, pics, words } = itemsPart();
     const faces = itemFaces(e);
-    const roll = pics.children.length > 0;
+    disc.style.setProperty('--dt-ring', e.added ? 'var(--ui-success)' : 'var(--ui-error)');
     reel.cur = e;
-    if (!roll) {
-        pics.replaceChildren(faces.pic);
-        words.replaceChildren(faces.words);
-        layout(c);
+    if (!pics.children.length) {
+        change(c, () => {
+            pics.replaceChildren(faces.pic);
+            words.replaceChildren(faces.words);
+        });
         holdItem(e);
         return;
     }
-    // On top of the one showing, the strip lifted by one face; then it drops, and the old face goes.
+    // On top of the one showing, the strip lifted by one face; the part takes the new words' width at once, so the
+    // capsule moves once. Then the strip drops, and the old face goes.
     reel.phase = 'roll';
-    for (const [strip, face] of [[pics, faces.pic], [words, faces.words]]) {
-        strip.classList.remove('rolling');
-        strip.prepend(face);
-        strip.style.transform = 'translateY(-50%)';
+    change(c, () => {
+        for (const [strip, face] of [[pics, faces.pic], [words, faces.words]]) {
+            strip.classList.remove('rolling');
+            strip.prepend(face);
+            strip.style.transform = 'translateY(-50%)';
+        }
+        box.style.width = e.wordsEl.offsetWidth + 'px';
+    });
+    for (const strip of [pics, words]) {
         void strip.offsetWidth;
         strip.classList.add('rolling');
         strip.style.transform = 'translateY(0)';
     }
-    layout(c);
     reel.timer = setTimeout(() => {
-        for (const strip of [pics, words]) {
-            strip.classList.remove('rolling');
-            while (strip.children.length > 1) strip.lastElementChild.remove();
-            strip.style.transform = '';
-        }
-        layout(c);
+        change(c, () => {
+            for (const strip of [pics, words]) {
+                strip.classList.remove('rolling');
+                while (strip.children.length > 1) strip.lastElementChild.remove();
+                strip.style.transform = '';
+            }
+            box.style.width = '';
+        });
         holdItem(e);
     }, ROLL_MS);
+}
+
+/** How far a name runs past its part. */
+function overOf(e, box) {
+    return e.wordsEl ? e.wordsEl.offsetWidth - box.clientWidth : 0;
 }
 
 /** Its time: ITEM_MS, or for a name too long for the part, still, scroll, still. */
 function holdItem(e) {
     const { box } = itemsPart();
-    const over = e.wordsEl ? e.wordsEl.offsetWidth - box.clientWidth : 0;
-    if (over <= 1) {
+    if (overOf(e, box) <= 1) {
         reel.phase = 'hold';
         reel.timer = setTimeout(nextItem, ITEM_MS);
         return;
     }
-    reel.phase = 'long';
+    reel.phase = 'still';
     box.classList.add('dt-long');
+    reel.timer = setTimeout(() => scrollItem(e), ITEM_MS);
+}
+
+function scrollItem(e) {
+    const { box } = itemsPart();
+    const over = overOf(e, box);
+    const ms = Math.round(over / (parseFloat(getComputedStyle(box).fontSize) * SCROLL_EM) * 1000);
+    reel.phase = 'scroll';
+    box.classList.add('dt-moving');
+    e.wordsEl.style.transitionDuration = ms + 'ms';
+    e.wordsEl.style.transform = 'translateX(' + -over + 'px)';
     reel.timer = setTimeout(() => {
-        const ms = Math.round(over / (parseFloat(getComputedStyle(box).fontSize) * SCROLL_EM) * 1000);
-        box.classList.add('dt-moving');
-        e.wordsEl.style.transitionDuration = ms + 'ms';
-        e.wordsEl.style.transform = 'translateX(' + -over + 'px)';
-        reel.timer = setTimeout(() => {
-            box.classList.add('dt-at-end');
-            reel.timer = setTimeout(nextItem, ITEM_MS);
-        }, ms);
-    }, ITEM_MS);
+        reel.phase = 'end';
+        box.classList.add('dt-at-end');
+        reel.timer = setTimeout(nextItem, ITEM_MS);
+    }, ms);
 }
 
 /** The one showing has had its time: the next rolls in, or the part goes. */
@@ -480,6 +611,38 @@ function nextItem() {
     removePart('items');
 }
 
+/** More of the one showing: the words bump, and its second starts again (a long name's still or rest). */
+function topUp(e) {
+    const { c, box } = itemsPart();
+    change(c, () => {
+        if (e.wordsEl) e.wordsEl.textContent = itemWords(e);
+        if (reel.phase === 'roll') box.style.width = e.wordsEl.offsetWidth + 'px';
+    });
+    const word = e.wordsEl && e.wordsEl.parentNode;
+    if (word) {
+        word.classList.remove('dt-bump');
+        void word.offsetWidth;
+        word.classList.add('dt-bump');
+        if (reel.phase !== 'roll') {
+            box.classList.add('dt-bumping');
+            clearTimeout(reel.bumpTimer);
+            reel.bumpTimer = setTimeout(() => box.classList.remove('dt-bumping'), BUMP_MS);
+        }
+    }
+    if (reel.phase === 'hold' || reel.phase === 'end') {
+        clearTimeout(reel.timer);
+        if (reel.phase === 'end') {
+            // A longer count runs further: to its new end.
+            e.wordsEl.style.transitionDuration = '300ms';
+            e.wordsEl.style.transform = 'translateX(' + -Math.max(0, overOf(e, box)) + 'px)';
+        }
+        reel.timer = setTimeout(nextItem, ITEM_MS);
+    } else if (reel.phase === 'still') {
+        clearTimeout(reel.timer);
+        reel.timer = setTimeout(() => scrollItem(e), ITEM_MS);
+    }
+}
+
 /** server/item_notices.lua's word: { item, name, img, amount, added }. */
 function itemNotice(d) {
     if (!d || typeof d.item !== 'string') return;
@@ -492,13 +655,7 @@ function itemNotice(d) {
     const cur = reel.cur;
     if (cur && cur.key === key) {
         cur.amount += amount;
-        if (cur.wordsEl) cur.wordsEl.textContent = itemWords(cur);
-        if (caps.bottom) layout(caps.bottom);
-        // Its second starts again, while it is only holding.
-        if (reel.phase === 'hold') {
-            clearTimeout(reel.timer);
-            reel.timer = setTimeout(nextItem, ITEM_MS);
-        }
+        topUp(cur);
         return;
     }
     const waiting = reel.waiting.find((e) => e.key === key);

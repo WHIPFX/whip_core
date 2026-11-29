@@ -653,14 +653,21 @@ input[type="color"].ui-input-el {
     gap: 0;
     padding-right: 26px;
     white-space: nowrap;
+    /* Its parts in the middle while it eases to a new size (hint.js flip). */
+    justify-content: center;
 
     /* entrance start */
     opacity: 0;
     transform: translate(-50%, 8px);
-    /* border-color and box-shadow: the failure's red outline fades in (.dt-fail, below). padding-right: the
-       hotbar joining its end (inventory.css HOTBAR, .hb-merged). */
+    /* border-color and box-shadow: the failure's red outline fades in (.dt-fail, below). */
     transition: opacity 0.3s var(--ui-ease), transform 0.3s var(--ui-ease), bottom 0.25s var(--ui-ease),
-        border-color 0.25s ease, box-shadow 0.25s ease, padding-right 0.3s var(--ui-ease);
+        border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Easing to a new size (hint.js flip): set only for that, so it is never left holding a size. */
+.sh-capsule.dt-cap.dt-sizing {
+    transition: opacity 0.3s var(--ui-ease), transform 0.3s var(--ui-ease), bottom 0.25s var(--ui-ease),
+        border-color 0.25s ease, box-shadow 0.25s ease, width 0.3s var(--ui-ease), height 0.3s var(--ui-ease);
 }
 
 .dt-cap.dt-at-top {
@@ -695,6 +702,36 @@ html[data-input="pad"].pad-hints-up .dt-cap.dt-at-bottom {
     display: flex;
     align-items: center;
     flex: none;
+}
+
+/* Moving (hint.js flip): a part slides from where it was; a new one grows in; one that goes fades where it stood. */
+.dt-part.dt-slide {
+    transition: transform 0.3s var(--ui-ease), opacity 0.3s var(--ui-ease);
+}
+
+.dt-part.dt-enter {
+    opacity: 0;
+    transform: scale(0.92);
+}
+
+.dt-part.dt-ghost {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--ui-ease), transform 0.3s var(--ui-ease);
+}
+
+.dt-part.dt-ghost.dt-gone {
+    opacity: 0;
+    transform: scale(0.92);
+}
+
+/* The hotbar's discs here keep their size and only fade (inventory.css opens them from nothing in their own
+   capsule); the moving is hint.js's, as for every part. */
+#ui-drawtext .dt-hotbar-slot .hb-seg {
+    max-width: none;
+    max-height: none;
+    transition: opacity 0.2s var(--ui-ease);
 }
 
 /* Between parts, the hotbar's hairline (inventory.css .hb-div); it brings its own, which is not needed here. */
@@ -859,6 +896,22 @@ html[data-input="pad"].pad-hints-up .dt-cap.dt-at-bottom {
 .dt-reel-word {
     height: 1.15em;
     white-space: nowrap;
+    transform-origin: 0 50%;
+}
+
+/* More of the same item: the words swell a little and settle (hint.js topUp); not clipped while they do. */
+.dt-reel-word.dt-bump {
+    animation: dtBump 0.4s var(--ui-ease);
+}
+
+@keyframes dtBump {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.16); }
+    100% { transform: scale(1); }
+}
+
+.dt-reel-words.dt-bumping:not(.dt-long) {
+    overflow: visible;
 }
 
 .dt-reel-word > span {
