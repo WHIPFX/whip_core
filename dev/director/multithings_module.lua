@@ -160,20 +160,25 @@ RegisterTestModule({
             assertEqual(run.status, 'succeeded', 'at c (' .. tostring(run.reason) .. ')')
             stop('mt_4')
         end },
-        { name = 'Goal: Go To all of them: each in any order, counted, the route on the last', fn = function()
+        { name = 'Goal: Go To\'s Get to: Any location or Individual location, and no visiting each', fn = function()
+            local def = DirectorNodes.get('goal.goTo') --[[@as table]]
+            local field
+            for _, f in ipairs(def.props) do
+                assertTrue(f.key ~= 'which', 'no Any one of them / All of them')
+                if f.key == 'outcomes' then field = f end
+            end
+            assertEqual(field and field.label, 'Get to', 'its Outcomes is Get to')
+            assertEqual(field and table.concat(field.options, ','), 'any,each', 'Any location first')
+            assertEqual(field and field.optionLabels.any, 'Any location', 'Any location')
+            assertEqual(field and field.optionLabels.each, 'Individual location', 'Individual location')
+            assertEqual(field and field.default, 'each', 'a new card: Individual location')
+            -- (Saved with All of them while it had it: a place reached is Arrived, as Any location.)
             reset()
-            local run = start('mt_5', oneCard('goal.goTo', { at = { 'a', 'b' }, which = 'all', radius = 5, text = 'Check the posts' }, { 'done', 'timeout' }))
+            local run = start('mt_5', oneCard('goal.goTo', { at = { 'a', 'b' }, which = 'all', outcomes = 'any', radius = 5 }, { 'done', 'timeout' }, 3))
             tick(30)
             at(200.0)
             tick(30)
-            assertEqual(run.status, 'running', 'one of two')
-            assertEqual(said[#said], 'Check the posts (1/2)', 'counted')
-            assertEqual(markCount(), 1, 'b unmarked')
-            local _, b = next(marks)
-            assertTrue(b and b.route, 'the last one routed')
-            at(100.0)
-            tick(30)
-            assertEqual(run.status, 'succeeded', 'both reached (' .. tostring(run.reason) .. ')')
+            assertEqual(run.status, 'succeeded', 'one reached is enough (' .. tostring(run.reason) .. ')')
             stop('mt_5')
         end },
         { name = 'Goal: Collect two kinds, each its own number: more of one never makes up the other', fn = function()
@@ -471,16 +476,22 @@ RegisterTestModule({
             assertFalse(holds(pw.done1, all, F), 'One for all: none for each')
             assertTrue(holds(pw.done, { at = { 'a' } }, F), 'one place: the one')
             assertFalse(holds(pw.done1, { at = { 'a' } }, F), 'one place: none for each')
-            local each = { at = { 'a', 'b' }, which = 'all' }
-            assertTrue(holds(pw.done, each, F), 'Each one of them: the one (the last reached is no choice)')
-            assertFalse(holds(pw.done1, each, F), 'Each one of them: none for each')
             local field
             for _, f in ipairs(F) do if f.key == 'outcomes' then field = f end end
             assertNotNil(field, 'an Outcomes field')
             assertTrue(holds(field.when, three, F), 'asked with several')
             assertFalse(holds(field.when, { at = { 'a' } }, F), 'not with one')
-            assertFalse(holds(field.when, each, F), 'not with Each one of them')
             assertNil(DirectorFields.whenProblem(pw.done3), 'its whens are ones Check takes')
+            -- Search's All of them (open each one): no choice, the one; its Outcomes not asked.
+            local sd = DirectorNodes.get('goal.search') --[[@as table]]
+            local spw, SF = sd.pinWhen, sd.props
+            local each = { container = { 'k1', 'k2' }, which = 'all' }
+            assertTrue(holds(spw.done, each, SF), 'Each one of them: the one (the last opened is no choice)')
+            assertFalse(holds(spw.done1, each, SF), 'Each one of them: none for each')
+            local sf
+            for _, f in ipairs(SF) do if f.key == 'outcomes' then sf = f end end
+            assertFalse(holds(sf and sf.when, each, SF), 'not asked with Each one of them')
+            assertTrue(holds(sf and sf.when, { container = { 'k1', 'k2' } }, SF), 'asked with Any one of them')
         end },
         { name = 'Check names each outcome by its entry; more than eight for each is refused', fn = function()
             local def = DirectorNodes.get('goal.goTo') --[[@as table]]

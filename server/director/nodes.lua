@@ -289,9 +289,10 @@ local function notWhen(c)
 end
 
 --- Give a card (its definition, before define) one outcome for each entry of its field `o.key` in place of `o.pin`.
---- `o.only`: a simple when ({ key, is } or { key, isnt }) without which it is always the one pin (Go To's Get to: All of
---- them, where the last place reached is no choice). `o.since`: the card's v that brought it, so one saved before keeps
---- One for all (its wires are on the one pin), its own upgrade first. Answers the definition.
+--- `o.only`: a simple when ({ key, is } or { key, isnt }) without which it is always the one pin (Search's All of them,
+--- where the last one opened is no choice). `o.since`: the card's v that brought it, so one saved before keeps One for
+--- all (its wires are on the one pin), its own upgrade first. `o.field`: the card's own words for its Outcomes field
+--- (label, options' order, optionLabels: Go To's Get to). Answers the definition.
 function DirectorNodes.eachOutcome(def, o)
     local key, pin, only, since = o.key, o.pin, o.only, o.since
     local max = DirectorNodes.EACH_MAX
@@ -333,6 +334,16 @@ function DirectorNodes.eachOutcome(def, o)
     local field = { key = 'outcomes', kind = 'select', label = 'Outcomes', options = { 'each', 'any' }, default = 'each',
                     optionLabels = { each = 'One for each (multiple choice)', any = 'One for all (any of them)' },
                     when = only and { all = { shown, only } } or shown }
+    -- (Its own words only: its key, values and when stay, so outFor and the wires read every card alike.)
+    local words = type(o.field) == 'table' and o.field or {}
+    if type(words.label) == 'string' then field.label = words.label end
+    if type(words.options) == 'table' then
+        local set = {}
+        for _, v in ipairs(words.options) do set[v] = true end
+        assert(#words.options == 2 and set.each and set.any, def.type .. ': its Outcomes options are each and any, in any order')
+        field.options = words.options
+    end
+    if type(words.optionLabels) == 'table' then field.optionLabels = words.optionLabels end
     local under = key
     if only then
         for _, f in ipairs(def.props or {}) do if f.key == only.key then under = only.key end end

@@ -198,73 +198,39 @@ end
 -- Go To
 -- ============================================
 
--- (With several places, any one of them: an outcome for each, unless One for all. All of them: the one.)
+-- (With several places, its Get to: Individual location, an outcome for each place; Any location, the one.)
 goalCard(DirectorNodes.eachOutcome({
     type = 'goal.goTo', v = 3, title = 'Goal: Go To', objective = 'Go to the marked spot',
-    desc = 'Tells the players to go somewhere (one of several places, each with its own outcome or all with one; or each of them), marks it on their map, and goes on when they get there.',
+    desc = 'Tells the players to go somewhere (one of several places: each with its own outcome, or any of them with one), marks it on their map, and goes on when they get there.',
     outputs = { 'done' },
     labels = { done = 'Arrived' },
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
     props = {
         DirectorNodes.thingsField('at', nil, 'Where (placed things or groups)'),
-        -- Any one of them, or each of them in any order (checkpoints): a place is done once they have been there.
-        DirectorNodes.whichField('at', 'Get to'),
         -- (A spot with a marker says how near and who: server/director/spots.lua.)
         { key = 'radius', kind = 'number', label = 'Within (metres)', default = 10, min = 1, max = 500, bySpot = 'at' },
         DirectorNodes.anyAllField('Who must get there', nil, { bySpot = 'at' }),
     },
-    run = function(ctx, up, text)
+    run = function(ctx, up)
         local places = DirectorNodes.placesOf(ctx, 'at')
         if #places == 0 then return nil end
         local radius = tonumber(ctx:prop('radius')) or 10
         local all = DirectorNodes.wantsAll(ctx)
-        local every = DirectorNodes.wantsEvery(ctx) and #places > 1
-        local mark = ctx:prop('mark') ~= false
-        local g = up(every and ('%s (0/%d)'):format(text, #places) or nil)
-        local left = {}   -- [i] = true while it is still to be reached
-        for i in ipairs(places) do left[i] = true end
-        -- Each one still to reach marked; the route only while one is left (one route at a time on a map).
-        local function marks()
-            if not mark then return end
-            local n = 0
-            for _ in pairs(left) do n = n + 1 end
-            for i, pl in ipairs(places) do
-                g.unmark('at' .. i)
-                if left[i] then g.mark('at' .. i, pl.at, { label = pl.w.label, route = n == 1 }) end
-            end
+        local g = up()
+        -- Each one marked; the route only to one (one route at a time on a map).
+        if ctx:prop('mark') ~= false then
+            for i, pl in ipairs(places) do g.mark('at' .. i, pl.at, { label = pl.w.label, route = #places == 1 }) end
         end
-        marks()
         ctx:poll(1000, function()
-            if not every then
-                local ok, src, wid = DirectorSpots.arrivedAny(ctx, places, radius, all)
-                if not ok then return nil end
-                Director.event(ctx.run, ctx.node.id, 'arrived', src)
-                return DirectorNodes.outFor(ctx, 'done', function(id) return id == wid end), { source = src }
-            end
-            local got, last
-            for i, pl in ipairs(places) do
-                if left[i] then
-                    local ok, src = DirectorSpots.arrived(ctx, pl.spot, pl.at, radius, all)
-                    if ok then
-                        left[i], got, last = nil, true, src
-                        Director.event(ctx.run, ctx.node.id, 'reached', src, pl.w.label)
-                    end
-                end
-            end
-            if not got then return nil end
-            local n = 0
-            for _ in pairs(left) do n = n + 1 end
-            if n > 0 then
-                g.say(('%s (%d/%d)'):format(text, #places - n, #places))
-                marks()
-                return nil
-            end
-            Director.event(ctx.run, ctx.node.id, 'arrived', last)
-            return 'done', { source = last }
+            local ok, src, wid = DirectorSpots.arrivedAny(ctx, places, radius, all)
+            if not ok then return nil end
+            Director.event(ctx.run, ctx.node.id, 'arrived', src)
+            return DirectorNodes.outFor(ctx, 'done', function(id) return id == wid end), { source = src }
         end)
         return nil
     end,
-}, { key = 'at', pin = 'done', only = { key = 'which', isnt = 'all' }, since = 3 }))
+}, { key = 'at', pin = 'done', since = 3,
+     field = { label = 'Get to', options = { 'any', 'each' }, optionLabels = { any = 'Any location', each = 'Individual location' } } }))
 
 -- ============================================
 -- Deliver the Car

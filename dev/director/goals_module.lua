@@ -77,7 +77,7 @@ RegisterTestModule({
     tests = {
         { name = 'goalCard: every goal\'s fields and Out of time, Survive without a time limit', fn = function()
             local go = DirectorNodes.get('goal.goTo') --[[@as table]]
-            assertEqual(keys(go), 'text,at,which,outcomes,radius,who,mark,seconds', 'Go To\'s fields')
+            assertEqual(keys(go), 'text,at,outcomes,radius,who,mark,seconds', 'Go To\'s fields')
             assertEqual(table.concat(go.outputs, ','), 'done,done1,done2,done3,done4,done5,done6,done7,done8,timeout', 'Go To\'s outcomes')
             assertEqual(go.labels.timeout, 'Out of time', 'Out of time')
             assertEqual(go.category, 'goals', 'a goal')
