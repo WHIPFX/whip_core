@@ -4,6 +4,7 @@
 local SERVER = 'Deliver the package to Vespucci Beach'
 local LONG   = 'Pißwasser Lager, Special Reserve Bottle (Limited Edition)'
 local SHOW_MS = 8000
+local LONG_MS = 12000   -- the cases with an item stream: about eight seconds of reel, and a little after
 
 local run = 0   -- a new case's run; an older one's clean-up leaves it alone
 
@@ -16,6 +17,16 @@ local function item(key, amount, added, name)
 end
 
 --- Placing's own controls (client/placing.lua), keys and pad buttons as the player has them.
+--- Six items at once, as a shop or a stash might hand them over: the reel takes them in turn.
+local function itemStream()
+    item('lockpick', 1, false)
+    item('food', 2)
+    item('drink', 1)
+    item('bandage', 3, false)
+    item('cash', 250)
+    item('lockpick', 2)
+end
+
 local function mode()
     UI.ShowText(WhipAcceptHint() .. ' Place Burger  |  ' .. WhipKeyHint('Scroll', { 'lt', 'rt' }) .. ' Rotate  |  '
         .. WhipCancelHint() .. ' Cancel', { icon = 'place' })
@@ -44,10 +55,10 @@ local CASES = {
     { 'bar',        'a timed action alone',                            function() bar('Picking the lock') end },
     { 'server',     'the server\'s text with its countdown',           function() server() clearAfter() end },
     { 'items',      'three items in a row: the reel',                  function() item('food', 2) item('drink', 1) item('bandage', 3, false) end },
-    { 'merge',      'the same item three times: one count',            function()
-        item('food', 1)
-        SetTimeout(300, function() item('food', 1) end)
-        SetTimeout(600, function() item('food', 3) end)
+    { 'merge',      'the same item five times: the count bumps, its second starts again', function()
+        for i = 0, 4 do
+            SetTimeout(i * 700, function() item('food', i + 1) end)
+        end
     end },
     { 'long',       'an item with a long name: hold, scroll, hold',    function() item('drink', 1, true, LONG) end },
     { 'fail',       'a timed action knocked down, beside a mode',      function()
@@ -65,16 +76,20 @@ local CASES = {
     end },
     { 'barmode',    'a timed action and a mode: one row',              function() mode() bar('Picking the lock') clearAfter() end },
     { 'modeserver', 'a mode and the server\'s text: one row',          function() mode() server() clearAfter() end },
-    { 'three',      'a mode, the server\'s text, the hotbar: 2 + 1',   function() mode() server() hotbar() clearAfter() end },
-    { 'four',       'a bar, the server\'s text, an item, the hotbar: 2 x 2', function()
-        server() bar('Picking the lock') hotbar()
-        SetTimeout(400, function() item('lockpick', 1, false) end)
-        clearAfter()
+    { 'three',      'the server\'s text, items rolling, the hotbar: 2 + 1', function()
+        server() hotbar()
+        SetTimeout(400, itemStream)
+        clearAfter(LONG_MS)
     end },
-    { 'all',        'everything: 3 + 2',                               function()
-        mode() server() bar('Picking the lock') hotbar()
-        SetTimeout(400, function() item('lockpick', 1, false) end)
-        clearAfter()
+    { 'four',       'a bar, the server\'s text, items rolling, the hotbar: 2 x 2', function()
+        server() bar('Picking the lock', LONG_MS) hotbar()
+        SetTimeout(400, itemStream)
+        clearAfter(LONG_MS)
+    end },
+    { 'all',        'everything, items rolling: 3 + 2',                function()
+        mode() server() bar('Picking the lock', LONG_MS) hotbar()
+        SetTimeout(400, itemStream)
+        clearAfter(LONG_MS)
     end },
     { 'collapse',   'four, then the item and hotbar go: one row 2 s later', function()
         server() bar('Picking the lock', 10000) hotbar()
