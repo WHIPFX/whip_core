@@ -119,6 +119,15 @@ function whip_core:GetPlayerIdentifiers(source) end
 ---@return string|nil why  'Player not loaded'
 function whip_core:GetPlayerCash(source) end
 
+--- What a cash payment can take now: loose notes plus the cash in the wallets they carry (pockets or strip).
+--- ChargePlayer / HoldMoney with method 'cash' take loose notes first, then wallet cash: check a price with this, not
+--- GetPlayerCash (loose notes only). Notes another character of the same player left in a wallet are not counted
+--- while Config.BlockOwnCharacterTransfers is on.
+---@param source number
+---@return number cash  0 when the player is not loaded
+---@return string|nil why  'Player not loaded'
+function whip_core:GetSpendableCash(source) end
+
 --- Show a player one of whip's toasts, of any kind, from the server.
 ---@param source number  a player, or -1 for everyone
 ---@param text string
@@ -148,7 +157,7 @@ function whip_core:HidePlayerText(source) end
 --- yours alone. Gone when your resource stops or your run's tag is released. No frame loop.
 ---@param audience 'everyone'|{ people: (number|{ charId: number })[] }  who sees it (a charId follows them across relogs)
 ---@param id string|number  yours
----@param spec { coords: vector3|table, label?: string, sprite?: integer, color?: integer, route?: boolean, radius?: number, shortRange?: boolean, scale?: number, flash?: boolean, tag?: string }
+---@param spec { coords: vector3|table, label?: string, sprite?: integer, color?: integer, route?: boolean, radius?: number, shortRange?: boolean, scale?: number, flash?: boolean, number?: integer, tag?: string }  number: 0-99, on the dot (a route's stops in order)
 ---@return boolean ok
 ---@return string|nil reason
 function whip_core:ShowBlip(audience, id, spec) end
@@ -450,7 +459,8 @@ function whip_core:CheckDirectorScenario(doc) end
 --- One of YOUR cards run once, without a builder: in a scenario of its own (Scenario Enabled -> the card
 --- -> each outcome ends it), as a Test played by `opts.player`. Its real code runs, but only ever in a
 --- Test: Give hands out what the run's end takes back, Pay only says, Charge charges nothing, and no
---- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }. WAITS until it
+--- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }, a 'worlds' field a list of
+--- them. WAITS until it
 --- has an outcome (or opts.seconds, 1-120; default its Give up after and 5 more; a longer Give up after is
 --- shortened to fit). Refused: Check's first problem, Didn't work's reason, no answer in time.
 --- Your code sees card.test = true: keep what it does to card.player then (never page the real police).
@@ -612,6 +622,15 @@ function whip_core:GetErrorLog(opts) end
 ---@async
 function whip_core:GetCharacterNames(charIds) end
 
+--- Characters' details by charId, online or not (up to 200): { [charId] = { charId, firstName, lastName, fullName,
+--- dateOfBirth, gender, online } }, dateOfBirth 'YYYY-MM-DD' and gender 'male' | 'female' as a player's sheet has
+--- them. A charId that names no character, or a deleted one, is left out. False and why if the database fails.
+---@param charIds number[]
+---@return table<number, { charId: number, firstName: string, lastName: string, fullName: string, dateOfBirth: string, gender: 'male'|'female', online: boolean }>|false info
+---@return string|nil why
+---@async
+function whip_core:GetCharacterInfo(charIds) end
+
 --- May `viewer` be shown `target`'s character name? whip's name rule, Config.ShowPlayerNames: 'nearby'
 --- (within PlayerNameRange, same world, not in the creator; an offline character is never nearby),
 --- 'always', or 'never' (only yourself).
@@ -748,7 +767,7 @@ function whip_core:TrackInvocationLock(releaseFn, eventName, src) end
 function whip_core:RecordEventRejection(eventName, src, reason) end
 
 --- The ACE one of whip_core's commands needs beyond FiveM's own, or nil. Its in-game admin
---- commands (/whip_giveitem, /whip_revive, ...) answer 'whip.devtools'. For a chat resource's
+--- commands (/whip_giveitem, /revive, ...) answer 'whip.devtools'. For a chat resource's
 --- command suggestions (whip_chat asks it).
 ---@param name string Command name, without the slash
 ---@return string|nil ace
@@ -844,6 +863,21 @@ function whip_core:GetCharacterBankAccounts(charId) end
 ---@return WhipBankAccount|nil
 ---@async
 function whip_core:GetDefaultBankAccount(who) end
+
+--- Is this player standing at a cash machine? GTA's own machines (from the game's map) and Config.AtmExtraPositions.
+--- Measured across the ground from the machine's base, within 3 m of height. For a resource that wants the
+--- standing-at-a-machine rule; whip's own ATMs find machines by model and do not ask this.
+---@param source number
+---@param range? number Metres, 0.5-10; default Config.AtmActiveRange + 1
+---@return boolean near
+---@return vector3|string atOrWhy The machine's base, or why not
+function whip_core:IsNearAtm(source, range) end
+
+--- The cash machine nearest a place (GTA's own and Config.AtmExtraPositions), within 3 m of its height.
+---@param coords vector3|{ x: number, y: number, z: number }
+---@return vector3|nil at The machine's base
+---@return number|nil distance Across the ground
+function whip_core:GetNearestAtm(coords) end
 
 --- A balance without the database, after the first read: a person's main account (a server id or
 --- { charId = n }), or { accountId = n } for one account. Kept true by every bank write. The first read of
@@ -1351,14 +1385,15 @@ function whip_core:AddItem(source, item, amount, metadata, opts) end
 ---@async
 function whip_core:RemoveItem(source, item, amount, metadata, opts) end
 
---- Check if player has an item across all containers.
+--- Check if player has an item across all containers, and inside a wallet they carry for an item registered
+--- with `wallet = true` (a bank card).
 ---@param source number Player server ID
 ---@param item string Item key
 ---@param amount? number Required amount (default: 1)
 ---@return boolean
 function whip_core:HasItem(source, item, amount) end
 
---- Count an item across all containers.
+--- Count an item across all containers, and inside a wallet they carry for an item with `wallet = true`.
 ---@param source number Player server ID
 ---@param item string Item key
 ---@return number count
@@ -1396,6 +1431,8 @@ function whip_core:GetPocketSlots(pocket) end
 function whip_core:GetPocketMaxWeight(pocket) end
 
 --- The first stack of an item the player carries (the lowest slot first), with its address — or nil.
+--- Not in the pockets, and no pocket named: the first inside a wallet they carry, for an item with
+--- `wallet = true`. That one has no `addr`; `inside` = { addr = the wallet's, slot = its place }.
 ---@param source number Player server ID
 ---@param item string Item key
 ---@param pocket? string Only this pocket; one that does not exist finds nothing
@@ -1563,6 +1600,46 @@ function whip_core:SanitizeAppearance(appearance) end
 ---@return boolean ok
 ---@return string|nil why
 function whip_core:OpenCharacterEditor(who) end
+
+--- Add a place to the spawn picker, beside config.lua's spawn points: a gang's hideout, a job's depot, a hotel.
+--- Your ids are your own; the same id again replaces it; it goes when your resource stops. canUse(charId), when
+--- given, keeps it to the characters it answers true for (checked again when picked; an error hides it).
+--- At most 30 registered at once across all resources.
+---@param id string Letters, digits, - and _ (at most 24, and at most 92 with the resource's name)
+---@param def { label?: string, pos: vector4|vector3|{ x: number, y: number, z: number, w?: number }, canUse?: fun(charId: number): boolean }
+---@return boolean ok
+---@return string|nil why
+function whip_core:RegisterSpawnPoint(id, def) end
+
+--- Take one of your spawn points out of the picker.
+---@param id string
+---@return boolean ok
+---@return string|nil why
+function whip_core:RemoveSpawnPoint(id) end
+
+--- What a store's customer changed (client EditAppearance): their saved look against `look`, by the editor's tabs.
+--- A count per category id ('tops' = 1, 'makeup' = 2 for two of its overlays) and `tattoos` for tattoos put on.
+--- Taking off an accessory or a tattoo counts nothing. `only` (the editor's category ids or groups) counts only those.
+---
+---     local changes = exports.whip_core:GetAppearanceChanges(source, look, { 'apparel', 'props' })
+---@param who number|{ charId: number } A server id, or { charId = n } for a character who is playing
+---@param look table The look from the editor
+---@param only? string[] Category ids ('hair', 'tops') or groups ('face', 'apparel', 'props', 'tattoos', 'outfits')
+---@return table|false changes { [id] = count, tattoos? = count }
+---@return string|nil why
+function whip_core:GetAppearanceChanges(who, look, only) end
+
+--- Keep a look for a playing character, checked as the editor's Save is. opts.only takes only those tabs' parts
+--- from `look` and keeps the rest of their saved look, so a barber can't change a face. What they wear changes with
+--- the editor's Save (EditAppearance), else when they next load in.
+---
+---     local ok, why = exports.whip_core:SetPlayerAppearance(source, look, { only = { 'hair', 'beard' } })
+---@param who number|{ charId: number } A server id, or { charId = n } for a character who is playing
+---@param look table The look
+---@param opts? { only?: string[] }
+---@return boolean ok
+---@return table|string result The look kept, or why not
+function whip_core:SetPlayerAppearance(who, look, opts) end
 
 --- Register (or replace) one accessory-strip slot. Re-registration is
 --- idempotent, and a stopping resource's slots are unregistered automatically.
@@ -1913,9 +1990,8 @@ function whip_core:RetrieveVehicle(vehicleId, garageKey) end
 
 --- Hand a vehicle to another player.
 ---
---- Takes the receiving player: their server id, or { charId = n } while they play. The new owner
---- must be online, the same rule CreateOwnedVehicle follows: read off a live player record, the
---- owner can only be a character that exists.
+--- Takes an online server id, or { charId = n } for an online or offline character.
+--- An offline character must exist and not be deleted. Keys are given only while online.
 ---
 --- Fires `whip_core:vehicle:ownerChanged` and re-syncs both players' vehicle lists.
 ---
@@ -1924,8 +2000,8 @@ function whip_core:RetrieveVehicle(vehicleId, garageKey) end
 --- pockets while they are online. A key that is offline, stashed, in a boot or on the ground
 --- survives and still works. Closing that needs a key generation on the vehicle.
 ---@param vehicleId number|WhipVehicleRef
----@param newOwner number|{ charId: number }  the receiving player, who must be online
----@param opts table|nil  { giveKey = true, revokeOldKeys = true }
+---@param newOwner number|{ charId: number } Player server id, or an online/offline character id
+---@param opts table|nil  { giveKey = true, revokeOldKeys = true, expectedOwner?: number } Expected owner is a character id
 ---@return boolean ok, string|nil err
 ---@async
 function whip_core:TransferVehicle(vehicleId, newOwner, opts) end
@@ -2417,6 +2493,19 @@ function whip_core:HasVehicleImage(model) end
 ---@async
 function whip_core:CreateGroundItem(def) end
 
+--- Throw an item from a point at a target, as a player throws one: ThrowGroundItem({ item, amount, from, target,
+--- power, by, metadata, reason }). It flies, anyone in reach can grab it out of the air, and it lies where it comes
+--- to rest. Aimed to land on `target` at `power`: too soft falls short, hard skids on; no power is the gentlest throw
+--- that reaches it. A player's game flies it: `by` when they are within 50 m of `from`, else the nearest player who
+--- is. With nobody that near, or when that game's throw cannot be checked, it is put down where the throw would have
+--- come down. One throw starts every 500 ms at most: a call that comes sooner waits its turn (the console warns).
+---@param def { item: string, amount?: number, from: vector3, target: vector3|vector4, power?: number, by?: number|{ charId: number }, metadata?: table, reason?: string, createdBy?: number }  power: 0 to 40 (a player throws at 18; 18 to 22 recommended); createdBy: the charId it is logged against
+---@return WhipGroundItem|false created The ground item (flying, or put down), or false on failure
+---@return string how 'thrown' (in the air now) or 'ground' (put down), or the error when it failed
+---@return string|nil why With 'ground': why it was put down rather than flown
+---@async
+function whip_core:ThrowGroundItem(def) end
+
 --- Delete a ground item by ID.
 ---@param id number Ground item ID
 ---@return boolean ok
@@ -2584,7 +2673,7 @@ function whip_core:StoreGive(addr, item, amount, metadata, opts) end
 --- to put it somewhere, StoreMove.
 ---@param addr WhipStoreAddr
 ---@param amount? number
----@param opts? { item?: string, reason?: string }|string  a plain string is the reason
+---@param opts? { item?: string, metadata?: table, reason?: string }|string Metadata is a partial filter; a plain string is the reason
 ---@return { item: string, amount: number, metadata: table|nil }|false taken
 ---@return string|nil err
 ---@async
@@ -2725,6 +2814,15 @@ function whip_core:GetShops(filter) end
 ---@return string|nil error
 ---@async
 function whip_core:EnsureShop(key, data) end
+
+--- Open a shop declared by the calling resource for a player.
+---@param source number Player server id
+---@param ref number|{ id: number }|{ key: string }|{ containerId: number } Shop reference
+---@param opts? { range?: number, authorize?: fun(source: number): boolean } Range defaults to 3 metres (greater than 0, at most 20); authorize must return true
+---@return boolean opened
+---@return string|nil why
+---@async
+function whip_core:OpenShop(source, ref, opts) end
 
 --- Create a new shop.
 ---@param data table Shop data (key, name, mode, x, y, z, heading, npcModel, prop, blipSprite, blipColor, jobId, catalog)
@@ -3271,7 +3369,9 @@ function whip_core:ClosePanel(source, panelId) end
 ---
 --- config:
 ---   slots, label (string or function(host)), storageKey (default 'slots'), action (default the
----   item's defaultAction), allowedItems (a list of names, or keyed by name)
+---   item's defaultAction), allowedItems (a list of names, or keyed by name), allowedFlag (also every
+---   item whose definition has this field = true, read at each opening: the wallet's 'wallet'; plain
+---   slot array only; every count and take of what a player carries looks inside it for those items)
 ---   canOpen(host) -> ok, why       may it open at all?
 ---   read(host) -> items            what the panel shows
 ---   write(host, items) -> meta     how a change folds back into the item
@@ -3402,7 +3502,6 @@ function whip_core:RegisterAskChannel(name, deliver) end
 ---@return boolean ok
 ---@return string|nil why 'That question is gone' | 'That question was not asked through you' | 'That question was for another character'
 function whip_core:AnswerAsk(source, token, yes) end
-
 
 -- ============================================
 -- Player Stats & Effects
@@ -3702,6 +3801,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@class WhipPointAt One place: coords, netId, vehicle, ground or container
 ---@field coords vector3|vector4|{ x: number, y: number, z: number }|nil A spot
 ---@field heading number|nil Stands like a sign facing this way; none: turns to face the player
+---@field tilt number|nil With coords and a heading: degrees the sign leans back, -90 to 90 (90 lies face up on a table)
 ---@field netId number|nil Rides this networked entity (an NPC): shown while a player's game has it
 ---@field vehicle number|table|nil Rides this whip car (a vehicleId, { plate }, ...) wherever it is out; nothing while it is in a garage
 ---@field ground number|nil Over this ground pile (gone once it is picked up)
@@ -3714,6 +3814,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field label string|nil Its text (the point's label when left out)
 ---@field icon string|nil A glyph name
 ---@field require WhipActionRequire|nil Its own requirements, on top of the point's (and of the menus above it)
+---@field reach number|nil Its own reach, 0.5-25 m (a menu's goes to its options unless they give theirs). The prompt reaches as far as the furthest option; a nearer one shows only within its own. On foot 2.5 and from the car 7 on one point
 ---@field options WhipPointOption[]|nil A menu: choosing it opens these, with a Back (at most 3 deep, 6 to a level, 40 in all). It is never pressed itself
 
 ---@class WhipPointUse
@@ -3737,6 +3838,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field enabled boolean|nil false: there, but not offered
 ---@field style string|table|nil How it looks on every player's game: a style's name or table, as AddAction's (WhipPromptStyle). false clears it
 ---@field holdMs number|nil Hold E this long to use it (only the options that are pressed; Back stays a press). onUse is still the check. false clears it
+---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
 ---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player
 
@@ -3987,6 +4089,26 @@ function whip_core:GetUpdate(resource) end
 --- Every running resource that names a repository, with its update status.
 ---@return WhipUpdateStatus[]
 function whip_core:GetUpdates() end
+
+--- Rename an online or offline character through the native identity service.
+---@param who WhipPersonRef Player server id, or { charId = n }
+---@param firstName string
+---@param lastName string
+---@return boolean renamed
+---@return string nameOrError New full name on success, refusal reason otherwise
+---@return string|nil oldName Previous full name on success
+---@async
+function whip_core:RenameCharacter(who, firstName, lastName) end
+
+--- Hold an owned vehicle against retrieval, spawning, transfer and deletion, or release this resource's hold.
+--- A stopped resource's hold is ignored. Does not despawn the car or change its garage or position.
+---@param ref number|WhipVehicleRef
+---@param held boolean
+---@param expectedOwner? number Expected owner character id; refuse if ownership changed
+---@return boolean ok
+---@return string|nil why
+---@async
+function whip_core:SetVehicleCustody(ref, held, expectedOwner) end
 
 -- ============================================
 -- Export binding

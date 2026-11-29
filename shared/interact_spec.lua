@@ -141,12 +141,16 @@ InteractSpec.ACTION_AT = {
     aimModels   = { with = { 'aimBox' } },
     radial      = { place = true },
     model       = { place = true },
-    heading     = { with = { 'coords', 'entity', 'netId', 'model' } },
+    list        = { place = true },   -- another prompt's list, by an option in it: 'atm:balance' (client/interact.lua)
+    heading     = { with = { 'coords', 'entity', 'netId', 'model', 'aimBox' } },
+    tilt        = { with = { 'coords' } },   -- with a heading: degrees the sign leans back (90: lying face up)
     follow      = { with = { 'coords' } },
-    offset      = { with = { 'entity', 'netId', 'model' } },
+    offset      = { with = { 'entity', 'netId', 'model', 'aimBox' } },
+    visualOffset = { with = { 'entity', 'netId', 'model', 'aimBox' } },
+    radius      = { with = { 'entity', 'netId', 'model', 'aimBox' } },
     bone        = { with = { 'entity', 'netId' } },
     faces       = { with = { 'model' } },
-    -- Per-model placement: { [model] = { offset, heading } }
+    -- Per-model placement: { [model] = { offset, heading, visualOffset, radius } }
     perModel    = { with = { 'model' } },
 }
 
@@ -154,17 +158,17 @@ InteractSpec.ACTION_AT = {
 InteractSpec.POINT = {
     at = true, label = true, icon = true, options = true, require = true, audience = true,
     talk = true, quietFor = true, tag = true, reach = true, seeFrom = true, focusMode = true,
-    enabled = true, onUse = true, style = true, holdMs = true,
+    enabled = true, onUse = true, style = true, holdMs = true, scale = true,
 }
 
 --- A point's `at`.
 InteractSpec.POINT_AT = {
-    coords = true, heading = true, netId = true, vehicle = true, ground = true, container = true,
+    coords = true, heading = true, tilt = true, netId = true, vehicle = true, ground = true, container = true,
     offset = true, bone = true,
 }
 
 --- One of a point's options (and of a menu's, any level down).
-InteractSpec.POINT_OPTION = { id = true, label = true, icon = true, require = true, options = true }
+InteractSpec.POINT_OPTION = { id = true, label = true, icon = true, require = true, options = true, reach = true }
 
 --- The words a `require` may use, on an action and on a point.
 InteractSpec.REQUIRE = {

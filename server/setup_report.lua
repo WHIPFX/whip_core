@@ -52,15 +52,7 @@ local function versionAtLeast(have, want)
 end
 
 --- Every resource the server knows, by name.
-local function allResources()
-    local out = {}
-    for i = 0, GetNumResources() - 1 do
-        local res = GetResourceByFindIndex(i)
-        if res then out[#out + 1] = res end
-    end
-    table.sort(out)
-    return out
-end
+local allResources = AllResources   -- server/helpers.lua: each resource once (a provided name is its provider)
 
 --- How many of whip's four marks the oxmysql build carries: those of WHIPFX's oxmysql, or of a build patched by hand with
 --- dev/oxmysql-p001.diff (a lost connection fails at once).
@@ -137,17 +129,22 @@ local function gather()
         end
     end
 
-    -- The asset packs: pictures, videos, the map.
-    local missing, stopped = {}, {}
+    -- The asset packs: pictures, videos, the map. One not running is served by WHIP's CDN when it has it
+    -- (server/media.lua).
+    local missing, stopped, here, cdn = {}, {}, {}, {}
     local packs = WhipAssets.resources()
     for _, res in ipairs(packs) do
         local s = GetResourceState(res)
-        if s == 'missing' then missing[#missing + 1] = res
-        elseif s ~= 'started' and s ~= 'starting' then stopped[#stopped + 1] = res end
+        if s == 'started' or s == 'starting' then here[#here + 1] = res
+        elseif WhipMedia.version(res) then cdn[#cdn + 1] = res
+        elseif s == 'missing' then missing[#missing + 1] = res
+        else stopped[#stopped + 1] = res end
     end
     if #missing > 0 then
-        add('fix', 'Not in the resources folder: %s. Players miss the pictures and videos in them: put them in your resources'
-            .. ' folder (a server made by WHIP\'s recipe keeps them in [assets]/[media])', table.concat(missing, ', '))
+        add('fix', 'Not in the resources folder: %s%s. Players miss the pictures and videos in them: put them in your'
+            .. ' resources folder (a server made by WHIP\'s recipe keeps them in [assets]/[media])',
+            table.concat(missing, ', '),
+            WhipMedia.status() == 'unread' and ', and WHIP\'s CDN could not be read (see the console above)' or '')
     end
     if #stopped > 0 then
         add('fix', 'In the resources folder but not started: %s. Start them with "ensure <name>" for each, or with the'
@@ -155,7 +152,10 @@ local function gather()
             table.concat(stopped, ', '))
     end
     if #missing == 0 and #stopped == 0 then
-        add('ok', 'Pictures and videos: %s', table.concat(packs, ', '))
+        local parts = {}
+        if #here > 0 then parts[#parts + 1] = table.concat(here, ', ') end
+        if #cdn > 0 then parts[#parts + 1] = ('%s from %s'):format(table.concat(cdn, ', '), Config.MediaBase) end
+        add('ok', 'Pictures and videos: %s', table.concat(parts, '; '))
     end
 
     -- The satellites, and the property packs.
@@ -238,7 +238,8 @@ local function gather()
     end
 
     -- What fights whip.
-    if running('chat') and running('whip_chat') then
+    -- A real chat resource, not whip_chat's own `provide 'chat'` (which FiveM lists as running too).
+    if running('chat') and running('whip_chat') and ProviderOf('chat') == nil then
         add('fix', 'chat is running beside whip_chat: two chat boxes on one key. Remove "ensure chat" from server.cfg')
     end
     for _, c in ipairs(CLASHES) do

@@ -18,12 +18,13 @@ import { nuiCallback, escapeHtml as e, pedImageUrl, vehicleImageUrl, propImageUr
 import { createPadCursor } from './pad-cursor.js';
 import { PED_CATEGORIES, PEDS } from './builder-peds.js';
 import { FurnishGizmo } from './furnisher-gizmo.js';
+import { ICON_PATH } from './ui-icons.js';
 
 const ICON = {
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATH.back + '</svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' + ICON_PATH.close + '</svg>',
+    open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATH.forward + '</svg>',
 };
 const KIND_GLYPH = { object: 'object', npc: 'ped', player: 'ped', vehicle: 'car' };
 const BAN_FOR = [
@@ -146,8 +147,8 @@ function carHtml(list) {
     const shown = q ? all.filter((v) => (v.model + ' ' + (v.name || '')).toLowerCase().includes(q)) : all;
     const tiles = shown.slice(0, 240).map((v) => `<button class="ov-tile" data-act="car" data-model="${e(v.model)}" title="${e(v.model)}" type="button">`
         + `<img src="${e(vehicleImageUrl(v.model))}" alt="" loading="lazy"><span>${e(v.name || v.model)}</span></button>`).join('');
-    return `<div class="dr-search-box">${ICON.search}<input class="dr-field ov-pick-search" type="text" placeholder="Search ${all.length} cars" value="${e(st.pick.query || '')}" spellcheck="false" aria-label="Search cars"></div>`
-        + `<div class="ov-tiles">${tiles || '<div class="dr-none">No car matches that</div>'}</div>`;
+    return `<div class="dr-search-box">${ICON.search}<input class="dr-field ov-pick-search" type="text" placeholder="Search ${all.length} vehicles" value="${e(st.pick.query || '')}" spellcheck="false" aria-label="Search vehicles"></div>`
+        + `<div class="ov-tiles">${tiles || '<div class="dr-none">No vehicle matches that</div>'}</div>`;
 }
 
 // Change model, Swap for a Dungeon prop: GTA's props whip has pictures of (js/picture-bounds.js), found by name, and
@@ -570,14 +571,16 @@ function drawMove() {
     bar.classList.add('open');
     // The keys as the Director shows them: a white keycap, or the pad's own button picture.
     const pad = (n) => `<img class="ov-pad" src="img/pad/${n}.svg" alt="${n.toUpperCase()}">`;
-    // The caller's own keys (the hand editor's), else Move's.
+    // The caller's own keys (the hand editor's), else Move's. With its own Done (PlacePoint's Place), Esc and B leave
+    // without it, and A on a pad is that button.
     const keys = move.keys
         ? move.keys.map((k) => `<span><kbd>${e(k.key)}</kbd> ${e(k.text)}</span>`).join('')
         : move.pad
         ? `<span>${pad('ls')} move</span><span>${pad('lt')}${pad('rt')} down / up</span><span>${pad('dpad')} turn</span>`
-            + `<span>${pad('rs')} look</span><span>${pad('b')} done</span>`
+            + `<span>${pad('rs')} look</span>`
+            + (move.doneText ? `<span>${pad('a')} ${e(move.doneText.toLowerCase())}</span><span>${pad('b')} cancel</span>` : `<span>${pad('b')} done</span>`)
         : '<span>Drag the arrows or the dot</span><span><kbd>R</kbd> ' + (move.mode === 'move' ? 'rotate' : 'move') + '</span>'
-            + '<span><kbd>Shift</kbd> snap</span><span><kbd>Right mouse</kbd> look</span><span><kbd>Esc</kbd> done</span>';
+            + `<span><kbd>Shift</kbd> snap</span><span><kbd>Right mouse</kbd> look</span><span><kbd>Esc</kbd> ${move.doneText ? 'cancel' : 'done'}</span>`;
     bar.innerHTML = `<div class="ov-move-main"><div class="ov-move-name"><small>${e(move.caption || 'Moving')}</small><b>${e(move.name || '')}</b></div>`
         + (move.pad ? '' : `<div class="dr-chips ov-move-modes"><button class="dr-chip plain${move.mode === 'move' ? ' on' : ''}" data-mode="move" type="button">Move</button>`
             + `<button class="dr-chip plain${move.mode === 'rotate' ? ' on' : ''}" data-mode="rotate" type="button">Rotate</button></div>`)

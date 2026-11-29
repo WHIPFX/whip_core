@@ -565,27 +565,136 @@ local function accountRank(account)
     return rank
 end
 
--- Kick player
+-- ---- Revive, heal and kill ----
 --
--- 'id', not 'int': the int type CLAMPS, and an id is an address (a clamped id kicks whoever holds
--- that slot). 'id' rejects instead. Same on pmTeleportTo and pmBringPlayer below.
-SecureEvent('whip_core:server:pmKick', {
-    rateLimit = 2000,
-    ace = 'whip.devtools',
-    params = { {'targetSource', 'id'}, {'reason', 'string', 200, 'Kicked by admin'} },
-}, function(source, player, targetSource, reason)
-    -- Anyone connected: in the world, or at the character screen (PendingPlayers), as Ban does (audit 20, SEC-5).
-    if not GetPlayerName(targetSource) then
-        NotifyPlayer(source, 'They are not on the server', 'error')
-        return
+-- One way each, for the Player Manager's Revive, Heal and Kill cards below and /revive, /heal and /kill
+-- (server/commands.lua). All go through whip's own flows: a revive is MarkPlayerAlive plus the client's revive, as
+-- the RevivePlayer export does, then full food and drink; a heal is full health, food and drink
+-- through Stats, as /w Restore does (no armour: that is not healing); a kill drops the ped's health to 0 on its own
+-- game, as Kill Me does, so the death is reported, confirmed and logged like any other. Nobody downs a player
+-- of their own rank or above; the console may down anyone. Each one goes on the player's activity log, naming who
+-- did it.
+
+--- Full food and drink. Stats clamps 1e9 to each stat's top, as /w Restore does; hunger and thirst are registered
+--- even when they are turned off (server/stats.lua), so this is safe either way.
+---@param target number
+---@param why string  for the Stats change log
+local function fillNeeds(target, why)
+    Stats.set(target, 'hunger', 1e9, why)
+    Stats.set(target, 'thirst', 1e9, why)
+end
+
+--- Who did it, for the log and the console: 'the console', or 'Name [id]'.
+---@param src number
+---@return string
+local function actorName(src)
+    if src == 0 then return 'the console' end
+    local p = Players[src]
+    return ('%s [%d]'):format(p and p.fullName or GetPlayerName(src) or '?', src)
+end
+
+--- The player each of them acts on, and whether it is the one who asked.
+---@return table|nil player
+---@return boolean|string own  or why there is no player
+local function subjectOf(actor, target)
+    local player = Players[target]
+    if not player then return nil, actor == target and 'No character loaded' or 'They are not in the world' end
+    return player, actor == target
+end
+
+--- How each one ends: the activity log, the console, a notice to the player (unless it was their own), and what to
+--- tell the one who asked.
+---@param did string  'revived' | 'healed' | 'killed'
+---@param logKey string  the activity log's action
+---@param toThem string|nil  the notice for the player when someone else did it
+---@param toSelf string  what to tell a player who did it to themselves
+---@return boolean ok
+---@return string msg
+local function report(actor, target, player, own, did, logKey, toThem, toSelf)
+    Log.write(player.charId, logKey, { detail = own and (did .. ' themselves') or 'by ' .. actorName(actor) })
+    print(('[whip_core:admin] %s %s %s'):format(actorName(actor), did, own and 'themselves'
+        or ('%s [%d]'):format(player.fullName, target)))
+    if own then return true, toSelf end
+    if toThem then NotifyPlayer(target, toThem, 'success') end
+    return true, ('%s%s %s [%d]'):format(did:sub(1, 1):upper(), did:sub(2), player.fullName, target)
+end
+
+--- Bring a downed player back up where they lie.
+---@param actor number  who asked (0: the console)
+---@param target number  server id of the player
+---@return boolean ok
+---@return string msg  what to tell the one who asked
+function DevTools.revive(actor, target)
+    local player, own = subjectOf(actor, target)
+    if not player then return false, own end
+    if not player.isDead then
+        return false, own and 'You are not down' or ('%s is not down'):format(player.fullName)
     end
-    -- Only someone below the kicking admin (Who may act on whom, above).
+    local why = own and 'revive:self' or 'revive:admin'
+    MarkPlayerAlive(target, player, why)
+    fillNeeds(target, why)
+    TriggerClientEvent('whip_core:client:revive', target)
+    return report(actor, target, player, own, 'revived', 'revived', 'You were revived by an admin', 'You have been revived')
+end
+
+--- Full health, food and drink for a player who is up. A downed player is refused: a revive brings them up.
+---@param actor number  who asked (0: the console)
+---@param target number  server id of the player
+---@return boolean ok
+---@return string msg  what to tell the one who asked
+function DevTools.heal(actor, target)
+    local player, own = subjectOf(actor, target)
+    if not player then return false, own end
+    if player.isDead then
+        return false, own and 'You are down: use /revive' or ('%s is down: revive them'):format(player.fullName)
+    end
+    local why = own and 'heal:self' or 'heal:admin'
+    Stats.set(target, 'health', 1e9, why)
+    fillNeeds(target, why)
+    return report(actor, target, player, own, 'healed', 'healed', 'You were healed by an admin', 'Health, food and drink restored')
+end
+
+--- Down a player: their game sets the ped's health to 0 and the normal death flow follows.
+---@param actor number  who asked (0: the console)
+---@param target number  server id of the player
+---@return boolean ok
+---@return string msg  what to tell the one who asked
+function DevTools.kill(actor, target)
+    local player, own = subjectOf(actor, target)
+    if not player then return false, own end
+    if player.isDead then
+        return false, own and 'You are already down' or ('%s is already down'):format(player.fullName)
+    end
+    if not own and actor ~= 0 then
+        local theirs = rankOfSource(target)
+        if not outranks(rankOfSource(actor), theirs) then
+            return false, theirs == 'permanent' and 'They are an admin in server.cfg: they cannot be killed by command'
+                or 'Only an admin from server.cfg can kill someone who has dev tools'
+        end
+    end
+    TriggerClientEvent('whip_core:client:devKillMe', target)
+    return report(actor, target, player, own, 'killed', 'admin_kill', nil, 'You are down')
+end
+
+--- Kick a connected player, with a note on their account: the panel's Kick, and /kick (server/commands.lua). Only
+--- someone below the one kicking (Who may act on whom, above); the console is above everyone. The note is a database
+--- write, so this waits.
+---@param source number  the admin, or 0 for the console
+---@param targetSource number
+---@param reason string
+---@return boolean ok
+---@return string|nil why
+function DevTools.kick(source, targetSource, reason)
+    -- Anyone connected: in the world, or at the character screen (PendingPlayers), as Ban does (audit 20, SEC-5).
+    if not GetPlayerName(targetSource) then return false, 'They are not on the server' end
     local theirs = rankOfSource(targetSource)
-    if not outranks(rankOfSource(source), theirs) then
+    if source ~= 0 and not outranks(rankOfSource(source), theirs) then
         return false, theirs == 'permanent' and 'They are an admin in server.cfg: they cannot be kicked from the panel'
             or theirs == 'temporary' and 'Only an admin from server.cfg can kick someone who has dev tools'
             or 'You cannot kick yourself'
     end
+    local admin = Players[source]
+    local by = admin and admin.fullName or (source == 0 and 'The console' or GetPlayerName(source))
     local loaded = Players[targetSource]
     local userId = (loaded or PendingPlayers[targetSource] or {}).userId
     local name = loaded and loaded.fullName or GetPlayerName(targetSource)
@@ -595,15 +704,29 @@ SecureEvent('whip_core:server:pmKick', {
     if userId then
         noted, noteId = pcall(MySQL.insert.await,
             'INSERT INTO `admin_notes` (`userId`, `note`, `createdBy`, `createdByName`) VALUES (?, ?, ?, ?)',
-            { userId, 'KICKED: ' .. reason, player.charId, player.fullName }
+            { userId, 'KICKED: ' .. reason, admin and admin.charId or nil, by }
         )
     end
     if not noted or not noteId then
         print(('[whip_core:admin] the kick note for userId %s did not save: %s'):format(tostring(userId), tostring(noteId)))
-        NotifyPlayer(source, 'Kicked, but the note about it did not save', 'error')
+        if source ~= 0 then NotifyPlayer(source, 'Kicked, but the note about it did not save', 'error') end
     end
-    DropPlayer(targetSource, 'Kicked: ' .. reason)
-    print(('[whip_core:admin] %s kicked %s: %s'):format(player.fullName, tostring(name), reason))
+    -- Asked again after the write: they may have left while it waited.
+    if GetPlayerName(targetSource) then DropPlayer(targetSource, 'Kicked: ' .. reason) end
+    print(('[whip_core:admin] %s kicked %s: %s'):format(tostring(by), tostring(name), reason))
+    return true
+end
+
+-- Kick player
+--
+-- 'id', not 'int': the int type CLAMPS, and an id is an address (a clamped id kicks whoever holds
+-- that slot). 'id' rejects instead. Same on pmTeleportTo and pmBringPlayer below.
+SecureEvent('whip_core:server:pmKick', {
+    rateLimit = 2000,
+    ace = 'whip.devtools',
+    params = { {'targetSource', 'id'}, {'reason', 'string', 200, 'Kicked by admin'} },
+}, function(source, _, targetSource, reason)
+    return DevTools.kick(source, targetSource, reason)
 end)
 
 --- Everyone a ban on this account would turn away, and the highest dev-tools rank among them ('permanent',
@@ -862,19 +985,64 @@ SecureEvent('whip_core:server:pmSetStat', {
     pushUserDetail(source, target.userId)
 end)
 
--- Teleport admin to player
+-- ---- Going to a player ----
+--
+-- ONE way for an admin to go to a player: /tp <id> and /tpto <id> (server/commands.lua) and the Player Manager's
+-- Teleport To all call DevTools.goToPlayer, so they cannot drift apart. The move is the client's fade teleport
+-- (client/main.lua fadeTeleport): behind a fade, waiting for the ground there to load, and a car the admin is driving
+-- comes along. It is refused for a player in another world (routing bucket): the admin would land in an empty copy
+-- of the map. Each one is on the admin's activity log ('teleport').
+
+--- A teleport on the admin's own activity log: where they went, in words.
+---@param source number
+---@param detail string
+function DevTools.logTeleport(source, detail)
+    local player = Players[source]
+    if player then Log.write(player.charId, 'teleport', { detail = detail }) end
+end
+
+--- Take the admin `source` to the player `target`.
+---@param source number  the admin (a player in the world: the console has no body)
+---@param target number  the server id of the player to go to
+---@return boolean ok
+---@return string msg  what to tell the admin
+function DevTools.goToPlayer(source, target)
+    if target == source then return false, 'That is you' end
+    local ped = GetPlayerPed(target)
+    local them = Players[target]
+    if not them or not ped or ped == 0 then
+        return false, ('No player with id %d in the world'):format(target)
+    end
+    if GetPlayerRoutingBucket(target) ~= GetPlayerRoutingBucket(source) then
+        return false, 'They are in another world (routing bucket)'
+    end
+    local c = GetEntityCoords(ped)
+    TriggerClientEvent('whip_core:client:fadeTeleport', source, c.x, c.y, c.z, nil, true)
+    local who = ('%s [%d]'):format(them.fullName or GetPlayerName(target) or '?', target)
+    DevTools.logTeleport(source, 'to ' .. who)
+    return true, 'Going to ' .. who
+end
+
+--- Bring a player to an admin: the panel's Bring, and /bring (server/commands.lua).
+---@return boolean ok
+---@return string|nil why
+function DevTools.bring(source, targetSource)
+    local srcPed = GetPlayerPed(source)
+    if not srcPed or srcPed == 0 then return false, 'You are not in the world' end
+    if not Players[targetSource] then return false, 'They are not in the world' end
+    local coords = GetEntityCoords(srcPed)
+    TriggerClientEvent('whip_core:client:pmTeleport', targetSource, coords.x, coords.y, coords.z)
+    return true
+end
+
+-- Teleport admin to player: DevTools.goToPlayer, as /tp <id> and /tpto <id>.
 SecureEvent('whip_core:server:pmTeleportTo', {
     rateLimit = 1000,
     ace = 'whip.devtools',
     params = { {'targetSource', 'id'} },  -- reject-don't-clamp: see pmKick
 }, function(source, _, targetSource)
-    local tgtPed = GetPlayerPed(targetSource)
-    if not Players[targetSource] or not tgtPed or tgtPed == 0 then
-        NotifyPlayer(source, 'They are not in the world', 'error')
-        return
-    end
-    local coords = GetEntityCoords(tgtPed)
-    TriggerClientEvent('whip_core:client:pmTeleport', source, coords.x, coords.y, coords.z)
+    local ok, msg = DevTools.goToPlayer(source, targetSource)
+    if not ok then NotifyPlayer(source, msg, 'error') end
 end)
 
 -- Bring player to admin
@@ -883,15 +1051,24 @@ SecureEvent('whip_core:server:pmBringPlayer', {
     ace = 'whip.devtools',
     params = { {'targetSource', 'id'} },  -- reject-don't-clamp: see pmKick
 }, function(source, _, targetSource)
-    local srcPed = GetPlayerPed(source)
-    if not srcPed or srcPed == 0 then return end
-    if not Players[targetSource] then
-        NotifyPlayer(source, 'They are not in the world', 'error')
-        return
-    end
-    local coords = GetEntityCoords(srcPed)
-    TriggerClientEvent('whip_core:client:pmTeleport', targetSource, coords.x, coords.y, coords.z)
+    return DevTools.bring(source, targetSource)
 end)
+
+-- Revive, Heal and Kill on their page: DevTools.revive, DevTools.heal and DevTools.kill (Revive, heal and kill, above).
+for event, act in pairs({
+    ['whip_core:server:pmRevive'] = DevTools.revive,
+    ['whip_core:server:pmHeal']   = DevTools.heal,
+    ['whip_core:server:pmKill']   = DevTools.kill,
+}) do
+    SecureEvent(event, {
+        rateLimit = 1000,
+        ace = 'whip.devtools',
+        params = { {'targetSource', 'id'} },  -- reject-don't-clamp: see pmKick
+    }, function(source, _, targetSource)
+        local ok, msg = act(source, targetSource)
+        NotifyPlayer(source, msg, ok and 'success' or 'error')
+    end)
+end
 
 -- A PICTURE OF THEIR GAME, for their page (html/js/wp/playerManager.js keeps it a few minutes): what they see, whip's
 -- interface (their HUD) drawn over the game, at about the pane's size; where they stood comes with it, for the map
@@ -947,37 +1124,29 @@ SecureEvent('whip_core:server:pmShot', {
     end)
 end)
 
--- /w Kill Me (tools/player.lua): an admin's own client is told to drop its ped's health to zero. The death
--- that follows is an ordinary one, reported and checked against the ped like any other (MarkPlayerDead).
+-- /w Kill Me (tools/player.lua): DevTools.kill on yourself. The death that follows is an ordinary one,
+-- reported and checked against the ped like any other (MarkPlayerDead).
 SecureEvent('whip_core:server:devKillMe', {
     rateLimit = 1000,
     ace = 'whip.devtools',
-}, function(source, player)
-    if not player then return false, 'No character loaded' end
-    if player.isDead then return false, 'You are already down' end
-    print(('[whip_core] %s downed themselves (/w Kill Me)'):format(tostring(player.fullName)))
-    TriggerClientEvent('whip_core:client:devKillMe', source)
+}, function(source)
+    local ok, why = DevTools.kill(source, source)
+    if not ok then return false, why end
 end)
 
 -- /w Restore Player Cores (tools/player.lua): health, armour, food and drink. Stats.set clamps to each stat's own max, so
 -- an over-large value is "full" without knowing the numbers (hunger and thirst are registered even when switched
 -- off in the config, so setting them is always safe).
 --
--- Dead, it revives you first, the way /whip_revive does: MarkPlayerAlive (the server's record, full
--- health, the revived hooks) and the client's revive, which stands the ped up and ends the death
--- screen before it returns. The full stats set after it land on the living ped.
+-- Dead, it revives you first, as the Player Manager's Revive does (DevTools.revive): MarkPlayerAlive (the
+-- server's record, full health, the revived hooks) and the client's revive, which stands the ped up and ends
+-- the death screen before it returns. The full stats set after it land on the living ped.
 -- (Accepted while dead: an `ace` event is an admin tool, not the character acting.)
 SecureEvent('whip_core:server:devRestore', {
     rateLimit = 1000,
     ace = 'whip.devtools',
 }, function(source, player)
-    local revived = false
-    if player and player.isDead then
-        MarkPlayerAlive(source, player, 'revive:admin')
-        TriggerClientEvent('whip_core:client:revive', source)
-        revived = true
-        print(('[whip_core] %s revived themselves (/w Restore Player Cores)'):format(tostring(player.fullName)))
-    end
+    local revived = player ~= nil and player.isDead == true and DevTools.revive(source, source) == true
     for _, name in ipairs({ 'health', 'armour', 'hunger', 'thirst' }) do
         Stats.set(source, name, 1e9, 'devtools:restore')
     end
@@ -985,13 +1154,12 @@ SecureEvent('whip_core:server:devRestore', {
         or 'Health, armour, food and drink restored')
 end)
 
--- /w Repair Vehicle (tools/player.lua): the car the admin is in, DRIVING IT OR NOT.
--- Repair natives need network control, and a car another player drives belongs to that player's game,
--- so the server finds the car and asks the game that owns it to do the repair.
-SecureEvent('whip_core:server:devRepairVehicle', {
-    rateLimit = 1000,
-    ace = 'whip.devtools',
-}, function(source)
+--- Repair the car an admin is in, DRIVING IT OR NOT: /w Repair Vehicle (tools/player.lua) and /fix
+--- (server/commands.lua). Repair natives need network control, and a car another player drives belongs to that
+--- player's game, so the server finds the car and asks the game that owns it to do the repair.
+---@return boolean ok
+---@return string|nil why
+function DevTools.repairVehicleOf(source)
     local ped = GetPlayerPed(source)
     local veh = (ped and ped ~= 0) and GetVehiclePedIsIn(ped, false) or 0
     if not veh or veh == 0 or not DoesEntityExist(veh) then return false, 'You are not in a vehicle' end
@@ -1001,6 +1169,15 @@ SecureEvent('whip_core:server:devRepairVehicle', {
     local vehicleId = Vehicles.getEntityVehicleId(veh)
     if vehicleId then VehicleDamage.clear(vehicleId) end
     TriggerClientEvent('whip_core:client:devRepairVehicle', owner, NetworkGetNetworkIdFromEntity(veh))
+    return true
+end
+
+SecureEvent('whip_core:server:devRepairVehicle', {
+    rateLimit = 1000,
+    ace = 'whip.devtools',
+}, function(source)
+    local ok, why = DevTools.repairVehicleOf(source)
+    if not ok then return false, why end
     ShowSuccess(source, 'Vehicle repaired')
 end)
 
@@ -3283,6 +3460,8 @@ local function twBroadcast()
         TriggerClientEvent('whip_core:client:twRefresh', src, payload)
     end)
 end
+-- /time and /weather (server/commands.lua) ask with DevTools.refresh('tw').
+DevTools.setRefresh('tw', twBroadcast)
 
 --- Set Time (admin)
 SecureEvent('whip_core:server:twSetTime', {

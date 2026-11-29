@@ -10,9 +10,10 @@
 //                 the button is down the cursor is put away and this page goes inert (.fz-looking).
 //   The markers   the selected object wears X / Y / Z arrows, or rings after R, dragged with the mouse
 //                 (js/furnisher-gizmo.js, an SVG under this shell). A click on the room that is not on a marker
-//                 selects what it lands on; the shell takes clicks only on its own controls.
+//                 selects what it lands on (Ctrl+click adds to it, a drag selects everything in its box); the shell
+//                 takes clicks only on its own controls.
 //   The bar       along the top: the property, the Furniture switch that shows the catalog, Move / Rotate, the snap
-//                 step, Exit and Save.
+//                 step, Grid lock (L), Exit and Save.
 //   The bubble    beside the selection (#fz-sel): its name, Go to, Remove, and how to move or turn it (placeSel).
 //   Typing        the game reads the keyboard too (KeepInput), so the search box tells Lua when it has focus
 //                 (focusin/focusout) and client/property_furnish.lua stands its key reader down until it is blurred.
@@ -33,16 +34,20 @@ import { directorBuilder } from './director-loader.js';
 
 /* The world builder's More tab: the things that are a place rather than a model. A door is picked by
    clicking one in the world (client/furnish_builder.lua), not put down. `flat`: no row of groups over its list, only
-   its categories (Places, then the Weapons' Pistols, SMGs...: the session adds them, furnishOpen). */
+   its categories (Places; the session adds its firearms, furnishOpen: the Director's one Remote Control Firearm,
+   Dungeon Mode's Pistols, SMGs...). `fit`: the prop a tile's picture is of (whip_media_props), fitted as a prop's is:
+   an item spot as the box an item with no prop of its own lies as (Config.DefaultGroundProp), a safe, a door. */
 const MORE = {
     flat: true,
     clusters: [{ key: 'places', label: 'Places', glyph: 'pin' }],
     categories: [{ key: 'marks', label: 'Places', cluster: 'places', glyph: 'pin' }],
     props: [
         { model: 'spot', kind: 'spot', category: 'marks', name: 'Spot', glyph: 'pin' },
-        { model: 'groundItem', kind: 'groundItem', category: 'marks', name: 'Item spot', glyph: 'box' },
-        { model: 'container', kind: 'container', category: 'marks', name: 'Container', glyph: 'chest' },
-        { model: 'door', kind: 'door', category: 'marks', name: 'Door: click one', glyph: 'door' },
+        // A prompt players press (Wait for Press): its words, look and ranges on its page; Place in the world aims it.
+        { model: 'prompt', kind: 'prompt', category: 'marks', name: 'Interaction Point', glyph: 'press' },
+        { model: 'groundItem', kind: 'groundItem', category: 'marks', name: 'Item spot', glyph: 'box', hasImage: true, fit: 'prop_cs_cardbox_01' },
+        { model: 'container', kind: 'container', category: 'marks', name: 'Container', glyph: 'chest', hasImage: true, fit: 'prop_ld_int_safe_01' },
+        { model: 'door', kind: 'door', category: 'marks', name: 'Door: click one', glyph: 'door', hasImage: true, fit: 'v_ilev_fh_frontdoor' },
         // A path NPCs walk (its points are placed from its page: + Point).
         { model: 'route', kind: 'route', category: 'marks', name: 'Route', glyph: 'pin' },
     ],
@@ -64,7 +69,7 @@ const SEARCH_HINT_BYNAME = { catalog: 'Search props, or type a model\'s name', v
 /* Said over the by-name offer when nothing in the list matches the text. (A ped by its name: Input ped name.) */
 const BYNAME_NONE = { catalog: 'No prop in the catalog is called that.', vehicles: 'No vehicle in the list is called that.' };
 /* What the list calls each kind, and the glyph it draws one with when there is no picture. */
-const KIND_TEXT = { prop: 'Prop', npc: 'NPC', vehicle: 'Car', spot: 'Spot', groundItem: 'Item', container: 'Container', door: 'Door',
+const KIND_TEXT = { prop: 'Prop', npc: 'NPC', vehicle: 'Vehicle', spot: 'Spot', groundItem: 'Item', container: 'Container', door: 'Door',
                     point: 'Point', route: 'Route' };
 const KIND_GLYPH = { prop: 'box', npc: 'person', vehicle: 'car', spot: 'pin', groundItem: 'box', container: 'chest', door: 'door',
                      point: 'pin', route: 'pin' };
@@ -95,7 +100,7 @@ let fzItems = [];
 /* Which row is selected, straight from Lua. Nine identical chairs share a name; only this tells
    them apart. */
 let fzSelIndex = null;
-/* Several selected (Ctrl+click: the world builder's), straight from Lua: their rows, the primary (fzSelIndex) last;
+/* Several selected (Ctrl+click, or a box dragged over the room), straight from Lua: their rows, the primary (fzSelIndex) last;
    null with one or none. */
 let fzSelRows = null;
 /** Is this row selected (the one, or one of several)? */
@@ -138,6 +143,15 @@ function source(tab = fzTab) {
    (director/app.js builder.lore: each { key, name, model, picture, pictureFrame }). One picked is placed as that
    character: its ped, its name, def.lore (client/furnish_builder.lua pick, app.js newWorldThing). */
 const LORE_CLUSTER = { key: 'lore', label: 'Lore characters', glyph: 'star' };
+/* THE NPCs' GROUP CARDS as pictures: People's and Story Mode Characters' one face, its head and shoulders as the
+   selection's picture shows one (fitAttrs `head`); Animals' a pug, whole (wider than tall). The Lore characters' card
+   keeps its star. */
+const PED_CLUSTER_ART = {
+    people: { face: 'a_m_m_rurmeth_01' },
+    characters: { face: 'player_two' },
+    animals: { model: 'a_c_pug' },
+};
+const PED_GROUPS = PED_CLUSTERS.map((c) => ({ ...c, ...(PED_CLUSTER_ART[c.key] || {}) }));
 const LORE_CATEGORY = { key: 'lore', label: 'Lore characters', cluster: 'lore', glyph: 'star' };
 /* First in every group but the lore characters': a ped typed by its exact name (showPedName). */
 const PED_INPUT = { model: '', kind: 'npc', input: true, name: 'Input ped name' };
@@ -156,7 +170,7 @@ function npcSource() {
     if (npcSrc && npcSrcLore === lore) return npcSrc;
     npcSrcLore = lore;
     npcSrc = {
-        clusters: PED_CLUSTERS.concat([LORE_CLUSTER]),
+        clusters: PED_GROUPS.concat([LORE_CLUSTER]),
         categories: PED_CATEGORIES.concat([LORE_CATEGORY]),
         // (No picture link: the headshot of a look made in the character editor, unframed.)
         props: PEDS.concat(lore.map((c) => ({ model: c.model || '', kind: 'npc', category: 'lore', name: c.name, lore: c.key,
@@ -200,10 +214,14 @@ function glyph(name) {
     return GLYPHS[name] || GLYPHS.none;
 }
 
-/** A group card's art: the picture of its `model` (a car, a ped, a prop, as the tab's tiles are drawn), its glyph
- *  standing in while there is none; else its glyph. */
+/** A group card's art: its `face` (a ped, head and shoulders), or the picture of its `model` (a car, a ped, a prop, as
+ *  the tab's tiles are drawn), its glyph standing in while there is none; else its glyph. */
 function clusterArt(c) {
     const kind = TAB_KIND[fzTab];
+    if (kind === 'npc' && typeof c.face === 'string' && c.face) {
+        return '<span class="fz-cluster-pic fz-cluster-face">'
+            + pictureOr('fz-cluster', pedImageUrl(c.face), c.glyph, fitAttrs('npc', c.face, true)) + '</span>';
+    }
     const url = c.model && { vehicle: vehicleImageUrl, npc: pedImageUrl, prop: propImageUrl }[kind];
     if (!url) return '<span class="fz-cluster-art">' + glyph(c.glyph) + '</span>';
     return '<span class="fz-cluster-pic">' + pictureOr('fz-cluster', url(c.model), c.glyph, fitAttrs(kind, c.model)) + '</span>';
@@ -458,7 +476,8 @@ function tileHtml(p) {
             + frameCss(p.frame) + '" onerror="this.closest(\'.fz-tile\').classList.add(\'fz-noimg\')"></span>'
             + '<span class="fz-tile-art fz-tile-fallback">' + glyph('star') + '</span>';
     } else if (kind === 'npc') art = pictureOr('fz-tile', pedImageUrl(p.model), categoryGlyph(p.category) || 'person', fitAttrs('npc', p.model));
-    else if (p.hasImage) art = '<img class="fz-tile-img" src="' + escapeHtml(p.image || propImageUrl(p.model)) + '" alt=""' + fitAttrs('prop', p.model) + '>';
+    // (A More tile's picture is of a prop standing in for it: its `fit`.)
+    else if (p.hasImage) art = '<img class="fz-tile-img" src="' + escapeHtml(p.image || propImageUrl(p.fit || p.model)) + '" alt=""' + fitAttrs('prop', p.fit || p.model) + '>';
     else art = '<span class="fz-tile-art">' + glyph(p.glyph || categoryGlyph(p.category)) + '</span>';
 
     // (A lore character with no ped yet is shown, dimmed: picked, it says where to give them one.)
@@ -623,9 +642,9 @@ function selectedName(d) {
     return (it && it.label) || (d.selected ? nameOf(d.selected.model) : '');
 }
 
-/** The step, as the chip and the strip say it. */
+/** The step, as the chip and the strip say it ("Grid" first while locked to the world grid). */
 function stepText(d) {
-    return num(d.move) + ' m · ' + num(d.turn, 0) + '°';
+    return (d.grid === true ? 'Grid ' : 'Snap ') + num(d.move) + ' m · ' + num(d.turn, 0) + '°';
 }
 
 function setCatalogOpen(open) {
@@ -658,13 +677,15 @@ function renderCard(d) {
         selFrame = null;   // (the bar's width changed)
     }
     const step = $('fz-steptext');
-    if (step) step.textContent = on ? 'Snap ' + stepText(d) : 'Snap off';
+    if (step) step.textContent = on ? stepText(d) : 'Snap off';
+    const grid = $('fz-grid-btn');
+    if (grid) grid.classList.toggle('on', d.grid === true);
     // The Director's world builder has no bar: the hint line says what R switches to, and G the step while snap is on.
     const dir = !!(fzBuilder && fzBuilder.director);
     const modeHint = $('fz-mode-hint');
     if (modeHint) modeHint.textContent = (d.mode || 'move') === 'rotate' ? 'Move' : 'Rotate';
     const snapHint = $('fz-snap-hint');
-    if (snapHint) snapHint.textContent = dir && on ? 'Snap ' + stepText(d) : 'Snap';
+    if (snapHint) snapHint.textContent = dir && on ? stepText(d) : 'Snap';
     renderSel(d);
 }
 
@@ -732,7 +753,7 @@ function renderSel(d) {
     }
     const it = selectedItem(d);
     const kind = (it && it.kind) || 'prop';
-    // Several selected (Ctrl+click): "5 selected", what they are, and only what works on all of them: Configure, Add
+    // Several selected (Ctrl+click, a box): "5 selected", what they are, and only what works on all of them: Configure, Add
     // task (all NPCs), Add to group (all NPCs and props), Go to and Remove. The rest are one thing's.
     const set = pickedItems();
     const kinds = set ? set.map((x) => x.kind || 'prop') : null;
@@ -1028,7 +1049,8 @@ function show(d) {
     fzBuilder = d && d.builder && typeof d.builder === 'object' ? d.builder : null;
     if (fzBuilder) {
         const v = fzBuilder.vehicles && typeof fzBuilder.vehicles === 'object' ? fzBuilder.vehicles : null;
-        // More's Weapons: a Fixed Weapon, each GTA firearm this game has (client/director.lua weapons), after the places.
+        // More's firearms, after the places (client/director.lua): the Director's one Remote Control Firearm, in Places;
+        // Dungeon Mode's one of each GTA firearm this game has, by group.
         const wp = fzBuilder.weapons && typeof fzBuilder.weapons === 'object' && Array.isArray(fzBuilder.weapons.props)
             && fzBuilder.weapons.props.length ? fzBuilder.weapons : null;
         npcSrc = null;   // (the Director's NPCs, its lore characters with them, made again for this session: npcSource)
@@ -1036,9 +1058,9 @@ function show(d) {
         // scenario's.
         const places = fzBuilder.live ? { categories: [], props: [] } : MORE;
         fzBuilder.sources = {
-            npcs: { clusters: PED_CLUSTERS, categories: PED_CATEGORIES, props: PEDS },
+            npcs: { clusters: PED_GROUPS, categories: PED_CATEGORIES, props: PEDS },
             vehicles: { clusters: (v && v.clusters) || [], categories: (v && v.categories) || [], props: (v && v.props) || [] },
-            // (One group, flat: the weapons' categories beside Places, under the one row of chips.)
+            // (One group, flat: any firearm categories beside Places, under the one row of chips.)
             more: wp ? { flat: true, clusters: MORE.clusters,
                          categories: places.categories.concat((wp.categories || []).map((c) => ({ ...c, cluster: 'places' }))),
                          props: places.props.concat(wp.props) } : MORE,
@@ -1793,7 +1815,7 @@ function setExitLabel(armed) {
         // Clicking a row selects that object, exactly as clicking it in the room would. Lua answers
         // with a state push that moves the highlight — nothing is marked optimistically here,
         // because the click can be refused (a row clicked between a delete and the resend).
-        // (Ctrl held: into the selection beside what is selected, or out of it: the world builder's.)
+        // (Ctrl held: into the selection beside what is selected, or out of it.)
         ['row',       (el, e) => nuiCallback('furnishSelectIndex', { index: Number(el.dataset.index), ctrl: !!(e && e.ctrlKey) })],
         ['goto',      () => nuiCallback('furnishGoTo', {})],
         ['catalog',   () => setCatalogOpen(!fzCatalogOpen)],
@@ -1801,6 +1823,7 @@ function setExitLabel(armed) {
         // The step chip goes round the config's steps, the same as G: both lists move together.
         // The snap chip goes round as G does: the next step, and past the last, off.
         ['step',      () => nuiCallback('furnishSetStep', { cycle: true })],
+        ['grid',      () => nuiCallback('furnishToggleGrid', {})],
         ['delete',    () => nuiCallback('furnishDelete', {})],
         // The world builder's warning: Remove (for the one it was about), or Keep.
         ['confirm-remove', () => {
@@ -1950,7 +1973,7 @@ const BP_CONTROLS = ' #fz-bp-btn, .fz-bp-cards, .fz-bp-x, #fz-bp-pal-body .dr-pa
     + ' #fz-bp-pal-body .dr-pal-row, #fz-bp-body .dr-card,'
     // The Map window: its switch and X, + and -, and a mark's card's buttons (the marks are the mouse's).
     + ' #fz-map-btn, #fz-map .fz-bp-x, #fz-map-body .wp-place-zoom-btn, #fz-map-body .wp-place-info button';
-const PAD_SELECTOR = '#fz-catalog-btn, .fz-seg-btn, #fz-stepchip, .fz-sel-head button, #fz-sel-tools button, #fz-confirm button,'
+const PAD_SELECTOR = '#fz-catalog-btn, .fz-seg-btn, #fz-stepchip, #fz-grid-btn, .fz-sel-head button, #fz-sel-tools button, #fz-confirm button,'
     + ' #fz-pedname-input, #fz-pedname button,'
     + ' .fz-subtab, .fz-cluster, .fz-rail-chip, #fz-search, [data-fz="byname"], .fz-tile, .fz-row,'
     + ' #fz-extra .fz-btn, #fz-exit, #fz-save,' + BP_CONTROLS + ',' + CFG_CONTROLS;

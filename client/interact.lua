@@ -109,6 +109,13 @@ local function reportThrow(id, what, err)
         :format(what, tostring(id), tostring(err)))
 end
 
+local function targetable(data, fresh)
+    if not data.target then return true end
+    local ok, result, point = pcall(data.target, fresh)
+    if not ok then reportThrow(data.id, 'target', result) end
+    return ok and result == true, point == true
+end
+
 --- The one removal path: every public remove funnels through here so the grid and registry agree.
 local function unregister(id)
     local data = registry[id]
@@ -152,9 +159,57 @@ local function resolveField(data, opt, field)
     return res
 end
 
---- Normalise a registration's options into a list.
+-- ============================================
+-- Options other resources add to a list
+-- ============================================
+--
+-- A list is named by an option in it: '<prompt group>:<option id>' ('atm:balance', the ATM's Check Balance). Every
+-- list holding that option, on every prompt of that group, gets the added options right after it, each time the list
+-- is built (registered, or swapped by setOptions). A menu one level down that lacks the option does not. Added through
+-- AddAction's at = { list = '...' } (client/actions.lua); each option's `can(promptId)` is its condition, asked every
+-- frame, `act(promptId)` its callback, and `label` / `icon` a string or a function of the prompt id, asked as the list
+-- is built.
+
+---@type table<string, { owner: string, id: string, label: string|fun(pid: string): string, icon: string|fun(pid: string): string|nil, image: string|nil, holdMs: number|nil, can: fun(pid: string): boolean, act: fun(pid: string) }[]>
+local listAddOns = {}
+
+local function addOnText(v, promptId)
+    if type(v) ~= 'function' then return v end
+    local ok, res = pcall(v, promptId)
+    return ok and res ~= nil and tostring(res) or nil
+end
+
+--- `out` with every option added after its anchor, bound to this prompt.
+local function withAddOns(out, promptId, group)
+    if next(listAddOns) == nil or group == nil then return out end
+    local i = 1
+    while i <= #out do
+        local list = listAddOns[tostring(group) .. ':' .. tostring(out[i].id)]
+        if list then
+            for k = 1, #list do
+                local a = list[k]
+                i = i + 1
+                table.insert(out, i, {
+                    id        = ('+%s:%s'):format(a.owner, a.id),
+                    icon      = addOnText(a.icon, promptId),
+                    label     = addOnText(a.label, promptId),
+                    image     = a.image,
+                    holdMs    = tonumber(a.holdMs),
+                    condition = function() return a.can(promptId) end,
+                    callback  = function() a.act(promptId) end,
+                })
+            end
+        end
+        i = i + 1
+    end
+    return out
+end
+
+--- Normalise a registration's options into a list, with what other resources added to it (listAddOns).
+---@param promptId string|nil
+---@param group string|nil
 ---@return table options
-local function buildOptions(data)
+local function buildOptions(data, promptId, group)
     local src = data.options
     if type(src) == 'table' and #src > 0 then
         local out = {}
@@ -172,11 +227,11 @@ local function buildOptions(data)
                 holdMs    = tonumber(o.holdMs),
             }
         end
-        return out
+        return withAddOns(out, promptId, group)
     end
 
     -- The implicit option inherits icon, label and callback from the prompt.
-    return { { id = 'default' } }
+    return withAddOns({ { id = 'default' } }, promptId, group)
 end
 
 --- Rebuild which options are offerable and keep the selection valid. `_avail` holds indices into `options`,
@@ -276,7 +331,7 @@ end
 ---@return string|nil reason
 ---
 --- `heading`: world renderer only. Omitted, the prompt faces the player like a billboard; given, it stands
---- as a sign, readable from the front and hidden from behind.
+--- as a sign, readable from the front and hidden from behind; `tilt` leans that sign back (degrees).
 --- `follow`: a function returning `x, y, z, heading`, called each frame while visible, for a point that
 --- moves (a door handle). nil keeps the last position. Optional further answers, in order:
 --- `pull` (metres toward the camera, so the prompt does not sit inside its prop; 0 = none),
@@ -313,7 +368,10 @@ function Interactions.register(data)
         icon      = data.icon or 'E',
         -- Numbers go through tonumber so a satellite passing '2.0' cannot throw in the loop.
         heading   = tonumber(data.heading),   -- nil = billboard
+        -- A sign's lean back, in degrees (90: lying face up on a table); a follow's own answer wins while it has one.
+        tilt      = data.heading ~= nil and tonumber(data.tilt) or nil,
         follow    = data.follow,
+        visual    = data.visual,
         pull      = tonumber(data.pull),   -- a follow may change it
         pullFixed = tonumber(data.pull),   -- what it goes back to when a follow says nothing
         centre      = data.centre == true, -- a follow may change it
@@ -339,7 +397,9 @@ function Interactions.register(data)
         -- Each option used plays the hand press towards the circle (client/interact_press.lua).
         press = data.press == true,
 
-        options = buildOptions(data),
+        options = buildOptions(data, id, data.group or 'default'),
+        -- The options as given, so the list can be built again when another resource adds to it (listAddOns).
+        _src    = data.options,
 
         -- Called when this prompt stops being the focused one.
         onBlur = data.onBlur,
@@ -347,6 +407,7 @@ function Interactions.register(data)
         group     = data.group or 'default',
         callback  = data.callback,
         condition = data.condition,
+        target    = data.target,
         -- Offered while downed / seated too (set from AddAction's `alive = false` or `vehicle = 'in'`).
         allowDowned = data.allowDowned == true,
         allowSeated = data.allowSeated == true,
@@ -429,12 +490,15 @@ end
 --- An editor's preview of the prompts a scenario will put up. While set:
 ---   * only that group's prompts are drawn, under the editor's screen, even while prompts are blocked;
 ---   * range and focus are measured from `from()` (x, y, z), not from the player;
+---   * `pin()` names one of the group's prompts (the one being edited) that looks as it does up close at any distance:
+---     in reach and focused, its words and options showing;
 ---   * nothing can be used: no E, scroll or typing, and callbacks never run.
 --- The setter clears it on every exit, as with setSolo. Not exported.
 ---@param group string|nil   the group to preview, or nil to end it
 ---@param from function|nil  → x, y, z: where the preview is seen from
-function Interactions.setPreview(group, from)
-    previewState = group and { group = group, from = from } or nil
+---@param pin function|nil   → a prompt's id, or nil
+function Interactions.setPreview(group, from, pin)
+    previewState = group and { group = group, from = from, pin = pin } or nil
 end
 
 --- The group being previewed, or nil.
@@ -526,12 +590,95 @@ function Interactions.setOptions(id, options)
     data.options = buildOptions({
         options = options,
         icon = data.icon, label = data.label, callback = data.callback,
-    })
+    }, id, data.group)
+    data._src = options
 
     data._sel = 1
     -- The next score frame rebuilds the available list.
     data._availN = nil
 end
+
+--- Every prompt of `group` builds its list again (an option added to or taken off one of its lists).
+local function rebuildGroup(group)
+    for id, data in pairs(registry) do
+        if data.group == group then
+            -- Typed digits must not be submitted against a shifted selection.
+            if inputState and inputState.id == id then endInput(true) end
+            data.options = buildOptions({
+                options = data._src,
+                icon = data.icon, label = data.label, callback = data.callback,
+            }, id, group)
+            data._availN = nil
+        end
+    end
+end
+
+--- Add an option to every list holding the option `listKey` names ('<group>:<option id>', 'atm:balance'), right after
+--- it. `owner`'s option of the same id again replaces it. client/actions.lua's at = { list } is the public way in.
+---@param owner string
+---@param listKey string
+---@param option table { id, label, icon?, image?, holdMs?, can(pid), act(pid) }
+---@return boolean ok
+---@return string|nil why
+function Interactions.addListOption(owner, listKey, option)
+    local group, anchor
+    if type(listKey) == 'string' then group, anchor = listKey:match('^(.-):(.+)$') end
+    if not group or group == '' or not anchor then
+        return false, "a list is named '<prompt group>:<option id>' ('atm:balance')"
+    end
+    if type(option) ~= 'table' or option.id == nil or option.can == nil or option.act == nil then
+        return false, 'an option is { id, label, can, act }'
+    end
+    local list = listAddOns[listKey]
+    if not list then list = {}; listAddOns[listKey] = list end
+    local add = {
+        owner = tostring(owner), id = tostring(option.id), label = option.label, icon = option.icon,
+        image = option.image, holdMs = option.holdMs, can = option.can, act = option.act,
+    }
+    local replaced = false
+    for i = 1, #list do
+        if list[i].owner == add.owner and list[i].id == add.id then
+            list[i] = add
+            replaced = true
+            break
+        end
+    end
+    if not replaced then list[#list + 1] = add end
+    rebuildGroup(group)
+    return true
+end
+
+--- Take `owner`'s option `id` off the list `listKey` names.
+---@return boolean removed
+function Interactions.removeListOption(owner, listKey, id)
+    local list = listAddOns[listKey]
+    if not list then return false end
+    for i = #list, 1, -1 do
+        if list[i].owner == tostring(owner) and list[i].id == tostring(id) then
+            table.remove(list, i)
+            if #list == 0 then listAddOns[listKey] = nil end
+            rebuildGroup((listKey:match('^(.-):')))
+            return true
+        end
+    end
+    return false
+end
+
+-- A stopping resource's added options go with it (its own stop handler cannot reach this table)
+AddEventHandler('onResourceStop', function(res)
+    if res == GetCurrentResourceName() then return end
+    local groups = {}
+    for key, list in pairs(listAddOns) do
+        for i = #list, 1, -1 do
+            if list[i].owner == res then
+                table.remove(list, i)
+                groups[key:match('^(.-):')] = true
+            end
+        end
+        if #list == 0 then listAddOns[key] = nil end
+    end
+    for group in pairs(groups) do rebuildGroup(group) end
+end)
 
 --- Change how close you have to be to an existing point. Absolute metres; nil means the Config
 --- default. Does not touch `sizeRange`.
@@ -709,6 +856,8 @@ end
 function Interactions.submitInput(text)
     local st = inputState
     if not st then return end
+    local data = registry[st.id]
+    if data and not targetable(data, true) then endInput(true) return end
     text = text or st.buffer
     -- false: no onCancel, this is the successful exit.
     endInput(false)
@@ -788,6 +937,7 @@ end
 function Interactions.fire(id, optionId)
     local data = registry[id]
     if not data then return false, 'no such prompt' end
+    if not targetable(data, true) then return false, 'point is not reachable' end
     local opt
     for _, o in ipairs(data.options or {}) do
         if optionId == nil or tostring(o.id) == tostring(optionId) then opt = o break end
@@ -1245,12 +1395,21 @@ CreateThread(function()
         end
 
         e.x, e.y, e.z = data.x, data.y, data.z
+        local shifted = false
+        if data.visual then
+            local ok, x, y, z = pcall(data.visual, data.x, data.y, data.z)
+            if not ok then reportThrow(data.id, 'visual', x)
+            elseif x then
+                e.x, e.y, e.z = x, y, z
+                shifted = x ~= data.x or y ~= data.y or z ~= data.z
+            end
+        end
         e.heading = data.heading
         e.tilt = data.tilt
         e.pull = data.pull
-        e.wrap = data.wrap
+        e.wrap = not shifted and data.wrap or nil
         e.centre = data.centre
-        e.fit = data.fit
+        e.fit = not shifted and data.fit or nil
         e.flashAt = data._flashAt
         e.flashR, e.flashG, e.flashB = data._flashR, data._flashG, data._flashB
         e.pressAt = data._pressAt
@@ -1306,6 +1465,7 @@ CreateThread(function()
     ---@param opt table|nil  its selected option
     ---@param cb function  the option's callback, else the prompt's
     local function fireSelected(data, opt, cb)
+        if not targetable(data, true) then return end
         -- Before the callback: opens the panel this interaction opened last time (client/inventory.lua).
         Inventory.notePanelTrigger(data.id)
 
@@ -1378,6 +1538,7 @@ CreateThread(function()
 
         -- What scoring reads, only on score frames. camPos and the forward go on to the renderer.
         local px, py, pz, onlyGroup, cfx, cfy, cfz, visibleRange, activeRange, camPos
+        local pinned = nil   -- a preview's pinned prompt (setPreview): in reach and focused wherever it is
         if isScoreFrame then
             local playerCoords = GetEntityCoords(PlayerPedId())
             px, py, pz = playerCoords.x, playerCoords.y, playerCoords.z
@@ -1385,6 +1546,13 @@ CreateThread(function()
             if preview and preview.from then
                 local ok, x, y, z = pcall(preview.from)
                 if ok and tonumber(x) and tonumber(y) and tonumber(z) then px, py, pz = x, y, z end
+            end
+            -- The one it pins, up close at any distance (setPreview): its own group's, while it is registered.
+            pinned = nil
+            if preview and preview.pin then
+                local ok, id = pcall(preview.pin)
+                local pd = ok and id ~= nil and registry[id] or nil
+                if pd and pd.group == preview.group then pinned = id end
             end
             -- The group on screen alone: a preview's, else a solo's (both filter below).
             onlyGroup = preview and preview.group or soloGroup
@@ -1434,14 +1602,21 @@ CreateThread(function()
 
             -- Gathered into a scratch list first, so a condition removing points mid-loop is safe.
             local candCount = 0
+            local pinnedIn = false
             for c = 1, #cachedNearby do
                 local bucket = grid[cachedNearby[c]]
                 if bucket then
                     for id in pairs(bucket) do
                         candCount = candCount + 1
                         candidates[candCount] = id
+                        if id == pinned then pinnedIn = true end
                     end
                 end
+            end
+            -- (The pinned one, however far: its cell may be none of these.)
+            if pinned and not pinnedIn then
+                candCount = candCount + 1
+                candidates[candCount] = pinned
             end
 
             for ci = 1, candCount do
@@ -1449,6 +1624,7 @@ CreateThread(function()
               local data = registry[id]
               -- Solo and hold filter here; the next diff takes the rest off screen.
               local held = holdState ~= nil and id == holdState.id
+              local pin = id == pinned
               if data and (onlyGroup == nil or data.group == onlyGroup) and (holdState == nil or held)
                   and (not downed or data.allowDowned) and (not seated or data.allowSeated) then
                 -- This point's own ranges, else the global pair.
@@ -1456,7 +1632,12 @@ CreateThread(function()
                 local aRange = data.activeRange or activeRange
 
                 local score, dist
-                if held then
+                if pin then
+                    -- Pinned by a preview: there at any distance, however the camera turns.
+                    local hx, hy, hz = data.x - px, data.y - py, data.z - pz
+                    dist = sqrt(hx * hx + hy * hy + hz * hz)
+                    score = 1.0
+                elseif held then
                     -- Held: in range is enough, however the camera turns.
                     local hx, hy, hz = data.x - px, data.y - py, data.z - pz
                     dist = sqrt(hx * hx + hy * hy + hz * hz)
@@ -1490,8 +1671,8 @@ CreateThread(function()
 
                 if score >= 0 then
                     local costCond = interactOpen and WhipCost.start() or nil
-                    local conditionOk = true
-                    if data.condition then
+                    local conditionOk, pointTarget = targetable(data)
+                    if conditionOk and data.condition then
                         local ok, result = pcall(data.condition)
                         -- A throwing condition fails closed, and is reported.
                         if not ok then reportThrow(data.id, 'condition', result) end
@@ -1511,7 +1692,7 @@ CreateThread(function()
                         local onScreen = held or (inputState ~= nil and inputState.id == id)
                             or World3dToScreen2d(data.x, data.y, data.z)
                         if onScreen then
-                            local isActive = dist <= aRange
+                            local isActive = pin or dist <= aRange
 
                             -- Track the best for focus.
                             if isActive then
@@ -1523,7 +1704,7 @@ CreateThread(function()
                                     local aim = (cfx * ax + cfy * ay + cfz * az) / alen
 
                                     local isNear = (data.focusMode == 'near')
-                                    local cone   = isNear and coneNear or coneAim
+                                    local cone   = pointTarget and -1.0 or (isNear and coneNear or coneAim)
                                     local w      = isNear and nearW or 0.0
 
                                     if aim >= cone then
@@ -1621,6 +1802,9 @@ CreateThread(function()
                     endHold('lost')
                 end
             end
+
+            -- A preview's pinned prompt is the focused one while it is on screen (setPreview).
+            if pinned and newVisible[pinned] then bestId = pinned end
 
             -- Mark focused item
             if bestId and newVisible[bestId] then

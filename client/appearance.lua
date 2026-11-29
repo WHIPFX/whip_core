@@ -19,6 +19,8 @@ local savedAppearance = nil  -- backup for cancel
 
 --- While the creator is open on a look that is not this character's (EditLook): { done = function(look, headshot) }.
 local lookFor = nil
+-- The editor as a store (EditAppearance): { onSave, onClose, busy }; Save goes to it. nil otherwise.
+local storeFor = nil
 
 -- Preview-loop bookkeeping (see the previewAppearance callback); declared here so later functions can see it.
 local previewGen = 0             -- generation stamp; stale waiters drop out
@@ -31,9 +33,15 @@ local previewLastTattooSig = nil -- tattooSig of the tattoos the last preview pu
 
 -- Default appearance template
 
+--- The prop slots a freemode ped wears: hat, glasses, ear, watch, bracelet. Not contiguous (3, 4, 5 are unused).
+local PROP_SLOTS = { 0, 1, 2, 6, 7 }
+
+--- A new character's look. Every clothing slot and prop is spelled out, as the creator's page fills them in
+--- (normalizeAppearance in html/js/creator.js): left empty, the ped kept the clothes the game gave it while the
+--- creator showed them, but a save stored the first item of each slot, and the character came back in other clothes.
 local function GetDefaultAppearance(gender)
     local model = (gender == 'female') and 'mp_f_freemode_01' or 'mp_m_freemode_01'
-    return {
+    local a = {
         model = model,
         headBlend = {
             mom = 0, dad = 0, grandparent = 0,
@@ -59,6 +67,9 @@ local function GetDefaultAppearance(gender)
         components = {},
         props = {},
     }
+    for i = 0, 11 do a.components[tostring(i)] = { drawable = 0, texture = 0 } end
+    for _, i in ipairs(PROP_SLOTS) do a.props[tostring(i)] = { drawable = -1, texture = 0 } end
+    return a
 end
 
 -- Overlay index mapping (GTA overlay IDs)
@@ -75,9 +86,6 @@ local OVERLAY_IDS = {
     moles      = 9,
     chestHair  = 10,
 }
-
---- The prop slots a freemode ped wears: hat, glasses, ear, watch, bracelet. Not contiguous (3, 4, 5 are unused).
-local PROP_SLOTS = { 0, 1, 2, 6, 7 }
 
 -- Overlays that support color (type 1 = hair colors, type 2 = makeup colors)
 local OVERLAY_COLOR_TYPE = {
@@ -141,9 +149,81 @@ end
 -- Tattoos
 -- Stored as a list of { collection, overlay } names, drawn in order (list: shared/tattoo_list.lua).
 -- No native removes one decoration, so changing the list clears all and re-applies the new list.
--- The hair fade (`hairFade`, shared/hair_fades.lua) is a decoration too and goes on first.
+-- The hair fade (`hairFade`, shared/hair_fades.lua) is a decoration too and goes on first. With no fade
+-- chosen, a freemode ped gets the decoration GTA Online puts under its haircut (shared/hair_decor.lua), so
+-- the hair does not look glued on; it follows the cut and is never saved.
+
+--- The body letter HairDecor and the fades use for this ped, or nil for a non-freemode ped.
+local function freemodeBody(ped)
+    local model = GetEntityModel(ped)
+    if model == GetHashKey('mp_m_freemode_01') then return 'm' end
+    if model == GetHashKey('mp_f_freemode_01') then return 'f' end
+    return nil
+end
+
+-- The game's own answer (what GTA Online's barber reads): a shop haircut lists its decoration among its
+-- "forced components" (type 10, a decal), by overlay hash only; the collection is found from HairFades,
+-- which names every hair decoration of the newest game.
+local DECAL_TYPE = 10
+local function u32(h) return (tonumber(h) or 0) % 0x100000000 end
+local BAD_HASH = { [0] = true, [0xFFFFFFFF] = true, [u32(GetHashKey('0'))] = true }
+
+local hairOverlayIndex = nil   -- [body][overlay hash] = { collection, overlay }, built on first use
+local function overlayIndex()
+    if hairOverlayIndex then return hairOverlayIndex end
+    local idx = { m = {}, f = {} }
+    for _, f in ipairs(HairFades.list) do
+        local col = HairFades.collections[f[1]]
+        if col then
+            for b in f[3]:gmatch('[mf]') do idx[b][u32(GetHashKey(f[2]))] = { col.name, f[2] } end
+        end
+    end
+    hairOverlayIndex = idx
+    return idx
+end
+
+--- The decoration the game's shop data gives this haircut, or nil (an add-on hair, or one the data leaves out).
+---@return table|nil { collection, overlay }
+local function shopHairDecor(ped, body, drawable)
+    local compHash = GetHashNameForComponent(ped, 2, drawable, 0)
+    if not compHash or BAD_HASH[u32(compHash)] then return nil end
+    local index = overlayIndex()[body]
+    for i = 0, (GetShopPedApparelForcedComponentCount(compHash) or 0) - 1 do
+        local nameHash, _, compType = GetForcedComponent(compHash, i)
+        if compType == DECAL_TYPE and not BAD_HASH[u32(nameHash)] then
+            local e = index[u32(nameHash)]
+            if e then return e end
+        end
+    end
+    return nil
+end
+
+local hairDecorCache = { m = {}, f = {} }   -- [body][drawable] = result of hairDecorFor
+
+--- The decoration under this haircut: shared/hair_decor.lua's table (checked by hand), else the game's shop
+--- data, else the generic fuzz. Cached; a model's haircuts do not change while the game runs.
+---@return string|nil collection   nil: none
+---@return string|nil overlay
+---@return string source           'table' | 'shop' | 'fallback' | 'none'
+local function hairDecorFor(ped, body, drawable)
+    local hit = hairDecorCache[body][drawable]
+    if not hit then
+        local e = HairDecor.listed(body, drawable)
+        if e then hit = { e[1], e[2], 'table' }
+        elseif e == false then hit = { nil, nil, 'none' }
+        else
+            e = shopHairDecor(ped, body, drawable)
+            if e then hit = { e[1], e[2], 'shop' }
+            elseif HairDecor.fallback then hit = { HairDecor.fallback[1], HairDecor.fallback[2], 'fallback' }
+            else hit = { nil, nil, 'none' } end
+        end
+        hairDecorCache[body][drawable] = hit
+    end
+    return hit[1], hit[2], hit[3]
+end
 
 --- Put exactly this fade and these tattoos on a ped (nil or empty: none).
+--- Call it after the hair is set: with no fade, the haircut's own decoration goes on (HairDecor).
 ---@param ped number
 ---@param tattoos table|nil  { { collection = 'mpBiker_overlays', overlay = 'MP_MP_Biker_Tat_000_M' }, ... }
 ---@param fade table|nil     { collection = 'multiplayer_overlays', overlay = 'NG_M_Hair_001' }
@@ -151,6 +231,12 @@ local function applyTattoos(ped, tattoos, fade)
     ClearPedDecorationsLeaveScars(ped)
     if type(fade) == 'table' and type(fade.collection) == 'string' and type(fade.overlay) == 'string' then
         AddPedDecorationFromHashes(ped, GetHashKey(fade.collection), GetHashKey(fade.overlay))
+    else
+        local body = freemodeBody(ped)
+        if body then
+            local col, ovl = hairDecorFor(ped, body, GetPedDrawableVariation(ped, 2))
+            if col then AddPedDecorationFromHashes(ped, GetHashKey(col), GetHashKey(ovl)) end
+        end
     end
     if type(tattoos) ~= 'table' then return end
     for _, t in ipairs(tattoos) do
@@ -160,8 +246,9 @@ local function applyTattoos(ped, tattoos, fade)
     end
 end
 
---- One string naming a fade and a tattoo list, so two can be compared.
-local function tattooSig(tattoos, fade)
+--- One string naming a fade, a tattoo list and the haircut, so two can be compared.
+--- The haircut is in it because, with no fade, its decoration goes on with the tattoos (applyTattoos).
+local function tattooSig(tattoos, fade, hair)
     local parts = {}
     if type(tattoos) == 'table' then
         for i, t in ipairs(tattoos) do
@@ -169,7 +256,8 @@ local function tattooSig(tattoos, fade)
         end
     end
     local f = type(fade) == 'table' and ((fade.collection or '') .. '/' .. (fade.overlay or '')) or ''
-    return f .. '|' .. table.concat(parts, ',')
+    local h = (f == '' and type(hair) == 'table') and tostring(hair.style or 0) or ''
+    return f .. '|' .. h .. '|' .. table.concat(parts, ',')
 end
 
 --- Apply an appearance to a ped.
@@ -766,9 +854,7 @@ local fadesByBody = {}     -- as tattoosByBody, for the hair fades
 --- The hair fades this ped's body can wear, or nil for a non-freemode ped (a decoration on zone 1).
 ---@return table|nil  { collections = { { name, label }, ... }, list = { { collection index, overlay }, ... } }
 local function fadesFor(ped)
-    local model = GetEntityModel(ped)
-    local body = (model == GetHashKey('mp_m_freemode_01') and 'm')
-        or (model == GetHashKey('mp_f_freemode_01') and 'f') or nil
+    local body = freemodeBody(ped)
     if not body then return nil end
     if fadesByBody[body] then return fadesByBody[body] end
 
@@ -975,7 +1061,8 @@ AddEventHandler('whip_core:appearance:modelChanged', function()
     if isCreatorOpen and creatorIsNew then startCreatorPose() end
 end)
 
----@param heading table|nil  { title, sub }: the editor's heading (EditLook's: whose look it is)
+---@param heading table|nil  { title, sub, store }: the editor's heading (EditLook's: whose look it is), and
+---                           EditAppearance's store ({ only, prices }: its tabs and the price on Save)
 local function OpenCreator(appearance, isNew, heading)
     if isCreatorOpen then return end
     isCreatorOpen = true
@@ -1005,6 +1092,7 @@ local function OpenCreator(appearance, isNew, heading)
         isNew = isNew or false,
         title = heading and heading.title or nil,
         sub = heading and heading.sub or nil,
+        store = heading and heading.store or nil,   -- EditAppearance: { only, prices }
         outfits = PlayerData and PlayerData.metadata and PlayerData.metadata.outfits or {},
         outfitMax = math.max(1, math.min(100, math.floor(tonumber((Config.Creator or {}).maxOutfits) or 20))),   -- the server's bounds
     })
@@ -1076,6 +1164,9 @@ function CloseCreator()
     DestroyCreatorCamera()
     SendNUIMessage({ action = 'closeCreator' })
     Focus.release('creator')
+    -- The HUD (and the cores' capsule) back now, not at the next screen poll (client/inventory.lua, 150 ms): a notice
+    -- sent as the editor shuts (a store's "Paid") then shows in the cores, not the top-right stack.
+    if WhipRefreshHudVisibility then WhipRefreshHudVisibility() end
 
     savedAppearance = nil
 end
@@ -1219,7 +1310,7 @@ local function applyPreviewDelta(ped, appearance, last)
     end
 
     -- Tattoos and the fade: the whole list again, or nothing (see applyTattoos).
-    local sig = tattooSig(appearance.tattoos, appearance.hairFade)
+    local sig = tattooSig(appearance.tattoos, appearance.hairFade, appearance.hair)
     if sig ~= previewLastTattooSig then
         applyTattoos(ped, appearance.tattoos, appearance.hairFade)
         previewLastTattooSig = sig
@@ -1248,7 +1339,7 @@ RegisterNUICallback('previewAppearance', function(data, cb)
 
     if blendChanged or not previewLastApplied then
         -- Full path: sets blend, waits out the bake. Tattoos only when changed (see skipTattoos).
-        local tSig = tattooSig(appearance.tattoos, appearance.hairFade)
+        local tSig = tattooSig(appearance.tattoos, appearance.hairFade, appearance.hair)
         local tattoosOn = (tSig == previewLastTattooSig)
         previewLastTattooSig = tSig
         ApplyAppearance(ped, appearance, nil, tattoosOn)
@@ -1378,6 +1469,35 @@ RegisterNUICallback('saveAppearance', function(data, cb)
         return
     end
 
+    -- A store (EditAppearance): Save goes to it, which charges and keeps the look (SetPlayerAppearance), or
+    -- says why not and the editor stays open.
+    if storeFor then
+        cb({ ok = true })
+        local job = storeFor
+        if job.busy then return end
+        job.busy = true
+        CreateThread(function()
+            -- The way the player chose at the checkout, when the store offers ways to pay; else nil.
+            local method = job.methods[data.method] and data.method or nil
+            local called, ok, why = pcall(job.onSave, appearance, method)
+            job.busy = false
+            if storeFor ~= job or not CreatorLive() then return end   -- closed meanwhile (a death, a logout)
+            if called and ok == true then
+                storeFor = nil
+                -- What the server kept (its metadataChanged comes before the store's answer), else what was saved.
+                local kept = PlayerData.metadata and PlayerData.metadata.appearance
+                ApplyAppearance(PlayerPedId(), (kept and kept.model) and kept or appearance)
+                FinishCreator()
+                if job.onClose then pcall(job.onClose, true) end
+            else
+                if not called then print(('^1[whip_core] EditAppearance onSave failed: %s^0'):format(tostring(ok))) end
+                SendNUIMessage({ action = 'creatorSaveRefused',
+                    why = called and type(why) == 'string' and why ~= '' and why:sub(1, 60) or 'Not saved' })
+            end
+        end)
+        return
+    end
+
     local ped = PlayerPedId()
     ApplyAppearance(ped, appearance)
 
@@ -1405,6 +1525,11 @@ RegisterNUICallback('cancelCreator', function(_, cb)
         return
     end
 
+    -- A store: not while it is charging for Save (the look may be kept a moment later).
+    local job = storeFor
+    if job and job.busy then cb({ ok = false }) return end
+    storeFor = nil
+
     -- Restore saved appearance
     if savedAppearance and savedAppearance.model then
         local ped = PlayerPedId()
@@ -1414,6 +1539,7 @@ RegisterNUICallback('cancelCreator', function(_, cb)
     -- A new character skipping the creator still enters the world, keeping the default look.
     cb({ ok = true })
     FinishCreator()
+    if job and job.onClose then pcall(job.onClose, false) end
 end)
 
 -- Outfits tab buttons: save, save over, rename, delete. The server keeps the list (server/events_misc.lua);
@@ -1513,7 +1639,8 @@ end)
 --- Waits; call it from a thread.
 ---@return boolean ok
 ---@return string|nil why
-function OpenCharacterEditor()
+---@param heading table|nil  { title, sub, store }: EditAppearance's heading and store
+function OpenCharacterEditor(heading)
     if not PlayerLoaded then return false, 'No character loaded.' end
     if isCreatorOpen then return false, 'Creator is already open.' end
     if PlayerIsDead then return false, 'Not while dead.' end
@@ -1540,7 +1667,7 @@ function OpenCharacterEditor()
         Wait(300)
     end
 
-    OpenCreator(appearance, false)
+    OpenCreator(appearance, false, heading)
 
     -- Raised only if it was dropped, after the creator is up.
     if needsSwap then
@@ -1660,6 +1787,64 @@ function EditLook(opts)
     return true
 end
 
+local function callable(v)
+    if type(v) == 'function' then return true end
+    if type(v) ~= 'table' then return false end
+    if rawget(v, '__cfx_functionReference') ~= nil then return true end
+    local mt = getmetatable(v)
+    return type(mt) == 'table' and rawget(mt, '__call') ~= nil
+end
+
+--- The editor on this character's own look, as a store: only the tabs `only` names, the price of what changed on
+--- Save, and Save handed to onSave(look), which charges and keeps it (server: SetPlayerAppearance) and returns
+--- true, or false, 'why' (said on Save; the editor stays open). With `methods` ('cash', 'bank'), Save first opens a
+--- checkout (the total, a tile for each way to pay, what `wallet` says the player has there) and onSave gets the one
+--- chosen. Waits for the fade only; call it from a thread.
+---@param opts table  { only = { category ids or groups }, prices = { [id or group or 'default'] = $ each },
+---                     methods = { 'cash', 'bank' } | nil, wallet = { cash = n, bank = n } | nil,
+---                     title, sub, onSave = function(look, method) -> ok, why, onClose = function(saved) | nil }
+---@return boolean ok
+---@return string|nil why
+function EditAppearance(opts)
+    if type(opts) ~= 'table' or not callable(opts.onSave) then return false, 'onSave is required' end
+    local why = LookEditProblem()
+    if why then return false, why end
+    local only, prices = {}, {}
+    for _, v in ipairs(type(opts.only) == 'table' and opts.only or {}) do
+        if type(v) == 'string' then only[#only + 1] = v end
+    end
+    for k, v in pairs(type(opts.prices) == 'table' and opts.prices or {}) do
+        if type(k) == 'string' and type(v) == 'number' and v >= 0 then prices[k] = v end
+    end
+    -- The checkout: the ways to pay offered, and what the player has in each (the store's server knows; optional).
+    local methods, methodSet, wallet = {}, {}, {}
+    for _, m in ipairs(type(opts.methods) == 'table' and opts.methods or {}) do
+        if (m == 'cash' or m == 'bank') and not methodSet[m] then methods[#methods + 1] = m; methodSet[m] = true end
+    end
+    local w = type(opts.wallet) == 'table' and opts.wallet or {}
+    for _, m in ipairs({ 'cash', 'bank' }) do
+        if type(w[m]) == 'number' then wallet[m] = w[m] end
+    end
+    storeFor = { onSave = opts.onSave, onClose = callable(opts.onClose) and opts.onClose or nil, busy = false,
+                 methods = methodSet }
+    local ok, err = OpenCharacterEditor({
+        title = type(opts.title) == 'string' and opts.title or nil,
+        sub = type(opts.sub) == 'string' and opts.sub or nil,
+        store = { only = only, prices = prices, methods = methods, wallet = wallet },
+    })
+    if not ok then storeFor = nil end
+    return ok, err
+end
+
+exports('EditAppearance', EditAppearance)
+
+--- A store's editor closed without a Save (a death, a logout): tell it, once.
+local function dropStore()
+    local job = storeFor
+    storeFor = nil
+    if job and job.onClose then CreateThread(function() pcall(job.onClose, false) end) end
+end
+
 -- Resource stop: release the camera, NUI focus and this file's open/closing flags.
 AddEventHandler('onResourceStop', function(resourceName)
     if resourceName ~= GetCurrentResourceName() then return end
@@ -1679,6 +1864,7 @@ local reopenOnRevive = nil   -- that new character's look to open on
 AddEventHandler('whip_core:player:died', function()
     if not CreatorLive() then return end
     if lookFor then FinishLook(nil) return end
+    dropStore()
     local back = savedAppearance
     if creatorIsNew then reopenOnRevive = back or GetDefaultAppearance(PlayerData and PlayerData.gender or 'male') end
     KillCreatorCamera()
@@ -1697,6 +1883,7 @@ end)
 -- A logout closes it too, before the character screen is built (its Save would write onto the next character). Nothing is saved.
 AddEventHandler('whip_core:player:logout', function()
     lookFor = nil   -- someone else's look is dropped with it: the character screen makes a new ped anyway
+    dropStore()
     local waiting = reopenOnRevive ~= nil
     reopenOnRevive = nil
     if not isCreatorOpen and not waiting then return end
