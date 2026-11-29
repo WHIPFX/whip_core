@@ -158,12 +158,8 @@ local SIGN_PAD_BLOCK = { controls = { 199, 22, 23 } }
 --- below) and for the wizard's draft alike.
 ---
 ---   opts = { name = 'Mega B 805', what = 'Outside sign' | 'Manager', forText = 'this property',
----            start = { x, y, z, heading } | nil, onPlaced = function(x, y, z, heading, tilt) end,
----            icon = 'house' (the preview's glyph), label = the preview's words (else the name and what),
----            scale = the preview's size (1: a prompt's own),
----            lean = true: laid flat on what it is aimed at (a wall: facing out of it; a table or the floor: face up,
----                   the words towards you), its tilt handed to onPlaced,
----            onExit = function(reason) end (every way out: PropertyEditor.start's reasons) }
+---            start = { x, y, z, heading } | nil, onPlaced = function(x, y, z, heading) end,
+---            icon = 'house' (the preview's glyph) }
 ---@return boolean started
 function PropertyEditor.aimSign(opts)
     if not Interactions then return false end
@@ -172,7 +168,6 @@ function PropertyEditor.aimSign(opts)
     local ped = GetEntityCoords(PlayerPedId())
     local x, y, z = start.x or ped.x, start.y or ped.y, start.z or ped.z
     local heading = start.heading or 0.0
-    local lean, tilt = opts.lean == true, 0.0
     local valid, turn = false, 0.0
     local what = opts.what or 'Sign'
     local scopeText = opts.forText or 'this property'
@@ -208,13 +203,9 @@ function PropertyEditor.aimSign(opts)
         name = 'Place sign',
         solo = SIGN_GROUP,
         hud = card(),
-        onExit = function(reason)
+        onExit = function()
             holdPad(false)
             Interactions.remove(SIGN_PREVIEW)
-            if opts.onExit then
-                local ok, err = pcall(opts.onExit, reason)
-                if not ok then print('[whip_core:propedit] onExit errored: ' .. tostring(err)) end
-            end
         end,
         -- What is read, held off so it does not also fire underneath: the wheel, attack and aim (a pad's
         -- triggers), cover, Q / E (44, 38), melee, Enter (201, 18), Alt (19). C (26) too.
@@ -245,16 +236,9 @@ function PropertyEditor.aimSign(opts)
                 if valid then
                     local n = normal or vector3(0.0, 0.0, 1.0)
                     x, y, z = coords.x + n.x * SIGN_LIFT, coords.y + n.y * SIGN_LIFT, coords.z + n.z * SIGN_LIFT
-                    -- Facing you: GTA heading of the direction back to the camera, plus the turn. Laid flat (`lean`) on a
-                    -- wall: facing out of it, leaning as it does; on a table or the floor: face up, the words towards you.
+                    -- Facing you: GTA heading of the direction back to the camera, plus the turn.
                     local dx, dy = cam.x - x, cam.y - y
-                    local nz = math.max(-1.0, math.min(1.0, n.z))
-                    if lean and math.abs(nz) < 0.95 then
-                        heading = (math.deg(math.atan(-n.x, n.y)) + turn) % 360.0
-                    elseif dx * dx + dy * dy > 0.0001 then
-                        heading = (math.deg(math.atan(-dx, dy)) + turn) % 360.0
-                    end
-                    tilt = lean and math.deg(math.asin(nz)) or 0.0
+                    if dx * dx + dy * dy > 0.0001 then heading = (math.deg(math.atan(-dx, dy)) + turn) % 360.0 end
                     -- WHERE THE PROMPTS LOOK FOR IT, not only where it is drawn. `follow` (below) runs
                     -- only for a prompt already on screen, and the preview starts at your feet (or the
                     -- old spot) — off screen in first person or from across a room — so it never got
@@ -265,7 +249,7 @@ function PropertyEditor.aimSign(opts)
 
                 if valid and (pressed(201, 201) or (not pad and IsDisabledControlJustPressed(0, 18))) then
                     if opts.onPlaced then
-                        local ok, err = pcall(opts.onPlaced, x, y, z, heading, lean and tilt or nil)
+                        local ok, err = pcall(opts.onPlaced, x, y, z, heading)
                         if not ok then print('[whip_core:propedit] onPlaced errored: ' .. tostring(err)) end
                     end
                     return 'exit'
@@ -291,14 +275,13 @@ function PropertyEditor.aimSign(opts)
         x = x, y = y, z = z,
         group = SIGN_GROUP,
         icon = opts.icon or 'house',
-        label = type(opts.label) == 'string' and opts.label ~= '' and opts.label or (name .. '  —  ' .. what:lower()),
-        -- Live: the mode's frame writes these, the renderer reads them (a flat one's lean as the follow's tilt).
-        follow = function() return x, y, z, heading, nil, nil, nil, lean and tilt or nil end,
+        label = name .. '  —  ' .. what:lower(),
+        -- Live: the mode's frame writes these, the renderer reads them.
+        follow = function() return x, y, z, heading end,
         -- Ranged wide so it can be aimed from where it will be read, drawn at the real prompt's size.
         visibleRange = reach + 2.0,
         activeRange = reach + 2.0,
         sizeRange = Config.InteractActiveRange or 3.0,
-        scale = tonumber(opts.scale),
         condition = function() return PropertyEditor.isActive() end,
     })
     return true

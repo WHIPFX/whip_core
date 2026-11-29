@@ -311,6 +311,14 @@ local function previewFrom()
     return c.x, c.y, c.z
 end
 
+--- The prompt being edited, shown as it looks up close wherever it is (Interactions.setPreview's pin): the selected
+--- thing's, when it has one. Not selected, a prompt keeps its own rules (its ranges, from the camera).
+local function previewPin()
+    local sel = ed.selected()
+    local it = sel and ed.items()[sel]
+    return it and hasPrompt(it) and previewKey(it) or nil
+end
+
 --- A flat prompt's heading (an interaction point set to stand as placed): its thing's, as it is turned. nil: it faces
 --- the camera.
 local function previewHeading(it)
@@ -399,10 +407,10 @@ local function previewSync()
             local dx, dy, dz = x - cx, y - cy, z - cz
             local see = tonumber(it.extra.prompt.see) or seeFrom
             local far = dx * dx + dy * dy + dz * dz > see * see
-            -- Out of the prompt's own range: the engine draws nothing, so its mark stands for it. Not while
-            -- a thing of its own (an NPC, a car) is selected: the selection and its markers say it then.
-            if far and not (i == selected and it.obj) then
-                WorldMarks.add(promptMark(it, x, y, z, i == selected))
+            -- Out of the prompt's own range: the engine draws nothing, so its mark stands for it. Not while it is
+            -- selected: the engine shows it up close then, wherever it is (previewPin).
+            if far and i ~= selected then
+                WorldMarks.add(promptMark(it, x, y, z, false))
             end
         end
     end
@@ -414,7 +422,7 @@ local function previewSync()
     end
     if any ~= previewing then
         previewing = any
-        if any then Interactions.setPreview(PREVIEW_GROUP, previewFrom) else Interactions.setPreview(nil) end
+        if any then Interactions.setPreview(PREVIEW_GROUP, previewFrom, previewPin) else Interactions.setPreview(nil) end
     end
 end
 

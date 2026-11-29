@@ -1032,46 +1032,6 @@ RegisterNUICallback('directorEditLook', function(d, cb)
     end)
 end)
 
---- An interaction point placed in the world, as a property's sign is (PropertyEditor.aimSign): the Director steps aside,
---- the point's own prompt follows your aim on a wall, a prop or the floor (laid flat on it when it is set flat), Enter puts
---- it there and C leaves it as it was. Where it went comes to the page (directorPromptPlaced), then the Director returns
---- (`builder`: in the world builder on the point). Answers { ok } at once, or { ok = false, why }.
-RegisterNUICallback('directorAimPoint', function(d, cb)
-    d = type(d) == 'table' and d or {}
-    local id = type(d.id) == 'string' and #d.id <= 64 and d.id or nil
-    if not id then cb({ ok = false, why = 'Which interaction point?' }) return end
-    if not (PropertyEditor and PropertyEditor.aimSign) then cb({ ok = false, why = 'The placer is not here' }) return end
-    if PropertyEditor.isActive() then cb({ ok = false, why = 'Another placing mode is open' }) return end
-    local asideN = DirectorScreen.aside()
-    if not asideN then cb({ ok = false, why = 'The Director cannot step aside now' }) return end
-    cb({ ok = true })
-    local reopen = d.builder == true and id or nil
-    local function back()
-        -- Wait out a death so the Director does not return over the death screen.
-        CreateThread(function()
-            while PlayerIsDead do Wait(500) end
-            DirectorScreen.back(reopen, asideN)
-        end)
-    end
-    local text = type(d.text) == 'string' and d.text ~= '' and DirectorKit.cut(d.text, 40) or 'Use'
-    local icon = type(d.icon) == 'string' and d.icon:match('^[%w_]+$') and #d.icon <= 32 and d.icon or nil
-    local c = type(d.coords) == 'table' and tonumber(d.coords.x) and tonumber(d.coords.y) and tonumber(d.coords.z) and d.coords or nil
-    local started = PropertyEditor.aimSign({
-        name = type(d.label) == 'string' and d.label ~= '' and DirectorKit.cut(d.label, 60) or id,
-        what = 'Interaction point', forText = 'this scenario', icon = icon or 'E', label = text,
-        scale = tonumber(d.size), lean = d.flat == true,
-        start = c and { x = tonumber(c.x), y = tonumber(c.y), z = tonumber(c.z), heading = tonumber(c.heading) } or nil,
-        onPlaced = function(x, y, z, heading, tilt)
-            SendNUIMessage({ action = 'directorPromptPlaced', id = id, x = x, y = y, z = z, heading = heading, tilt = tilt })
-        end,
-        onExit = back,
-    })
-    if not started then
-        SendNUIMessage({ action = 'directorPromptPlaced', id = id, why = 'The placer could not start' })
-        back()
-    end
-end)
-
 --- Checks a typed random-vehicle model is a vehicle this game has. { ok, model } (lower case), or { ok = false, why }.
 RegisterNUICallback('directorVehicleModel', function(d, cb)
     local name = type(d) == 'table' and type(d.model) == 'string' and d.model:lower():match('^%s*([%w_]+)%s*$') or nil

@@ -2151,10 +2151,10 @@ function markerGroup(ed, w) {
     return html + `<div class="dr-hint">${e(MARKER_SAYS[act])} Deliver the Car, Car Delivered and Bring Item To take only its shape.</div>`;
 }
 
-/** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec): how it looks
- *  when it is the one E acts on, its words and icon, its size, how far it is seen and pressed from, facing the player or
- *  flat as placed (leaning back), gone once pressed; and Place in the world, aimed as a property's sign is (app.js
- *  aimPoint). Its defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
+/** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec), under its name
+ *  in General Setup: how it looks when it is the one E acts on, its words and icon. Then its look and range: its size,
+ *  how far it is seen and pressed from, facing the player or locked as placed (leaning back), gone once pressed. Its
+ *  defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
 function promptGroup(ed, w) {
     const p = w.def;
     const t = 'def:' + w.id;
@@ -2162,20 +2162,19 @@ function promptGroup(ed, w) {
     const disc = typeof p.icon === 'string' && all[p.icon] ? all[p.icon] : '<b>E</b>';
     const text = typeof p.text === 'string' && p.text.trim() ? p.text : 'Use';
     const flat = p.billboard === false;
-    return groupHead('Prompt') + '<div class="dr-preview dr-preview-prompt">'
+    return '<div class="dr-preview dr-preview-prompt">'
         + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
         + textField(t, 'text', p.text, { label: 'Words', max: 40, placeholder: 'Use' })
         + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' })
+        + groupHead('Look and Range')
         + sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
         + sliderField(t, 'see', p.see, { label: 'Seen from', min: 1, max: 100, step: 1, fallback: 5, unit: ' m' })
         + sliderField(t, 'reach', p.reach, { label: 'Pressed from', min: 0.5, max: 10, step: 0.5, fallback: 2, unit: ' m' })
         + switchField(t, 'billboard', p.billboard, { label: 'Faces the player', fallback: true,
-            hint: 'Off: it stands flat as placed, on a wall, a prop or a table' })
+            hint: 'If enabled, the interaction prompt will always attempt to face the player. If disabled, the prompt stays locked in position, giving a 3D effect. It is recommended to leave it disabled if placed on an object or vehicle.' })
         + (flat ? sliderField(t, 'tilt', p.tilt, { label: 'Leans back', hint: '90: lying face up', min: -90, max: 90, step: 5, fallback: 0, unit: '°' }) : '')
         + switchField(t, 'once', p.once, { label: 'Gone once pressed', fallback: false,
-            hint: 'Pressed once, no card puts it up again for the rest of the run' })
-        + `<div class="dr-btns"><button class="dr-btn primary" data-act="point-aim" data-id="${e(w.id)}">Place in the world</button></div>`
-        + '<div class="dr-hint">Aim it at a wall, a prop or the floor: Q and E turn it, Enter puts it there, C leaves it where it was.</div>';
+            hint: 'Once activated, the prompt is removed from the world until the next scenario run.' });
 }
 
 // (What Spawn Logic's Always present calls a thing of each kind: its spawn, things-data.js.)
@@ -2233,8 +2232,7 @@ function worldPage(ed, w) {
     return html + groupHead('Place')
         + `<div class="dr-row"><div class="dr-where${i.placed ? '' : ' none'}">${e(i.placed || 'Not placed yet')}</div></div>`
         // In the world builder, selected there (or put down, if it is not placed yet; a door is picked).
-        // (An interaction point's own Place in the world aims it: its Prompt group. This one is the world builder.)
-        + `<div class="dr-btns"><button class="dr-btn primary" data-act="build" data-id="${e(w.id)}" title="The world builder, with this one selected">${w.kind === 'prompt' ? 'In the world builder' : i.placed ? 'Show in the world' : 'Place in the world'}</button>`
+        + `<div class="dr-btns"><button class="dr-btn primary" data-act="build" data-id="${e(w.id)}" title="The world builder, with this one selected">${i.placed ? 'Show in the world' : 'Place in the world'}</button>`
         + `<button class="dr-btn danger" data-act="remove-world" data-id="${e(w.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`;
 }
 
@@ -2248,7 +2246,8 @@ function generalFields(ed, w, i) {
     let html = '';
     // (Its name only: its id is the Director's own, which cards keep it by. No head over it but an NPC's Who: a Name
     // head over a Name field says it twice.)
-    html += (w.kind === 'npc' ? groupHead('Who') : '')
+    // (An interaction point's name heads its General Setup: its prompt's look and words follow, promptGroup.)
+    html += (w.kind === 'npc' ? groupHead('Who') : w.kind === 'prompt' ? groupHead('General Setup') : '')
         + textField(t, 'label', w.label, { label: 'Name', max: 60 })
         // A spot is only a place (for a blip, a waypoint, a drop-off): nothing exists there to make.
         // A car, a door and a container are always the run's (see worldInfo).

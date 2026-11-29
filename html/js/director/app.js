@@ -264,25 +264,6 @@ async function editLook(w, fromBuilder) {
     else showPage();
 }
 
-/** An interaction point placed in the world as a property's sign is (client/director.lua directorAimPoint): the Director
- *  steps aside, and where it is put comes back as directorPromptPlaced. In the world builder: its Done first (the camera
- *  kept), then the placer once the world is written (directorShow: aimAfter), the builder open on the point again after. */
-async function aimPoint(w, fromBuilder) {
-    commitField();
-    if (building) {
-        ed.aimAfter = w.id;
-        nuiCallback('directorBuilderDone', { aside: true });
-        return;
-    }
-    const d = w.def || {};
-    const r = await nuiCallback('directorAimPoint', { id: w.id, label: w.label || w.id, text: d.text, icon: d.icon,
-        size: d.size, flat: d.billboard === false, coords: d.coords, builder: fromBuilder === true });
-    if (r && r.ok) return;
-    status((r && r.why) || 'The placer could not open', 'error');
-    if (fromBuilder) openBuilder(w.id, true);
-    else showPage();
-}
-
 /** `model`: a random vehicle's, pressed for that one of its models (its page's Models list); else its first. */
 function sendPress(w, b, inBuilder, model) {
     const ext = w.def.ext && typeof w.def.ext === 'object' ? w.def.ext : {};
@@ -2174,12 +2155,6 @@ async function onAct(act, el) {
         case 'npc-look': {
             const w = findWorld(ed.doc, el.dataset.id);
             if (w) editLook(w);
-            return;
-        }
-        // An interaction point aimed in the world (panels.js promptGroup); in the world builder, its Done first.
-        case 'point-aim': {
-            const w = findWorld(ed.doc, el.dataset.id);
-            if (w && w.kind === 'prompt') aimPoint(w);
             return;
         }
         case 'npc-look-off': {
@@ -4734,12 +4709,6 @@ export function message(d) {
                 ed.lookAfter = null;
                 if (w && ed.page === 'editor') { editLook(w, true); break; }
             }
-            // An interaction point's Place in the world, pressed in the world builder: the same, then the placer.
-            if (ed.aimAfter) {
-                const w = ed.doc && findWorld(ed.doc, ed.aimAfter);
-                ed.aimAfter = null;
-                if (w && ed.page === 'editor') { aimPoint(w, true); break; }
-            }
             // Another resource's button that takes over, pressed in the world builder: its Done has written the world,
             // now the press (the Director steps aside, and the builder opens on the thing again once it is over).
             if (ed.pressAfter) {
@@ -4814,23 +4783,6 @@ export function message(d) {
         case 'directorThingData':
             thingData(d);
             break;
-        // An interaction point aimed in the world (client/director.lua directorAimPoint): where it went, as an edit (its
-        // heading; set flat, its lean too). `why`: the placer did not open. Left as it was, nothing comes.
-        case 'directorPromptPlaced': {
-            if (d.why) { status(d.why, 'error'); break; }
-            const w = ed.doc && typeof d.id === 'string' ? findWorld(ed.doc, d.id) : null;
-            const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
-            const x = n(d.x), y = n(d.y), z = n(d.z);
-            if (!w || w.kind !== 'prompt' || x === null || y === null || z === null) break;
-            w.def.coords = { x, y, z, heading: Math.round(((n(d.heading) || 0) % 360) * 10) / 10 };
-            if (w.def.billboard === false) {
-                const tilt = n(d.tilt);
-                if (tilt !== null && Math.abs(tilt) >= 0.5) w.def.tilt = Math.round(tilt); else delete w.def.tilt;
-            }
-            ed.changed();
-            status('Placed: Save the scenario to keep it', 'ok');
-            break;
-        }
         // A freemode NPC's look, made in the character editor (client/director.lua directorEditLook): kept on it as an
         // edit, its ped the look's, the Outfit's own parts gone (the look has its clothes). `why`: it did not open.
         case 'directorLookMade': {

@@ -26,7 +26,7 @@ T.KINDS = {
     -- A prompt a player presses (Wait for Press): its words, look and ranges on its own page (def: text, icon, size, see,
     -- reach, billboard, tilt, once; server/director/nodes_heist.lua promptSpec).
     prompt = { label = 'Interaction point', base = 'press', title = 'Interaction point', noun = 'interaction point',
-               group = 'Interaction point', place = true, builder = true, copy = true },
+               place = true, builder = true, copy = true },
     groundItem = { label = 'Item spot', base = 'item', title = 'Item spot', noun = 'item', group = 'Item',
                    needs = { key = 'item', what = 'item' }, builder = true, copy = true, spawn = 'item' },
     container = { label = 'Container', base = 'container', title = 'Container', noun = 'container', group = 'Container', runOnly = true,

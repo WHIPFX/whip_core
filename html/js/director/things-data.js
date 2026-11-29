@@ -57,7 +57,6 @@ export const THINGS = {
         "base": "press",
         "builder": true,
         "copy": true,
-        "group": "Interaction point",
         "label": "Interaction point",
         "noun": "interaction point",
         "place": true,
