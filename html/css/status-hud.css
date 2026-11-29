@@ -788,8 +788,7 @@
 
 /* ---- the notification ---- */
 
-/* The edge fades of a notice too long for the capsule: the right edge while words are past it, the
-   left once it has moved. Registered so they ease with the line rather than cutting. */
+/* A long notice's edge fades, registered so they ease in and out. */
 @property --cap-fade-l {
     syntax: '<length>';
     inherits: false;
@@ -803,8 +802,7 @@
 }
 
 #capsuleNotifyText {
-    /* The widest it opens to, padding included. ui.js reads it to know a notice will scroll before
-       the box has finished opening. */
+    /* The widest it opens to; ui.js reads it. */
     --cap-notify-max: 520px;
 
     max-width: 0;
@@ -835,17 +833,14 @@
 }
 
 .mode-notify #capsuleNotifyText {
-    /* Raised with the font size above. A notice longer than this scrolls (ui.js scrollCapsule). At
-       the 1.25 zoom this reaches ~650 real pixels from the capsule's left edge, which is still
-       well clear of anything on the other side of the screen. */
+    /* Raised with the font size above. At the 1.25 zoom this reaches ~650 real pixels from the
+       capsule's left edge, well clear of anything on the other side of the screen. */
     max-width: var(--cap-notify-max);
     padding: 0 4px;
     margin-left: 4px;
 }
 
-/* A LONG NOTICE: still, then sliding to its last word, then resting (ui.js scrollCapsule). The line
-   is its own box so it can move inside the clipped one; --cap-scroll-x and --cap-scroll-ms are the
-   distance and the time, set as it starts. */
+/* A long notice slides along to its end (ui.js scrollCapsule sets the distance and time). */
 .cap-notify-line {
     display: inline-block;
 }

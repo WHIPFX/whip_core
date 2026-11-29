@@ -51,7 +51,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     // markup — only the glyph and the tint are ever written. See renderToCapsule.
     const capsuleIcon    = capsuleBubble ? capsuleBubble.querySelector('.sh-icon') : null;
     const capsuleText    = document.getElementById('capsuleNotifyText');
-    // The words inside it, on one line that slides along when it is longer than the capsule.
+    // The line of words, which slides when a notice is too long.
     const capsuleLine    = capsuleText ? capsuleText.querySelector('.cap-notify-line') : null;
     const MAX_NOTIFS = 5;
 
@@ -112,12 +112,11 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
      */
     const NOTIF_MAX_STALE_MS = 8000;
 
-    /* A NOTICE LONGER THAN THE CAPSULE SCROLLS, rather than ending in "…": it shows still for
-       LONG_HOLD_MS, slides to its last word at LONG_SPEED_EM a second, rests there LONG_REST_MS and
-       goes. A caller's longer duration is kept: the rest at the end takes what is left of it. */
+    // A notice too long for the capsule holds still, scrolls to its end, then rests. A longer duration
+    // makes the rest longer.
     const LONG_HOLD_MS  = 2000;
     const LONG_REST_MS  = 2000;
-    const LONG_SPEED_EM = 3.5;   // the text's own size a second: about seven letters
+    const LONG_SPEED_EM = 3.5;   // about seven letters a second
 
     /** Each type's drawn mark (js/glyphs.js): a tick, a cross, an i, a !, centred in their boxes. */
     const NOTIF_GLYPHS = { success: 'success', error: 'fail', info: 'info', warning: 'warning' };
@@ -188,7 +187,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
 
         // textContent, not innerHTML: this string can carry an item name a player chose.
         capsuleLine.textContent = String(data.text || '');
-        // The last notice's scroll goes with it: no class left, so the line snaps home untransitioned.
+        // Back to the start, unscrolled.
         capsuleText.classList.remove('cap-long', 'cap-moving', 'cap-at-end');
 
         setCapsuleMode('notify');
@@ -204,8 +203,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         }
     }
 
-    /** Is the notice longer than the capsule holds? Asked of the cap the box opens to
-     *  (status-hud.css --cap-notify-max), since the box itself is still opening. */
+    /** Is the notice too long for the capsule? Uses --cap-notify-max, as the box is still opening. */
     function capsuleOverflows() {
         const cs = getComputedStyle(capsuleText);
         const room = parseFloat(cs.getPropertyValue('--cap-notify-max'))
@@ -213,8 +211,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         return capsuleLine.offsetWidth > room;
     }
 
-    /** A long notice's still moment is over: slide it to its last word, then rest it there. The
-     *  distance is measured now, from the box as it opened. */
+    /** Slide a long notice to its end, then rest it there. */
     function scrollCapsule(duration) {
         if (capsuleMode() !== 'notify') { finishCapsule(); return; }
 
