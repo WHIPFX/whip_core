@@ -42,9 +42,11 @@ html, body {
 .row {
     display: flex;
     align-items: center;
-    /* A little breathing room at the left edge so a glyph's shadow is not clipped
-       by the texture boundary. */
-    padding: 0 8px;
+    /* Room at the left edge for the first glyph's outline and soft drop (the span's padding, below): the texture's
+       edge must not cut them. In em, as everything here: the rows are painted at the screen's resolution
+       (client/interact_world.lua LABEL_SCALE), so the look is a fraction of the type, never a pixel count. Lua reads
+       this padding as LABEL_PAD. */
+    padding: 0 0.3em;
     overflow: hidden;
 }
 
@@ -53,8 +55,14 @@ html, body {
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 700;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
     color: #fff;
+    /* THE OUTLINE AND THE SOFT DROP LIE OUTSIDE THE GLYPHS, and overflow (for the ellipsis) clips at this box's padding
+       edge: without room here the drop's blur was cut into a hard-edged band and the first letter's outline clipped (a
+       C's, a P's). The padding gives them that room, the margin takes it back, so the words stand where they did. */
+    padding: 0.2em 0.28em 0.34em;
+    margin: -0.2em -0.28em -0.34em;
 
     /* A HARD BLACK OUTLINE, DRAWN AS EIGHT OFFSET COPIES.
        All the legibility work has to happen IN the texture: there is no panel
@@ -68,13 +76,13 @@ html, body {
        shape and simply gains an edge. The four diagonals alone leave gaps on the
        verticals, hence all eight.
 
-       3px suits the ~54px type these rows are set at; it is a fraction of the
-       glyph, not a fixed pixel look, because this is a texture that gets scaled. */
+       0.056em is the 3px that suits the ~54px type of a 96px row: a fraction of
+       the glyph, not a fixed pixel look, because this is a texture that gets scaled. */
     text-shadow:
-        -3px -3px 0 #000,  0 -3px 0 #000,  3px -3px 0 #000,
-        -3px  0   0 #000,                  3px  0   0 #000,
-        -3px  3px 0 #000,  0  3px 0 #000,  3px  3px 0 #000,
-         0 4px 14px rgba(0, 0, 0, 0.9);
+        -0.056em -0.056em 0 #000,  0 -0.056em 0 #000,  0.056em -0.056em 0 #000,
+        -0.056em  0       0 #000,                      0.056em  0       0 #000,
+        -0.056em  0.056em 0 #000,  0  0.056em 0 #000,  0.056em  0.056em 0 #000,
+         0 0.075em 0.26em rgba(0, 0, 0, 0.9);
 }
 </style>
 </head>
@@ -91,16 +99,21 @@ html, body {
     // nothing for the look in the stylesheet above.
     var fmts = [];
 
+    // A style's outline is in pixels of the 96px row's ~54px type (Config.Interact3D styles): as a share of the type here,
+    // so it is the same look at any row height.
+    var BASE_TYPE = 96 * 0.56;
+
     /** The outline as eight offset copies (see the stylesheet), `px` wide, and the soft drop. */
     function shadowFor(px, colour, soft) {
         var parts = [];
         if (px > 0) {
+            var em = Math.round((px / BASE_TYPE) * 1000) / 1000;
             var o = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
             for (var i = 0; i < o.length; i++) {
-                parts.push((o[i][0] * px) + 'px ' + (o[i][1] * px) + 'px 0 ' + colour);
+                parts.push((o[i][0] * em) + 'em ' + (o[i][1] * em) + 'em 0 ' + colour);
             }
         }
-        if (soft) parts.push('0 4px 14px rgba(0, 0, 0, 0.9)');
+        if (soft) parts.push('0 0.075em 0.26em rgba(0, 0, 0, 0.9)');
         return parts.length ? parts.join(', ') : 'none';
     }
 
@@ -122,7 +135,7 @@ html, body {
         var colour = /^#[0-9a-f]{6}$/i.test(f.outlineColour || '') ? f.outlineColour : '#000';
         span.style.textShadow = shadowFor(px, colour, f.shadow !== false);
         span.style.textTransform = f.case === 'upper' ? 'uppercase' : '';
-        span.style.letterSpacing = f.case === 'upper' ? '2px' : '';
+        span.style.letterSpacing = f.case === 'upper' ? '0.037em' : '';
     }
 
     function build() {

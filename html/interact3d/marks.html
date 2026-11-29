@@ -96,7 +96,7 @@ html, body {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0 16px;   /* (the first glyph's soft drop, inside the cell) */
     gap: 2px;
     overflow: hidden;
 }
@@ -106,10 +106,17 @@ html, body {
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 700;
+    line-height: 1.12;
     color: #fff;
 }
+/* THE OUTLINE AND THE SOFT DROP LIE OUTSIDE THE GLYPHS, and overflow (for the ellipsis) clips at a span's padding edge:
+   without room there the drop's blur was cut into a hard-edged band and the first letter's outline clipped (a C's, a
+   P's). Each span's padding holds its own (the drop reaches its blur round its offset), its margin takes it back. */
 .text .name {
     letter-spacing: 0.5px;
+    padding: 10px 14px 18px;
+    margin: -10px -14px -18px;
+    max-width: calc(100% + 28px);
     text-shadow:
         -3px -3px 0 #000,  0 -3px 0 #000,  3px -3px 0 #000,
         -3px  0   0 #000,                  3px  0   0 #000,
@@ -118,6 +125,9 @@ html, body {
 }
 .text .detail {
     letter-spacing: 0.4px;
+    padding: 7px 10px 13px;
+    margin: -7px -10px -13px;
+    max-width: calc(100% + 20px);
     color: rgba(255, 255, 255, 0.86);
     text-shadow:
         -2px -2px 0 #000,  0 -2px 0 #000,  2px -2px 0 #000,
@@ -181,6 +191,10 @@ html, body {
     // Lua's numbers (the setup message); these only so the page is not blank opened in a browser.
     var state = { cell: 128, text: 640, slots: 12, kinds: [] };
     var slots = [];
+    // LAID OUT IN A 128PX CELL, PAINTED AT LUA'S. Every size in this page (the disc's edge, the outline, the stem) is a
+    // 128px cell's; Lua sizes the cell to the screen (client/world_marks.lua CELL), and the atlas is scaled up to it by
+    // one transform, which the browser paints sharp at that size: one look, at any resolution.
+    var BASE = 128;
 
     /** An icon by name, or a key's letter (a prompt with no icon shows its key, as the focused prompt does). */
     function glyphHtml(name) {
@@ -189,7 +203,7 @@ html, body {
         if (g) return '<span class="glyph">' + g + '</span>';
         var text = String(name).replace(/[<&"]/g, '');
         if (text.length > 3) return '';
-        return '<span class="key" style="font-size:' + Math.round(state.cell * (text.length === 1 ? 0.42 : 0.28)) + 'px">'
+        return '<span class="key" style="font-size:' + Math.round(BASE * (text.length === 1 ? 0.42 : 0.28)) + 'px">'
              + text + '</span>';
     }
 
@@ -240,7 +254,7 @@ html, body {
     }
 
     function paintSlot(i) {
-        var c = state.cell, s = slots[i];
+        var c = BASE, s = slots[i];
         var row = document.getElementById('slot' + i);
         if (!row || !s) return;
         var ring = s.ring ? ' ring' : '';
@@ -257,14 +271,18 @@ html, body {
     }
 
     function build() {
-        var c = state.cell, t = state.text, n = state.slots;
+        // (The layout in BASE cells; the page, and so the texture, in Lua's.)
+        var scale = state.cell / BASE;
+        var c = BASE, t = Math.round(state.text / scale), n = state.slots;
         var w = c * 2 + t, h = c * (n + 3);
-        document.documentElement.style.width = w + 'px';
-        document.documentElement.style.height = h + 'px';
-        document.body.style.width = w + 'px';
-        document.body.style.height = h + 'px';
+        document.documentElement.style.width = Math.round(w * scale) + 'px';
+        document.documentElement.style.height = Math.round(h * scale) + 'px';
+        document.body.style.width = Math.round(w * scale) + 'px';
+        document.body.style.height = Math.round(h * scale) + 'px';
         atlas.style.width = w + 'px';
         atlas.style.height = h + 'px';
+        atlas.style.transformOrigin = '0 0';
+        atlas.style.transform = scale !== 1 ? 'scale(' + scale + ')' : '';
         atlas.innerHTML = '';
 
         for (var i = 0; i < n; i++) {
