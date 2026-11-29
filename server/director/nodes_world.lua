@@ -1314,11 +1314,11 @@ define(DirectorNodes.eachOutcome({
     },
 }, { key = 'car', pin = 'out', since = 3 }))
 
--- (Several drop-offs: an outcome for each, unless One for all.)
+-- (Several drop-offs or cars: an outcome for each drop-off, or for each car, unless One for all.)
 define(DirectorNodes.eachOutcome({
     type = 'vehicle.reached', v = 3, category = 'world', title = 'Car Delivered',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Waits until a player in the scenario drives one of the scenario\'s cars picked to one of the placed things picked (a drop-off spot: each with its own outcome, or all with one). Car lost: every one is gone, blown up or sunk.',
+    desc = 'Waits until a player in the scenario drives one of the scenario\'s cars picked to one of the placed things picked (a drop-off spot): one outcome, or one for each drop-off or for each car. Car lost: every one is gone, blown up or sunk.',
     outputs = { 'reached', 'lost', 'timeout' },
     labels = { lost = 'Car lost', timeout = 'Too late' },
     latent = true,
@@ -1358,8 +1358,10 @@ define(DirectorNodes.eachOutcome({
                         for _, pl in ipairs(places) do
                             local ok, src = DirectorSpots.delivered(ctx, pl.spot, ent, pl.at, radius, driven)
                             if ok then
-                                local at = pl.id
-                                local out = DirectorNodes.outFor(ctx, 'reached', function(id) return id == at end)
+                                -- (Its outcome: the drop-off's, or the car's: whichever its Outcomes follows.)
+                                local at, carW = pl.id, c.id
+                                local out = DirectorNodes.outFor(ctx, 'reached', {
+                                    at = function(id) return id == at end, car = function(id) return id == carW end })
                                 if not src then return out end
                                 Director.event(ctx.run, ctx.node.id, 'delivered', src)
                                 return out, { source = src }
@@ -1375,7 +1377,8 @@ define(DirectorNodes.eachOutcome({
         if seconds then ctx:after(seconds * 1000, 'timeout') end
         return nil
     end,
-}, { key = 'at', pin = 'reached', since = 3 }))
+}, { key = 'at', pin = 'reached', since = 3, under = 'at', also = { key = 'car', value = 'car' },
+     field = { optionLabels = { any = 'One for all', each = 'One per drop-off', car = 'One per car' } } }))
 
 -- ============================================
 -- Drop Item: any item, anywhere

@@ -511,6 +511,57 @@ RegisterTestModule({
             local def = DirectorNodes.get('npc.killed') --[[@as table]]
             assertEqual(def.upgrade({ npc = 'g1' }, 1).npc[1], 'g1', 'its own upgrade still runs first')
         end },
+        -- ---- a second list: the car cards, one per drop-off or one per car ----
+        { name = 'Goal: Deliver the Car, One per car: the car delivered goes out of its own', fn = function()
+            for _, case in ipairs({ { car = 2, want = 'succeeded' }, { car = 1, want = 'failed' } }) do
+                reset()
+                cars[1], cars[2] = { at = vec(0.0, 0.0, 0.0) }, { at = vec(0.0, 0.0, 0.0) }
+                local key = 'mt_c' .. case.car
+                local run = start(key, oneCard('goal.deliverCar', { car = { 'c1', 'c2' }, at = { 'a' }, outcomes = 'car', radius = 5, driven = false },
+                    { 'done2', 'done1', 'lost' }, 3))
+                run.world.c1, run.world.c2 = { vehicleId = 1 }, { vehicleId = 2 }
+                tick(30)
+                cars[case.car].at = vec(100.0, 0.0, 0.0)
+                tick(30)
+                assertEqual(run.status, case.want, 'car ' .. case.car .. ': its own outcome (' .. tostring(run.reason) .. ')')
+                stop(key)
+            end
+        end },
+        { name = 'Car Delivered, One per car and One per drop-off: the car\'s, then the drop-off\'s', fn = function()
+            for _, case in ipairs({ { outcomes = 'car', pins = { 'reached2', 'reached1' } }, { outcomes = 'each', pins = { 'reached1', 'reached2' } } }) do
+                reset()
+                cars[1], cars[2] = { at = vec(0.0, 0.0, 0.0) }, { at = vec(0.0, 0.0, 0.0) }
+                local key = 'mt_r' .. case.outcomes
+                local run = start(key, oneCard('vehicle.reached', { car = { 'c1', 'c2' }, at = { 'a', 'b' }, outcomes = case.outcomes,
+                    radius = 5, driven = false }, { case.pins[1], case.pins[2], 'lost' }, 3))
+                run.world.c1, run.world.c2 = { vehicleId = 1 }, { vehicleId = 2 }
+                tick(30)
+                cars[2].at = vec(100.0, 0.0, 0.0)   -- the second car, to the first drop-off
+                tick(30)
+                assertEqual(run.status, 'succeeded', case.outcomes .. ': out of ' .. case.pins[1] .. ' (' .. tostring(run.reason) .. ')')
+                stop(key)
+            end
+        end },
+        { name = 'The car cards\' outcomes: the list picked, its entries; Check names the car; each car of each: the one', fn = function()
+            local def = DirectorNodes.get('goal.deliverCar') --[[@as table]]
+            local pw, F = def.pinWhen, def.props
+            local byCar = { car = { 'c1', 'c2', 'c3' }, at = { 'a' }, outcomes = 'car' }
+            assertTrue(holds(pw.done3, byCar, F) and not holds(pw.done4, byCar, F), 'one per car: three')
+            assertFalse(holds(pw.done, byCar, F), 'not the one')
+            local byDrop = { car = { 'c1', 'c2', 'c3' }, at = { 'a' } }
+            assertTrue(holds(pw.done, byDrop, F) and not holds(pw.done1, byDrop, F), 'one per drop-off, one drop-off: the one')
+            local unset = { car = { 'c1', 'c2', 'c3' }, at = { 'a', 'b' } }
+            assertTrue(holds(pw.done2, unset, F) and not holds(pw.done3, unset, F), 'left unset: one per drop-off')
+            local every = { car = { 'c1', 'c2' }, at = { 'a', 'b' }, which = 'all', outcomes = 'car' }
+            assertTrue(holds(pw.done, every, F) and not holds(pw.done1, every, F), 'each car of each: the one')
+            local field
+            for _, f in ipairs(F) do if f.key == 'outcomes' then field = f end end
+            assertEqual(field and table.concat(field.options, ','), 'any,each,car', 'three choices')
+            assertEqual(field and field.optionLabels.car, 'One per car', 'One per car')
+            assertTrue(holds(field.when, { car = { 'c1', 'c2' }, at = { 'a' } }, F), 'asked with two cars and one drop-off')
+            assertEqual(def.pinName(byCar, 'done2', { c2 = { id = 'c2', label = 'The van' } }), 'the outcome for "The van"', 'named by its car')
+            for _, p in ipairs({ pw.done, pw.done1, field.when }) do assertNil(DirectorFields.whenProblem(p), 'a when Check takes') end
+        end },
         -- ---- numbered slots: Collect's and Player Has Item?'s items ----
         { name = 'Goal: Collect, Individual item (a new card): the first kind to its number goes out of its own', fn = function()
             reset()

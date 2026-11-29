@@ -16,7 +16,7 @@ import { normalise, History, makeNode, duplicateNodes, removeNodes, findNode, fi
     slug, isId, renameWorld, renameVar, usesOfWorld, usesOfWorlds, usesOfVar, addLink, problemCards,
     copyNodes, pasteNodes, makeComment, removeComment, findComment, insertReroute,
     unpackDoc, packDoc, eachVariant, newVariant, removeVariant, renameVariant, moveVariant, variantList, variantLabel,
-    sharedIds, MAX_VARIANTS, listOf, followEach } from './doc.js';
+    sharedIds, MAX_VARIANTS, listOf, followEach, eachKey } from './doc.js';
 import { plural, clock } from '../wp/format.js';
 import { Canvas, GEO, REROUTE, couldNot, opensMenu } from './canvas.js';
 import { openSearch, openMenu, closeSearch, isSearchOpen, CATEGORY_TITLE } from './search.js';
@@ -3159,13 +3159,13 @@ function turnGhost(el, done) {
 }
 
 /** `back`: opened again after a take recorded in it (client/director.lua keeps its camera, and its Configure opens). */
-/** A 'worlds' field's list written (panels.js worldsOf). On a card with one outcome for each of it, its wires follow
- *  their entries (doc.js followEach). */
+/** A 'worlds' field's list written (panels.js worldsOf). On a card with one outcome for each of it (the list its
+ *  Outcomes follows: doc.js eachKey), its wires follow their entries (doc.js followEach). */
 function setWorlds(n, k, list) {
     const before = { ...n.props };
     if (list.length) n.props[k] = list; else delete n.props[k];
     const def = ed.cards.get(n.type);
-    if (def && def.each && def.each.key === k) followEach(ed.doc, n, def, before);
+    if (def && def.each && eachKey(def, n.props) === k) followEach(ed.doc, n, def, before);
 }
 
 /** The item picker over the page, for field `k` of `t` (an item field's press; Create Container's new slot item).

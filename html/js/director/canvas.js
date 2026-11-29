@@ -39,7 +39,7 @@
 // ========================================
 
 import { escapeHtml } from '../utils.js';
-import { findNode, addLink, breakPin, isWired, removeLink, findComment, COMMENT_MIN, COMMENT_TEXT_MAX } from './doc.js';
+import { findNode, addLink, breakPin, isWired, removeLink, findComment, COMMENT_MIN, COMMENT_TEXT_MAX, eachKey } from './doc.js';
 import { holds } from './when.js';
 import { groupName } from './refs.js';
 import { getItemDefs } from '../core/item-defs.js';
@@ -104,7 +104,7 @@ function eachName(doc, node, def, i) {
         const d = (getItemDefs() || {})[item];
         return d && d.name ? d.name : item;
     }
-    const v = props[def.each.key];
+    const v = props[eachKey(def, props)];
     const entry = Array.isArray(v) ? v[i - 1] : (i === 1 ? v : undefined);
     if (typeof entry !== 'string' || !entry) return `For ${i}`;
     const g = groupName(entry);

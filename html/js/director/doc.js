@@ -412,6 +412,14 @@ export function breakPin(doc, nodeId, pin, side) {
 
 export function removeLink(doc, id) { doc.links = doc.links.filter((l) => l.id !== id); }
 
+/** The list a card's outcomes for each follow (its type's `each`): its own key, or a second list's (`also`: Deliver the
+ *  Car's cars) while its Outcomes is that one's value. */
+export function eachKey(def, props) {
+    const e = def && def.each;
+    if (!e) return null;
+    return e.also && props && props.outcomes === e.also.value ? e.also.key : e.key;
+}
+
 /** A card with one outcome for each entry of a list (its type's `each`: server/director/nodes.lua eachOutcome) whose
  *  list was just written: its wires follow their entries. One whose entry moved along the list moves with it; one whose
  *  entry went goes too; down to one entry, its wire is on the card's one outcome, and from one to several, on that
@@ -419,6 +427,9 @@ export function removeLink(doc, id) { doc.links = doc.links.filter((l) => l.id !
 export function followEach(doc, node, def, before) {
     const e = def && def.each;
     if (!e || !e.on || !node || !before) return;
+    // (A card with a second list, `also`: the one its Outcomes follows. A list it does not follow leaves the wires.)
+    const key = eachKey(def, node.props);
+    if (!Array.isArray(e.slots) && JSON.stringify(before[key]) === JSON.stringify(node.props[key])) return;
     const was = holds(e.on, before, def.props), is = holds(e.on, node.props, def.props);
     if (!was && !is) return;
     // A card's numbered slots (Collect's item, item2..): each slot keeps its number, so only a slot emptied takes its
@@ -445,7 +456,7 @@ export function followEach(doc, node, def, before) {
         return;
     }
     const asList = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : []);
-    const oldList = asList(before[e.key]), newList = asList(node.props[e.key]);
+    const oldList = asList(before[key]), newList = asList(node.props[key]);
     /** The entry an outcome of this card was for, or undefined (another outcome, or none). */
     const entryOf = (pin) => {
         if (!was) return pin === e.pin ? oldList[0] : undefined;

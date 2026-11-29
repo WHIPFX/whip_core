@@ -1,5 +1,5 @@
 -- Interaction points (a placed thing of kind 'prompt'): Wait for Press puts each one up with its own words, look and
--- ranges; one set Gone once pressed is not put up again in that run; Wait for Menu on one takes its place and look; and
+-- ranges; one set Gone once pressed is not put up again in that run; an Interaction Menu on one takes its place and look; and
 -- a Wait for Press saved before them (its words on the card, at spots and things) reads as points at those spots.
 -- Against the real Director:
 --   MEMCAP_MB=512 lua54 guard.lua harness.lua prompts_module.lua
@@ -94,7 +94,7 @@ RegisterTestModule({
             assertEqual(pointCount(), 1, 'one up')
             stop('ip_2')
         end },
-        { name = 'Wait for Menu on a point: its place and look, the menu\'s own words', fn = function()
+        { name = 'Interaction Menu on a point: its place and look, the menu\'s own words', fn = function()
             reset()
             local world = { point('p1', 100.0, { text = 'Not this', billboard = false, size = 2, see = 20 }) }
             start('ip_3', doc(world, { n('s', 'scenario.started', {}, 1), n('m', 'point.menu', { at = { 'p1' }, label = 'Terminal', item1 = 'Hack' }, 1),
