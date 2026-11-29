@@ -115,7 +115,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     /* A NOTICE LONGER THAN THE CAPSULE SCROLLS, rather than ending in "…": it shows still for
        LONG_HOLD_MS, slides to its last word at LONG_SPEED_EM a second, rests there LONG_REST_MS and
        goes. A caller's longer duration is kept: the rest at the end takes what is left of it. */
-    const LONG_HOLD_MS  = 3000;
+    const LONG_HOLD_MS  = 2000;
     const LONG_REST_MS  = 2000;
     const LONG_SPEED_EM = 3.5;   // the text's own size a second: about seven letters
 
