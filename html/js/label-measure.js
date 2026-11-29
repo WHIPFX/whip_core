@@ -32,11 +32,12 @@ async function measure(d) {
     const px = Number(d.px) || 54;
     await fontReady(weight);
     ctx.font = `${weight} ${px}px "${FAMILY}", "Segoe UI", sans-serif`;
-    // label.html's letter-spacing: 0.01em, or 0.037em for upper case (applyFmt).
-    const spacing = (upper ? 0.037 : 0.01) * px;
+    // label.html's letter-spacing: none, or 0.037 of the type for upper case (its lookOf). Measured as a canvas lays it
+    // out, as label.html draws it (js/outlined-text.js).
+    const spacing = (upper ? 0.037 : 0) * px;
     const width = ctx.measureText(text).width + spacing * Array.from(text).length;
-    // A label too wide for its row is set smaller until it fits (label.html fit()), so never more than the row's room
-    // (Lua sends it: the row less its padding each side).
+    // A label too wide for its row is set smaller until it fits (label.html's fit), so never more than the row's room
+    // (Lua sends it: the row less its margin each side).
     const max = Number(d.max) > 0 ? Number(d.max) : Infinity;
     nuiCallback('i3dMeasured', { key: d.key, px: Math.min(max, Math.round(width)) });
 }
