@@ -510,7 +510,7 @@ ConfigSchema = {
               help = 'How close dropped items must be to show in the Ground panel, and the furthest a drop can land.' },
             { path = 'ItemNotices.enabled', type = 'bool',
               label = 'Item notices',
-              help = 'On: the item\'s picture and how many show for a second in the capsule at the bottom, in green, whenever a player gets an item, however it came (a shop, a job, an admin, a pick up, another player).' },
+              help = 'On: the item\'s picture and how many show for two seconds in the capsule at the bottom, in green, whenever a player gets an item, however it came (a shop, a job, an admin, a pick up, another player).' },
             { path = 'ItemNotices.removed', type = 'bool', shownWhen = { path = 'ItemNotices.enabled', equals = true },
               label = 'Notices for items lost',
               help = 'On: items leaving a player\'s inventory show too, in red (used, sold, put in a stash, taken). Off: only what they get.' },

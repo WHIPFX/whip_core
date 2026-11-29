@@ -466,18 +466,18 @@ window.addEventListener('resize', () => {
 //
 // server/item_notices.lua says what changed (whip_core:item:added / :removed, so every way an item comes or goes).
 // It shows as one part: the item's picture in the disc, ringed, and its name and how many, in green (got) or red
-// (lost), for ITEM_MS. Several in a row take turns on the same part: each second it rolls down to the next, the new
-// one dropping in from the top with a little spring, like one pull of a slot machine's lever. The same item again
-// while it shows or waits adds to its count; while it shows, its words bump and its second starts again. A name too
-// long for the part holds still for ITEM_MS, scrolls to its end, rests ITEM_MS, then the next comes.
+// (lost), for ITEM_MS. Several in a row take turns on the same part: when one's time is up it rolls down to the next,
+// the new one dropping in from the top with a little spring, like one pull of a slot machine's lever. The same item
+// again while it shows or waits adds to its count; while it shows, its words bump and its time starts again. A name
+// too long for the part holds still for ITEM_MS, scrolls to its end, rests ITEM_MS, then the next comes.
 
-const ITEM_MS = 1000;
+const ITEM_MS = 2000;
 const ROLL_MS = 460;          // css: .dt-reel-strip.rolling, the words' delay included
 const SCROLL_EM = 3.5;        // a long name's scroll, the words' own size a second
 const BUMP_MS = 400;          // css: .dt-reel-word.dt-bump
 const MAX_WAITING = 5;
 
-/** phase: 'roll' (rolling in), 'hold' (its second), 'still' / 'scroll' / 'end' (a long name's). */
+/** phase: 'roll' (rolling in), 'hold' (its time), 'still' / 'scroll' / 'end' (a long name's). */
 const reel = { cur: null, waiting: [], timer: null, phase: '' };
 
 /** "Burger x2". */
@@ -611,7 +611,7 @@ function nextItem() {
     removePart('items');
 }
 
-/** More of the one showing: the words bump, and its second starts again (a long name's still or rest). */
+/** More of the one showing: the words bump, and its time starts again (a long name's still or rest). */
 function topUp(e) {
     const { c, box } = itemsPart();
     change(c, () => {

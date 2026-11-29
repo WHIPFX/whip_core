@@ -4,7 +4,7 @@
 local SERVER = 'Deliver the package to Vespucci Beach'
 local LONG   = 'Pißwasser Lager, Special Reserve Bottle (Limited Edition)'
 local SHOW_MS = 8000
-local LONG_MS = 12000   -- the cases with an item stream: about eight seconds of reel, and a little after
+local LONG_MS = 16000   -- the cases with an item stream: about fifteen seconds of reel, and a little after
 
 local run = 0   -- a new case's run; an older one's clean-up leaves it alone
 
@@ -55,7 +55,7 @@ local CASES = {
     { 'bar',        'a timed action alone',                            function() bar('Picking the lock') end },
     { 'server',     'the server\'s text with its countdown',           function() server() clearAfter() end },
     { 'items',      'three items in a row: the reel',                  function() item('food', 2) item('drink', 1) item('bandage', 3, false) end },
-    { 'merge',      'the same item five times: the count bumps, its second starts again', function()
+    { 'merge',      'the same item five times: the count bumps, its time starts again', function()
         for i = 0, 4 do
             SetTimeout(i * 700, function() item('food', i + 1) end)
         end
