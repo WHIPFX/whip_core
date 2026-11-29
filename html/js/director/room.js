@@ -8,14 +8,16 @@
 //
 // THE OTHERS, each in their own colour (this page is drawn as it always is):
 //   their pointer on the blueprint, in the blueprint's own units (it lands on the same card whatever each one's pan and
-//   zoom); the cards they have picked, ringed, their name over them; the field they are typing in, ringed; who is in,
-//   in the dock and over the world builder. Only on the variant this page has open (each variant's cards are its own).
+//   zoom); the cards they have picked, ringed, their name over them; the field they last pressed or typed in, ringed
+//   while it is on their page; who is in, in the dock and over the world builder. Only on the variant this page has
+//   open (each variant's cards are its own).
 //   A card another is dragging is theirs until they let go (app.js ed.heldBy).
 //
 // What this page says of itself goes to the game (directorPresence) when it changes, at most every SEND_MS, and only
 // while someone else is in the room: where it is (the editor, the world builder, a test, away), the variant open, the
-// pointer on the blueprint, the cards picked, the thing and the field it is on, and what it is dragging. The game adds
-// what the world builder knows (its camera, the spot under its pointer, the thing it moves).
+// pointer on the blueprint, the cards picked, the thing and the field it is on (and, its page open, the tab: Configuring),
+// and what it is dragging. The game adds what the world builder knows (its camera, the spot under its pointer, the thing
+// it moves, a drive it records).
 // ========================================
 
 import { nuiCallback } from '../utils.js';
@@ -49,7 +51,8 @@ const rgbOf = (m) => `rgb(${m.rgb[0]}, ${m.rgb[1]}, ${m.rgb[2]})`;
 const ours = () => !!(host && key && host.ed.key === key && host.ed.doc && !host.ed.demo);
 
 /** The page's parts (app.js): ed, canvas, where(), variant(), packed(), setCanon(c), dragging(), dragOf(), thingOn(),
- *  applied(ops), saved(e), takeDoc(doc, o), reapply(ops), watch(known) -> Promise of its answer. */
+ *  doing() (its page open: 'cfg:' and its tab), applied(ops), saved(e), takeDoc(doc, o), reapply(ops),
+ *  watch(known) -> Promise of its answer. */
 export function initRoom(h) {
     host = h;
     const root = h.canvas.root;
@@ -57,9 +60,12 @@ export function initRoom(h) {
     root.addEventListener('mouseleave', () => { pointer = null; roomSay(); });
     // (A wheel zoom moves what is under a still pointer: said again.)
     root.addEventListener('wheel', (ev) => { pointer = h.canvas.toWorld(ev.clientX, ev.clientY); roomSay(); }, { passive: true });
-    // The field this page is in, as it comes and goes.
-    document.addEventListener('focusin', () => roomSay());
+    // The field this page is in, as it comes and goes; the last one pressed or typed in stays theirs (a switch or a
+    // key is drawn again when it changes, and loses the focus).
+    document.addEventListener('focusin', (ev) => { touched(ev.target); roomSay(); });
     document.addEventListener('focusout', () => setTimeout(roomSay, 0));
+    document.addEventListener('pointerdown', (ev) => { touched(ev.target); roomSay(); }, true);
+    document.addEventListener('change', (ev) => { touched(ev.target); roomSay(); }, true);
     layer = document.createElement('div');
     layer.className = 'dr-peers';
     h.canvas.world.appendChild(layer);
@@ -145,6 +151,18 @@ export function roomSettle() { return roomOn() ? sync.settle() : Promise.resolve
 /** What is not sent yet, sent now (the screen closing). */
 export function roomFlushNow() { if (roomOn()) sync.flush(false); }
 
+/** What this page made that the room has not taken in: its batches on their way, and its changes not sent yet. */
+export function roomPending() {
+    return roomOn() ? sync.inflight.flatMap((b) => b.ops).concat(sync.unsent()) : [];
+}
+
+/** This page's own changes (roomPending), put back on the room's scenario as this page has it now, and sent to it. */
+export function roomPutBack(ops) {
+    if (!roomOn() || !ops || !ops.length) return;
+    host.reapply(ops);
+    sync.flush(false);
+}
+
 /** This page saved the room's scenario: heard as the others hear it (sync.js: once what was saved is in here). */
 export function roomSaved(e) {
     if (roomOn()) sync.receive({ kind: 'saved', roomId: sync.roomId, seq: e.seq, rev: e.rev, problems: e.problems, mine: true });
@@ -170,15 +188,40 @@ async function resync(keepMine) {
 // Saying where this page is
 // ============================================================
 
-/** The field this page is in (a Director field: its data-t and data-k), or ''. */
-function fieldNow() {
-    let a = document.activeElement;
+/** A Director field an element is (or is in: a switch's knob, a key of a row of them): its data-t and data-k, or ''. */
+function fieldOf(el) {
+    let a = el && el.nodeType === 1 ? el : null;
     // (A list is whip's box over its select: dropdown.js.)
     if (a && a.classList && a.classList.contains('dr-dd') && a.parentNode) a = a.parentNode.querySelector('select') || a;
+    if (a && !(a.dataset && a.dataset.t && a.dataset.k)) a = a.closest('[data-t][data-k]');
     if (!a || !a.dataset || !a.dataset.t || !a.dataset.k) return '';
     if (!a.closest('#director, .fz-cfg, .fz-bp')) return '';
     const f = a.dataset.t + '|' + a.dataset.k;
     return REF_OK.test(f) ? f : '';
+}
+
+let lastField = '';   // the field last pressed, typed or picked in: theirs until another is, or it is not on the page
+
+/** A press, a focus or a change on the page: the field it was on, if any, is the last one. */
+function touched(el) {
+    const f = fieldOf(el);
+    if (f) lastField = f;
+}
+
+/** Is that field on the page now (its page open, drawn again or not)? */
+function shown(f) {
+    const cut = f.lastIndexOf('|');
+    const t = f.slice(0, cut), k = f.slice(cut + 1);
+    if (!REF_OK.test(t) || !REF_OK.test(k)) return false;
+    return !!document.querySelector(`:is(#director, .fz-cfg, .fz-bp) [data-t="${t}"][data-k="${k}"]`);
+}
+
+/** The field this page is in: the one with the focus, else the last one pressed while it is still on the page, or ''. */
+function fieldNow() {
+    const f = fieldOf(document.activeElement);
+    if (f) { lastField = f; return f; }
+    if (lastField && !shown(lastField)) lastField = '';
+    return lastField;
 }
 
 function stateNow() {
@@ -200,6 +243,8 @@ function stateNow() {
         thing: thing && REF_OK.test('thing:' + thing) ? 'thing:' + thing : '',
         field: fieldNow(),
         drag: drag && REF_OK.test(drag) ? drag : '',
+        // (Its page open: Configuring, and the tab it is on.)
+        act: thing && host.doing ? host.doing() : '',
     };
 }
 

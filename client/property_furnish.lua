@@ -2083,8 +2083,10 @@ RegisterNUICallback('furnishWhere', function(_, cb)
                    label = x and x.label or nil, x = it.x, y = it.y }
     end
     local c, rot = FreeCam.getCoord(), FreeCam.getRot()
+    -- (The Director's: the others with the scenario open, where they are: client/director_room.lua.)
+    local peers = session and session.page and session.page.director and DirectorRoom.mapPeers() or nil
     cb({ items = out, selected = selected,
-         cam = c and rot and { x = c.x, y = c.y, heading = rot.z } or nil })
+         cam = c and rot and { x = c.x, y = c.y, heading = rot.z } or nil, peers = peers })
 end)
 
 --- A text field in the editor gained or lost focus. With KeepInput every typed letter is also a control press,

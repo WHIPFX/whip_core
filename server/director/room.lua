@@ -552,6 +552,13 @@ CAM[#CAM + 1] = { 'yaw', 'number', -360, 360, 0 }
 CAM[#CAM + 1] = { 'fov', 'number', 5, 130, 50 }
 local HOLD = vec()
 HOLD[#HOLD + 1] = { 'h', 'number', -360, 360, 0 }
+-- The car of a drive being recorded: where it is, turned, how fast it goes, and which attempt.
+local REC = vec()
+for _, k in ipairs({ 'rx', 'ry', 'rz' }) do REC[#REC + 1] = { k, 'number', -360, 360, 0 } end
+for _, k in ipairs({ 'vx', 'vy', 'vz' }) do REC[#REC + 1] = { k, 'number', -200, 200, 0 } end
+REC[#REC + 1] = { 'n', 'int', 0, 1000000000, 0 }
+-- What a member does to the thing they are on: Configuring and its page's tab, or recording its drive.
+local DOING = '^cfg:[%w ]+$'
 
 -- (The page sends this at most every 100 ms while something in it changes: client/director_room.lua.)
 SecureEvent('whip_core:server:directorPresence', {
@@ -575,8 +582,12 @@ SecureEvent('whip_core:server:directorPresence', {
         { 'drag', 'string', 160, '' },
         { 'hasHold', 'bool', false },
         { 'hold', 'record', HOLD },
+        { 'act', 'string', 40, '' },
+        { 'hasRec', 'bool', false },
+        { 'rec', 'record', REC },
     },
-}, function(source, _, where, variant, cursor, cx, cy, sel, hasCam, cam, hasAim, aim, thing, field, drag, hasHold, hold)
+}, function(source, _, where, variant, cursor, cx, cy, sel, hasCam, cam, hasAim, aim, thing, field, drag, hasHold, hold,
+            act, hasRec, recPose)
     local key = roomOf[source]
     local room = key and rooms[key]
     local me = room and room.members[source]
@@ -584,6 +595,9 @@ SecureEvent('whip_core:server:directorPresence', {
     if not me then return end
     local moved = me.presence.where ~= where
     local inBuilder = where == 'builder'
+    thing = thing ~= '' and thing:match(REF) and thing or nil
+    -- (Recording a drive: of a thing, wherever they are; the car's place with it.)
+    local recording = act == 'rec' and thing ~= nil
     me.presence = {
         where = where,
         variant = variant:match('^v%d+$') and variant or 'v1',
@@ -592,12 +606,20 @@ SecureEvent('whip_core:server:directorPresence', {
         -- (Only the world builder has a camera to show, and a spot under its pointer.)
         cam = hasCam and inBuilder and cam or nil,
         aim = hasAim and inBuilder and aim or nil,
-        thing = thing ~= '' and thing:match(REF) and thing or nil,
+        thing = thing,
         field = field ~= '' and field:match(REF) and field or nil,
         drag = drag ~= '' and drag:match(REF) and drag or nil,
+        act = (recording or (act:match(DOING) and thing ~= nil)) and act or nil,
+        rec = recording and hasRec and recPose or nil,
     }
     -- (Where the thing they move is now: the world builder's, with what it moves.)
     if hasHold and inBuilder and me.presence.drag then me.presence.hold = hold end
+    -- (Where their player stands, for the others' maps.)
+    local ped = GetPlayerPed(source)
+    if ped and ped ~= 0 and DoesEntityExist(ped) then
+        local c = GetEntityCoords(ped)
+        me.presence.ped = { x = c.x, y = c.y, h = GetEntityHeading(ped) }
+    end
     -- Between the page, the builder and a test: everyone gets the whole room again, so one who just came into the
     -- world builder sees the others' cameras where they stand, not only once they move.
     if moved then tellRoom(key) return end

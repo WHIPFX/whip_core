@@ -25,7 +25,7 @@ import { groupName, expandThings } from './refs.js';
 import { TABS, isTab, ICON, renderTab, writeField, writeSeg, writeValue, refreshMenuUnder, growRows,
          tasksOf, pointNumbers, taskPoints, sliderPct, sliderText, renderCards, takesOf, rollLoot, worldsOf,
          dhmsChoices, carModels, MAX_CAR_MODELS, problemsFor, outfitRandom, defaultLore, FREEMODE, lookOf, repeatShown,
-         MANY, multiThings, sharedOf, lootContainer } from './panels.js';
+         MANY, multiThings, sharedOf, lootContainer, thingTabText } from './panels.js';
 import { initTutorial, tutorialOpened, tutorialKey, tutorialMenu, tutorialRunning } from './tutorial.js';
 import { initPad, padAnalog, padNav, padHints, padHide } from './pad.js';
 import { trySkillCheck, tryProgress } from './try.js';
@@ -35,7 +35,7 @@ import { emoteMenuUp } from '../emotes.js';
 import { primeLorePortraits } from '../lore-faces.js';
 import { testWindowMessage } from './testwin.js';
 import { initRoom, roomMessage, roomSay, roomDraw, drawWho, roomOpen, roomLeave, roomEdited, roomSettle, roomOn, roomOthers,
-         roomKnown, roomClean, roomSaved, roomFlushNow, roomIds } from './room.js';
+         roomKnown, roomClean, roomSaved, roomFlushNow, roomIds, roomPending, roomPutBack } from './room.js';
 
 const e = escapeHtml;
 
@@ -1174,8 +1174,10 @@ function takeRoomDoc(doc, o) {
 }
 
 /** Back on a scenario this page had open (the screen closed meanwhile): the room's answer to `watch`. Nothing new:
- *  this page goes on. The room moved on: its scenario taken, unless the room had to start again from the saved draft
- *  while this page holds changes it never got (sent to it now), or the draft was saved elsewhere meanwhile (asked). */
+ *  this page goes on. THE ROOM'S SCENARIO IS THE ONE: changed or saved by the others meanwhile, it is this page's now,
+ *  and only what this page made that the room never took in goes onto it again (roomPending: a batch on its way as the
+ *  screen closed). Never asked: what this page changed before it went reached the room, and is in whatever was saved.
+ *  The room started again from the saved draft this page has too (left empty too long): this page's changes go to it. */
 async function roomBack(d) {
     const info = d.room;
     if (!d.doc) {
@@ -1188,20 +1190,13 @@ async function roomBack(d) {
     }
     const mine = ed.history.isDirty(ed.doc);
     if (info.fresh && mine && d.baseRev === ed.baseRev) {
-        // (The room started again from the saved draft, which is this page's too: its changes go to the room.)
         roomOpen(info, JSON.parse(JSON.stringify(normalise(d.doc))), { seed: true });
         return;
     }
-    if (info.fresh && mine) {
-        const pick = await ask('Saved while you were away', `${ed.doc.name} was saved from elsewhere (revision ${d.baseRev}) `
-            + 'while it was closed here. Your changes are still here.', [
-            { label: 'Save mine as a copy', value: 'copy', tone: 'primary' },
-            { label: 'Open theirs (lose mine)', value: 'theirs', tone: 'danger' },
-        ]);
-        if (pick === 'copy') { roomLeave(); await saveAsCopy(); return; }
-    }
+    const pending = roomPending();
     roomOpen(info, takeRoomDoc(d.doc, { dirty: info.dirty, baseRev: d.baseRev, problems: d.problems,
-        why: info.fresh ? 'Saved from elsewhere while it was closed here: this is it now' : 'Changed by the others while it was closed here' }));
+        why: info.fresh ? 'Saved by someone else while it was closed here: this is it now' : 'Changed by the others while it was closed here' }));
+    roomPutBack(pending);
 }
 
 async function saveAsCopy() {
@@ -1647,6 +1642,8 @@ function drawColumn() {
     // The world builder's panel draws the same page (builder.page), and hears what changed.
     drawPane();
     builderSync();
+    // (A page or a tab of it opened: the others hear what this page is on now. Said only when it changed: room.js.)
+    roomSay();
 }
 
 // ---- THE CARD'S PAGE ON THE RIGHT (the full editor) ----
@@ -4711,6 +4708,11 @@ function build() {
         dragOf: () => (canvas.drag && canvas.drag.kind === 'cards' && canvas.drag.moved && canvas.drag.moving.length
             ? 'card:' + canvas.drag.moving[0].id : ''),
         thingOn: () => ((ed.tab === 'world' || building) && ed.worldOpen ? ed.worldOpen : null),
+        // (Its page open: Configuring, and the tab it is on, as the others' tag over it says.)
+        doing: () => {
+            const w = ed.worldOpen ? findWorld(ed.doc, ed.worldOpen) : null;
+            return w ? 'cfg:' + thingTabText(ed, w) : '';
+        },
         applied: roomApplied,
         saved: roomWasSaved,
         takeDoc: takeRoomDoc,
