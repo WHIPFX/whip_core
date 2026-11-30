@@ -20,6 +20,16 @@ const LOOK_MAX = 4096;        // the look's texture: at most this many px a side
 // depth px per metre times sin(tilt) (the ground is foreshortened there), each times this
 const LOOK_SCALE = 1.0;
 const LOOK_STEP = 128;        // its size moves in steps of this (no new texture for every small change)
+// ortho: the look is drawn with a margin round the view (LOOK_MARGIN of its size each side, at most LOOK_MARGIN_PX
+// texels, never past the size limit) and kept from frame to frame while the view stays inside it at the same texels
+// a metre or up to LOOK_REUSE_FINER times finer (zooming out), turned less than LOOK_REUSE_TURN degrees: a still map,
+// a pan, a turn and the minimap driving draw the 2D map again only now and then, not every frame
+const LOOK_MARGIN = 0.15, LOOK_MARGIN_PX = 96, LOOK_REUSE_FINER = 1.25, LOOK_REUSE_TURN = 8;
+// a kept ortho look bigger than this (texels) keeps only its smoothed copy (the one the shapes read, 4 bytes a texel)
+// once it has not been drawn again for LOOK_TARGET_LINGER_MS: the target it is drawn into (colour and depth, 6 bytes
+// more) is let go then, and made again for the next. Kept meanwhile, so a drag that draws it again every so often
+// does not make a new one each time (a frame a few ms slower each time it did)
+const LOOK_KEEP_TARGET_MAX = 1 << 20, LOOK_TARGET_LINGER_MS = 2000;
 // perspective (the spawn picker's camera): three looks, each over the view out to a distance: [at least m, times the
 // camera's height over the ground]; the last out to PERSP_FAR_M. Finer than the screen where each starts, mipmapped and
 // filtered along the view (anisotropic) rather than FXAA'd, as sharp as the classic map's own shapes; by the player's
@@ -458,10 +468,20 @@ export class RealMap {
     /** every look let go (none drawn this frame: top-down, or the classic map): the spawn picker's are big */
     releaseLooks() { for (let i = 0; i < 3; i++) this._dropLook(i); }
 
+    /** the kept ortho look's drawing target let go, its smoothed copy kept (LOOK_KEEP_TARGET_MAX) */
+    _letTargetGo() {
+        this.lingerTimer = null;
+        const t = this.looks[0];
+        if (!t || !this.orthoLook || t.texture.generateMipmaps) return;   // gone, or the spawn picker's since
+        t.depthTexture?.dispose(); t.dispose(); this.looks[0] = null;
+    }
+
     _dropLook(i) {
-        if (!this.looks[i]) return;
+        if (!this.looks[i] && !this.aaLooks[i]) return;   // (a kept ortho look may be its smoothed copy alone)
+        if (i === 0) this.orthoLook = null;   // what was kept goes with it (prepare draws it again)
+        this.perspKey = null;
         this.uniforms['tLook' + i].value = null;
-        this.looks[i].depthTexture?.dispose(); this.looks[i].dispose(); this.looks[i] = null;
+        if (this.looks[i]) { this.looks[i].depthTexture?.dispose(); this.looks[i].dispose(); this.looks[i] = null; }
         this.aaLooks[i]?.dispose(); this.aaLooks[i] = null;
     }
 
@@ -500,8 +520,9 @@ export class RealMap {
         return [Math.min(lo, -1), Math.max(hi, 1)];
     }
 
-    /** a top-down orthographic camera over the points' xy (in the frame turned by yaw), and the world -> uv matrix */
-    _fit(cam, pts, yaw) {
+    /** a top-down orthographic camera over the points' xy (in the frame turned by yaw), and the world -> uv matrix.
+     *  margin(w, h): metres more each side [across, along], given the box's own size */
+    _fit(cam, pts, yaw, margin = null) {
         const ca = Math.cos(yaw), sa = Math.sin(yaw);
         // the frame: r = (ca, sa) east-ish, f = (-sa, ca)
         let r0 = Infinity, r1 = -Infinity, f0 = Infinity, f1 = -Infinity;
@@ -511,6 +532,10 @@ export class RealMap {
         }
         const pad = Math.max(4, (r1 - r0) * 0.01);
         r0 -= pad; r1 += pad; f0 -= pad; f1 += pad;
+        if (margin) {
+            const [mr, mf] = margin(r1 - r0, f1 - f0);
+            r0 -= mr; r1 += mr; f0 -= mf; f1 += mf;
+        }
         const rc = (r0 + r1) / 2, fc = (f0 + f1) / 2;
         cam.position.set(rc * ca - fc * sa, rc * sa + fc * ca, 20000);
         cam.up.set(-sa, ca, 0);
@@ -566,67 +591,117 @@ export class RealMap {
         const m = this.map, hs = m.hs ?? 1;
         this._stream();
         if (!m.gcam) {
-            // orthographic: one look over everything the screen can show
-            const yaw = THREE.MathUtils.degToRad(m.view.yaw || 0);
-            const ground = this._viewPoints(m.camera, m.heightAt(m.view.x, m.view.y) * hs, m.heightAt(m.view.x, m.view.y) * hs);
-            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            for (const [x, y] of ground) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-            const pad = 1500;
-            const [zlo, zhi] = this._zRange(x0 - pad, y0 - pad, x1 + pad, y1 + pad);
-            const pts = this._viewPoints(m.camera, zlo * hs, zhi * hs);
-            const f = this._fit(this.lookCams[0], pts, yaw);
-            const k = m.view.pxPerMetre * (m.dpr || 1) * LOOK_SCALE;
-            const kf = k * Math.max(0.3, Math.sin(THREE.MathUtils.degToRad(m.view.pitch ?? 90)));
-            this.uniforms.tLook0.value = this._drawLook(0, this.lookCams[0], f.wM * k, f.hM * kf).texture;
-            this.uniforms.uLook0.value.copy(f.m);
+            // orthographic: one look over everything the screen can show, at the screen's texels a metre (along the
+            // view times sin(tilt): the ground is foreshortened there). Fitted to the heights within the view (each pass
+            // the heights over the last pass's ground, until they stop growing; the heights 1.5 km round made it half as
+            // big again as the screen), with a margin, and kept while the view stays inside it (LOOK_REUSE_*)
+            this.perspKey = null;
+            const deg = THREE.MathUtils.degToRad, dpr = m.dpr || 1;
+            const yawDeg = m.view.yaw || 0;
+            const bounds = (p) => {
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                for (const [x, y] of p) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+                return [x0, y0, x1, y1];
+            };
+            let lo = m.heightAt(m.view.x, m.view.y), hi = lo;
+            let pts = this._viewPoints(m.camera, lo * hs, hi * hs);
+            for (let pass = 0; pass < 4; pass++) {
+                const [a, b] = this._zRange(...bounds(pts));
+                if (a >= lo && b <= hi) break;
+                lo = Math.min(lo, a); hi = Math.max(hi, b);
+                pts = this._viewPoints(m.camera, lo * hs, hi * hs);
+            }
+            const k = m.view.pxPerMetre * dpr * LOOK_SCALE;
+            const kf = k * Math.max(0.3, Math.sin(deg(m.view.pitch ?? 90)));
+            const size = `${m.W}x${m.H}x${dpr}`;
+            const L = this.orthoLook;
+            const covers = (mat, x, y) => {
+                const e = mat.elements, u = e[0] * x + e[3] * y + e[6], v = e[1] * x + e[4] * y + e[7];
+                return u >= 0 && u <= 1 && v >= 0 && v <= 1;
+            };
+            const keep = L && L.size === size && L.hs === hs && L.pal === m.paletteGen
+                && Math.abs(((yawDeg - L.yawDeg) % 360 + 540) % 360 - 180) < LOOK_REUSE_TURN
+                && k <= L.k * 1.02 && k * LOOK_REUSE_FINER >= L.k && kf <= L.kf * 1.02 && kf * LOOK_REUSE_FINER >= L.kf
+                && pts.every(([x, y]) => covers(L.m, x, y));
+            if (!keep) {
+                const max = Math.min(LOOK_MAX, m.renderer.capabilities.maxTextureSize);
+                const margin = (w, h) => [
+                    Math.max(0, Math.min(w * LOOK_MARGIN, LOOK_MARGIN_PX / k, (max / k - w) / 2 - 1 / k)),
+                    Math.max(0, Math.min(h * LOOK_MARGIN, LOOK_MARGIN_PX / kf, (max / kf - h) / 2 - 1 / kf)),
+                ];
+                const f = this._fit(this.lookCams[0], pts, deg(yawDeg), margin);
+                const tex = this._drawLook(0, this.lookCams[0], f.wM * k, f.hM * kf).texture;
+                this.orthoLook = { tex, m: f.m.clone(), k, kf, yawDeg, size, hs, pal: m.paletteGen };
+                const t = this.looks[0];
+                clearTimeout(this.lingerTimer);
+                if (t.width * t.height > LOOK_KEEP_TARGET_MAX) this.lingerTimer = setTimeout(() => this._letTargetGo(), LOOK_TARGET_LINGER_MS);
+                this.lookDraws = (this.lookDraws || 0) + 1;
+            }
+            this.uniforms.tLook0.value = this.orthoLook.tex;
+            this.uniforms.uLook0.value.copy(this.orthoLook.m);
             this.uniforms.uLooks.value = 1;
             this._dropLook(1); this._dropLook(2);
         } else {
-            // perspective (the spawn picker): looks out to growing distances, finest first, each over its own band of
-            // the view (from just inside where the finer one ends) and fitted to the heights within its own footprint.
-            // Each is sized to PERSP_QUALITY's texels for each of the screen's pixels where its band starts
-            // (foreshortened along the view as the ground is there) and mipmapped for the rest of it, within the
-            // three's budget. They were 1024 a side whatever the screen, each fitted to the heights 9 km round (a far
-            // mountain made it far bigger than the ground it showed): on a 1440p screen a texel was spread over two or
-            // three pixels, the roads soft and stepped
-            const [texels, screens] = PERSP_QUALITY[this.high.on ? 'high' : 'medium'];
-            const c = m.gcam, deg = THREE.MathUtils.degToRad;
-            const agl = Math.max(1, c.z - m.heightAt(c.x, c.y));
-            const yaw = deg(c.rotZ || 0), fov = c.fov || 50, dpr = m.dpr || 1;
-            const [zlo, zhi] = this._zRange(c.x - PERSP_FAR_M, c.y - PERSP_FAR_M, c.x + PERSP_FAR_M, c.y + PERSP_FAR_M);
-            const dists = [...PERSP_CASCADES.map(([min, k]) => Math.max(min, agl * k)), PERSP_FAR_M];
-            // the nearest ground in the picture: along its bottom edge (straight down if that looks past straight down)
-            const nearest = agl / Math.sin(deg(Math.max(3, Math.min(90, -(c.rotX ?? -90) + fov / 2))));
-            const looks = dists.map((far, i) => {
-                const near = i ? dists[i - 1] * 0.9 : 0;
-                let lo = zlo, hi = zhi, pts;
-                for (let pass = 0; pass < 3; pass++) {
-                    pts = this._viewPoints(m.camera, lo, hi, far, near);
-                    if (pass === 2) break;
-                    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-                    for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-                    [lo, hi] = this._zRange(x0, y0, x1, y1);
-                }
-                const f = this._fit(this.lookCams[i], pts, yaw);
-                const at = Math.max(nearest, near);
-                const k = m.H * dpr / (2 * at * Math.tan(deg(fov / 2))) * texels;
-                return { f, w: f.wM * k, h: f.hM * k * Math.max(0.2, Math.min(1, agl / at)) };
-            });
-            // all three scaled down alike until they fit the budget (as _look will size them: in steps, at most max)
-            const max = Math.min(PERSP_LOOK_MAX, m.renderer.capabilities.maxTextureSize);
-            const side = (v) => Math.min(max, Math.ceil(Math.max(LOOK_STEP, v) / LOOK_STEP) * LOOK_STEP);
-            const budget = screens * m.W * m.H * dpr * dpr;
-            let s = 1;
-            while (s > 0.05 && looks.reduce((t, l) => t + side(l.w * s) * side(l.h * s), 0) > budget) s *= 0.95;
-            looks.forEach(({ f, w, h }, i) => {
-                this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], side(w * s), side(h * s), true, max).texture;
-                this.uniforms['uLook' + i].value.copy(f.m);
-            });
-            this.uniforms.uLooks.value = dists.length;
+            // perspective (the spawn picker): drawn again only when the camera, the canvas, the heights' scale, the
+            // palette or the detail changed (a frame for a line or a streamed piece keeps them)
+            this.orthoLook = null;
+            const key = [m.W, m.H, m.dpr, hs, m.paletteGen, this.high.on, ...m.camera.projectionMatrix.elements,
+                ...m.camera.matrixWorld.elements].join();
+            if (key !== this.perspKey || !this.looks[0]) {
+                this._perspLooks();
+                this.perspKey = key;
+                this.lookDraws = (this.lookDraws || 0) + 1;
+            }
         }
         m.uniforms.uTopDown.value = 0; m.uniforms.uShadeAmt.value = 1;
         this.uniforms.uShadeAmt.value = 1;
         this.scene.scale.set(1, 1, hs); this.scene.updateMatrixWorld();
+    }
+
+    /** the spawn picker's looks, for its perspective camera */
+    _perspLooks() {
+        const m = this.map;
+        // perspective (the spawn picker): looks out to growing distances, finest first, each over its own band of
+        // the view (from just inside where the finer one ends) and fitted to the heights within its own footprint.
+        // Each is sized to PERSP_QUALITY's texels for each of the screen's pixels where its band starts
+        // (foreshortened along the view as the ground is there) and mipmapped for the rest of it, within the
+        // three's budget. They were 1024 a side whatever the screen, each fitted to the heights 9 km round (a far
+        // mountain made it far bigger than the ground it showed): on a 1440p screen a texel was spread over two or
+        // three pixels, the roads soft and stepped
+        const [texels, screens] = PERSP_QUALITY[this.high.on ? 'high' : 'medium'];
+        const c = m.gcam, deg = THREE.MathUtils.degToRad;
+        const agl = Math.max(1, c.z - m.heightAt(c.x, c.y));
+        const yaw = deg(c.rotZ || 0), fov = c.fov || 50, dpr = m.dpr || 1;
+        const [zlo, zhi] = this._zRange(c.x - PERSP_FAR_M, c.y - PERSP_FAR_M, c.x + PERSP_FAR_M, c.y + PERSP_FAR_M);
+        const dists = [...PERSP_CASCADES.map(([min, k]) => Math.max(min, agl * k)), PERSP_FAR_M];
+        // the nearest ground in the picture: along its bottom edge (straight down if that looks past straight down)
+        const nearest = agl / Math.sin(deg(Math.max(3, Math.min(90, -(c.rotX ?? -90) + fov / 2))));
+        const looks = dists.map((far, i) => {
+            const near = i ? dists[i - 1] * 0.9 : 0;
+            let lo = zlo, hi = zhi, pts;
+            for (let pass = 0; pass < 3; pass++) {
+                pts = this._viewPoints(m.camera, lo, hi, far, near);
+                if (pass === 2) break;
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+                [lo, hi] = this._zRange(x0, y0, x1, y1);
+            }
+            const f = this._fit(this.lookCams[i], pts, yaw);
+            const at = Math.max(nearest, near);
+            const k = m.H * dpr / (2 * at * Math.tan(deg(fov / 2))) * texels;
+            return { f, w: f.wM * k, h: f.hM * k * Math.max(0.2, Math.min(1, agl / at)) };
+        });
+        // all three scaled down alike until they fit the budget (as _look will size them: in steps, at most max)
+        const max = Math.min(PERSP_LOOK_MAX, m.renderer.capabilities.maxTextureSize);
+        const side = (v) => Math.min(max, Math.ceil(Math.max(LOOK_STEP, v) / LOOK_STEP) * LOOK_STEP);
+        const budget = screens * m.W * m.H * dpr * dpr;
+        let s = 1;
+        while (s > 0.05 && looks.reduce((t, l) => t + side(l.w * s) * side(l.h * s), 0) > budget) s *= 0.95;
+        looks.forEach(({ f, w, h }, i) => {
+            this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], side(w * s), side(h * s), true, max).texture;
+            this.uniforms['uLook' + i].value.copy(f.m);
+        });
+        this.uniforms.uLooks.value = dists.length;
     }
 
     /** the tilted frame's real shapes (into whatever target is set) */
@@ -639,8 +714,8 @@ export class RealMap {
         const lookBytes = this.looks.reduce((s, rt) => s + (rt ? rt.width * rt.height * (rt.texture.generateMipmaps ? 4 * 4 / 3 + 2 : 6) : 0), 0)
             + this.aaLooks.reduce((s, rt) => s + (rt ? rt.width * rt.height * 4 : 0), 0);
         return { ...this.stats, high: this.high.on, highPieces: this.loaded.size, highLoading: this.loading.size,
-            highTriangles: tris, highGpuBytes: bytes, lookGpuBytes: lookBytes,
-            lookSize: this.looks.map((rt) => (rt ? `${rt.width}x${rt.height}` : '-')).join(' ') };
+            highTriangles: tris, highGpuBytes: bytes, lookGpuBytes: lookBytes, lookDraws: this.lookDraws || 0,
+            lookSize: this.looks.map((rt, i) => { const t = rt || this.aaLooks[i]; return t ? `${t.width}x${t.height}` : '-'; }).join(' ') };
     }
 
     dispose() {
@@ -648,6 +723,7 @@ export class RealMap {
         for (const b of this.batches) b.mesh.dispose();
         this.water?.geometry.dispose();
         this.mat.dispose();
+        clearTimeout(this.lingerTimer);
         for (let i = 0; i < 3; i++) this._dropLook(i);
         if (this.fxaa) { this.fxaa.mat.dispose(); this.fxaa.quad.geometry.dispose(); this.fxaa = null; }
     }

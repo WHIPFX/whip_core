@@ -795,12 +795,19 @@ export class PauseMap {
         if (!W || !H || this.hidden) return;
         if (gl && mayDrawMap3D(this, () => this.render())) {
             // The 3D map at this view, drawn, and its picture copied into this map's own canvas (it is off the page).
+            // Only when the picture changed (map3d.js frameKey: the view, the size, anything in the map): the player,
+            // blips and waypoint are this page's own elements over it, and their four readings a second redrew the
+            // whole 3D map each time for the same picture.
             this.aim(W, H);
             this.syncLines();
-            gl.render();
             const dpr = window.devicePixelRatio || 1, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-            if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
-            this.ctx.drawImage(gl.canvas, 0, 0, cw, ch);
+            const key = gl.frameKey();
+            if (key !== this.glKey || this.canvas.width !== cw || this.canvas.height !== ch) {
+                gl.render();
+                if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
+                this.ctx.drawImage(gl.canvas, 0, 0, cw, ch);
+                this.glKey = gl.frameKey();   // as drawn (a streamed piece let go while drawing is in it)
+            }
         }
 
         // Blips: a little bigger as the map does, within reason.

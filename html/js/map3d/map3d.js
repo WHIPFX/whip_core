@@ -1067,12 +1067,17 @@ export class WhipMap3D {
         return false;
     }
 
-    /** what the cached frame was drawn with: the camera, the canvas, the ring's inputs, the map's other changes (gen) */
+    /** what the cached frame was drawn with: the camera, the canvas, the heights' scale, the ring's inputs, the map's
+     *  other changes (gen) */
     _pinKey() {
         const c = this.camera, p = this.pin;
         const ring = p ? [p.x, p.y, p.z, p.heading, p.sizePx, p.scale, p.alpha, p.ring].join(',') : '-';
-        return `${this.gen}|${this.W}|${this.H}|${this.dpr}|${c.projectionMatrix.elements.join(',')}|${c.matrixWorld.elements.join(',')}|${ring}`;
+        return `${this.gen}|${this.W}|${this.H}|${this.dpr}|${this.hs ?? 1}|${c.projectionMatrix.elements.join(',')}|${c.matrixWorld.elements.join(',')}|${ring}`;
     }
+
+    /** the same for any caller: a frame drawn when this was the key looks the same as one drawn now while it still is
+     *  (the pause map keeps its own copy of the picture, and draws again only when this changes) */
+    frameKey() { return this._pinKey(); }
 
     /** the spawn pin: a beacon, a column of light standing on a spot with a glow at its foot, and a ring on the ground
      *  round it with a notch pointing the heading. Both are drawn over everything: buildings never hide them. It stays
@@ -1348,6 +1353,7 @@ export class WhipMap3D {
      *  colour drawn (whipColour by default); the sea outside the shapes is fn's colour for the deepest sea. Then render(). */
     setPalette(fn = whipColour) {
         this.gen++;
+        this.paletteGen = (this.paletteGen || 0) + 1;   // realmap.js: its looks (the 2D map's colours) drawn again
         this.paletteFn = fn;
         if (this.meta) this.uniforms.uPal.value.forEach((v, i) => {
             const c = this.meta.colours[i] ? fn(this.meta.colours[i]) : [0, 0, 0];
