@@ -123,11 +123,21 @@ local function rideCar(ride)
     return type(ride) == 'table' and DirectorKit.entityOfNet(ride.net, 2) or nil
 end
 
---- Sat in its seat, and kept there (a take's driver or passenger): seated again if it is out of it.
+--- The seat a step or a ride names: -2 is the first one free.
+local function seatOf(car, n)
+    if n ~= -2 then return n end
+    for s = -1, GetVehicleMaxNumberOfPassengers(car) - 1 do
+        if IsVehicleSeatFree(car, s) then return s end
+    end
+    return -1
+end
+
+--- Sat in its seat, and kept there (a take's driver or passenger, one whose tasks ended in the car): seated again if
+--- it is out of it.
 local function seat(ped, ride)
     local car = rideCar(ride)
     if not car then return end
-    if GetVehiclePedIsIn(ped, false) ~= car then SetPedIntoVehicle(ped, car, ride.seat) end
+    if GetVehiclePedIsIn(ped, false) ~= car then SetPedIntoVehicle(ped, car, seatOf(car, ride.seat)) end
 end
 
 -- ---- on a car players can stand on ----
@@ -551,15 +561,6 @@ end
 local function carOf(p)
     if p.carEnt and DoesEntityExist(p.carEnt) and GetEntityType(p.carEnt) == 2 then return p.carEnt end
     return DirectorKit.entityOfNet(p.carNet, 2)
-end
-
---- The seat a step names: -2 is the first one free.
-local function seatOf(car, n)
-    if n ~= -2 then return n end
-    for s = -1, GetVehicleMaxNumberOfPassengers(car) - 1 do
-        if IsVehicleSeatFree(car, s) then return s end
-    end
-    return -1
 end
 
 --- Play an animation once its dictionary is here (a thread: loading waits), while the job is still this one.

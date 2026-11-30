@@ -23,6 +23,7 @@ checklead_test.lua                       13 passed, 0 failed
 haggle_test.lua                          17 passed, 0 failed
 leadin_test.lua                          14 passed, 0 failed
 rewind_test.lua                          45 passed, 0 failed
+taskride_test.lua                        16 passed, 0 failed
 74_director_api.lua                      0 passed, 0 failed, 0 skipped
 74_director_api.lua (Check)              0 scenarios checked, 0 with errors
 76_director_check.lua                    12 passed, 0 failed, 0 skipped
