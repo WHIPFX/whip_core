@@ -1,7 +1,7 @@
 // ========================================
 // PAUSE MAP — whip's map: GTA's world in 3D, GTA's data drawn over it
 //
-// The pause menu's map (pause.js), and the /whip panel's (whip-panel.js). The picture is 3D Clanker's 3D map —
+// The pause menu's map (pause.js), and the /whip panel's (whip-panel.js). The picture is the 3D map —
 // js/map3d/map3d.js, its data map/whip-map3d.js in a media pack: the 2D map's shapes and colours standing on the game's
 // heights. Straight down and north up it IS the 2D map; tilted and turned (the pause map: V, a right-drag, a pad's LB
 // and right stick) the buildings and hills stand up. On it go the player, the blips and the waypoint (elements of

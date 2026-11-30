@@ -3,7 +3,7 @@
 -- ============================================
 --
 -- GTA's radar is not shown (client/hud.lua keeps it hidden, but for the /radardebug tuner). whip's 3D map stands in
--- its place, in the HUD's map box at the bottom left: html/js/minimap.js draws it, from 3D Clanker's 3D map. hud.lua
+-- its place, in the HUD's map box at the bottom left: html/js/minimap.js draws it, from the 3D map. hud.lua
 -- decides WHEN, as it decided for the radar (MinimapShow: a vehicle, or on foot by the player's choice, with no screen
 -- up). This file feeds the page while it shows, and nothing runs while it does not:
 --
@@ -56,7 +56,7 @@ local FRAME_DEFAULT = { 0.0060, 0.0700, 0.1720, 0.1655 }
 --
 -- Read by html/js/minimap.js (page = true) as they change; the views are metres across the box, so every screen shows
 -- the same; the speeds are in the dial's unit (Config.VehicleHud.speedUnit, sent with the box). The defaults are the
--- camera's own as 3D Clanker tuned it, at Josh's 330 px box.
+-- camera's own as tuned, at Josh's 330 px box.
 
 local SPEED_UNIT = (Config.VehicleHud and Config.VehicleHud.speedUnit == 'kmh') and 'kmh' or 'mph'
 local SPEED_LABEL = SPEED_UNIT == 'kmh' and 'km/h' or 'mph'
