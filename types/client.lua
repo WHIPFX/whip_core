@@ -171,7 +171,7 @@ function whip_core:RemoveCrosshair(name) end
 function whip_core:UseCrosshair(name) end
 
 --- How far your crosshair is open: degrees off the aim line (0 to 30), where a shot that strays that far lands. Call it
---- as it changes; it is cheap. Does nothing until you UseCrosshair.
+--- as it changes; it is cheap. The crosshair eases to it by itself. Does nothing until you UseCrosshair.
 ---@param degrees number
 function whip_core:SetCrosshairSpread(degrees) end
 

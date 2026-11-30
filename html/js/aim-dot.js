@@ -10,7 +10,7 @@ import { NuiRouter } from './router.js';
 // A resource's own crosshair (RegisterCrosshair) comes as `cross`, its name, with `r`: how far its parts stand out
 // from the aim point, as a share of the screen's height. Its parts come once, as `def`, and are kept by name. They are
 // drawn in one SVG round the point, the lines in one path and the dots in another: angles from straight up, clockwise;
-// sizes in px at 1440p, scaled with the screen as the rest of whip is.
+// sizes in px at 1440p, scaled with the screen as the rest of whip is. A new spread is eased to, never jumped to.
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -77,6 +77,34 @@ function pathsOf(def, r, k) {
     return { lines, dots };
 }
 
+// The crosshair never jumps to a new spread: it eases there, so the player watches it open and close. Each frame
+// takes the same share of the way left (EASE_MS to go most of it), until it is within a fraction of a pixel.
+const EASE_MS = 90;
+const ease = { name: null, def: null, r: 0, to: 0, frame: 0, at: 0 };
+
+function drawCross() {
+    const k = uiScale();
+    const paths = pathsOf(ease.def, ease.r, k);
+    cross.lines.setAttribute('d', paths.lines);
+    cross.dots.setAttribute('d', paths.dots);
+    cross.lines.style.strokeWidth = Math.max(1, ease.def.width * k) + 'px';
+}
+
+function easeFrame(now) {
+    const dt = Math.min(100, now - ease.at);
+    ease.at = now;
+    ease.r += (ease.to - ease.r) * (1 - Math.exp(-dt / EASE_MS));
+    if (Math.abs(ease.to - ease.r) < 0.2) ease.r = ease.to;
+    drawCross();
+    ease.frame = ease.r === ease.to ? 0 : requestAnimationFrame(easeFrame);
+}
+
+function stopEase() {
+    if (ease.frame) cancelAnimationFrame(ease.frame);
+    ease.frame = 0;
+    ease.name = null;
+}
+
 function aimDot(d) {
     if (!dot) make();
     if (d.def && d.cross) defs[d.cross] = d.def;
@@ -85,6 +113,7 @@ function aimDot(d) {
         cross.svg.classList.remove('on', 'blocked');
         dot.style.left = '50%';
         dot.style.top = '50%';
+        stopEase();
         return;
     }
     const def = d.cross ? defs[d.cross] : null;
@@ -92,12 +121,22 @@ function aimDot(d) {
     (def ? dot : cross.svg).classList.remove('on', 'blocked');
     el.style.left = (d.x * 100) + '%';
     el.style.top = (d.y * 100) + '%';
-    if (def) {
-        const k = uiScale();
-        const paths = pathsOf(def, (d.r || 0) * window.innerHeight, k);
-        cross.lines.setAttribute('d', paths.lines);
-        cross.dots.setAttribute('d', paths.dots);
-        cross.lines.style.strokeWidth = Math.max(1, def.width * k) + 'px';
+    if (!def) {
+        stopEase();
+    } else {
+        const to = (d.r || 0) * window.innerHeight;
+        if (ease.name !== d.cross || ease.def !== def) {
+            // Newly up, or another crosshair: drawn where it is at once; only what follows eases.
+            stopEase();
+            Object.assign(ease, { name: d.cross, def, r: to, to });
+            drawCross();
+        } else if (to !== ease.to) {
+            ease.to = to;
+            if (!ease.frame) {
+                ease.at = performance.now();
+                ease.frame = requestAnimationFrame(easeFrame);
+            }
+        }
     }
     el.classList.add('on');
     el.classList.toggle('blocked', d.blocked === true);

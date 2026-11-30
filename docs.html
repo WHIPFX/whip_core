@@ -8576,7 +8576,7 @@ exports.whip_core:UseCrosshair(false)</code></pre>
 <div class="export-card" id="usecrosshair" data-search="usecrosshair setcrosshairspread crosshair spread recoil bloom aim">
 <div class="export-header"><span class="export-name">UseCrosshair(name) · SetCrosshairSpread(degrees)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-<p><code>UseCrosshair</code> aims guns in the hand with that crosshair, yours or another resource's, while you ask; <code>false</code> lets go. <code>SetCrosshairSpread</code> opens it: degrees off the aim line, 0 to 30. It is cheap, so call it as your spread changes. A new crosshair starts at 0.</p>
+<p><code>UseCrosshair</code> aims guns in the hand with that crosshair, yours or another resource's, while you ask; <code>false</code> lets go. <code>SetCrosshairSpread</code> opens it: degrees off the aim line, 0 to 30. It is cheap, so call it as your spread changes. The crosshair eases to each new spread by itself, so send where it should be, not steps on the way. A new crosshair starts at 0.</p>
 <div class="return-info"><strong>Returns: </strong><code>UseCrosshair</code>: <code>true</code>, or <code>false, why</code> when no crosshair has that name. <code>SetCrosshairSpread</code>: nothing</div>
 </div></div>
 
