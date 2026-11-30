@@ -25,7 +25,7 @@ import { groupName, expandThings } from './refs.js';
 import { TABS, isTab, ICON, renderTab, writeField, writeSeg, writeValue, refreshMenuUnder, growRows,
          tasksOf, pointNumbers, taskPoints, sliderPct, sliderText, renderCards, takesOf, rollLoot, worldsOf,
          dhmsChoices, carModels, MAX_CAR_MODELS, problemsFor, outfitRandom, defaultLore, FREEMODE, lookOf, repeatShown,
-         MANY, multiThings, sharedOf, lootContainer, thingTabText } from './panels.js';
+         MANY, multiThings, sharedOf, lootContainer, thingTabText, isStage, taskCount } from './panels.js';
 import { initTutorial, tutorialOpened, tutorialKey, tutorialMenu, tutorialRunning } from './tutorial.js';
 import { initPad, padAnalog, padNav, padHints, padHide } from './pad.js';
 import { trySkillCheck, tryProgress } from './try.js';
@@ -2376,12 +2376,15 @@ async function onAct(act, el) {
         case 'task-pick': {
             const w = findWorld(ed.doc, el.dataset.id);
             const def = ed.tasks && ed.tasks.types.get(el.dataset.type);
-            if (ed.taskPick === MANY && ed.multi) return taskForAll(def);
+            if (def && !def.stage && ed.taskPick === MANY && ed.multi) return taskForAll(def);
             if (!w || !def) return;
             if (!w.def.tasks || typeof w.def.tasks !== 'object') w.def.tasks = { list: [] };
             if (!Array.isArray(w.def.tasks.list)) w.def.tasks.list = [];
             const k = stepKey(w.def.tasks.list, w);
-            w.def.tasks.list.push(newStep(k, def));
+            const step = newStep(k, def);
+            // (+ Stage: a name none of its stages has yet, "Stage 2" on: the tasks before any Stage are stage 1.)
+            if (def.stage) step.name = freeStageName(w.def.tasks.list);
+            w.def.tasks.list.push(step);
             ed.taskPick = null;
             ed.taskCopy = null;
             ed.taskOpen = w.id + '~' + k;
@@ -3106,6 +3109,15 @@ function newStep(k, def) {
     return s;
 }
 
+/** A new Stage's name: "Stage <its number>" (the first stage, before any Stage, is 1), on to one none is called. */
+function freeStageName(list) {
+    const stages = list.filter((s) => isStage(ed, s));
+    const taken = new Set(stages.map((s) => String(s.name || '').trim().toLowerCase()));
+    let n = stages.length + 2;
+    while (taken.has(`stage ${n}`)) n++;
+    return `Stage ${n}`;
+}
+
 /** Copy existing: `fromId`'s tasks become `id`'s, their points where `fromId`'s are, asked first when `id` has tasks of
  *  its own (they are replaced). Each step gets a key of its own, so none is taken for one of the old steps' points. */
 async function copyTasks(id, fromId) {
@@ -3205,7 +3217,7 @@ async function copyTasksToMany(fromId) {
 async function clearTasksOfMany() {
     const things = multiThings(ed).filter((w) => tasksOf(w).list.length);
     if (!things.length) return;
-    const n = things.reduce((sum, w) => sum + tasksOf(w).list.length, 0);
+    const n = things.reduce((sum, w) => sum + taskCount(ed, w), 0);
     const go = await ask(`Clear the tasks of ${things.length}?`, `${plural(n, 'task')} between them go.`, [
         { label: 'Clear them', value: true, tone: 'danger' }, { label: 'Cancel', value: null }]);
     if (!go) return;
