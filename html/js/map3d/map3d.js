@@ -283,14 +283,25 @@ const FRAG = /* glsl */`
     varying vec4 vCol;
     void main() { gl_FragColor = vCol; }`;
 
-// the route / extra lines: a ribbon of constant screen width lying on the ground
+// the route / extra lines: a ribbon of constant screen width lying on the ground. Tilted, each point is drawn a few
+// pixels' worth of metres nearer the eye (at least a metre) along its own line of sight, so the same place on screen:
+// the line stays on the road or hill it follows (GTA's simplified shapes, and the classic map's ground between points
+// 30 m apart, are a metre or more off the GPS's heights: it sank in, in pieces) while anything well in front of it
+// still hides it
 const LINE_VERT = /* glsl */`
     uniform vec2 uView;
     uniform float uWidth, uTopDown;
     attribute vec3 aNext, aPrev;
     attribute float aSide;
     void main() {
-        vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float mpp = 2.0 / (projectionMatrix[1][1] * uView.y);   // metres a pixel: as it is (ortho), at 1 m away (perspective)
+        if (isOrthographic) mv.z += max(1.0, 3.0 * mpp);
+        else {
+            float d = length(mv.xyz);
+            mv.xyz *= max(0.0, 1.0 - max(1.0, 3.0 * mpp * -mv.z) / d);
+        }
+        vec4 p = projectionMatrix * mv;
         vec4 n = projectionMatrix * modelViewMatrix * vec4(aNext, 1.0);
         vec4 q = projectionMatrix * modelViewMatrix * vec4(aPrev, 1.0);
         vec2 a = (n.xy / n.w - q.xy / q.w) * uView;

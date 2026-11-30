@@ -21,10 +21,11 @@ const LOOK_MAX = 4096;        // the look's texture: at most this many px a side
 const LOOK_SCALE = 1.0;
 const LOOK_STEP = 128;        // its size moves in steps of this (no new texture for every small change)
 // perspective: three looks, each over the view out to a distance: [at least m, times the camera's height over the
-// ground]; the last out to PERSP_FAR_M. Each PERSP_LOOK_PX a side
+// ground]; the last out to PERSP_FAR_M. Each sized to the screen's pixels a metre where it starts, the three together
+// at most PERSP_LOOK_BUDGET screens' worth of pixels
 const PERSP_CASCADES = [[45, 1.5], [450, 6]];
 const PERSP_FAR_M = 9000;
-const PERSP_LOOK_PX = 1024;
+const PERSP_LOOK_BUDGET = 1.0;
 const SLICE_MS = 4;           // the build gives the page back this often
 const WALL = [53, 59, 71], ROOF = [53, 59, 71];   // map3d.js's lighter building colour (C.build2)
 const HIGH = { radius: 1500, maxTris: 1500000, parallel: 3, keep: 1.3, minPxPerMetre: 0.35 };
@@ -510,12 +511,12 @@ export class RealMap {
     }
 
     /** where the camera's view can meet a surface between the drawn heights zlo and zhi (and, for a perspective
-     *  camera, within maxDist of it): the xy of each sample ray's stretch between those heights */
-    _viewPoints(cam, zlo, zhi, maxDist = Infinity) {
+     *  camera, between minDist and maxDist from it): the xy of each sample ray's stretch between those heights */
+    _viewPoints(cam, zlo, zhi, maxDist = Infinity, minDist = 0) {
         const pts = [], o = new THREE.Vector3(), d = new THREE.Vector3();
         for (const nx of [-1, 0, 1]) for (const ny of [-1, 0, 1]) {
             o.set(nx, ny, -1).unproject(cam); d.set(nx, ny, 1).unproject(cam).sub(o).normalize();
-            let t0 = 0, t1 = maxDist;
+            let t0 = minDist, t1 = maxDist;
             if (Math.abs(d.z) < 1e-6) {
                 if (o.z < zlo || o.z > zhi) continue;
             } else {
@@ -564,15 +565,42 @@ export class RealMap {
             this.uniforms.uLooks.value = 1;
             this._dropLook(1); this._dropLook(2);
         } else {
-            // perspective: looks out to growing distances (the camera's footprint near, then further), finest first
-            const c = m.gcam, agl = Math.max(1, c.z - m.heightAt(c.x, c.y));
-            const yaw = THREE.MathUtils.degToRad(c.rotZ || 0);
+            // perspective: looks out to growing distances, finest first, each over its own band of the view (from just
+            // inside where the finer one ends) and fitted to the heights within its own footprint. Each is sized to the
+            // screen's pixels a metre where its band starts (foreshortened along the view as the ground is there), at
+            // most LOOK_MAX a side and PERSP_LOOK_BUDGET screens' worth between them. They were 1024 a side whatever the
+            // screen, each fitted to the heights 9 km round (a far mountain made it far bigger than the ground it
+            // showed): on a 1440p screen a texel was spread over two or three pixels, the roads soft and stepped
+            const c = m.gcam, deg = THREE.MathUtils.degToRad;
+            const agl = Math.max(1, c.z - m.heightAt(c.x, c.y));
+            const yaw = deg(c.rotZ || 0), fov = c.fov || 50, dpr = m.dpr || 1;
             const [zlo, zhi] = this._zRange(c.x - PERSP_FAR_M, c.y - PERSP_FAR_M, c.x + PERSP_FAR_M, c.y + PERSP_FAR_M);
             const dists = [...PERSP_CASCADES.map(([min, k]) => Math.max(min, agl * k)), PERSP_FAR_M];
-            const px = (w, h) => { const s = PERSP_LOOK_PX / Math.max(w, h); return [w * s, h * s]; };
-            dists.forEach((dist, i) => {
-                const f = this._fit(this.lookCams[i], this._viewPoints(m.camera, zlo, zhi, Math.min(dist, PERSP_FAR_M)), yaw);
-                this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], ...px(f.wM, f.hM)).texture;
+            // the nearest ground in the picture: along its bottom edge (straight down if that looks past straight down)
+            const nearest = agl / Math.sin(deg(Math.max(3, Math.min(90, -(c.rotX ?? -90) + fov / 2))));
+            const looks = dists.map((far, i) => {
+                const near = i ? dists[i - 1] * 0.9 : 0;
+                let lo = zlo, hi = zhi, pts;
+                for (let pass = 0; pass < 3; pass++) {
+                    pts = this._viewPoints(m.camera, lo, hi, far, near);
+                    if (pass === 2) break;
+                    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                    for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+                    [lo, hi] = this._zRange(x0, y0, x1, y1);
+                }
+                const f = this._fit(this.lookCams[i], pts, yaw);
+                const at = Math.max(nearest, near);
+                const k = m.H * dpr / (2 * at * Math.tan(deg(fov / 2))) * LOOK_SCALE;
+                return { f, w: f.wM * k, h: f.hM * k * Math.max(0.2, Math.min(1, agl / at)) };
+            });
+            // all three scaled down alike until they fit the budget (as _look will size them: in steps, at most max)
+            const max = Math.min(LOOK_MAX, m.renderer.capabilities.maxTextureSize);
+            const side = (v) => Math.min(max, Math.ceil(Math.max(LOOK_STEP, v) / LOOK_STEP) * LOOK_STEP);
+            const budget = PERSP_LOOK_BUDGET * m.W * m.H * dpr * dpr;
+            let s = 1;
+            while (s > 0.05 && looks.reduce((t, l) => t + side(l.w * s) * side(l.h * s), 0) > budget) s *= 0.95;
+            looks.forEach(({ f, w, h }, i) => {
+                this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], side(w * s), side(h * s)).texture;
                 this.uniforms['uLook' + i].value.copy(f.m);
             });
             this.uniforms.uLooks.value = dists.length;
