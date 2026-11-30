@@ -145,6 +145,36 @@ function whip_core:GetBodyState() end
 ---@param on boolean
 function whip_core:AimDot(on) end
 
+--- Name a crosshair of your own, drawn round the aim point in place of the aim dot while you use it (UseCrosshair).
+--- Its parts stand out from the point by the spread you set: `{ kind = 'ring' }`, `{ kind = 'arc', from, to }`,
+--- `{ kind = 'tick', at, length? }` (angles in degrees from straight up, clockwise; length in px at 1440p) and
+--- `{ kind = 'dot', size? }` (px, at the point). `min` is how close the parts come at a spread of 0 (px at 1440p,
+--- default 6) and `width` their line (default 2). Registering it again changes it; it goes when your resource stops.
+---@param name string  letters, digits and _ - . :, starting with your resource's name
+---@param def { parts: table[], min?: number, width?: number }
+---@return boolean ok
+---@return string? why
+function whip_core:RegisterCrosshair(name, def) end
+
+--- Take one of your crosshairs away.
+---@param name string
+---@return boolean ok
+---@return string? why
+function whip_core:RemoveCrosshair(name) end
+
+--- Aim guns in the hand with this crosshair (anyone's, by its name) while you ask, false to let go. The newest ask is
+--- the one shown; thrown weapons and AimDot keep the dot. Let go when your gun is put away; it goes when your
+--- resource stops.
+---@param name string|false
+---@return boolean ok
+---@return string? why  'no crosshair "x" is registered'
+function whip_core:UseCrosshair(name) end
+
+--- How far your crosshair is open: degrees off the aim line (0 to 30), where a shot that strays that far lands. Call it
+--- as it changes; it is cheap. Does nothing until you UseCrosshair.
+---@param degrees number
+function whip_core:SetCrosshairSpread(degrees) end
+
 --- Your own held prop (server HoldProps, under your `tag`) in this player's hand on this game, or nil.
 ---@param model string|number
 ---@param tag string|nil defaults to 'held'

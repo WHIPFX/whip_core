@@ -737,7 +737,7 @@ ConfigSchema = {
               help = 'How the gauges and the minimap look. Black: black discs in a white rim that drains, no capsule behind them (it shows for a notification or chat), a white frame round the minimap, whip\'s dark map on it and a blue waypoint route. The frame is made for the rounded minimap; /radardebug lines it up. The vehicle dial stays as it is.' },
             { path = 'AimDot', type = 'bool',
               label = 'Aim dot',
-              help = 'On: while a player aims, a small dot where the weapon points replaces GTA\'s reticle, red when the muzzle is up against a wall. Any weapon but melee ones and the petrol can. Off: GTA\'s own reticle. Takes effect at once.' },
+              help = 'On: while a player aims, a small dot where the weapon points replaces GTA\'s reticle, red when the muzzle is up against a wall. A gun resource may show its own crosshair in its place. Any weapon but melee ones and the petrol can. Off: GTA\'s own reticle. Takes effect at once.' },
             { path = 'MinimapMask', type = 'enum',
               options = {
                   { value = 'square', label = 'Square' }, { value = 'rounded', label = 'Rounded' },

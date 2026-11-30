@@ -329,8 +329,9 @@ Config.MinimapMask = 'rounded'
 --   'classic'  the gauges as discs that fill white, inside the capsule
 Config.HudSkin = 'black'
 
--- true: while a player aims, GTA's reticle is replaced by a small dot where the weapon points (red against a wall).
--- Not for melee weapons or the petrol can. false: GTA's own reticle.
+-- true: while a player aims, GTA's reticle is replaced by a small dot where the weapon points (red against a wall),
+-- or by a gun resource's own crosshair while it uses one. Not for melee weapons or the petrol can. false: GTA's own
+-- reticle.
 Config.AimDot = true
 
 -- true: a player in developer mode (/w switch) has its gauge on the HUD, the terminal prompt in amber.

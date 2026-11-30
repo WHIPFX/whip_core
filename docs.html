@@ -8545,6 +8545,41 @@ exports.whip_core:PlayPress(vector3(x, y, z), { normal = vector3(0, -1, 0) })</c
 <div class="return-info"><strong>Returns: </strong>nothing</div>
 </div></div>
 
+<h3 id="crosshairs">Crosshairs</h3>
+<p>A resource can ship its own crosshairs. Register one by name, then use it while your gun is drawn: guns in the hand are aimed with it in place of the aim dot, and it turns red against a wall as the dot does. Its parts stand out from the aim point by a spread, an angle: set it to how far your shots can stray, and a shot lands inside it. The newest resource to ask is the one shown; when it lets go or stops, the one before comes back, or the dot. Thrown weapons and <code>AimDot</code> keep the dot, and <code>Config.AimDot = false</code> turns all of it off.</p>
+<pre><code class="lang-lua">Whip.register(function()
+    Whip.core:RegisterCrosshair('myguns_brackets', {
+        parts = { { kind = 'arc', from = 230, to = 310 }, { kind = 'arc', from = 50, to = 130 } },
+        min = 10,
+    })
+end)
+
+-- while your gun is drawn
+exports.whip_core:UseCrosshair('myguns_brackets')
+exports.whip_core:SetCrosshairSpread(2.5)   -- as your spread changes, every frame if need be
+
+-- put away
+exports.whip_core:UseCrosshair(false)</code></pre>
+
+<div class="export-card" id="registercrosshair" data-search="registercrosshair removecrosshair crosshair reticle register ring arc tick dot spread">
+<div class="export-header"><span class="export-name">RegisterCrosshair(name, def) · RemoveCrosshair(name)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+<p>Names a crosshair of yours. Start the name with your resource's. Registering it again changes it; it goes when your resource stops.</p>
+<table class="param-table"><tr><th>def</th><th>Type</th><th>Description</th></tr>
+<tr><td>parts</td><td>table[]</td><td>Up to 16: <code>{ kind = 'ring' }</code>, <code>{ kind = 'arc', from, to }</code>, <code>{ kind = 'tick', at, length? }</code>, <code>{ kind = 'dot', size? }</code>. Angles are degrees from straight up, clockwise. A tick points out from the spread, <code>length</code> px long (default 10); a dot sits on the aim point, <code>size</code> px across (default 4)</td></tr>
+<tr><td>min</td><td>number?</td><td>How close the parts come at a spread of 0, px (default 6)</td></tr>
+<tr><td>width</td><td>number?</td><td>The line, px (default 2)</td></tr></table>
+<p>Sizes are px on a 1440p screen, scaled with the rest of WHIP.</p>
+<div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code></div>
+</div></div>
+
+<div class="export-card" id="usecrosshair" data-search="usecrosshair setcrosshairspread crosshair spread recoil bloom aim">
+<div class="export-header"><span class="export-name">UseCrosshair(name) · SetCrosshairSpread(degrees)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+<p><code>UseCrosshair</code> aims guns in the hand with that crosshair, yours or another resource's, while you ask; <code>false</code> lets go. <code>SetCrosshairSpread</code> opens it: degrees off the aim line, 0 to 30. It is cheap, so call it as your spread changes. A new crosshair starts at 0.</p>
+<div class="return-info"><strong>Returns: </strong><code>UseCrosshair</code>: <code>true</code>, or <code>false, why</code> when no crosshair has that name. <code>SetCrosshairSpread</code>: nothing</div>
+</div></div>
+
 <h3 id="interactions-input">Typing into a prompt</h3>
 <p>A world prompt can ask for a value: start it from <code>onSelect</code> with <code>ctx.beginInput</code>. The prompt steps aside, and what stands in its place depends on what the player is holding:</p>
 <ul>
@@ -11710,7 +11745,7 @@ end</code></pre>
 <tr><th>Setting</th><th>Default</th><th>Description</th></tr>
 <tr><td><code>MinimapMask</code></td><td><code>'rounded'</code></td><td><code>'square'</code>, <code>'rounded'</code> or <code>'circle'</code>. The minimap is WHIP's own 3D map; players tune it in Server Settings → <em>Minimap</em>. GTA's radar shows only in <code>/radardebug</code></td></tr>
 <tr><td><code>HudSkin</code></td><td><code>'black'</code></td><td><code>'black'</code>: black discs in a draining white rim, a framed minimap, a blue route. <code>'classic'</code>: discs that fill white, in a capsule. Not the vehicle dial</td></tr>
-<tr><td><code>AimDot</code></td><td><code>true</code></td><td>A dot replaces GTA's reticle (not for melee or the petrol can), red when the muzzle is against a wall</td></tr>
+<tr><td><code>AimDot</code></td><td><code>true</code></td><td>A dot replaces GTA's reticle (not for melee or the petrol can), red when the muzzle is against a wall. A resource's own crosshair takes its place while it uses one (<a href="#crosshairs">Crosshairs</a>)</td></tr>
 <tr><td><code>HudDeveloperMark</code></td><td><code>true</code></td><td>The amber developer-mode mark among the gauges. <code>false</code> hides it, for filming</td></tr>
 <tr><td><code>CameraHidesDui</code></td><td><code>false</code></td><td><code>true</code>: the camera item also hides WHIP's things in the world (/me bubbles, conversations, Director marks)</td></tr>
 <tr><td><code>MapOptions.onFoot</code> / <code>.inVehicle</code></td><td><code>'player'</code></td><td>Minimap on foot / in a vehicle: <code>'player'</code> (each chooses), <code>'on'</code> or <code>'off'</code></td></tr>

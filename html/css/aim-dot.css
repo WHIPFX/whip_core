@@ -26,3 +26,39 @@
     background: var(--ui-error);
     box-shadow: 0 0 6px rgba(248, 113, 113, 0.5), 0 0 3px rgba(0, 0, 0, 0.9);
 }
+
+/* A resource's own crosshair (RegisterCrosshair): a 1 px box on the aim point, its parts drawn round it. */
+#aim-cross {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    overflow: visible;
+    opacity: 0;
+    transition: opacity 200ms ease, left 50ms ease-out, top 50ms ease-out;
+    /* The same dark rim as the dot */
+    filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.9));
+    pointer-events: none;
+    z-index: 9999;
+}
+
+#aim-cross.on {
+    opacity: 1;
+}
+
+#aim-cross .aim-cross-lines {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.9);
+    stroke-linecap: round;
+}
+
+#aim-cross .aim-cross-dots {
+    fill: rgba(255, 255, 255, 0.9);
+}
+
+#aim-cross.blocked .aim-cross-lines {
+    stroke: var(--ui-error);
+}
+
+#aim-cross.blocked .aim-cross-dots {
+    fill: var(--ui-error);
+}
