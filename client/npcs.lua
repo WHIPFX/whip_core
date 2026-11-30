@@ -1158,6 +1158,10 @@ local function applyBrain(ped, w)
     SetPedCanBeKnockedOffVehicle(ped, riding and 1 or 0)
     SetPedConfigFlag(ped, 32, not riding)
     SetPedCanBeDraggedOut(ped, not riding)
+    -- Someone else getting in to drive: GTA has a passenger get out and leave, an event the blocking above does not
+    -- stop. One that rides, or reacts to nothing, stays in its seat (a rider's watch would otherwise seat it again and
+    -- again as it tries to get out).
+    SetPedStayInVehicleWhenJacked(ped, riding or not c.reacts)
     -- What it holds: a Hold a Weapon step's choice (b.held, server state: '' put away), else its own gun. A brain sent
     -- again keeps the step's, and every game that takes it over puts it in its hands.
     local rounds = 250
