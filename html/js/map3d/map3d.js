@@ -1018,6 +1018,7 @@ export class WhipMap3D {
         // tilted with the real shapes: their look (the 2D map from above, into a texture) is drawn first
         const real = this.real?.ok && !this.realOff && !this.topDown ? this.real : null;
         if (real) real.prepare();
+        else this.real?.releaseLooks();   // its look textures (the spawn picker's are big) only while they are drawn
         r.setRenderTarget(this.rt || null);
         r.clear(true, true, true);
         u.uTopDown.value = this.topDown ? 1 : 0;

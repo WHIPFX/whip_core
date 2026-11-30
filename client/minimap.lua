@@ -85,14 +85,15 @@ PlayerPrefs.define({
     page = true, forced = server('fps'),
 })
 
--- The 3D map's buildings, here and on the pause map and the spawn picker (html/js/pause-map.js): GTA's own shapes
--- (whip_media_map's map/real, drawn by html/js/map3d/realmap.js), with its finer detail streamed in round the view
--- for 'high', or the classic map's shapes raised from the 2D map. Top-down, all three are the 2D map.
+-- The 3D map's buildings, here and on the pause map and the spawn picker (html/js/pause-map.js): 'medium', GTA's own
+-- shapes (whip_media_map's map/real, drawn by html/js/map3d/realmap.js); 'high', the same with GTA's finer detail
+-- streamed in round the view, and the spawn picker's picture finer still; 'classic', the classic map's shapes raised
+-- from the 2D map. Top-down, all three are the 2D map.
 PlayerPrefs.define({
     key = 'map.detail', group = 'Minimap', type = 'choice', label = 'Map detail',
-    help = 'Real: GTA\'s own buildings, bridges and hills. High: the same with finer detail near you (more memory). Classic: the older, lighter blocks.',
-    options = { { value = 'real', label = 'Real' }, { value = 'high', label = 'High' }, { value = 'classic', label = 'Classic' } },
-    default = 'real',
+    help = 'Medium & High are variants of a more accurate map, at the cost of GPU memory and time, whilst Classic reduces memory usage and time slightly, at the cost of displaying a less accurate / detailed map.',
+    options = { { value = 'medium', label = 'Medium' }, { value = 'high', label = 'High' }, { value = 'classic', label = 'Classic' } },
+    default = 'medium',
     page = true,
 })
 

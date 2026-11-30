@@ -20,12 +20,15 @@ const LOOK_MAX = 4096;        // the look's texture: at most this many px a side
 // depth px per metre times sin(tilt) (the ground is foreshortened there), each times this
 const LOOK_SCALE = 1.0;
 const LOOK_STEP = 128;        // its size moves in steps of this (no new texture for every small change)
-// perspective: three looks, each over the view out to a distance: [at least m, times the camera's height over the
-// ground]; the last out to PERSP_FAR_M. Each sized to the screen's pixels a metre where it starts, the three together
-// at most PERSP_LOOK_BUDGET screens' worth of pixels
+// perspective (the spawn picker's camera): three looks, each over the view out to a distance: [at least m, times the
+// camera's height over the ground]; the last out to PERSP_FAR_M. Finer than the screen where each starts, mipmapped and
+// filtered along the view (anisotropic) rather than FXAA'd, as sharp as the classic map's own shapes; by the player's
+// Map detail: [texels a screen pixel, the three together at most this many screens' worth], each at most
+// PERSP_LOOK_MAX a side (and the GPU's own limit)
 const PERSP_CASCADES = [[45, 1.5], [450, 6]];
 const PERSP_FAR_M = 9000;
-const PERSP_LOOK_BUDGET = 1.0;
+const PERSP_QUALITY = { medium: [1.5, 2.5], high: [2.0, 4.0] };
+const PERSP_LOOK_MAX = 8192;
 const SLICE_MS = 4;           // the build gives the page back this often
 const WALL = [53, 59, 71], ROOF = [53, 59, 71];   // map3d.js's lighter building colour (C.build2)
 const HIGH = { radius: 1500, maxTris: 1500000, parallel: 3, keep: 1.3, minPxPerMetre: 0.35 };
@@ -431,18 +434,29 @@ export class RealMap {
 
     // ------------------------------------------------------------------------------------------------ the look
 
-    _look(i, w, h) {
+    /** look i's target, w x h (in LOOK_STEP steps, at most `max` a side). `mip` (the spawn picker's): mipmapped and
+     *  filtered along the view; one up to half as big again as asked is kept, and a new one is made a little bigger
+     *  than asked (the picker's camera glides: a new texture every frame otherwise) */
+    _look(i, w, h, mip = false, max = LOOK_MAX) {
         let rt = this.looks[i];
-        const max = Math.min(LOOK_MAX, this.map.renderer.capabilities.maxTextureSize);
-        const W = Math.min(max, Math.ceil(w / LOOK_STEP) * LOOK_STEP), H = Math.min(max, Math.ceil(h / LOOK_STEP) * LOOK_STEP);
-        if (rt && rt.width === W && rt.height === H) return rt;
-        if (rt) rt.dispose();
-        rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: true, stencilBuffer: false, generateMipmaps: false,
-            minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
-            depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedShortType) });
+        max = Math.min(max, this.map.renderer.capabilities.maxTextureSize);
+        const fit = (v, grow) => Math.min(max, Math.ceil(v * grow / LOOK_STEP) * LOOK_STEP);
+        const W = fit(w, 1), H = fit(h, 1);
+        if (rt && rt.texture.generateMipmaps === mip && (mip
+            ? rt.width >= W && rt.height >= H && rt.width * rt.height <= 1.5 * W * H
+            : rt.width === W && rt.height === H)) return rt;
+        if (rt) { rt.depthTexture?.dispose(); rt.dispose(); }
+        const RW = mip ? fit(w, 1.1) : W, RH = mip ? fit(h, 1.1) : H;
+        rt = new THREE.WebGLRenderTarget(RW, RH, { depthBuffer: true, stencilBuffer: false, generateMipmaps: mip,
+            minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter,
+            depthTexture: new THREE.DepthTexture(RW, RH, THREE.UnsignedShortType) });
+        if (mip) rt.texture.anisotropy = this.map.renderer.capabilities.getMaxAnisotropy();
         this.looks[i] = rt;
         return rt;
     }
+
+    /** every look let go (none drawn this frame: top-down, or the classic map): the spawn picker's are big */
+    releaseLooks() { for (let i = 0; i < 3; i++) this._dropLook(i); }
 
     _dropLook(i) {
         if (!this.looks[i]) return;
@@ -531,17 +545,20 @@ export class RealMap {
         return pts;
     }
 
-    _drawLook(i, cam, rtW, rtH) {
+    /** look i drawn: its texture as the shapes read it (FXAA'd; mipmapped instead with `mip`) */
+    _drawLook(i, cam, rtW, rtH, mip = false, max = LOOK_MAX) {
         const m = this.map, r = m.renderer, u = m.uniforms;
-        const rt = this._look(i, rtW, rtH);
+        const rt = this._look(i, rtW, rtH, mip, max);
         // the 2D colours unshaded, and the classic terrain's smooth slope shade in alpha (map3d.js VERT, uLook)
         u.uTopDown.value = 1; u.uShadeAmt.value = 0; u.uLook.value = 1;
         m._only([m.terrainMesh, ...m.solidMeshes, ...m.groundMeshes, ...m.topMeshes], m.matColour, false);
         r.setRenderTarget(rt);
         r.clear(true, true, false);
-        r.render(m.scene, cam);
+        r.render(m.scene, cam);   // (three makes a mipmapped target's mipmaps as the render ends)
         u.uLook.value = 0;
-        return this._aa(i, rt);
+        if (!mip) return this._aa(i, rt);
+        this.aaLooks[i]?.dispose(); this.aaLooks[i] = null;
+        return rt;
     }
 
     /** before a tilted frame: stream, then draw the look(s) for this camera */
@@ -565,12 +582,14 @@ export class RealMap {
             this.uniforms.uLooks.value = 1;
             this._dropLook(1); this._dropLook(2);
         } else {
-            // perspective: looks out to growing distances, finest first, each over its own band of the view (from just
-            // inside where the finer one ends) and fitted to the heights within its own footprint. Each is sized to the
-            // screen's pixels a metre where its band starts (foreshortened along the view as the ground is there), at
-            // most LOOK_MAX a side and PERSP_LOOK_BUDGET screens' worth between them. They were 1024 a side whatever the
-            // screen, each fitted to the heights 9 km round (a far mountain made it far bigger than the ground it
-            // showed): on a 1440p screen a texel was spread over two or three pixels, the roads soft and stepped
+            // perspective (the spawn picker): looks out to growing distances, finest first, each over its own band of
+            // the view (from just inside where the finer one ends) and fitted to the heights within its own footprint.
+            // Each is sized to PERSP_QUALITY's texels for each of the screen's pixels where its band starts
+            // (foreshortened along the view as the ground is there) and mipmapped for the rest of it, within the
+            // three's budget. They were 1024 a side whatever the screen, each fitted to the heights 9 km round (a far
+            // mountain made it far bigger than the ground it showed): on a 1440p screen a texel was spread over two or
+            // three pixels, the roads soft and stepped
+            const [texels, screens] = PERSP_QUALITY[this.high.on ? 'high' : 'medium'];
             const c = m.gcam, deg = THREE.MathUtils.degToRad;
             const agl = Math.max(1, c.z - m.heightAt(c.x, c.y));
             const yaw = deg(c.rotZ || 0), fov = c.fov || 50, dpr = m.dpr || 1;
@@ -590,17 +609,17 @@ export class RealMap {
                 }
                 const f = this._fit(this.lookCams[i], pts, yaw);
                 const at = Math.max(nearest, near);
-                const k = m.H * dpr / (2 * at * Math.tan(deg(fov / 2))) * LOOK_SCALE;
+                const k = m.H * dpr / (2 * at * Math.tan(deg(fov / 2))) * texels;
                 return { f, w: f.wM * k, h: f.hM * k * Math.max(0.2, Math.min(1, agl / at)) };
             });
             // all three scaled down alike until they fit the budget (as _look will size them: in steps, at most max)
-            const max = Math.min(LOOK_MAX, m.renderer.capabilities.maxTextureSize);
+            const max = Math.min(PERSP_LOOK_MAX, m.renderer.capabilities.maxTextureSize);
             const side = (v) => Math.min(max, Math.ceil(Math.max(LOOK_STEP, v) / LOOK_STEP) * LOOK_STEP);
-            const budget = PERSP_LOOK_BUDGET * m.W * m.H * dpr * dpr;
+            const budget = screens * m.W * m.H * dpr * dpr;
             let s = 1;
             while (s > 0.05 && looks.reduce((t, l) => t + side(l.w * s) * side(l.h * s), 0) > budget) s *= 0.95;
             looks.forEach(({ f, w, h }, i) => {
-                this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], side(w * s), side(h * s)).texture;
+                this.uniforms['tLook' + i].value = this._drawLook(i, this.lookCams[i], side(w * s), side(h * s), true, max).texture;
                 this.uniforms['uLook' + i].value.copy(f.m);
             });
             this.uniforms.uLooks.value = dists.length;
@@ -616,7 +635,9 @@ export class RealMap {
     info() {
         let tris = 0, bytes = 0;
         for (const v of this.loaded.values()) { tris += v.tris; bytes += v.bytes; }
-        const lookBytes = this.looks.reduce((s, rt) => s + (rt ? rt.width * rt.height * 6 : 0), 0) + this.aaLooks.reduce((s, rt) => s + (rt ? rt.width * rt.height * 4 : 0), 0);
+        // colour 4 bytes a texel (a third more with mipmaps) + depth 2; an FXAA'd copy 4
+        const lookBytes = this.looks.reduce((s, rt) => s + (rt ? rt.width * rt.height * (rt.texture.generateMipmaps ? 4 * 4 / 3 + 2 : 6) : 0), 0)
+            + this.aaLooks.reduce((s, rt) => s + (rt ? rt.width * rt.height * 4 : 0), 0);
         return { ...this.stats, high: this.high.on, highPieces: this.loaded.size, highLoading: this.loading.size,
             highTriangles: tris, highGpuBytes: bytes, lookGpuBytes: lookBytes,
             lookSize: this.looks.map((rt) => (rt ? `${rt.width}x${rt.height}` : '-')).join(' ') };

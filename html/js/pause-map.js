@@ -115,6 +115,9 @@ const glAfterHold = new Set();
 export function holdMap3D(owner) {
     glHeld = owner;
     claimMap3D(owner);
+    // Its own picture only: the route and lines the last map left in it go (after a logout, the last character's
+    // route to their waypoint showed on the character screen). Each map sets its own again as it next draws.
+    if (gl) { gl.setRoute(null); gl.setLines([]); }
 }
 
 export function letGoMap3D(owner) {
@@ -187,12 +190,12 @@ export function blipImage(sprite, colour, number) {
 
 // ---- GTA's own shapes (map3d/realmap.js), the player's choice (Settings → Server → Minimap → Map detail) ----
 //
-// 'real' (the default): GTA's own buildings, bridges and hills when tilted, coloured by the 2D map (top-down stays
-// the 2D map); 'high': the same with GTA's finer detail streamed in round the view; 'classic': the 2D map's shapes
-// raised to the game's heights, as before. The files (map/real/: std.js, and hi/<n>.js for 'high') are scripts in a
-// media pack, loaded as whip-map3d.js is.
+// 'medium' (the default): GTA's own buildings, bridges and hills when tilted, coloured by the 2D map (top-down stays
+// the 2D map); 'high': the same with GTA's finer detail streamed in round the view, and the spawn picker's picture
+// finer still (realmap.js PERSP_QUALITY); 'classic': the 2D map's shapes raised to the game's heights, as before. The
+// files (map/real/: std.js, and hi/<n>.js for 'high') are scripts in a media pack, loaded as whip-map3d.js is.
 const REAL = { script: true, src: (name) => assetUrl('map/real/' + name) };
-const mapDetail = () => pref('map.detail', 'real');
+const mapDetail = () => pref('map.detail', 'medium');
 
 /** Follow the setting: GTA's shapes on or off, the finer detail on or off. */
 function applyDetail() {
