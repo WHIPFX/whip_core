@@ -317,7 +317,6 @@ client_scripts {
     'client/bubbles.lua',
     'client/vision.lua',
     'client/ped_outfit.lua',
-    'client/npc_exits.lua',
     'client/npcs.lua',
     'client/actors.lua',
     'client/director_tasks.lua',

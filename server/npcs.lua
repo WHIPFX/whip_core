@@ -325,7 +325,6 @@ local function pushBrain(rec, why)
         armour = rec.armourDue,   -- its armour at birth, until a game says it applied it
         outfit = rec.outfit,      -- what it wears (its owner puts it on: client/ped_outfit.lua)
         job = TaskSeq.wire(rec, now),   -- its tasks' step, with how long it has run (server/task_seq.lua)
-        why = why,                -- why it was sent ('tasks done', 'ride over'...): said by client/npc_exits.lua
     })
     rec.lastPush = why
 end
@@ -1129,12 +1128,7 @@ function Npcs.setState(owner, npcId, patch, because)
         endTasks(rec, 'stopped')   -- (its own bump: the brain without the patrol)
         return true
     end
-    -- (Which things changed, and the card that changed them: the brain's `why`.)
-    local keys = {}
-    for k in pairs(patch) do keys[#keys + 1] = tostring(k) end
-    table.sort(keys)
-    local by = type(because) == 'table' and because.text or because
-    bump(rec, ('changed: %s%s'):format(table.concat(keys, ', '), type(by) == 'string' and (' (' .. by .. ')') or ''))
+    bump(rec, 'changed')
     return true
 end
 

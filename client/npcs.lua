@@ -47,8 +47,8 @@ local FOE_HOLD_MS = 2000
 local foeUntil = {}   -- [netId] = GetGameTimer() until which a fight on this game holds that NPC in FOE_GROUP
 
 -- RIDING WITH PLAYERS. A player taking the driver's seat of a car one of whip's NPCs sits in has GTA tell a passenger
--- it is not friendly with to get out: a task GTA gives it (EVENT_GIVE_PED_TASK, then ExitVehicle, in the F8 report of
--- client/npc_exits.lua), which neither the blocking of events nor SetPedStayInVehicleWhenJacked stops; its ride's watch
+-- it is not friendly with to get out: a task GTA gives it (EVENT_GIVE_PED_TASK, then ExitVehicle), which neither the
+-- blocking of events nor SetPedStayInVehicleWhenJacked stops; its ride's watch
 -- then seated it again, over and over, until the car moved. So an NPC in a car with nobody to fight (riding, or sat in
 -- one by its tasks: a Get In, then a Wait) is in RIDER_GROUP: players and it respect each other (GTA's friendly), and
 -- whip's other NPCs too, as one group's do. One with someone to fight, or out of the car, is in NPC_GROUP again
@@ -156,15 +156,11 @@ local function seatOf(car, n)
 end
 
 --- Sat in its seat, and kept there (a take's driver or passenger, one whose tasks ended in the car): seated again if
---- it is out of it (said in F8 with developer mode on: client/npc_exits.lua).
-local function seat(ped, w)
-    local ride = w.brain.ride
+--- it is out of it.
+local function seat(ped, ride)
     local car = rideCar(ride)
     if not car then return end
-    if GetVehiclePedIsIn(ped, false) ~= car then
-        SetPedIntoVehicle(ped, car, seatOf(car, ride.seat))
-        NpcExits.seated(w)
-    end
+    if GetVehiclePedIsIn(ped, false) ~= car then SetPedIntoVehicle(ped, car, seatOf(car, ride.seat)) end
 end
 
 -- ---- on a car players can stand on ----
@@ -381,7 +377,7 @@ local function idle(ped, w)
     local b = w.brain
     w.homeBy, w.following, w.fleeing = nil, false, false
     if b.ride then
-        seat(ped, w)   -- it sits: no other task (getting out is the card's, or its tasks')
+        seat(ped, b.ride)   -- it sits: no other task (getting out is the card's, or its tasks')
         return
     end
     if b.flee then
@@ -1266,11 +1262,7 @@ end
 --- no longer runs it (its watch ends).
 local function look(netId, w, now)
     local ped = pedFor(netId)
-    if not mine(ped) then
-        NpcExits.lost(w, ped)
-        return false
-    end
-    NpcExits.look(ped, w)   -- (developer mode: why it gets out of a car, in F8)
+    if not mine(ped) then return false end
     local dead = IsPedDeadOrDying(ped, true)
 
     if dead and not w.deadSent then
@@ -1347,7 +1339,7 @@ local function look(netId, w, now)
         elseif b.flee and not w.fleeing and pedOfServerId(b.flee) then
             idle(ped, w)                           -- whoever it ran from is back: it runs again
         elseif b.ride and not IsPedInCombat(ped, 0) then
-            seat(ped, w)                           -- riding: back in its seat if it came out of it
+            seat(ped, b.ride)                      -- riding: back in its seat if it came out of it
         end
     end
     return true
