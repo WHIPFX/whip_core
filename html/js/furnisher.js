@@ -485,6 +485,7 @@ function tileHtml(p) {
          + ' data-model="' + model + '" data-kind="' + escapeHtml(kind) + '" data-name="' + escapeHtml(propLabel(p)) + '"'
          + (p.lore ? ' data-lore="' + escapeHtml(p.lore) + '"' : '')
          + (p.weapon ? ' data-weapon="' + escapeHtml(p.weapon) + '"' : '')
+         + (p.anim ? ' data-anim="' + escapeHtml(p.anim) + '"' : '')
          + ' title="' + (p.lore ? escapeHtml(propLabel(p)) + (p.model ? ' · ' + model : ' · no ped yet') : model) + '">'
          + art
          + '<span class="fz-tile-name">' + escapeHtml(propLabel(p)) + '</span>'
@@ -1057,13 +1058,19 @@ function show(d) {
         // Dungeon Mode's (fzBuilder.live, client/director_live.lua): More is its Weapons alone, a place being a
         // scenario's.
         const places = fzBuilder.live ? { categories: [], props: [] } : MORE;
+        // The Director's animated props (client/director.lua animTiles): a group of their own after Places and the
+        // firearm, each placing a prop that names its animation.
+        const an = fzBuilder.anims && typeof fzBuilder.anims === 'object' && Array.isArray(fzBuilder.anims.props)
+            && fzBuilder.anims.props.length ? fzBuilder.anims : null;
+        const extra = [wp, an].filter(Boolean);
         fzBuilder.sources = {
             npcs: { clusters: PED_GROUPS, categories: PED_CATEGORIES, props: PEDS },
             vehicles: { clusters: (v && v.clusters) || [], categories: (v && v.categories) || [], props: (v && v.props) || [] },
-            // (One group, flat: any firearm categories beside Places, under the one row of chips.)
-            more: wp ? { flat: true, clusters: MORE.clusters,
-                         categories: places.categories.concat((wp.categories || []).map((c) => ({ ...c, cluster: 'places' }))),
-                         props: places.props.concat(wp.props) } : MORE,
+            // (One group, flat: any firearm and animated prop categories beside Places, under the one row of chips.)
+            more: extra.length ? { flat: true, clusters: MORE.clusters,
+                         categories: extra.reduce((cs, x) => cs.concat((x.categories || []).map((c) => ({ ...c, cluster: 'places' }))),
+                             places.categories.slice()),
+                         props: extra.reduce((ps, x) => ps.concat(x.props), places.props.slice()) } : MORE,
         };
     }
     root.classList.toggle('fz-builder', !!fzBuilder);
@@ -1302,7 +1309,8 @@ function pickTile(el) {
         return;
     }
     nuiCallback('furnishPick', { model: el.dataset.model, kind: el.dataset.kind || 'prop', name: el.dataset.name,
-                                 lore: el.dataset.lore || undefined, weapon: el.dataset.weapon || undefined, replace: heldFresh() });
+                                 lore: el.dataset.lore || undefined, weapon: el.dataset.weapon || undefined,
+                                 anim: el.dataset.anim || undefined, replace: heldFresh() });
 }
 
 /** Esc while a pick rides the mouse: a fresh one goes, as if it was never picked (a Place marker's stays put). */
