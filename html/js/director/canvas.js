@@ -254,12 +254,13 @@ function summaryOf(doc, node, def, lore, cards) {
         return v.length <= 2 ? v.map(worldName).join(', ') : `${worldName(v[0])} and ${v.length - 1} more`;
     };
     // A face of its own (its ui.face): a talking card's who and what they say ('quote': its npc, Name shown and line,
-    // the NPC's own name unless it is an Alternative name, server/director/nodes_world.lua shownName), an Interaction
-    // Menu's ('menu').
+    // the NPC's own name unless it is an Alternative name, server/director/nodes_world.lua shownName; with ui.screen,
+    // Multiple Choice, its title over its question, as no NPC says it), an Interaction Menu's ('menu').
     const face = (def.ui && def.ui.face) || '';
     if (face === 'quote') {
         const typed = typeof p.speaker === 'string' ? p.speaker.trim() : '';
-        const who = (p.nameShown === 'other' && typed) || worldName(p.npc) || 'Nobody yet';
+        const who = def.ui.screen ? (typed || 'On screen')
+            : ((p.nameShown === 'other' && typed) || worldName(p.npc) || 'Nobody yet');
         const line = typeof p.line === 'string' && p.line ? `“${p.line}”` : 'Nothing said yet';
         return `<div class="dr-card-who">${escapeHtml(who)}</div><div class="dr-card-quote">${escapeHtml(line)}</div>`;
     }
