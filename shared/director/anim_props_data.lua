@@ -5,6 +5,7 @@
 DirectorAnimPropsData = {
     dumpster_bag = {
         label = 'Dumpster: take a bag out',
+        group = 'Bins',
         model = 'prop_cs_dumpster_01a',
         -- Its two lids, made with it: each one's origin is its hinge.
         parts = {

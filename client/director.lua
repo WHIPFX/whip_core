@@ -799,22 +799,31 @@ local function weaponTiles()
     return weaponTileList
 end
 
--- More's animated props (shared/director/anim_props.lua): a tile for each this game has the model of, in a group of
--- their own after Places. One placed is a prop that names its animation (def.anim), its model the animation's.
+-- THE ANIMATED PROPS LIST (shared/director/anim_props.lua): More has one Animated props tile, which opens this list as
+-- the Props tab is laid out (html/js/furnisher.js): its group card, a category for each entry's group ('Bins'), and a
+-- tile for each this game has the model of. One placed is a prop that names its animation (def.anim), its model the
+-- animation's. { clusters, categories, props }; no props, and More has no Animated props tile.
 
-local animTileList
-local function animTiles()
-    if animTileList then return animTileList end
-    local props = {}
+local animSourceList
+local function animSource()
+    if animSourceList then return animSourceList end
+    local props, categories, seen = {}, {}, {}
     for _, a in ipairs(DirectorAnimProps.list()) do
         if IsModelInCdimage(GetHashKey(a.model)) then
-            props[#props + 1] = { model = a.model, kind = 'prop', anim = a.id, category = 'anims', name = a.label,
+            local cat = 'anim_' .. a.group:lower():gsub('[^%w]+', '_')
+            if not seen[cat] then
+                seen[cat] = true
+                categories[#categories + 1] = { key = cat, label = a.group, cluster = 'anims', glyph = 'box' }
+            end
+            props[#props + 1] = { model = a.model, kind = 'prop', anim = a.id, category = cat, name = a.label,
                                   hasImage = true, fit = a.model }
         end
     end
-    animTileList = { categories = #props > 0 and { { key = 'anims', label = 'Animated props', glyph = 'box' } } or {},
-                     props = props }
-    return animTileList
+    table.sort(categories, function(x, y) return x.label < y.label end)
+    -- (Its group card shows the first one's picture, as a cluster card of the Props tab shows one of its props.)
+    local clusters = #props > 0 and { { key = 'anims', label = 'Animated props', glyph = 'box', model = props[1].model } } or {}
+    animSourceList = { clusters = clusters, categories = categories, props = props }
+    return animSourceList
 end
 
 --- Where a car's wheels touch, from where the builder's copy stands as the model it shows now.
@@ -923,7 +932,7 @@ RegisterNUICallback('directorBuild', function(d, cb)
         -- `director`: the page's Configure and Blueprint window. `autosave`: the page saves every five minutes
         -- while there is something to save. `configure`: the thing whose Configure opens first.
         page = { tabs = { 'catalog', 'npcs', 'vehicles', 'more', 'placed' }, done = 'Save', byName = true, vehicles = vehicles(),
-                 weapons = firearmTile(), anims = animTiles(),
+                 weapons = firearmTile(), anims = animSource(),
                  director = true, autosave = d.autosave ~= false, configure = view and d.focus or nil },
         onDone = function(payload)
             SendNUIMessage({ action = 'directorBuilt', things = builtRows(payload, held and held.was or was), took = held and held.took or took })
