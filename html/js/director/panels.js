@@ -848,7 +848,7 @@ function fieldHtml(ed, node, f, t, v, lab) {
             const opts = names.map((name) => [name, name]);
             if (cur && !seen.has(cur.toLowerCase())) opts.unshift([cur, `${cur} (none of them has it)`]);
             const hint = names.length ? '' : 'their tasks have no stages: + Stage on their page';
-            return selectField(t, f.key, cur, opts, { label: lab, hint, none: 'Their first stage' });
+            return selectField(t, f.key, cur, opts, { label: lab, hint, none: 'Stage 1' });
         }
         default:
             return `<div class="dr-row">${label(lab)}<div class="dr-none">${e(String(v))}</div></div>`;
@@ -1461,17 +1461,31 @@ export function stageNames(ed, list) {
     return list.filter((s) => isStage(ed, s)).map((s) => String(s.name || '').trim()).filter(Boolean);
 }
 
-/** A Stage's row: its name over the tasks after it, how it ends, and (open) its fields. `n`: its stage's number (the
- *  first stage is 1), as Check names it. */
-function stageRow(ed, w, def, s, i, count, n, bad) {
+/** The first stage's key in ed.taskOpen and + Task's data-stage (the tasks above any Stage: no step of its own). */
+export const FIRST_STAGE = '^';
+
+/** A stage as the picker says it: "Stage 1", or a Stage's name (`k`: FIRST_STAGE or its step's key). */
+function stageTitle(ed, w, k) {
+    if (k === FIRST_STAGE) return 'Stage 1';
+    const s = tasksOf(w).list.find((x) => x.k === k);
+    return (s && String(s.name || '').trim()) || 'its stage';
+}
+
+/** + Task inside an open stage: one more at the end of that stage (app.js task-add, ed.taskPickStage). */
+function stageAdd(w, k, room) {
+    return room ? `<div class="dr-btns"><button class="dr-btn primary" data-act="task-add" data-id="${e(w.id)}" data-stage="${e(k)}" title="A task at the end of this stage">+ Task</button></div>` : '';
+}
+
+/** A Stage's row: its name over the tasks after it, and (open) + Task for this stage and its fields. Check names it
+ *  by its number (the first stage is 1). */
+function stageRow(ed, w, def, s, i, count, bad, room) {
     const open = ed.taskOpen === w.id + '~' + s.k;
-    const ends = s.after || (def.fields.find((f) => f.key === 'after') || {}).default || 'it stops';
     return `<div class="dr-item dr-stage${open ? ' open' : ''}">`
         + `<div class="dr-item-head" data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}">`
-        + `<div class="dr-item-main"><b>${e(String(s.name || '').trim() || 'A stage with no name')}</b><span>${e(`Stage ${n} · when its last task ends, ${ends}`)}</span></div>`
+        + `<div class="dr-item-main"><b>${e(String(s.name || '').trim() || 'A stage with no name')}</b></div>`
         + (bad ? '<div class="dr-pills"><span class="dr-pill err">Needs work</span></div>' : '')
         + '</div>'
-        + (open ? `<div class="dr-world-edit">${taskFields(ed, w, def, s, i, count, null)}`
+        + (open ? `<div class="dr-world-edit">${stageAdd(w, s.k, room)}${taskFields(ed, w, def, s, i, count, null)}`
             + '<div class="dr-hint">A Start Tasks card that picks this stage starts the tasks under it, up to the next stage.</div></div>' : '')
         + '</div>';
 }
@@ -1486,10 +1500,15 @@ function tasksGroup(ed, w, inTab) {
     const numbers = pointNumbers(ed, list);
     const mine = ed.problemList.filter((p) => p.world === w.id && /, (task \d+ \(|stage \d+:)/.test(p.message || ''));
     const staged = list.some((s) => isStage(ed, s));
+    const room = list.length < (ed.tasks.max || 40);
     let html = previewBlock(ed, w, list) + (inTab ? '' : groupHead('Tasks'));
     if (staged) {
-        html += '<div class="dr-item dr-stage first"><div class="dr-item-head"><div class="dr-item-main"><b>First stage</b>'
-            + '<span>Stage 1 · started by its spawn card, or by Start Tasks with no stage picked</span></div></div></div>';
+        // Stage 1 (the tasks above the first Stage) has no step of its own: open, it has only its + Task.
+        const open = ed.taskOpen === w.id + '~' + FIRST_STAGE;
+        html += `<div class="dr-item dr-stage${open ? ' open' : ''}">`
+            + `<div class="dr-item-head" data-act="task-open" data-id="${e(w.id)}" data-k="${FIRST_STAGE}"><div class="dr-item-main"><b>Stage 1</b></div></div>`
+            + (open ? `<div class="dr-world-edit">${stageAdd(w, FIRST_STAGE, room)}</div>` : '')
+            + '</div>';
     }
     let n = 0, stageN = 1;
     list.forEach((s, i) => {
@@ -1497,7 +1516,7 @@ function tasksGroup(ed, w, inTab) {
         if (def && def.stage) {
             stageN++;
             const bad = mine.some((p) => (p.message || '').includes(`, stage ${stageN}:`));
-            html += stageRow(ed, w, def, s, i, list.length, stageN, bad);
+            html += stageRow(ed, w, def, s, i, list.length, bad, room);
             return;
         }
         n++;
@@ -1514,7 +1533,6 @@ function tasksGroup(ed, w, inTab) {
             + '</div>';
     });
     if (!list.length) html += `<div class="dr-none">There are no tasks for this ${e(nounOf(w.kind))}</div>`;
-    const room = list.length < (ed.tasks.max || 40);
     const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
     html += '<div class="dr-btns">'
         + (room ? `<button class="dr-btn" data-act="task-add" data-id="${e(w.id)}">+ Task</button>` : '')
@@ -1524,7 +1542,7 @@ function tasksGroup(ed, w, inTab) {
         + '</div>';
     if (list.length) {
         const t = 'tasks:' + w.id;
-        html += segField(t, 'after', tasks.after, [['stop', 'It stops'], ['loop', 'It starts again']], { label: staged ? 'When the first stage ends' : 'When the last one ends', fallback: 'stop' });
+        html += segField(t, 'after', tasks.after, [['stop', 'It stops'], ['loop', 'It starts again']], { label: staged ? 'When stage 1 ends' : 'When the last one ends', fallback: 'stop' });
         if (w.kind === 'npc') {
             html += switchField(t, 'fight', tasks.fight, { label: 'Stops to fight', fallback: true,
                 hint: 'Attacked, or someone to fight: it fights, and its tasks end' });
@@ -1596,8 +1614,10 @@ function taskPicker(ed, w, many) {
     // Back to its page, at the top (in the world builder too: under a long list it was out of sight).
     const back = `<button class="dr-back" data-act="task-pick-back">${ICON.back}${e(many ? `${many.length} selected` : w.label || w.id)}</button>`;
     // (In the world builder the panel's own title says "Add a task": the head names the thing instead.)
+    // (+ Task inside a stage: at the end of that stage, ed.taskPickStage.)
+    const where = !many && ed.taskPickStage ? `one at the end of ${stageTitle(ed, w, ed.taskPickStage)}` : 'one at the end of its list';
     const head = many ? [e(kindCount(kind, many.length)), 'one at the end of each list']
-        : ed.inBuilder ? [e(w.label || w.id), 'one at the end of its list'] : ['Add a task', 'one at the end of its list'];
+        : ed.inBuilder ? [e(w.label || w.id), e(where)] : ['Add a task', e(where)];
     return back
         + `<div class="dr-page-head">${many ? '' : worldArt(w)}<div class="dr-item-main"><b>${head[0]}</b><span>${head[1]}</span></div></div>`
         + '<div class="dr-chips">' + groups.map((g) => `<button class="dr-chip kind-${TINT[g.key] || 'c-slate'}" data-act="task-jump" data-cat="${e(g.key)}">${e(g.title)} <em>${g.types.length}</em></button>`).join('') + '</div>'
