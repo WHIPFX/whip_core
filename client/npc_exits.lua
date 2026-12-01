@@ -11,7 +11,8 @@
 --   * GTA's side: the AI tasks it is running (GET_IS_TASK_ACTIVE: alloc8or's eTaskTypeIndex numbers), the script task
 --     on it (GET_SCRIPT_TASK_STATUS: TaskLeaveVehicle from any resource shows here), and the events it answers
 --     (IS_PED_RESPONDING_TO_EVENT: alloc8or's eEventType order, which names no game build: a name may be off).
---   * the car: who drives it, who owns it and the NPC, how fast it goes, and how the NPC takes its driver.
+--   * the car: who drives it, who owns it and the NPC, how fast it goes, and how the NPC takes its driver; the NPC's
+--     relationship group (client/npcs.lua RIDER_GROUP), whether it is a mission entity, its population type.
 --
 -- Its ride's watch seating it again (client/npcs.lua seat) is said in a line, and so is this game handing a riding NPC
 -- to another. The same reason again prints one line, not the whole report. Nothing runs with developer mode off.
@@ -93,6 +94,11 @@ for _, n in ipairs(SCRIPT_TASKS) do scriptHash[n] = GetHashKey('SCRIPT_TASK_' ..
 
 local RELATION = { [0] = 'companion', [1] = 'respect', [2] = 'like', [3] = 'neutral', [4] = 'dislike', [5] = 'hate',
                    [255] = 'pedestrians' }
+
+-- whip's NPC groups (client/npcs.lua): a relationship group's hash is its name's.
+local GROUPS = { [GetHashKey('WHIP_NPC')] = 'WHIP_NPC (neutral to players)',
+                 [GetHashKey('WHIP_NPC_RIDER')] = 'WHIP_NPC_RIDER (friendly with players)',
+                 [GetHashKey('WHIP_NPC_FOE')] = 'WHIP_NPC_FOE (held as a foe)' }
 
 local function say(fmt, ...) print(('[whip_core:npcs] ' .. fmt):format(...)) end
 
@@ -191,6 +197,9 @@ local function report(ped, w, car, how, s)
         b.ride and ('car %s seat %s'):format(tostring(b.ride.net), tostring(b.ride.seat)) or 'none',
         (b.conditions and b.conditions.reacts) and 'ON' or 'off', tostring(b.why or '?'))
     if b.ride and b.ride.net ~= carNet then say('  (its ride is another car than this one)') end
+    local g = GetPedRelationshipGroupHash(ped)
+    say('  the NPC: group %s, mission entity %s, population type %s', GROUPS[g] or tostring(g),
+        IsEntityAMissionEntity(ped) and 'yes' or 'no', tostring(GetEntityPopulationType(ped)))
     say('  GTA tasks on it: %s', list(tasks))
     say('  script task on it: %s', list(script))
     say('  GTA events it answers: %s', list(events))
