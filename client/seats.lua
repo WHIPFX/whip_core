@@ -37,6 +37,9 @@
 --
 -- Moving at speed is allowed, and so is a locked car. Downed players have no wheel and the
 -- server refuses them; the page closes the wheel when they go down or leave the vehicle.
+--
+-- The server can ask for a move too (whip_core:client:seatMove, from server/seats.lua Seats.ask: a Director card).
+-- It is made the same way, Seats.moveTo, claim and all.
 
 Seats = {}
 
@@ -334,6 +337,33 @@ function Seats.moveTo(veh, to)
     end
     return true
 end
+
+--- The first free seat of `veh`, front to back; nil when every one is taken.
+---@return number|nil
+local function firstFree(veh)
+    for s = -1, GetVehicleMaxNumberOfPassengers(veh) - 1 do
+        if seatFree(veh, s) then return s end
+    end
+    return nil
+end
+
+-- The server asking for a move (server/seats.lua Seats.ask: the Director's Force Player(s) Change Vehicle Seat), made
+-- as a pick on the Seats page is, the claim included. -2 is any free seat (two players swapping: one makes way first).
+-- A refusal is not said: the player did not ask, and the server watches the seat.
+RegisterNetEvent('whip_core:client:seatMove', function(netId, seat)
+    netId, seat = math.tointeger(tonumber(netId)), math.tointeger(tonumber(seat))
+    if not netId or not seat or not NetworkDoesNetworkIdExist(netId) then return end
+    local veh = NetworkGetEntityFromNetworkId(netId)
+    if veh == 0 or GetVehiclePedIsIn(PlayerPedId(), false) ~= veh then return end
+    if seat == -2 then
+        seat = firstFree(veh)
+        if not seat then return end
+    end
+    CreateThread(function()
+        local ok, why = Seats.moveTo(veh, seat)
+        if not ok and why then print(('[whip_core:seats] a move the server asked for, to seat %d: %s'):format(seat, why)) end
+    end)
+end)
 
 -- ---- the Seats page of the F1 wheel -----------------------------------------------
 

@@ -301,6 +301,12 @@ function summaryOf(doc, node, def, lore, cards) {
         else if ((f.kind === 'select' || f.kind === 'players') && f.optionLabels && typeof v === 'string' && f.optionLabels[v]) v = f.optionLabels[v];
         else if (f.kind === 'bool') v = v ? 'yes' : 'no';
         else if (f.kind === 'duration') v = `${v} s`;
+        else if (f.kind === 'seatMoves') {
+            // Where each seat's player goes (Force Player(s) Change Vehicle Seat): how many seats move.
+            const n = v && typeof v === 'object' ? Object.keys(v).length : 0;
+            if (!n) continue;
+            v = n === 1 ? '1 seat moves' : `${n} seats move`;
+        }
         else if (f.kind === 'take') {
             // One of the car's takes (the car the field `of` names), by its name.
             const car = f.of ? (doc.world || []).find((x) => x.id === p[f.of]) : null;
