@@ -20,6 +20,7 @@
 --                   (server/task_seq.lua sends the next one with it as `ahead`; client/npcs.lua)
 --   leftByDrives    car state a recorded drive sets too: a drive on a car whose list sets it leaves it alone
 --   internal        played, never saved: the brain's own (an emote played as an animation, a route's look round)
+--   stage           never played: where a stage of the list starts (STAGES, below); not in the + Task picker
 --   length          its time is how long it lasts as one action (a prop's slide, a throw, the horn): 0 is at once,
 --                   never no end
 --   startSec        a NEW one of it is added with this time (the editor's + Task): 0, no end, for one that can go on
@@ -82,7 +83,7 @@ local PACE   = { key = 'pace', kind = 'select', look = 'seg', label = 'Pace', op
 S.SEAT_N = { ['driver'] = -1, ['front passenger'] = 0, ['back left'] = 1, ['back right'] = 2, ['any free seat'] = -2 }
 local SEAT   = { key = 'seat', kind = 'select', label = 'Seat', options = { 'driver', 'front passenger', 'back left', 'back right', 'any free seat' },
                  default = 'driver' }
-local CAR    = { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Car', required = true }
+local CAR    = { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Vehicle', required = true }
 
 -- GTA driving-style flags: normal stops for cars and lights, careful also slows round people, rushed swerves through
 -- traffic and runs the lights.
@@ -116,7 +117,7 @@ S.GROUPS = {
     { key = 'look',  title = 'Look and aim' },
     { key = 'fight', title = 'Fight' },
     { key = 'act',   title = 'Act' },
-    { key = 'car',   title = 'Car' },
+    { key = 'car',   title = 'Vehicle' },
     { key = 'body',  title = 'Body' },
     { key = 'wait',  title = 'Wait' },
 }
@@ -242,19 +243,19 @@ T('speech', { label = 'GTA Speech', group = 'act', kinds = NPC, timing = 'instan
 
 -- ---- Car (an NPC's) ----
 T('getIn', { label = 'Get In', group = 'car', kinds = NPC, timing = 'until', giveUp = 20, moves = true, endsRide = true,
-    seatsIn = 'car', standingSkip = 'getting in a car needs a car a run makes',
+    seatsIn = 'car', standingSkip = 'getting in a vehicle needs a vehicle a run makes',
     fields = { CAR, SEAT } })
 T('getOut', { label = 'Get Out', group = 'car', kinds = NPC, timing = 'until', giveUp = 10, moves = true, endsRide = true,
     fields = {} })
 T('warpIn', { label = 'Sit In (at once)', group = 'car', kinds = NPC, timing = 'instant', moves = true, endsRide = true,
-    seatsIn = 'car', standingSkip = 'sitting in a car needs a car a run makes',
+    seatsIn = 'car', standingSkip = 'sitting in a vehicle needs a vehicle a run makes',
     fields = { CAR, SEAT } })
 T('driveTo', { label = 'Drive To', group = 'car', kinds = NPC, timing = 'either', next = 'done', sec = 30, giveUp = 120, moves = true,
     doneText = 'When it gets there',
     fields = { point('To'), kmh(60), STYLE } })
 T('cruise', { label = 'Cruise Around', group = 'car', kinds = NPC, timing = 'timed', sec = 30, startSec = 0, lasting = true, moves = true,
     fields = { kmh(50), STYLE } })
-T('followCar', { label = 'Follow in a Car', group = 'car', kinds = NPC, timing = 'timed', sec = 30, startSec = 0, lasting = true, moves = true,
+T('followCar', { label = 'Follow in a Vehicle', group = 'car', kinds = NPC, timing = 'timed', sec = 30, startSec = 0, lasting = true, moves = true,
     fields = { WHO, kmh(80) } })
 
 -- ---- Car (the car's own) ----
@@ -323,6 +324,18 @@ T('fade', { label = 'Fade', group = 'body', kinds = PROP, timing = 'timed', sec 
     fields = { { key = 'pct', kind = 'number', label = 'Seen', hint = '% (0: gone)', min = 0, max = 100, default = 0 } } })
 T('look', { label = 'Change Look', group = 'body', kinds = PROP, timing = 'instant',
     fields = { { key = 'variant', kind = 'number', label = 'Look', hint = 'its texture variation', min = 0, max = 15, default = 0 } } })
+
+-- ---- Stage ----
+-- STAGES. A list can be cut into stages, each started by its own Start Tasks card at its own moment of the run: the tasks
+-- before the first Stage are the first stage, and the tasks after a Stage, up to the next one, are a stage of that
+-- Stage's name (server/director/tasks.lua DirectorTasks.stage). A stage plays to its last task and ends there, as the
+-- list says for the first (When the last one ends) and as its Stage says for the others. An NPC keeps where its last
+-- stage left it (in a car: still in it) until the next starts.
+S.STAGE_AFTER = { 'it stops', 'it starts again' }
+T('stage', { label = 'Stage', group = 'stage', kinds = ALL, timing = 'instant', stage = true,
+    fields = { { key = 'name', kind = 'text', label = 'Name', hint = 'Getaway', max = 32, required = true },
+               { key = 'after', kind = 'select', look = 'seg', label = 'When its last task ends', options = S.STAGE_AFTER,
+                 default = S.STAGE_AFTER[1] } } })
 
 -- ---- Wait ----
 -- For a time, or for a card of the run to give one of the outcomes picked (`outs`: its output pins) since the Wait

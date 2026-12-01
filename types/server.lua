@@ -121,8 +121,7 @@ function whip_core:GetPlayerCash(source) end
 
 --- What a cash payment can take now: loose notes plus the cash in the wallets they carry (pockets or strip).
 --- ChargePlayer / HoldMoney with method 'cash' take loose notes first, then wallet cash: check a price with this, not
---- GetPlayerCash (loose notes only). Notes another character of the same player left in a wallet are not counted
---- while Config.BlockOwnCharacterTransfers is on.
+--- GetPlayerCash (loose notes only).
 ---@param source number
 ---@return number cash  0 when the player is not loaded
 ---@return string|nil why  'Player not loaded'
@@ -459,7 +458,8 @@ function whip_core:CheckDirectorScenario(doc) end
 --- One of YOUR cards run once, without a builder: in a scenario of its own (Scenario Enabled -> the card
 --- -> each outcome ends it), as a Test played by `opts.player`. Its real code runs, but only ever in a
 --- Test: Give hands out what the run's end takes back, Pay only says, Charge charges nothing, and no
---- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }. WAITS until it
+--- script hears of the run. A place field (kind 'world') takes { x, y, z, heading? }, a 'worlds' field a list of
+--- them. WAITS until it
 --- has an outcome (or opts.seconds, 1-120; default its Give up after and 5 more; a longer Give up after is
 --- shortened to fit). Refused: Check's first problem, Didn't work's reason, no answer in time.
 --- Your code sees card.test = true: keep what it does to card.player then (never page the real police).
@@ -766,7 +766,7 @@ function whip_core:TrackInvocationLock(releaseFn, eventName, src) end
 function whip_core:RecordEventRejection(eventName, src, reason) end
 
 --- The ACE one of whip_core's commands needs beyond FiveM's own, or nil. Its in-game admin
---- commands (/whip_giveitem, /whip_revive, ...) answer 'whip.devtools'. For a chat resource's
+--- commands (/whip_giveitem, /revive, ...) answer 'whip.devtools'. For a chat resource's
 --- command suggestions (whip_chat asks it).
 ---@param name string Command name, without the slash
 ---@return string|nil ace
@@ -3800,6 +3800,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@class WhipPointAt One place: coords, netId, vehicle, ground or container
 ---@field coords vector3|vector4|{ x: number, y: number, z: number }|nil A spot
 ---@field heading number|nil Stands like a sign facing this way; none: turns to face the player
+---@field tilt number|nil With coords and a heading: degrees the sign leans back, -90 to 90 (90 lies face up on a table)
 ---@field netId number|nil Rides this networked entity (an NPC): shown while a player's game has it
 ---@field vehicle number|table|nil Rides this whip car (a vehicleId, { plate }, ...) wherever it is out; nothing while it is in a garage
 ---@field ground number|nil Over this ground pile (gone once it is picked up)
@@ -3836,6 +3837,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field enabled boolean|nil false: there, but not offered
 ---@field style string|table|nil How it looks on every player's game: a style's name or table, as AddAction's (WhipPromptStyle). false clears it
 ---@field holdMs number|nil Hold E this long to use it (only the options that are pressed; Back stays a press). onUse is still the check. false clears it
+---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
 ---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player
 

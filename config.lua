@@ -1345,15 +1345,16 @@ Config.LoreVoice = {
 -- to the catalog, list them in Config.PropSeeds, or look at a prop in game and type /prop add <category>. To take
 -- one out, place it, look at it and type /prop remove. Pictures come from whip_media_props (img/props/<model>.webp).
 -- Categories are listed in the order written here. Clusters are the rail's top row: pick a group and only that
--- group's categories show. A category with no cluster, or an unknown one, falls into the first.
+-- group's categories show. A category with no cluster, or an unknown one, falls into the first. A cluster's model is
+-- the prop pictured on its card (its glyph shows without one, or while the picture is missing).
 Config.PropClusters = {
-    { key = 'furniture', label = 'Furniture', glyph = 'sofa' },
-    { key = 'fittings',  label = 'Fittings',  glyph = 'tap' },
-    { key = 'dressing',  label = 'Dressing',  glyph = 'plant' },
-    { key = 'scenes',    label = 'Scenes',    glyph = 'barrier' },   -- crates, barriers, loot: the Director's too
-    { key = 'everyday',  label = 'Everyday',  glyph = 'food' },
-    { key = 'leisure',   label = 'Leisure',   glyph = 'ball' },
-    { key = 'outside',   label = 'Outside',   glyph = 'tree' },
+    { key = 'furniture', label = 'Furniture', glyph = 'sofa',    model = 'apa_mp_h_stn_chairarm_23' },        -- Armchair 8
+    { key = 'fittings',  label = 'Fittings',  glyph = 'tap',     model = 'ba_prop_battle_lights_wall_l_a' },  -- Wall light 12 (warm)
+    { key = 'dressing',  label = 'Dressing',  glyph = 'plant',   model = 'bkr_prop_coke_doll' },              -- Coke doll
+    { key = 'scenes',    label = 'Scenes',    glyph = 'barrier', model = 'bkr_prop_meth_table01a' },          -- Meth table 1a (crates, barriers, loot: the Director's too)
+    { key = 'everyday',  label = 'Everyday',  glyph = 'food',    model = 'ba_prop_club_water_bottle' },       -- Club water bottle
+    { key = 'leisure',   label = 'Leisure',   glyph = 'ball',    model = 'ch_prop_arcade_claw_plush_01a' },   -- Arcade claw plush 1a
+    { key = 'outside',   label = 'Outside',   glyph = 'tree',    model = 'apa_prop_flag_australia' },         -- Flag australia
 }
 
 Config.PropCategories = {
@@ -1417,9 +1418,9 @@ Config.GroundItemPickupRange = 2.0     -- How close before dropped items show in
 Config.GroundItemStreamRange = 100.0   -- How far away dropped items still appear in the world (door lock changes ride this too: keep it 50 or more)
 Config.PlaceItemRange        = 10.5    -- How far away you can set an item down (metres, from the camera)
 
--- The box at the side of the screen when a player gets or loses an item (any way: a shop, a job, an admin, a
--- pick up, another player). `removed` false shows only what they get; `position` is 'right', 'left' or 'bottom'.
-Config.ItemNotices = { enabled = true, removed = true, position = 'right' }
+-- The item's picture and "Burger x2" in the capsule at the bottom when a player gets (green) or loses (red) an item,
+-- any way: a shop, a job, an admin, a pick up, another player. `removed` false shows only what they get.
+Config.ItemNotices = { enabled = true, removed = true }
 
 -- How the player moves while holding an item out to give it: `walk` is a /walk name ('trash'), or nil for their own
 -- walk; `speed` is 'jog' (no sprint), 'walk' (no running) or nil (as fast as they like). A resource can set its own
@@ -1817,6 +1818,12 @@ Config.Experimental = {
 
 
 -- 13. Advanced: you should not normally need to touch these.
+
+-- Where WHIP's pictures and videos come from when their media pack is not installed: WHIP's CDN, which serves the
+-- picture packs (both clothing packs, props, and the vehicle, NPC, tattoo and emote previews) and says which
+-- pictures there are. A pack in the resources folder and started serves its own, so downloading the packs is the
+-- way to run without the CDN. '' turns it off: then only the installed packs have pictures.
+Config.MediaBase = 'https://media.whipfx.net'
 
 -- UI theme: name a resource here and the NUI loads its `theme.css` over the base look. A theme overrides the design
 -- tokens in html/css/base.css (docs/nui-theming.md) and ships as its own resource, so it survives whip_core updates.

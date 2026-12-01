@@ -127,10 +127,19 @@ local function fieldOf(t, i, f, keys)
             if type(d) ~= 'string' or not seen[d] then return nil, ('%s: field %s: its default is not one of its options'):format(t, f.key) end
             out.default = d
         end
-    elseif k == 'world' then
+    elseif k == 'world' or k == 'worlds' then
         if f.worldKind ~= nil then
             out.worldKind = type(f.worldKind) == 'string' and f.worldKind:match(NAME) and f.worldKind or nil
             if not out.worldKind then return nil, ('%s: field %s: worldKind is a kind of placed thing (spot, npc, vehicle...)'):format(t, f.key) end
+        end
+        -- Several placed things, and groups of them as whip_core's own cards take ('group:<name>'), `max` of them at most.
+        if k == 'worlds' then
+            out.groups = true
+            if f.max ~= nil then
+                local m = math.tointeger(f.max)
+                if not m or m < 1 or m > 50 then return nil, ('%s: field %s: max is a whole number, 1 to 50'):format(t, f.key) end
+                out.max = m
+            end
         end
     elseif k == 'item' then
         if d ~= nil then
@@ -515,6 +524,14 @@ local function cardData(ctx, rec)
             local v = ctx:prop(f.key)
             if f.kind == 'world' then
                 v = placeOf(run, v)
+            elseif f.kind == 'worlds' then
+                -- Each thing it names, a group as its members, in order.
+                local list = {}
+                for _, id in ipairs(DirectorNodes.things(ctx, f.key)) do
+                    local p = placeOf(run, id)
+                    if p then list[#list + 1] = p end
+                end
+                v = list
             elseif f.kind == 'lore' then
                 -- The lore character it picks (the scenario's own when empty), or nil when there is none.
                 local c = DirectorLore and DirectorLore.isLive(v) and DirectorLore.get(v) or nil
@@ -589,9 +606,10 @@ local function testStand(ctx, rec, data)
     Director.event(run, rec.nodeId, 'test', nil, text(says, 120))
     local own = {}
     for _, p in ipairs(def.outputs) do if not RESERVED_PINS[p] then own[#own + 1] = { pin = p, label = def.labels[p] or p } end end
-    if run.starter then
-        NotifyPlayer(run.starter, ('Test: %s (%s)'):format(says, def.owner), 'info')
-        TriggerClientEvent('whip_core:client:directorTestCard', run.starter,
+    -- (Each of its players: a test several play together has the card on each of their strips.)
+    for s in pairs(run.players or {}) do
+        NotifyPlayer(s, ('Test: %s (%s)'):format(says, def.owner), 'info')
+        TriggerClientEvent('whip_core:client:directorTestCard', s,
             { runId = run.id, callId = rec.id, node = rec.nodeId, title = def.title, owner = def.owner, says = says, outcomes = own,
               seconds = TEST_PICK_MS // 1000 })
     end
@@ -617,7 +635,9 @@ end
 --- resource hears of an end that was not its own answer (onEnd), outside the pass.
 local function ended(rec, pin, why)
     local own = rec.answered and why == 'answered' and pin ~= 'timeout' and pin ~= 'didntWork'
-    local starter = rec.run and rec.run.starter
+    -- (A test several play: each of them has its outcomes on their strip.)
+    local testers = {}
+    for s in pairs(rec.run and rec.run.players or {}) do testers[#testers + 1] = s end
     -- Not its own answer: what it showed goes with it, since its methods are refused from now on and it could not
     -- take them down itself. (One that answers decides for itself: card:clearObjective first.)
     if not own then takeDown(rec) end
@@ -626,7 +646,9 @@ local function ended(rec, pin, why)
     -- record for good: not the run as well.
     rec.run = nil
     -- A Test's stand-in went on (picked, its first by itself, the run ended): the strip drops its outcomes.
-    if rec.testPick and starter then TriggerClientEvent('whip_core:client:directorTestCardDone', starter, rec.id) end
+    if rec.testPick then
+        for _, s in ipairs(testers) do TriggerClientEvent('whip_core:client:directorTestCardDone', s, rec.id) end
+    end
     if own or rec.testPick or not rec.started or not rec.def.hasOnEnd then return end
     local reason = (pin == 'timeout' and 'timeout') or (pin == 'didntWork' and 'didntWork') or (why == 'run ended' and 'run ended')
         or (why == 'restarted' and 'restarted') or tostring(why)
@@ -1396,7 +1418,8 @@ end
 
 --- TestDirectorCard(cardType, props?, opts) -> { outcome, data } | false, why   WAITS (until it answers)
 ---   cardType  one of YOUR cards ('police.notify'): another resource's is its author's to test
----   props     its fields, as the editor sets them; a place field (kind 'world') takes { x, y, z, heading? }
+---   props     its fields, as the editor sets them; a place field (kind 'world') takes { x, y, z, heading? }, a field of
+---             several (kind 'worlds') a list of them
 ---   opts      { player = <server id>: the run is theirs (required, as a builder's Test is the tester's);
 ---               seconds = 1 to 120, how long to wait (default: its Give up after, and 5 more);
 ---               event = { ... }: an event card's payload, as SendDirectorEvent's (source: the player) }
@@ -1421,7 +1444,7 @@ exports('TestDirectorCard', function(cardType, props, opts)
     for _, ct in pairs(cardTests) do if ct.owner == by then mine = mine + 1 end end
     if mine >= CARD_TESTS_AT_ONCE then return false, ('%d tests of your cards at a time'):format(CARD_TESTS_AT_ONCE) end
 
-    -- Its fields, a place made a spot of the test's own.
+    -- Its fields, a place made a spot of the test's own (a list of places for a 'worlds' field, a spot each).
     local fields, world = {}, {}
     for k, v in pairs(props or {}) do if type(k) == 'string' then fields[k] = v end end
     local giveUp = math.tointeger(tonumber(fields.giveUpAfter))
@@ -1433,6 +1456,18 @@ exports('TestDirectorCard', function(cardType, props, opts)
                 world[#world + 1] = w
                 fields[f.key] = w.id
             end
+        elseif f.kind == 'worlds' and fields[f.key] ~= nil then
+            if type(fields[f.key]) ~= 'table' then return false, ('%s is a list of places: { { x, y, z }, ... }'):format(f.key) end
+            local ids = {}
+            for i, v in ipairs(fields[f.key]) do
+                local w, why = placeArg({ key = f.key .. i, label = ('%s %d'):format(f.label or f.key, i), worldKind = f.worldKind }, v)
+                if why then return false, why end
+                if w then
+                    world[#world + 1] = w
+                    ids[#ids + 1] = w.id
+                end
+            end
+            fields[f.key] = ids
         elseif f.key == 'giveUpAfter' and giveUp == nil then
             giveUp = math.tointeger(f.default)   -- (its own timeout: Whip.card's `timeout`)
         end
@@ -1539,7 +1574,7 @@ SecureEvent('whip_core:server:directorTestPick', {
     params = { { 'callId', 'string', 40 }, { 'pin', 'string', 24 } },
 }, function(source, _, callId, pin)
     local rec = calls[callId]
-    if not rec or not rec.testPick or rec.done or not rec.run.test or rec.run.starter ~= source then return false, 'That card is not waiting' end
+    if not rec or not rec.testPick or rec.done or not rec.run.test or not rec.run.players[source] then return false, 'That card is not waiting' end
     if RESERVED_PINS[pin] or not rec.def._outputs[pin] then return false, 'That is not one of its outcomes' end
     rec.answered = true
     R.answer(rec.holdId, pin, triggerOf(rec, nil))

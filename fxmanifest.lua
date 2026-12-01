@@ -3,8 +3,8 @@ game 'gta5'
 
 name 'whip_core'
 author 'Whippy'
-description 'Custom FiveM framework — Beta 1.3.0'
-version '1.3.0'   -- the start-up banner reads it
+description 'Custom FiveM framework — Beta 1.6.0'
+version '1.6.0'   -- the start-up banner reads it
 -- Where its releases are: the update check (server/updates.lua) compares the latest one with `version`.
 whip_updates 'WHIPFX/whip_core'
 
@@ -107,6 +107,8 @@ server_scripts {
     'server/containers.lua',
     -- Before server/items/*.lua: wallet and duffle_bag call RegisterPanelItem.
     'server/panels.lua',
+    -- Before the catalogs: where each media pack's pictures come from (WHIP's CDN when it isn't installed).
+    'server/media.lua',
     -- The built-in list first: prop_catalog.lua seeds its table from it.
     'server/prop_catalog_seed.lua',
     'server/prop_catalog_seed_world.lua',
@@ -154,7 +156,7 @@ server_scripts {
     'server/hands.lua',
     'server/devtools_base.lua',
     'server/inventory_sync.lua',
-    'server/item_notices.lua',   -- the box when an item comes or goes (whip_core:item:added / :removed)
+    'server/item_notices.lua',   -- an item coming or going, to the hint capsule (whip_core:item:added / :removed)
     -- Before player_lifecycle.lua, whose login sync rides it.
     'server/themes.lua',
     'server/requirements.lua',
@@ -201,6 +203,7 @@ server_scripts {
     'server/director/main.lua',
     'server/director/commands.lua',
     'server/director/npctests.lua',
+    'server/director/room.lua',
     'server/director/hub.lua',
     -- After main.lua: it adds to the Director table at load.
     'server/director/api.lua',
@@ -297,7 +300,7 @@ client_scripts {
     'client/place_point.lua',   -- PlacePoint: a point placed in the world (OvMove's markers, tools/ov_move.lua)
     'client/portrait.lua',
     'client/inventory.lua',
-    'client/item_notices.lua',   -- hands server/item_notices.lua's box to the page
+    'client/item_notices.lua',   -- hands server/item_notices.lua's notice to the page
     -- After inventory.lua: it sets Inventory.freeHands at file scope.
     'client/hands.lua',
     -- Before every file that calls DuiPage.new at file scope.
@@ -381,6 +384,7 @@ client_scripts {
     'client/runtime_points.lua',
     'client/conversations.lua',
     'client/director.lua',
+    'client/director_room.lua',
     'client/director_npcdebug.lua',
     'client/director_weapons.lua',
     'client/director_live.lua',
@@ -406,6 +410,8 @@ client_scripts {
     'client/pause.lua',         -- after controls.lua (ControlBlocks at file scope)
     'client/game_settings.lua', -- the pause menu's Settings page: GTA's settings menu under it
     'client/cam_shots.lua',
+    -- Before tools/camera.lua, which reads its sizes at file scope.
+    'client/cam_gizmo.lua',
     'client/camera.lua',
     'client/drive_cam.lua',     -- after camera.lua
     'client/charselect.lua',
@@ -464,7 +470,9 @@ nui_callback_strict_mode 'true'
 
 files {
     'html/index.html',
-    -- A glob: the file does not exist until the first change, and a plain missing name warns at every start.
+    -- A glob: settings.json does not exist until whip_core writes it on its first start, and a plain missing name
+    -- warns at every start. settings.empty.json ({}) is there so the glob matches on that first start too: one that
+    -- matches nothing warns.
     'settings*.json',
     -- Globs, so a new file cannot 404 in game. html/js/package.json is deliberately not matched.
     'html/css/*.css',

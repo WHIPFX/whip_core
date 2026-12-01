@@ -54,8 +54,7 @@
 
   /* ---- the sheet's reading size: the one knob. Everything on the sheet (its text, titles, code, tables and the
      column itself) is drawn from it, so a bigger screen gets bigger reading, not wider margins: about 17.5px on a
-     laptop, 19.5px at 1920 wide, 22px at 2560 and up (Josh, 11 Nov: 10% up on the first pass, as his browser at 110%
-     read best). ---- */
+     laptop, 19.5px at 1920 wide, 22px at 2560 and up. ---- */
   --read: clamp(17.6px, calc(12px + 0.393vw), 22px);
 
   /* ---- the blueprint: a deep sheet, so the reading stands well off it ---- */
@@ -2807,7 +2806,7 @@ if c then print(c.lastName, c.dateOfBirth) end</code></pre>
 <div class="export-card" data-search="getspendablecash cash wallet money afford pay">
 <div class="export-header"><span class="export-name">GetSpendableCash(source)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>What a cash payment can take now: loose notes plus the cash in the wallets the character carries (in the pockets or on the strip). <code>ChargePlayer</code> and <code>HoldMoney</code> with <code>method = 'cash'</code> take loose notes first, then wallet cash. Use this, not <code>GetPlayerCash</code>, to check a price before charging. With <code>BlockOwnCharacterTransfers</code> on, notes another character of the same player left in a wallet are not counted.</p>
+  <p>What a cash payment can take now: loose notes plus the cash in the wallets the character carries (in the pockets or on the strip). <code>ChargePlayer</code> and <code>HoldMoney</code> with <code>method = 'cash'</code> take loose notes first, then wallet cash. Use this, not <code>GetPlayerCash</code>, to check a price before charging.</p>
   <div class="return-info"><strong>Returns: </strong><code>number</code>; <code>0, 'Player not loaded'</code></div>
 </div></div>
 
@@ -2826,11 +2825,11 @@ if c then print(c.lastName, c.dateOfBirth) end</code></pre>
 <div class="export-card" data-search="showplayertext hideplayertext text band objective instruction drawtext showtext server">
 <div class="export-header"><span class="export-name">ShowPlayerText(source, text, opts?) · HidePlayerText(source)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>The instruction band (the client's <code>ShowText</code>). A new one replaces it; <code>HidePlayerText</code> removes only yours, and it goes when your resource stops, your tag is released, or they log out. Up to 200 characters.</p>
+  <p>Words in the player's hint capsule, beside their game's own <code>ShowText</code> and any bar. A new one replaces it; <code>HidePlayerText</code> removes only yours, and it goes when your resource stops, your tag is released, or they log out. Up to 200 characters.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>text</td><td>string</td><td>What it says</td></tr>
   <tr><td>opts.position</td><td>string?</td><td><code>'bottom'</code> (default) or <code>'top'</code></td></tr>
-  <tr><td>opts.progress</td><td>number?</td><td>0–100: fills the band</td></tr>
+  <tr><td>opts.progress</td><td>number?</td><td>0–100: fills its disc and a bar under the words</td></tr>
   <tr><td>opts.countdown</td><td>number?</td><td>Seconds: a clock after the text (<code>· 1:30</code>), run by the player's game, stopping at 0:00</td></tr>
   <tr><td>opts.countdownTotal</td><td>number?</td><td>The clock's full length, if it started earlier</td></tr>
   <tr><td>opts.tag</td><td>string?</td><td>Your run tag (see <code>ReleaseTag</code>)</td></tr></table>
@@ -3507,7 +3506,7 @@ AddEventHandler('whip_core:player:logout', function() setWalk(0) end)   -- loggi
 <h3>Respawning and reviving</h3>
 <p>The death screen counts down <code>Config.RespawnTime</code> (10 seconds, also in <code>/whip</code> → Settings → Config), then shows <strong>Hold E to respawn</strong> (<kbd>A</kbd> on a controller). Holding it 1.5 seconds respawns them at a random hospital from <code>Config.RespawnLocations</code> (<code>vector4</code>s), with damage modifiers back to normal; the server refuses an earlier respawn.</p>
 <p><kbd>H</kbd> (<kbd>Y</kbd> on a controller) hides and shows the screen; respawning needs it showing. Themes recolour it with <code>--ui-death-curtain</code>.</p>
-<p>Admins revive with <code>/whip_revive &lt;charId&gt;</code> (console, or in game with <code>whip.devtools</code>), or themselves with <code>/whip_reviveme</code> (in game, <code>whip.devtools</code>). No item is needed. <code>/whip_heal &lt;charId&gt;</code> fills a character's health, food and drink, and <code>/whip_kill &lt;charId&gt;</code> downs them through the normal death flow (both console, or in game with <code>whip.devtools</code>). The Player Manager has the same three as Revive, Heal and Kill. Every revive and respawn sets health to 200 and armour to 0 and starts the 10-second spawn guard, when low hunger and thirst cost no health.</p>
+<p>Admins revive with <code>/revive [id]</code>: a player's server id, or no id for yourself (console with an id, or in game with <code>whip.devtools</code>). No item is needed. <code>/heal [id]</code> fills a player's health, food and drink, and <code>/kill [id]</code> downs them through the normal death flow, never anyone else of your rank or above (<a href="#admin-commands">Admin commands</a>). The Player Manager has the same three as Revive, Heal and Kill. Every revive and respawn sets health to 200 and armour to 0 and starts the 10-second spawn guard, when low hunger and thirst cost no health.</p>
 
 <h3>Holding a respawn</h3>
 
@@ -5899,7 +5898,7 @@ if ok then exports.whip_core:SpawnVehicle(vehicleId, vector4(x, y, z, heading)) 
 <div class="export-card" data-search="getvehiclecatalog vehicle catalog model display name class image list dealership">
 <div class="export-header"><span class="export-name">GetVehicleCatalog()</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>The vehicle catalog, keyed by model: 930 cars from <code>server/vehicle_catalog_list.lua</code>, plus packs' cars from <a href="#registervehicles"><code>RegisterVehicles</code></a>. A car has a picture when a media pack has its <code>img/vehicles/&lt;model&gt;.webp</code>.</p>
+  <p>The vehicle catalog, keyed by model: 930 cars from <code>server/vehicle_catalog_list.lua</code>, plus packs' cars from <a href="#registervehicles"><code>RegisterVehicles</code></a>. A car has a picture when a media pack, or <a href="#media-packs">WHIP's CDN</a>, has its <code>img/vehicles/&lt;model&gt;.webp</code>.</p>
   <div class="return-info"><strong>Returns: </strong>a copy, <code>{ [model] = { model, displayName, class, hasImage, image, inGame } }</code>: <code>image</code> is a URL for your NUI or <code>false</code>; don't sell <code>inGame == false</code></div>
 </div></div>
 
@@ -5921,10 +5920,10 @@ end)</code></pre>
 <div class="export-card" data-search="getvehicleimage vehicle image url nui webp picture">
 <div class="export-header"><span class="export-name">GetVehicleImage(model)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>The URL of a vehicle's picture, from a media pack over <code>cfx-nui</code>, for any resource's NUI.</p>
+  <p>The URL of a vehicle's picture for any resource's NUI: from its media pack over <code>cfx-nui</code>, or from <a href="#media-packs">WHIP's CDN</a> when that pack isn't installed.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>model</td><td>string</td><td>Model name, any case</td></tr></table>
-  <div class="return-info"><strong>Returns: </strong><code>string|nil</code>: e.g. <code>https://cfx-nui-whip_media_previews/img/vehicles/sultan.webp</code></div>
+  <div class="return-info"><strong>Returns: </strong><code>string|nil</code>: e.g. <code>https://cfx-nui-whip_media_previews/img/vehicles/sultan.webp</code>, or <code>https://media.whipfx.net/media/img/vehicles/sultan.webp?v=v1.0.0</code></div>
 </div></div>
 
 <div class="export-card" data-search="hasvehicleimage vehicle image picture exists check">
@@ -8606,12 +8605,12 @@ style = { base = 'subtle', badgeScale = 1.3, tint = '#ffc850', fadeMs = 250 }</c
 <div class="export-body">
 <p>Adds a prompt from the server.</p>
 <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
-<tr><td>at</td><td>table</td><td><code>{ coords, heading? }</code>; <code>{ netId, offset?, bone? }</code> (while each game has it); <code>{ vehicle = id | { plate }, offset?, bone? }</code> (a WHIP car while it's out); <code>{ ground = groundItemId, offset? }</code> (until picked up); or <code>{ container = containerId, offset? }</code>. On a car, pile or container it sits above their own prompts</td></tr>
+<tr><td>at</td><td>table</td><td><code>{ coords, heading?, tilt? }</code> (a heading stands it like a sign; <code>tilt</code> leans that sign back, in degrees: 90 lies face up on a table); <code>{ netId, offset?, bone? }</code> (while each game has it); <code>{ vehicle = id | { plate }, offset?, bone? }</code> (a WHIP car while it's out); <code>{ ground = groundItemId, offset? }</code> (until picked up); or <code>{ container = containerId, offset? }</code>. On a car, pile or container it sits above their own prompts</td></tr>
 <tr><td>label, icon</td><td>string?</td><td>Text and glyph</td></tr>
 <tr><td>options</td><td>table?</td><td>Up to 6 <code>{ id, label?, icon?, require?, reach?, options? }</code>; none means <code>use.option = 'default'</code>. An option's <code>reach</code> (0.5–25 m) is its own: the prompt reaches as far as the furthest option, and a nearer one shows (and is accepted) only within its own, so on foot at 2.5 m and from the car at 7 m share one point. A menu's <code>reach</code> goes to its options unless they give theirs. Nested <code>options</code> make a menu with a Back: 3 deep, 6 a level, 40 in all. Only a leaf is pressed, named by <code>use.path</code> (<code>'tools/hack/firewall'</code>), and the server checks every <code>require</code> on the path. What a menu requires, its options and Back need too</td></tr>
 <tr><td>require</td><td>table?</td><td><code>AddAction</code>'s words, checked again on the server. An unknown word is refused; a zone must be a saved one</td></tr>
 <tr><td>audience</td><td>table|'everyone'?</td><td><code>{ people = { serverId | { charId = n } } }</code>: only they see and use it. Default <code>'everyone'</code></td></tr>
-<tr><td>reach, seeFrom, focusMode, enabled, style, holdMs</td><td>?</td><td>As <code>AddAction</code>'s; <code>false</code> clears <code>style</code> or <code>holdMs</code>. In a menu only leaves are held. A hold is the player's game asking: <code>onUse</code> is still the check</td></tr>
+<tr><td>reach, seeFrom, focusMode, enabled, style, holdMs, scale</td><td>?</td><td>As <code>AddAction</code>'s (<code>scale</code>: its size, 0.25–4); <code>false</code> clears <code>style</code>, <code>holdMs</code> or <code>scale</code>. In a menu only leaves are held. A hold is the player's game asking: <code>onUse</code> is still the check</td></tr>
 <tr><td>talk</td><td>boolean?</td><td>A Talk on its NPC (icon <code>talk</code>). While the NPC talks to someone else it shows <code>Config.Conversations.speakingText</code>; while disabled, <code>busyText</code>. Pressing it then only says so again</td></tr>
 <tr><td>quietFor</td><td>audience?</td><td>With <code>talk</code>: who sees nothing, not "busy", while it's disabled</td></tr>
 <tr><td>tag</td><td>string?</td><td>Your run tag (<code>ReleaseTag</code>)</td></tr>
@@ -8702,7 +8701,7 @@ end</code></pre>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>text</td><td>string</td><td>The message</td></tr>
   <tr><td>type</td><td>string?</td><td><code>'success'</code>, <code>'error'</code>, <code>'info'</code> (default) or <code>'warning'</code></td></tr>
-  <tr><td>duration</td><td>number?</td><td>Milliseconds, default <code>3000</code></td></tr></table>
+  <tr><td>duration</td><td>number?</td><td>Milliseconds, default <code>3000</code>. A message too long for the capsule holds still for 2 seconds, scrolls to its end and rests there 2 seconds, so it can stay up longer than this</td></tr></table>
 <pre><code class="lang-lua">exports.whip_core:Notify('Inventory full', 'error', 5000)</code></pre>
 </div></div>
 
@@ -8754,7 +8753,7 @@ SetModelAsNoLongerNeeded(hash)</code></pre>
 <div class="export-card" data-search="interruptprogress showinterrupted interrupted failed stopped knocked down ragdoll died red cross progress bar mode">
 <div class="export-header"><span class="export-name">InterruptProgress(why) · ShowInterrupted(why, what?)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>For a bar or mode stopped by something the player didn't choose: the capsule turns red with <code>why</code>, then goes. WHIP's own already do this. <code>InterruptProgress</code> ends your bar (its caller gets <code>false, 'cancelled', why</code>). <code>ShowInterrupted</code> is for your own mode: call it, then <code>HideText</code>, which won't cut it short. Not shown while a bar is up.</p>
+  <p>For a bar or mode stopped by something the player didn't choose: the capsule shows <code>why</code> in red, then it goes. WHIP's own already do this. <code>InterruptProgress</code> ends your bar (its caller gets <code>false, 'cancelled', why</code>). <code>ShowInterrupted</code> is for your own mode: call it, then <code>HideText</code>, which won't cut it short. Not shown while a bar is up.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>why</td><td>string</td><td><code>'You were knocked down'</code>; for a long fall, use <code>GetBodyState</code>'s words</td></tr>
   <tr><td>what</td><td>string?</td><td><code>ShowInterrupted</code> only: what it stopped, <code>'Placing the sign'</code></td></tr></table>
@@ -8943,7 +8942,7 @@ if spot then TriggerServerEvent('mystore:server:clerk', spot.x, spot.y, spot.z, 
 <div class="export-card" id="ui-showtext" data-search="showtext drawtext instruction hint prompt hud">
 <div class="export-header"><span class="export-name">ShowText(text, position?, progress?)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>Shows text in the hint capsule until <code>HideText()</code> or the next call; doesn't block. One slot: the newest caller wins. Split controls with <code>|</code>: <code>'[E] Place  |  [C] Cancel'</code>; the first part is the title, <code>[Key]</code> draws a keycap, <code>{pad:a}</code> a pad button.</p>
+  <p>Shows text in the hint capsule until <code>HideText()</code> or the next call; doesn't block. One slot: the newest caller wins. A progress bar, the server's text and item notices show beside it, on two lines when one row is too wide. Split controls with <code>|</code>: <code>'[E] Place  |  [C] Cancel'</code>; the first part is the title, <code>[Key]</code> draws a keycap, <code>{pad:a}</code> a pad button.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>text</td><td>string</td><td><code>'[E] Open Door'</code></td></tr>
   <tr><td>position</td><td>string|table?</td><td><code>'bottom'</code> (default), <code>'top'</code>, or <code>{ position, progress, icon, tone }</code></td></tr>
@@ -10694,7 +10693,7 @@ Whip.onConfigChanged('Services', buildServices)</code></pre>
 
 <h3>Scenarios, runs and cards</h3>
 <ul>
-<li><strong>Scenario.</strong> A job or story: its placed things (NPCs, cars, props, spots, containers) and its cards, wired together in the editor. Every revision is kept, so the one switched on never changes under its players.</li>
+<li><strong>Scenario.</strong> A job or story: its placed things (NPCs, vehicles, props, spots, containers) and its cards, wired together in the editor. Every revision is kept, so the one switched on never changes under its players.</li>
 <li><strong>Card.</strong> One step: a line of dialogue, a goal, giving an item, waiting for an event. It goes on through one of its outcomes, along a wire to the next card. Resources can add their own: <a href="#director-cards">Cards of your own</a>.</li>
 <li><strong>Run.</strong> One playing of a scenario, for its players. Your code reads it as a <code>DirectorRunView</code> (<a href="#director-runs">Runs from a script</a>).</li>
 <li><strong>Test.</strong> A builder's private run from the editor. It changes nothing that lasts.</li>
@@ -10725,7 +10724,7 @@ Whip.onConfigChanged('Services', buildServices)</code></pre>
 <tr><td>From a script</td><td><code>exports.whip_core:StartScenarioRun(key, source)</code> from another resource (a phone app, a job menu)</td></tr>
 <tr><td>By hand</td><td>Only <strong>Start a run</strong>: admin-run events</td></tr>
 </table>
-<p><strong>When it's switched on</strong>, Scenario Enabled's cards play straight away and what they make (an NPC to talk to, cars, props) is out for everyone. The first player to talk to its NPC (a Dialog Line), press its prompt (Wait for Press, an Interaction Menu) or come near (Player Arrives) joins the run, and that card plays for them. The job starts at <strong>Scenario Started By Player</strong> (before it nothing counts), or as they join when there's no such card.</p>
+<p><strong>When it's switched on</strong>, Scenario Enabled's cards play straight away and what they make (an NPC to talk to, vehicles, props) is out for everyone. The first player to talk to its NPC (a Dialog Line), press its prompt (Wait for Press, an Interaction Menu) or come near (Player Arrives) joins the run, and that card plays for them. The job starts at <strong>Scenario Started By Player</strong> (before it nothing counts), or as they join when there's no such card.</p>
 <p>When that run ends, however it ended, a fresh one starts a couple of seconds later. One that ended before anyone joined (a Succeed with nobody there) waits until the scenario is switched off and on. <strong>Start a run</strong> and <code>StartScenarioRun</code> put the player into the waiting run.</p>
 <p>With the other choices, a run starts for the player who does it, and Scenario Enabled's cards play then. <strong>Test</strong> starts one for you at once whatever it says, and anyone with Director access can press <strong>Start a run</strong> on its page in <code>/whip</code>. Started any other way, a player is never in two runs of the same scenario, and <em>Runs at once</em> and <em>Players this close join</em> apply.</p>
 
@@ -10764,7 +10763,7 @@ Whip.onConfigChanged('Services', buildServices)</code></pre>
     end
 end)</code></pre>
 <ul>
-<li><strong>Tag what you make.</strong> Anything you make for a run with <code>tag = payload.run.tag</code> (a blip, a point, an NPC, a skill check, a car) goes when the run ends. Anything made with it after that is refused.</li>
+<li><strong>Tag what you make.</strong> Anything you make for a run with <code>tag = payload.run.tag</code> (a blip, a point, an NPC, a skill check, a vehicle) goes when the run ends. Anything made with it after that is refused.</li>
 <li><strong>Check the sender.</strong> Any server resource can fire these events. Before paying anything out, check <code>GetInvokingResource() == 'whip_core'</code> (for <code>run:started</code> you can also ask <code>GetScenarioRun</code>; an ended run is gone).</li>
 <li><strong>Wait for a player.</strong> An <code>enabled</code> run starts empty. Wait for <code>run:playerJoined</code> before treating it as a job going on (a heist being reported).</li>
 <li><strong>Never mid-run.</strong> Events are sent just after the Director's scheduler has done its work, so your handler never runs in the middle of a run's cards.</li>
@@ -10799,12 +10798,30 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <h3>Building a scenario<span class="owner-tag">Server owners</span></h3>
 <p><strong>New scenario</strong> or <strong>Open Editor</strong> takes you into the <strong>world builder</strong>: place its people and things with <strong>Place</strong>, set each one up with <strong>Configure</strong>, and open <strong>Blueprint</strong> for its cards in a window over the world. <strong>Fullscreen</strong> opens the full editor (Cards, World, Variables and Settings tabs; Save, Test and Check); its <strong>‹</strong> or <kbd>Esc</kbd> goes back into the world.</p>
 <ul>
-<li><strong>Saving.</strong> <strong>Save</strong> writes the world into the scenario and saves it. The world builder also saves every five minutes, unless <em>Auto-save in the world builder</em> is off (World tab). <strong>Exit</strong> leaves the Director and throws away what you placed or moved since the last Save (it asks first). Other changes not saved stay with the scenario until you open it again.</li>
+<li><strong>Saving.</strong> <strong>Save</strong> writes the world into the scenario and saves it. The world builder also saves every five minutes, unless <em>Auto-save in the world builder</em> is off (World tab). <strong>Exit</strong> leaves the Director and throws away what you placed, moved or removed since the last Save (it asks first; what other builders did stays). Other changes not saved stay with the scenario until you open it again.</li>
 <li><strong>Keys.</strong> In the world, <kbd>R</kbd> switches between moving and turning, <kbd>G</kbd> steps snapping, <kbd>Ctrl</kbd>+click selects several. On the grid, right-click adds a card, a drag from a pin draws a wire, <kbd>C</kbd> makes a comment box, and the usual <kbd>Ctrl</kbd> keys copy, paste, undo and save.</li>
 <li><strong>Wires.</strong> An outcome can have several: every card they lead to starts at the same moment, the first-drawn first.</li>
 <li><strong>Only once.</strong> A switch on every card that does something and goes on: it works the first time a run reaches it, then the run skips it through its first outcome. To stop the run the second time, use <strong>First Time Only</strong>.</li>
-<li><strong>Several things on one card.</strong> Most cards that name placed things take several, or a <strong>group</strong>: every NPC or prop whose page gives that Group name, as it is when the scenario plays. Talking cards, goals and cards about one car name one.</li>
+<li><strong>Several things on one card.</strong> Most cards that name placed things take several, or a <strong>group</strong>: every NPC or prop whose page gives that Group name, as it is when the scenario plays. Talking cards, cards that change one vehicle (Claim Vehicle, Change Plate, Put in Vehicle) and cards about one spot (Survive, Set Waypoint, Skill Check) name one.</li>
+<li><strong>An outcome for each.</strong> When any one of several things can set a card off (Go To, Player Arrives, Wait for Press, NPC Killed, Vehicle Entered and others), its <strong>Outcomes</strong> keys pick <em>One for each</em>: each thing its own outcome, named after it, up to eight (a group counts as one). <em>One for all</em> gives them a single outcome. On Go To they are <strong>Get to</strong>: <em>Individual location</em> or <em>Any location</em>. Goal: Collect's are <em>Individual item</em> (the first kind collected, out of its own) or <em>All items</em>; Player Has Item?, needing any one of several, has <em>A Yes for each</em> or <em>One Yes</em>. Goal: Deliver the Vehicle and Vehicle Delivered have <em>Any vehicle</em>, <em>All vehicles</em> (every one must arrive), <em>One per vehicle</em> or <em>One per drop-off</em>. Take a thing or an item off the card and its wire goes with it.</li>
 <li><strong>Watching.</strong> A scenario's live runs light each card they enter on the grid; after a test, the test plays back the same way. During a test, the test map's <strong>Free camera</strong> (<kbd>H</kbd> for the mouse first) flies round it, and <kbd>G</kbd> hides the test map.</li>
+</ul>
+
+<h3 id="director-together">Building together<span class="owner-tag">Server owners</span></h3>
+<p>Several builders can work on one scenario at the same time. Everyone who opens it is in the same scenario: what one changes, the others see as it happens, and <strong>Save</strong> saves everyone's changes as the next revision, whoever presses it.</p>
+<ul>
+<li><strong>Who's in.</strong> Each builder gets a colour. The others show as rounds at the top right of the editor and at the top of the world builder; hover one for their name and where they are.</li>
+<li><strong>On the blueprint.</strong> Each other builder's pointer, the cards they have picked (ringed, with their name over them) and the last field they pressed or typed in, all in their colour. A card someone is dragging is theirs until they let go.</li>
+<li><strong>In the world.</strong> Each other builder's camera with their name over it, the spot their pointer is on, and a tag over each thing someone is working on, above its own mark: its ring split between their colours (up to four), their names one under another, and what they're doing (<em>Moving it</em>, <em>Configuring:</em> and the tab of its page, <em>Recording scripted driving event</em>, or <em>Working on it</em>). A spot or an item spot someone is on turns their colour. What they place, move and remove shows in your world builder as they do it. What they have picked or are moving wears their colour: the box round an NPC or a vehicle, the outline round an object. Something they are moving is theirs until they let go.</li>
+<li><strong>Recording a drive.</strong> While someone records a Scripted Driving Event, the others see the vehicle drive with the line it has driven behind it, in their colour, instead of its see-through copy. The line goes and the copy is back once they save, retry or discard.</li>
+<li><strong>The map</strong> in the world builder shows each other builder as an arrow in their colour with their name: their camera while they build, else where they stand, and the vehicle whose drive they're recording.</li>
+<li><strong>Undo</strong> takes back your own changes, never someone else's.</li>
+<li><strong>The same field changed by two builders at once</strong> keeps the later change, on every screen.</li>
+<li><strong>Leaving.</strong> Changes nobody has saved stay with the scenario for the others. When the last builder leaves without saving, they are kept for 30 minutes, so opening it again brings them back.</li>
+<li><strong>Coming back.</strong> There is only ever the one scenario. Whatever the others changed or saved while you were away is what you come back to; anything of yours that hadn't reached them yet is added on top.</li>
+<li><strong>Testing.</strong> With others in, <strong>Test</strong> asks first. <em>Isolate &amp; Test Alone</em> tests it for you alone, in a world of your own. <em>Offer other players to join</em> asks each of them at the top of their screen. It starts by itself once everyone has answered and one has joined, or when you press <strong>Start test</strong>. Those who join test it together in a world of their own, one run, each with their own test map, while the rest keep building.</li>
+<li><strong>A test plays the scenario as it was when it started.</strong> Changes the others make meanwhile wait: its players are told there are some, and <kbd>F5</kbd> starts it again with them, for everyone in it. <kbd>F9</kbd> takes only you out, back to the world you were in.</li>
+<li><strong>Cards that need a permission</strong> can only be added or changed by a builder who has it, whoever saves.</li>
 </ul>
 
 <h3>Cards builders use<span class="owner-tag">Server owners</span></h3>
@@ -10812,10 +10829,10 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <tr><th>Card</th><th>What it does</th></tr>
 <tr><td>Dialog Line</td><td>An NPC's line with answers. Each answer can have rules: offered only if (an item, cash, a player flag, a variable), a cost, once a run or once ever, and a chance rolled on the server (a miss goes out of <em>Answer N failed</em>)</td></tr>
 <tr><td>Sell to NPC · Haggle</td><td>The NPC buys an item at a price. Haggle agrees a price and moves no money: wire <em>Deal</em> to Sell to NPC, Pay or Take Item</td></tr>
-<tr><td>Goal cards</td><td>Show Objective, Show Blip, the wait and Clear Objective in one: Go To, Deliver the Car, Kill Them All, Collect, Bring Item To, Steal the Car, Search, Speak To, Survive</td></tr>
+<tr><td>Goal cards</td><td>Show Objective, Show Blip, the wait and Clear Objective in one: Go To, Deliver the Vehicle, Kill Them All, Collect, Bring Item To, Steal the Vehicle, Search, Speak To, Survive</td></tr>
 <tr><td>Set Player Flag · If Player Flag</td><td>Remember something about the player for good (<a href="#player-flags">Player flags</a>), and branch on it</td></tr>
-<tr><td>Claim Car · Give Car</td><td>The run's car made the player's own (<code>ClaimVehicle</code>), or a new car of their own</td></tr>
-<tr><td>Fire Weapon</td><td>A Fixed Weapon (a firearm placed as a prop) fires real shots that hurt, in a Test too</td></tr>
+<tr><td>Claim Vehicle · Give Vehicle</td><td>The run's vehicle made the player's own (<code>ClaimVehicle</code>), or a new vehicle of their own</td></tr>
+<tr><td>Fire Weapon</td><td>Remote Control Firearms (firearms placed from the world builder's More, a rifle until you change its Gun) fire real shots that hurt, every one picked at once, in a Test too</td></tr>
 <tr><td>Play on Speakers · Stop Speakers</td><td>Props play a song from a Fivemanage link, in step, heard through walls like a voice, until stopped or the run ends (<a href="#voice-speakers">Speakers</a>)</td></tr>
 <tr><td>Send Signal · Wait for Script Event</td><td>Talk to your scripts (<a href="#director-api">For other resources</a>)</td></tr>
 <tr><td>Phone Call · Lore Says</td><td>A lore character phones a player or speaks (<a href="#voice-lore-calls">Lore phone calls</a>, <a href="#voice-lore-lines">Lore characters speak</a>)</td></tr>
@@ -10823,28 +10840,30 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <p>Others give items, take money, show objectives and clocks, put up props, open menus and move NPCs. A card that waits on the server gives up out of <em>Took too long</em>.</p>
 
 <h3 id="director-items">What a run hands out</h3>
-<p>In a live run, items are real: what Give Item, Drop Item and Put in Car hand out, a heist's loot and a run car's keys are the player's to keep. A <strong>Test</strong> marks everything it hands out and takes it back when it ends, from its players and the ground (<a href="#mission-items">a test's items</a>).</p>
+<p>In a live run, items are real: what Give Item, Drop Item and Put in Vehicle hand out, a heist's loot and a run vehicle's keys are the player's to keep. A <strong>Test</strong> marks everything it hands out and takes it back when it ends, from its players and the ground (<a href="#mission-items">a test's items</a>).</p>
 <ul>
 <li><strong>Run tags.</strong> An item one of a live run's cards looks for (Item Picked Up, Take Item, Collect, Bring Item To) carries a plain tag naming the run, so the run can tell its own package from anyone else's. Nothing else reads it, and it stays on the item.</li>
-<li><strong>A Test changes nothing that lasts.</strong> Costs, sales, Charge Player, Claim Car and Give Car are only said; flags it sets live on the test run alone; Send Signal sends nothing.</li>
+<li><strong>A Test changes nothing that lasts.</strong> Costs, sales, Charge Player, Claim Vehicle and Give Vehicle are only said; flags it sets live on the test run alone; Send Signal sends nothing.</li>
 </ul>
 
-<h3>NPCs, cars and props<span class="owner-tag">Server owners</span></h3>
+<h3>NPCs, vehicles and props<span class="owner-tag">Server owners</span></h3>
 <p>Configure opens a thing's page, with these tabs among others:</p>
 <ul>
 <li><strong>Outfit.</strong> What an NPC wears, part by part. A freemode NPC (<code>mp_m_freemode_01</code>, <code>mp_f_freemode_01</code>) can open the players' <strong>character editor</strong> instead.</li>
-<li><strong>Tasks.</strong> What an NPC, car or prop does, top to bottom: go somewhere, take cover, shoot, drive, sound a siren, slide. Spawn cards start them (<em>Start its tasks</em>, on by default), or <strong>Start Tasks</strong> later. <strong>Play Tasks</strong> previews them on your screen only. A task's time (<em>For</em>, <em>Gives up after</em>) is hours, minutes and seconds, to a tenth. 0 is no end: the task goes on until its list is stopped or the run ends, and a new Shoot At, Aim At, Look At, Wander, Follow, Run Away From, fight, Play Emote, Cruise Around, Follow in a Car or Writhe starts there. A task that does one thing (Throw, Turn To Face, Sound the Horn, Flash the Lights, Brake, Speed Up To, and a prop's Slide To, Turn To and Fade) lasts its time, and its 0 is at once. A task that waits to be done gives up after its time; 0 is never.</li>
+<li><strong>Tasks.</strong> What an NPC, vehicle or prop does, top to bottom: go somewhere, take cover, shoot, drive, sound a siren, slide. <strong>Start Tasks</strong> starts them when it is reached; a spawn card can start them as it makes them instead (its <em>Start their tasks</em>, off by default). <strong>Play Tasks</strong> previews them on your screen only. A task's time (<em>For</em>, <em>Gives up after</em>) is hours, minutes and seconds, to a tenth. 0 is no end: the task goes on until its list is stopped or the run ends, and a new Shoot At, Aim At, Look At, Wander, Follow, Run Away From, fight, Play Emote, Cruise Around, Follow in a Vehicle or Writhe starts there. A task that does one thing (Throw, Turn To Face, Sound the Horn, Flash the Lights, Brake, Speed Up To, and a prop's Slide To, Turn To and Fade) lasts its time, and its 0 is at once. A task that waits to be done gives up after its time; 0 is never.</li>
+<li><strong>Stages.</strong> <em>+ Stage</em> cuts a list into stages that start at different moments of the run: the tasks above the first Stage are stage 1, and each Stage holds the tasks under it, up to the next. A Start Tasks card's <em>Which stage</em> picks one by its name (nothing picked: stage 1; a spawn card's <em>Start their tasks</em> plays stage 1 too). Open a stage (click its name) for a <em>+ Task</em> that adds to the end of that stage. A stage ends at its last task, and the NPC keeps where it got to until the next one starts. Ended in a vehicle, it stays in it until a task gets it out (Get Out, Go To) or the vehicle's Everyone Out. <strong>Play Tasks</strong> plays every stage, one after the other.</li>
 <li><strong>Takes.</strong> Drives you record, up to three minutes, played back exactly by <strong>Play Scripted Driving Event</strong>, trailers included. <strong>Ride along</strong> puts the player at the wheel.</li>
 <li><strong>Eye sight.</strong> A guard notices the run's players in its cone, with nothing in between, as a meter fills (by default 2 s up close, 8 s at its full distance; sneaking halves the distance). Then <strong>Guard Spots You</strong> goes on. The server works out the cone and meter.</li>
 </ul>
-<p>Routes (More, Route) are points an NPC walks with its <strong>Walk a Route</strong> task. Props have Physics on unless switched to static; a static one is made by each player's game (<code>ShowPropSet</code>). <code>Config.ExperimentalDriveSync</code> (off by default) has every game play recorded drives itself, smooth on every screen. <code>/npcdebug</code> shows each NPC's and car's task.</p>
+<p><strong>Interaction points</strong> (More, Interaction Point) are what <strong>Wait for Press</strong> puts up for players to press. Each one's page sets its <strong>Interaction Text</strong> and icon, its size, how far it's seen and pressed from, whether it faces the player or stays locked as placed (turned with it, leaning back on a table), and whether it's gone once pressed until the next run. Place and turn it in the world builder like any other thing; while it's selected there it shows as it looks up close. An Interaction Menu on a point takes its place and look, with the menu's own words.</p>
+<p>Routes (More, Route) are points an NPC walks with its <strong>Walk a Route</strong> task. Props have Physics on unless switched to static; a static one is made by each player's game (<code>ShowPropSet</code>). <code>Config.ExperimentalDriveSync</code> (off by default) has every game play recorded drives itself, smooth on every screen. <code>/npcdebug</code> shows each NPC's and vehicle's task.</p>
 
 <h3 id="director-live">Dungeon Mode<span class="owner-tag">Server owners</span></h3>
 <p>The world builder with no scenario: what a <strong>Dungeon Master</strong> (<code>director.live</code>) makes goes into the live world, for everyone, with nothing to save. Open it from <code>/whip</code> → Director → <strong>Dungeon Mode</strong> → <strong>Start Dungeon Mode</strong>, or the <strong>Dungeon Mode</strong> row under Panels in <code>/w</code> (full admins).</p>
 <ul>
-<li><strong>Put down</strong> props, NPCs, cars or a Fixed Weapon (a gun as a prop). Click one of yours to move it, open its <strong>Options</strong> (an NPC attacks, follows or guards; a Fixed Weapon fires) or <strong>Remove</strong> it.</li>
-<li><strong>Click a player</strong> for <strong>Spawn a car for them</strong> (its key in their pocket) and <strong>Send NPCs after them</strong>, or anything else for <a href="#ov-options">the Object Viewer's options</a>.</li>
-<li><strong>Cars</strong> are made unlocked with no key; their <strong>Dungeon car</strong> options set where the key is, <strong>Locked</strong> and <strong>Only its key opens it</strong>.</li>
+<li><strong>Put down</strong> props, NPCs, vehicles or a Remote Control Firearm (a gun as a prop). Click one of yours to move it, open its <strong>Options</strong> (an NPC attacks, follows or guards; a Remote Control Firearm fires) or <strong>Remove</strong> it.</li>
+<li><strong>Click a player</strong> for <strong>Spawn a vehicle for them</strong> (its key in their pocket) and <strong>Send NPCs after them</strong>, or anything else for <a href="#ov-options">the Object Viewer's options</a>.</li>
+<li><strong>Vehicles</strong> are made unlocked with no key; their <strong>Dungeon vehicle</strong> options set where the key is, <strong>Locked</strong> and <strong>Only its key opens it</strong>.</li>
 <li><strong>The map's own props</strong>, once changed, are hidden on every game until a restart, with <strong>Put back</strong> on the Dungeon Mode page.</li>
 </ul>
 <p>What you make stays until a restart or until you remove it. It's yours by account, so it stays when you log off; only you or a full admin removes it. One account may have 150 things and 20 effects up at once; everyone together, 600 and 80. Everything is logged on the activity log as <code>dungeon_mode</code>.</p>
@@ -10869,7 +10888,7 @@ if not runId then exports.whip_core:NotifyPlayer(source, why, 'error') end</code
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>with</td><td>table?</td><td>More players, as crew; 16 at most. One who is down, in the character screen or already in a run of it is left out</td></tr>
   <tr><td>vars</td><td>table?</td><td>Its variables, of the types the scenario declares</td></tr>
-  <tr><td>places</td><td>table?</td><td>By placed thing, where this run's NPCs, car, items, containers and spots are: <code>{ x, y, z, heading }</code> or a <code>vector3</code> / <code>vector4</code>. Add <code>interior = true</code> inside an MLO. Refused for a Standing thing, a door or a prop</td></tr></table>
+  <tr><td>places</td><td>table?</td><td>By placed thing, where this run's NPCs, vehicles, items, containers and spots are: <code>{ x, y, z, heading }</code> or a <code>vector3</code> / <code>vector4</code>. Add <code>interior = true</code> inside an MLO. Refused for a Standing thing, a door or a prop</td></tr></table>
   <div class="return-info"><strong>Returns: </strong>the run's id, or <code>false, reason</code> (a variable of the wrong type or one it doesn't have, a place it can't take, ...)</div>
 <pre><code class="lang-lua">local runId, why = exports.whip_core:StartScenarioRun('turf_war', source, {
     with = { partner },
@@ -10919,7 +10938,7 @@ end</code></pre>
 <div class="export-card" data-search="getscenariorunof director run of car npc tag tracker getaway">
 <div class="export-header"><span class="export-name">GetScenarioRunOf(ref, opts?)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>Which run a car, an NPC or a tag belongs to: <code>{ netId }</code>, <code>{ vehicleId }</code>, <code>{ npcId }</code> or <code>{ tag }</code>. Is this car a heist's getaway car?</p>
+  <p>Which run a vehicle, an NPC or a tag belongs to: <code>{ netId }</code>, <code>{ vehicleId }</code>, <code>{ npcId }</code> or <code>{ tag }</code>. Is this car a heist's getaway car?</p>
   <div class="return-info"><strong>Returns: </strong>the run's DirectorRunView, or <code>false, reason</code> (not part of a run going now)</div>
 </div></div>
 
@@ -11020,7 +11039,7 @@ end)</code></pre>
   <tr><td>category, categoryTitle, color, icon</td><td>string?</td><td>Its palette group (default: your namespace) and the group's name; a colour (<code>blue</code>, <code>teal</code>, <code>green</code>, <code>amber</code>, <code>red</code>, <code>violet</code>, <code>slate</code>); an icon</td></tr>
   <tr><td>outputs</td><td>string[]</td><td>Its outcomes, one pin each. <code>labels = { sent = 'Sent' }</code> names them; <code>bad</code> lists the ones drawn as going wrong</td></tr>
   <tr><td>props</td><td>table[]?</td><td>Its fields, up to 40: <code>{ key, kind, label, default?, required?, hint?, unit?, group?, showIf? }</code>. <code>group</code> (30 characters) heads this field and those after it; <code>showIf</code> names a <code>bool</code> field that must be on</td></tr>
-  <tr><td>props[n].kind</td><td>string</td><td><code>text</code> (<code>maxLength</code>, <code>lines</code> 1–6), <code>number</code> or <code>duration</code> (<code>min</code>, <code>max</code>), <code>bool</code>, <code>select</code> (up to 200 <code>options</code>: text, or <code>{ value, label }</code>), <code>world</code> (a placed thing; <code>worldKind</code>: <code>'spot'</code>, <code>'npc'</code>…), <code>item</code>, <code>var</code>, <code>job</code>, <code>players</code>, <code>lore</code>, <code>entries</code></td></tr>
+  <tr><td>props[n].kind</td><td>string</td><td><code>text</code> (<code>maxLength</code>, <code>lines</code> 1–6), <code>number</code> or <code>duration</code> (<code>min</code>, <code>max</code>), <code>bool</code>, <code>select</code> (up to 200 <code>options</code>: text, or <code>{ value, label }</code>), <code>world</code> (a placed thing; <code>worldKind</code>: <code>'spot'</code>, <code>'npc'</code>…), <code>worlds</code> (several placed things and groups of them; <code>worldKind</code>, <code>max</code> 1–50), <code>item</code>, <code>var</code>, <code>job</code>, <code>players</code>, <code>lore</code>, <code>entries</code></td></tr>
   <tr><td>props[n] of kind entries: button, add, max</td><td>string, string, number</td><td>A list one of your <a href="#director-tasks-buttons">Director buttons</a> fills: <code>button</code> its id (kind <code>'card'</code>), <code>add</code> the words to add one, <code>max</code> 1–12. Each entry is plain data, its <code>text</code> shown on its row</td></tr>
   <tr><td>run</td><td>function(card)?</td><td>Its code; it may wait. Return an outcome, or nothing and answer later with <code>Whip.answerCard</code></td></tr>
   <tr><td>instant</td><td>boolean?</td><td>It returns at once and never waits</td></tr>
@@ -11061,7 +11080,7 @@ end)</code></pre>
   <tr><td>callId, runId, cardId</td><td>This call, its run, the card. <code>Whip.answerCard</code> takes <code>callId</code> to settle it later: never send it to a player's game</td></tr>
   <tr><td>scenario, name, rev, tag, test</td><td>The scenario's key, name and revision; the run's tag; <code>true</code> in a Test</td></tr>
   <tr><td>player, starter, players, trigger</td><td>Who the run acts for now, who started it, its players (server ids), what started it</td></tr>
-  <tr><td>props</td><td>The fields as the builder set them. A <code>world</code> field is the placed thing, <code>{ id, kind, label, coords = { x, y, z }, heading }</code> (<code>nil</code> when not placed); a <code>players</code> field a list of server ids</td></tr>
+  <tr><td>props</td><td>The fields as the builder set them. A <code>world</code> field is the placed thing, <code>{ id, kind, label, coords = { x, y, z }, heading }</code> (<code>nil</code> when not placed); a <code>worlds</code> field a list of them, a group as each thing in it; a <code>players</code> field a list of server ids</td></tr>
   <tr><td>card:var(name) · card:setVar(name, value)</td><td>The run's variables</td></tr>
   <tr><td>card:state() · card:setState(t)</td><td>This card's own state, kept between its calls</td></tr>
   <tr><td>card:place(id) · card:made(id)</td><td>A placed thing's place, and what the run made for it</td></tr>
@@ -11099,7 +11118,7 @@ end)</code></pre>
   <p>Runs one of your cards once for a player, until it has an outcome, with <code>card.test</code> true.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>type</td><td>string</td><td>One of your own cards</td></tr>
-  <tr><td>props</td><td>table?</td><td>Its fields; a place field takes <code>{ x, y, z, heading? }</code></td></tr>
+  <tr><td>props</td><td>table?</td><td>Its fields; a place field takes <code>{ x, y, z, heading? }</code>, a field of several (<code>worlds</code>) a list of them</td></tr>
   <tr><td>opts.player</td><td>number</td><td>Whose test run it is (required)</td></tr>
   <tr><td>opts.seconds</td><td>number?</td><td>How long to wait, 1 to 120 (default: its Give up after, and 5 more)</td></tr>
   <tr><td>opts.event</td><td>table?</td><td>An event card's payload, as <code>SendDirectorEvent</code>'s</td></tr></table>
@@ -11131,14 +11150,14 @@ end)</code></pre>
 end)</code></pre>
 </div></div>
 <h2 id="director-tasks-buttons">Director: tasks and buttons of your own</h2>
-<p class="lede">Besides cards, your resource can add tasks to the Tasks list of NPCs and cars, buttons on placed things, and add-on weapons to every weapon list. They use your cards' namespace, and go away when your resource stops.</p>
-<p>A button can keep data on a thing, saved with the scenario, and a run hands it back when it makes the thing. A tuning resource, say, adds a <em>Customise</em> button that saves paint and parts on a placed car, and applies them when it hears <code>whip_core:run:thingMade</code>.</p>
+<p class="lede">Besides cards, your resource can add tasks to the Tasks list of NPCs and vehicles, buttons on placed things, and add-on weapons to every weapon list. They use your cards' namespace, and go away when your resource stops.</p>
+<p>A button can keep data on a thing, saved with the scenario, and a run hands it back when it makes the thing. A tuning resource, say, adds a <em>Customise</em> button that saves paint and parts on a placed vehicle, and applies them when it hears <code>whip_core:run:thingMade</code>.</p>
 
 <h3>Tasks</h3>
 <div class="export-card" data-search="whip.task director task tasks list npc car step registerdirectortask satellite">
 <div class="export-header"><span class="export-name">Whip.task(type, def)</span><span class="export-side side-server">SERVER</span> <span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>Adds a task, or changes one. Call it once, in a file <strong>both sides load</strong>: every game keeps your <code>run</code>, which plays the step on the game that owns the NPC or car. The world builder's <strong>Play here</strong> runs it on its own copy, with <code>info.preview</code> set.</p>
+  <p>Adds a task, or changes one. Call it once, in a file <strong>both sides load</strong>: every game keeps your <code>run</code>, which plays the step on the game that owns the NPC or vehicle. The world builder's <strong>Play here</strong> runs it on its own copy, with <code>info.preview</code> set.</p>
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>label</td><td>string</td><td>Its name in the + Task picker (40 letters at most)</td></tr>
   <tr><td>desc</td><td>string?</td><td>One line about what it does</td></tr>
@@ -11217,13 +11236,13 @@ end)</code></pre>
 <div class="export-card" data-search="whip.weapons addweapons add-on weapon addon weapons.meta director npc weapon fixed weapon gunny list satellite">
 <div class="export-header"><span class="export-name">Whip.weapons(list, opts)</span><span class="export-side side-server">SERVER</span> <span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>Offers your add-on weapons (the <code>WEAPON_*</code> names in your weapons.meta) beside GTA's wherever WHIP lists weapons: an NPC's Weapon, the Hold a Weapon task, the world builder (a firearm with a world model can be a Fixed Weapon), Dungeon Mode, the Object Viewer. Each shows your tag: <em>Pump Shotgun (gunny)</em>.</p>
+  <p>Offers your add-on weapons (the <code>WEAPON_*</code> names in your weapons.meta) beside GTA's wherever WHIP lists weapons: an NPC's Weapon, the Hold a Weapon task, the world builder (a firearm with a world model can be a Remote Control Firearm's Gun), Dungeon Mode, the Object Viewer. Each shows your tag: <em>Pump Shotgun (gunny)</em>.</p>
   <p>Call it once, in a file <strong>both sides load</strong>: the server's list decides what Check and a run accept, each game's what its editor offers. Calling it again replaces your list.</p>
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>list[n].name</td><td>string</td><td><code>WEAPON_</code> and capitals, digits or <code>_</code> (64 at most); never GTA's own</td></tr>
   <tr><td>list[n].label</td><td>string</td><td>Its name in the lists (40 letters at most)</td></tr>
   <tr><td>list[n].group</td><td>string</td><td><code>pistol</code>, <code>smg</code>, <code>rifle</code>, <code>machine gun</code>, <code>shotgun</code>, <code>sniper</code>, <code>heavy</code>, <code>thrown</code>, <code>stun gun</code> or <code>melee</code></td></tr>
-  <tr><td>list[n].model</td><td>string?</td><td>A firearm's world model (its <code>&lt;Model&gt;</code>), so it can be a Fixed Weapon; never GTA's</td></tr>
+  <tr><td>list[n].model</td><td>string?</td><td>A firearm's world model (its <code>&lt;Model&gt;</code>), so it can be a Remote Control Firearm; never GTA's</td></tr>
   <tr><td>opts.tag</td><td>string?</td><td>What shows after each label (16 letters at most). Default: your resource's name</td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false</code> when it isn't a list (printed). When whip_core refuses one, its answer is printed and none of the list is added. <code>Whip.removeWeapons()</code> takes yours away on the side it's called on.</div>
 <pre><code class="lang-lua">-- config/weapon_catalog.lua, in shared_scripts
@@ -11569,7 +11588,7 @@ end)</code></pre>
 <p>To get the fix, replace the <code>oxmysql</code> folder with the latest <a href="https://github.com/WHIPFX/oxmysql/releases">release</a>, or apply <code>whip_core/dev/oxmysql-p001.diff</code> by hand.</p>
 
 <h3 id="first-download">A player's first download</h3>
-<p>A first join downloads about 510 MB, mostly WHIP's pictures and videos in 5 media packs of up to 145 MB each. A pack downloads again only when it changes.</p>
+<p>WHIP's pictures and videos come from <a href="#media-packs">WHIP's CDN</a>, each the first time a screen shows it. A server that installs the media packs instead sends them all on the first join, about 510 MB in 5 packs of up to 145 MB each; a pack downloads again only when it changes.</p>
 <div class="info-box warn"><strong>Enhanced cuts off slow downloads.</strong> An Enhanced server stops any one file after about two minutes, which cuts off players slower than about 1.2 MB/s. The Quick Start's <code>sv_resourceFileDownloadTimeout 600000</code> raises it to ten minutes. Legacy has no limit.</div>
 
 <h3>Legacy and Enhanced</h3>
@@ -11658,7 +11677,7 @@ end</code></pre>
 <tr><td><code>PlayerNameRange</code></td><td><code>25.0</code></td><td>Metres, for <code>'nearby'</code></td></tr>
 <tr><td><code>DependentResources</code></td><td><code>{}</code></td><td>Resources to restart with whip_core. Leave empty; use <a href="#quickstart-satellite"><code>Whip.register</code></a></td></tr>
 <tr><td><code>PlaceItemRange</code></td><td><code>10.5</code></td><td>Metres from the camera an item can be set down</td></tr>
-<tr><td><code>ItemNotices</code></td><td><code>{ enabled = true, removed = true, position = 'right' }</code></td><td>A box at the side of the screen when a player gets or loses an item, any way. <code>removed = false</code>: only what they get; <code>position</code>: <code>'right'</code>, <code>'left'</code> or <code>'bottom'</code></td></tr>
+<tr><td><code>ItemNotices</code></td><td><code>{ enabled = true, removed = true }</code></td><td>The item's picture and "Burger x2" for two seconds in the hint capsule when a player gets (green) or loses (red) an item, any way. Several take turns. <code>removed = false</code>: only what they get</td></tr>
 <tr><td><code>GiveModeStyle</code></td><td><code>{ walk = 'trash', speed = 'jog' }</code></td><td>Movement while holding an item out: <code>walk</code> (a /walk name; nil: own), <code>speed</code> (<code>'jog'</code>, <code>'walk'</code> or nil). <a href="#client-inventory"><code>SetGiveModeStyle</code></a> overrides it</td></tr>
 <tr><td><code>ThrowKnockdown.Enabled</code></td><td><code>true</code></td><td>A thrown item that hits hard enough knocks a person down and bounces off. Never in a no-PvP zone or on god mode</td></tr>
 <tr><td><code>ThrowKnockdown.MinSpeed</code></td><td><code>8.0</code></td><td>m/s the item must still be flying at (a throw starts at 18)</td></tr>
@@ -11856,6 +11875,7 @@ end</code></pre>
 <tr><td><code>ZoneTrackInterval</code></td><td><a href="#server-zones">Zones (Server)</a></td></tr>
 <tr><td><code>SkillCheckHoldMs</code>, <code>SkillCheckMouseSpeed</code>, <code>SkillCheckDifficulty</code></td><td><a href="#ui-skillcheck"><code>SkillCheck</code></a></td></tr>
 <tr><td><code>Theme</code></td><td><a href="#guide-theming">Theming &amp; Skins</a></td></tr>
+<tr><td><code>MediaBase</code></td><td><a href="#media-packs">Media packs</a></td></tr>
 <tr><td><code>Sentinel</code></td><td><a href="#guide-sentinel">Sentinel</a></td></tr>
 <tr><td>Voice (whip_voice's <code>config.lua</code>)</td><td><a href="#voice">Voice</a></td></tr>
 </table>
@@ -11898,6 +11918,29 @@ end</code></pre>
 <tr><td><code>whipsupport</code> (console)</td><td>One block for a seller: version, setup report and recent errors by resource</td></tr>
 </table>
 
+<h3 id="admin-commands">Admin commands</h3>
+<p>In chat or F8 with developer mode on. Each does what its /w tool or panel button does. An id is the player's server id, the # on their Player Manager page. The ones marked console also work in the server console, where an id is needed.</p>
+<table class="event-table">
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>/noclip</code></td><td>Noclip on or off</td></tr>
+<tr><td><code>/god</code></td><td>God Mode on or off</td></tr>
+<tr><td><code>/invis</code></td><td>Invisible on or off</td></tr>
+<tr><td><code>/car &lt;model&gt;</code></td><td>A temporary car where you stand, its key in the ignition, and you in the driver's seat. In a car, the new one comes beside it. Each stays until <code>/dv</code> takes it or you leave the server</td></tr>
+<tr><td><code>/dv</code></td><td>The car you're in, or the nearest within 6 m, out of the world: an owned car goes to its garage, any other is removed</td></tr>
+<tr><td><code>/fix</code></td><td>Repairs the car you're in: engine, body, fuel tank and dirt</td></tr>
+<tr><td><code>/revive [id]</code> (console)</td><td>Stands a downed player up, with full food and drink; no id, you. As the Player Manager's Revive</td></tr>
+<tr><td><code>/heal [id]</code> (console)</td><td>Full health, food and drink for a player who is up (a downed one needs <code>/revive</code>); no id, you. As the Player Manager's Heal</td></tr>
+<tr><td><code>/kill [id]</code> (console)</td><td>Downs a player through the normal death flow; no id, you. Never anyone else of your rank or above, as the Player Manager's Kill</td></tr>
+<tr><td><code>/kick &lt;id&gt; [reason]</code> (console)</td><td>Kicks them, with a note on their account. Only someone below you, as the Player Manager's Kick</td></tr>
+<tr><td><code>/freeze &lt;id&gt;</code> (console)</td><td>Freezes them in place; again lets them go. At the wheel, their car stops and holds with them. While frozen they can't drive, get in or get out. As the Object Viewer's <a href="#ov-options">Freeze in place</a></td></tr>
+<tr><td><code>/bring &lt;id&gt;</code></td><td>Brings them to you</td></tr>
+<tr><td><code>/tpc &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>Takes you to coordinates. A <code>vector4()</code> copied from Coords works too</td></tr>
+<tr><td><code>/back</code></td><td>Back to where you were before your last teleport: <code>/tpc</code>, <code>/tp</code>, <code>/tpto</code>, <code>/tpm</code> (<a href="#dev-commands">Dev commands</a>), the Player Manager's Teleport To, or being brought</td></tr>
+<tr><td><code>/time &lt;hour&gt; [minute]</code> (console)</td><td>Sets the time for everyone</td></tr>
+<tr><td><code>/weather &lt;type&gt;</code> (console)</td><td>Sets the weather for everyone. A type it doesn't know lists the ones it does</td></tr>
+<tr><td><code>/announce &lt;text&gt;</code> (console)</td><td>Shows at the top of every player's screen for 10 seconds, with your name under it; as long as the chat box allows. Several in a row show one after another</td></tr>
+</table>
+
 <h3>/w: quick tools</h3>
 <p>Arrow keys move, <kbd>Enter</kbd> toggles, <kbd>Esc</kbd> closes. A tool stays on until switched off (its row lit) or acts once. Every debug tool draws into one shared pane.</p>
 <table class="event-table">
@@ -11907,7 +11950,7 @@ end</code></pre>
 <tr><td><strong>Teleport to Waypoint</strong></td><td>Once: to your map waypoint, onto the ground there, as <code>/tpm</code></td></tr>
 <tr><td><strong>Invisible</strong></td><td>Nobody sees you; you see yourself at half opacity</td></tr>
 <tr><td><strong>God Mode</strong></td><td>No damage; health kept full</td></tr>
-<tr><td><strong>Restore Player Cores</strong></td><td>Once: revives you if down (as <code>/whip_revive</code>), then fills your health, armour, food and drink</td></tr>
+<tr><td><strong>Restore Player Cores</strong></td><td>Once: revives you if down (as <code>/revive</code>), then fills your health, armour, food and drink</td></tr>
 <tr><td><strong>Reveal Players</strong></td><td>Every player as a named blip, and within 250 m a tag over their head: character name, charId and account name</td></tr>
 <tr><td><strong>Kill Me</strong></td><td>Once: an ordinary death where you are. Noclip and God Mode go off first</td></tr>
 <tr><td><strong>Repair Vehicle</strong></td><td>Once: repairs the car you're in, driving or not</td></tr>
@@ -11930,7 +11973,7 @@ end</code></pre>
 <tr><td>Anything</td><td><strong>Copy details</strong> (name, hash, <code>vector4</code>), <a href="#interactions-offset"><strong>Prompt offset</strong></a> (preview and print a placement). Both leave the original entity unchanged, including a local-only object of another script</td></tr>
 <tr><td>A map prop</td><td><strong>Make it a Dungeon prop</strong>, <strong>Change model</strong>, <strong>Remove for everyone</strong>; until a restart, or <em>Put back</em> in <a href="#director-live">Dungeon Mode</a></td></tr>
 <tr><td>A networked object</td><td><strong>Move</strong>, <strong>Turn invisible</strong>, <strong>Freeze in place</strong>, <strong>Swap for a Dungeon prop</strong>, <strong>Remove</strong> (its resource may make it again)</td></tr>
-<tr><td>A Dungeon prop</td><td><strong>Move</strong>, <strong>Change model</strong>, <strong>Solid</strong>, <strong>Put the map's one back</strong>, <strong>Remove</strong>; in Dungeon Mode also <strong>Duplicate</strong> and a Fixed Weapon's <strong>Fire</strong></td></tr>
+<tr><td>A Dungeon prop</td><td><strong>Move</strong>, <strong>Change model</strong>, <strong>Solid</strong>, <strong>Put the map's one back</strong>, <strong>Remove</strong>; in Dungeon Mode also <strong>Duplicate</strong> and a Remote Control Firearm's <strong>Fire</strong></td></tr>
 <tr><td>A ground item</td><td><strong>Move</strong>, <strong>Change item</strong> (a gun gets a new serial), <strong>Set how many</strong>, <strong>Remove</strong>. Full admins only; logged on the item log</td></tr>
 <tr><td>Any prop or ground item</td><td><strong>Effects</strong>: <strong>Smoke</strong>, <strong>Sparks</strong>, <strong>Flames</strong> (harmless), <strong>Steam</strong>, <strong>Glow</strong> (80 at most, server-wide); <strong>Explode</strong> (real, it hurts)</td></tr>
 <tr><td>A Dungeon car</td><td><strong>Key settings</strong>: where its key is, <strong>Locked</strong>, <strong>Only its key opens it</strong></td></tr>
@@ -11976,15 +12019,16 @@ end</code></pre>
 </table>
 <p>Sections with live data push other admins' edits and gameplay changes while you look. Editors that need the game screen suspend the panel and bring it back; anything that opens the inventory closes it.</p>
 
-<h3>Media packs</h3>
-<p>WHIP's pictures, videos and map files come in media packs of at most 256 MB, so players download each once:</p>
+<h3 id="media-packs">Media packs</h3>
+<p>WHIP's pictures, videos and map files come in media packs of at most 256 MB:</p>
 <ul>
 <li><code>whip_media_clothing_male</code>, <code>whip_media_clothing_female</code>: clothing pictures</li>
 <li><code>whip_media_props</code>: furniture (<code>img/props/&lt;model&gt;.webp</code>)</li>
 <li><code>whip_media_previews</code>: vehicles (<code>img/vehicles/&lt;model&gt;.webp</code>), NPCs, tattoos, emotes</li>
 <li><code>whip_media_map</code>: the map, blip icons and minimap tiles</li>
 </ul>
-<p>They start in any order. Players get a new picture when you restart its pack; whip_core reads which exist at its start. A full category continues in a new pack (<code>whip_media_props_2</code>): after adding, moving or renaming packs, run <code>node whip_core/dev/assets_index.mjs</code>.</p>
+<p>A pack that isn't installed comes from WHIP's CDN, <code>Config.MediaBase</code> (<code>https://media.whipfx.net</code>): both clothing packs, props and previews are there, and a player's game loads each picture the first time a screen shows it, rather than every pack on their first join. whip_core reads the CDN's list of pictures at its start and every hour after, so a pack's new release reaches a running server, and keeps a copy for a start without internet. <code>whip_media_map</code> must be installed: it streams textures to the game.</p>
+<p>To run without the CDN, put the packs in your resources folder (a server made by WHIP's recipe has <code>get-whip-media</code> for this): a pack that is installed and started serves its own pictures, and one it hasn't got (a pack older than whip_core) still comes from the CDN. <code>Config.MediaBase = ''</code> turns the CDN off. Installed packs start in any order. Players get a new picture when you restart its pack; whip_core reads which exist at its start. A full category continues in a new pack (<code>whip_media_props_2</code>): after adding, moving or renaming packs, run <code>node whip_core/dev/assets_index.mjs</code>.</p>
 
 <h3>ACE permission</h3>
 <p>Without <code>whip.devtools</code> the commands do nothing, and the server checks the ACE again behind every action. A player with a WHIP <a href="#permissions">permission</a> that opens a section (Director access, say) gets <code>/whip</code> with only that section.</p>

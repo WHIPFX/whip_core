@@ -1,7 +1,7 @@
 // ========================================
 // PAUSE MAP — whip's map: GTA's world in 3D, GTA's data drawn over it
 //
-// The pause menu's map (pause.js), and the /whip panel's (whip-panel.js). The picture is 3D Clanker's 3D map —
+// The pause menu's map (pause.js), and the /whip panel's (whip-panel.js). The picture is the 3D map —
 // js/map3d/map3d.js, its data map/whip-map3d.js in a media pack: the 2D map's shapes and colours standing on the game's
 // heights. Straight down and north up it IS the 2D map; tilted and turned (the pause map: V, a right-drag, a pad's LB
 // and right stick) the buildings and hills stand up. On it go the player, the blips and the waypoint (elements of
@@ -32,6 +32,7 @@
 
 import { screenRect } from './pad-cursor.js';
 import { assetUrl } from './utils.js';
+import { pref, onPrefs } from './prefs.js';
 
 /** px0 per world metre (toPx0's slope). Screen px per metre is K0 * 2^zoom. */
 const K0 = 0.33 / 16;
@@ -114,6 +115,9 @@ const glAfterHold = new Set();
 export function holdMap3D(owner) {
     glHeld = owner;
     claimMap3D(owner);
+    // Its own picture only: the route and lines the last map left in it go (after a logout, the last character's
+    // route to their waypoint showed on the character screen). Each map sets its own again as it next draws.
+    if (gl) { gl.setRoute(null); gl.setLines([]); }
 }
 
 export function letGoMap3D(owner) {
@@ -184,6 +188,35 @@ export function blipImage(sprite, colour, number) {
     return mark;
 }
 
+// ---- GTA's own shapes (map3d/realmap.js), the player's choice (Settings → Server → Minimap → Map detail) ----
+//
+// 'medium' (the default): GTA's own buildings, bridges and hills when tilted, coloured by the 2D map (top-down stays
+// the 2D map); 'high': the same with GTA's finer detail streamed in round the view, and the spawn picker's picture
+// finer still (realmap.js PERSP_QUALITY); 'classic': the 2D map's shapes raised to the game's heights, as before. The
+// files (map/real/: std.js, and hi/<n>.js for 'high') are scripts in a media pack, loaded as whip-map3d.js is.
+const REAL = { script: true, src: (name) => assetUrl('map/real/' + name) };
+const mapDetail = () => pref('map.detail', 'medium');
+
+/** Follow the setting: GTA's shapes on or off, the finer detail on or off. */
+function applyDetail() {
+    if (!gl) return;
+    const d = mapDetail();
+    if (d === 'classic') gl.useReal(false);
+    else {
+        gl.useReal(REAL);
+        gl.setDetail({ high: d === 'high' });
+    }
+    redrawGl();
+}
+
+/** Draw again for whoever drew the 3D map last (a streamed piece came or went; the setting changed). */
+function redrawGl() {
+    const o = glOwner;
+    if (o && typeof o.draw === 'function') o.draw();
+}
+
+onPrefs(applyDetail);
+
 /** Load the data and build the 3D map, once for the page. three.js and the renderer are imported here, not at the
  *  page's load: the data's <script> first (a script, not a fetch, as gtav-map.js was: a media pack is another origin). */
 function loadGl() {
@@ -206,12 +239,17 @@ function loadGl() {
         import('./map3d/map3d.js').then((mod) => {
             // Off the page (each map copies the picture: draw). antialias 2: a 2-sample target, about two thirds of the
             // canvas's own 4x MSAA in GPU memory (the 3D map's README, section 5).
-            const m = new mod.WhipMap3D(document.createElement('canvas'), { data: window.WHIP_MAP3D, antialias: 2 });
+            // GTA's shapes load with it unless the player chose the classic map (if their files fail, it carries on
+            // with its own: map3d.js)
+            const m = new mod.WhipMap3D(document.createElement('canvas'),
+                { data: window.WHIP_MAP3D, antialias: 2, real: mapDetail() === 'classic' ? null : REAL });
             return m.ready.then(() => {
                 window.WHIP_MAP3D = null;   // the built map is all that is kept
                 gl = m;
                 glModule = mod;
                 glState = 'ready';
+                m.onUpdate = redrawGl;
+                applyDetail();
                 glFailFns.length = 0;   // built: nobody is told it failed
                 // Each caller on its own: one that throws is logged, and the build stands for the rest (a throw here
                 // would reach .catch(failed) below and black the map out for the session)
@@ -241,7 +279,7 @@ export class PauseMap {
         this.minZoom = 1.4;
         this.maxZoom = 7.5;              // the shapes are sharp all the way in
         this.interactive = false;
-        this.data = { player: null, blips: [], route: null, waypoint: null, lines: [], routeColour: null };
+        this.data = { player: null, blips: [], route: null, waypoint: null, lines: [], routeColour: null, peers: [] };
         this.onWaypoint = null;           // (x, y) or (null) to clear — set by pause.js
         this.onBlipClick = null;
         this.onBlipDrag = null;           // (b, x, y, done): set, a left-drag that starts on a blip moves it (bind)
@@ -255,6 +293,7 @@ export class PauseMap {
         this.cross = this.layer('pmap-cross');   // the pad's aiming point, shown by CSS
 
         this.blipEls = [];
+        this.peerEls = [];               // the others building with this one (setData's peers), each an arrow and a name
 
         this.waypointEl = this.blipImage(8, WAYPOINT_COLOUR);
         this.waypointEl.classList.add('pmap-waypoint');
@@ -632,7 +671,30 @@ export class PauseMap {
         }
         if ('lines' in d) this.data.lines = Array.isArray(d.lines) ? d.lines : [];   // [{ points: [[x, y], ...], colour }]
         if (d.blips) { this.data.blips = d.blips; this.buildBlips(); }
+        // The others building with this one: [{ name, colour, x, y, heading, trail?: [[x, y], ...] }].
+        if ('peers' in d) this.setPeers(d.peers);
         this.render();
+    }
+
+    /** The others' arrows, one each in their colour with their name, made again only when who they are changes; a
+     *  drive one records, its line so far. */
+    setPeers(list) {
+        const peers = (Array.isArray(list) ? list : []).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+        this.data.peers = peers;
+        const sig = peers.map((p) => `${p.name}\u0000${p.colour}`).join('\u0001');
+        if (sig !== this.peerSig) {
+            this.peerSig = sig;
+            for (const el of this.peerEls) el.remove();
+            this.peerEls = peers.map((p) => {
+                const el = document.createElement('div');
+                el.className = 'pmap-peer';
+                el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2.5L19.5 20.5L12 16.6L4.5 20.5Z"/></svg><span class="pmap-peer-name"></span>';
+                el.querySelector('.pmap-peer-name').textContent = String(p.name || '');
+                if (/^#[0-9a-f]{6}$/i.test(p.colour)) el.style.setProperty('--peer', p.colour);
+                this.marks.appendChild(el);
+                return el;
+            });
+        }
     }
 
     /** The waypoint's mark in the route's colour (its dot too, when the icon is missing). */
@@ -692,6 +754,7 @@ export class PauseMap {
             return el;
         });
         this.marks.appendChild(this.waypointEl);
+        for (const el of this.peerEls) this.marks.appendChild(el);
         this.marks.appendChild(this.playerEl);
     }
 
@@ -717,10 +780,13 @@ export class PauseMap {
         const d = this.data;
         const colour = d.routeColour || WAYPOINT_COLOUR;
         if (glLines && glLines.map === this && glLines.route === d.route && glLines.lines === d.lines
-            && glLines.colour === colour) return;
-        glLines = { map: this, route: d.route, lines: d.lines, colour };
+            && glLines.peers === d.peers && glLines.colour === colour) return;
+        glLines = { map: this, route: d.route, lines: d.lines, peers: d.peers, colour };
         gl.setRoute(d.route && d.route.length > 1 ? d.route : null, colour, ROUTE_WIDTH);
-        gl.setLines((d.lines || []).filter((l) => l && Array.isArray(l.points) && l.points.length > 1)
+        // (A drive another records: its line so far, in their colour, with the picked mark's.)
+        const trails = (d.peers || []).filter((p) => Array.isArray(p.trail) && p.trail.length > 1)
+            .map((p) => ({ points: p.trail, colour: p.colour }));
+        gl.setLines((d.lines || []).concat(trails).filter((l) => l && Array.isArray(l.points) && l.points.length > 1)
             .map((l) => ({ points: l.points, colour: l.colour || colour, width: LINE_WIDTH })));
     }
 
@@ -729,12 +795,19 @@ export class PauseMap {
         if (!W || !H || this.hidden) return;
         if (gl && mayDrawMap3D(this, () => this.render())) {
             // The 3D map at this view, drawn, and its picture copied into this map's own canvas (it is off the page).
+            // Only when the picture changed (map3d.js frameKey: the view, the size, anything in the map): the player,
+            // blips and waypoint are this page's own elements over it, and their four readings a second redrew the
+            // whole 3D map each time for the same picture.
             this.aim(W, H);
             this.syncLines();
-            gl.render();
             const dpr = window.devicePixelRatio || 1, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-            if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
-            this.ctx.drawImage(gl.canvas, 0, 0, cw, ch);
+            const key = gl.frameKey();
+            if (key !== this.glKey || this.canvas.width !== cw || this.canvas.height !== ch) {
+                gl.render();
+                if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
+                this.ctx.drawImage(gl.canvas, 0, 0, cw, ch);
+                this.glKey = gl.frameKey();   // as drawn (a streamed piece let go while drawing is in it)
+            }
         }
 
         // Blips: a little bigger as the map does, within reason.
@@ -756,6 +829,17 @@ export class PauseMap {
         }
 
         this.placePlayer(this.pose || this.data.player);   // the glided pose (startTracking)
+        // The others: their arrow turned as they face, their name upright beside it.
+        (this.data.peers || []).forEach((p, i) => {
+            const el = this.peerEls[i];
+            if (!el) return;
+            const [sx, sy] = this.screenOf(p.x, p.y);
+            const off = sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60;
+            el.style.display = off ? 'none' : '';
+            if (off) return;
+            el.style.transform = 'translate(' + sx + 'px,' + sy + 'px)';
+            el.firstChild.style.transform = 'rotate(' + (this.yaw - (Number(p.heading) || 0)) + 'deg)';
+        });
 
         // The pad's aiming point sits on the view's centre, wherever that is.
         const [mx] = this.middle();

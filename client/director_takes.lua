@@ -11,6 +11,9 @@
 --   held     the time ran out, or the car is gone: Save what there is, or Retry
 --   saving   sent to the server (a latent event: whip_core:server:takeSave), waiting for its answer
 --
+-- The others with the scenario open have no copy of it: where it is goes to them as it moves (DirectorRoom.recordFrame,
+-- client/director_room.lua), and they draw it there.
+--
 -- F10 saves, F11 starts again from the spot (the car mended), F4 throws it away (keys a player can rebind).
 -- Saved, the take joins the car's list on its page (directorTakeSaved); the scenario's own Save keeps that
 -- list. Whatever happens, the copy goes and the player is put back where they were, and the editor comes back.
@@ -160,10 +163,10 @@ local function current(run) return R ~= nil and R.run == run end
 --- `driver`: a rider may have the driver's seat (another car's, beside a recording); else it is the player's.
 local function makeCopy(model, x, y, z, heading, riders, driver)
     local hash = GetHashKey(model)
-    if not IsModelInCdimage(hash) or not LoadModel(hash) then return nil, 'that car will not load here' end
+    if not IsModelInCdimage(hash) or not LoadModel(hash) then return nil, 'that vehicle will not load here' end
     local veh = CreateVehicle(hash, x, y, z, heading, false, false)
     SetModelAsNoLongerNeeded(hash)
-    if not veh or veh == 0 then return nil, 'the car could not be made' end
+    if not veh or veh == 0 then return nil, 'the vehicle could not be made' end
     SetEntityAsMissionEntity(veh, true, true)
     SetVehRadioStation(veh, 'OFF')
     local peds = {}
@@ -272,7 +275,7 @@ local function makeOthers(list)
     while left > 0 do
         if sayAt and GetGameTimer() >= sayAt then
             sayAt = nil
-            UI.Notify('Getting the other cars\' driving events...', 'info')
+            UI.Notify('Getting the other vehicles\' driving events...', 'info')
         end
         Wait(50)
     end
@@ -429,6 +432,7 @@ local function finish(text, kind)
     local rec = R
     R = nil
     runs = runs + 1
+    DirectorRoom.recording(nil)
     letGoOfAll(rec)
     deleteCopy(rec.veh, rec.peds)
     deleteOthers(rec.others)
@@ -480,6 +484,8 @@ local function attempt()
     holdOthers(R.others)
     holdParked(R.parked, R.tow)
     startTow()
+    -- (The others with the scenario open see this attempt's car as it goes: client/director_room.lua.)
+    DirectorRoom.recording(R.wid, run)
     local endsAt = GetGameTimer() + COUNT_MS
     local shown
     while current(run) do
@@ -491,6 +497,7 @@ local function attempt()
             PlaySoundFrontend(-1, '3_2_1', 'HUD_MINI_GAME_SOUNDSET', true)
             hud(true)
         end
+        DirectorRoom.recordFrame(veh)
         Wait(0)
     end
     if not current(run) then return end
@@ -505,7 +512,7 @@ local function attempt()
     -- it away: F11 starts a new attempt of its own), so the loop ends rather than wake every frame for nothing.
     while current(run) and R.phase == 'rec' do
         if not DoesEntityExist(veh) then
-            hold('the car is gone')
+            hold('the vehicle is gone')
         else
             local t = GetGameTimer() - R.t0
             TakeTrack.push(R.buf, sample(veh, t, R.buf))
@@ -516,6 +523,7 @@ local function attempt()
             noteTow(t)
             R.t = t
             if t >= MAX_S * 1000 then hold('the time limit') end
+            DirectorRoom.recordFrame(veh)
         end
         hud(false)
         Wait(0)
@@ -591,7 +599,7 @@ end
 
 local function retry()
     if not R or R.phase == 'saving' then return end
-    if not DoesEntityExist(R.veh) then UI.Notify('The car is gone: Discard, then record again', 'warning') return end
+    if not DoesEntityExist(R.veh) then UI.Notify('The vehicle is gone: Discard, then record again', 'warning') return end
     newAttempt()
 end
 
@@ -904,6 +912,7 @@ local function abandon()
         local rec = R
         R = nil
         runs = runs + 1
+        DirectorRoom.recording(nil)
         letGoOfAll(rec)
         deleteCopy(rec.veh, rec.peds)
         deleteOthers(rec.others)

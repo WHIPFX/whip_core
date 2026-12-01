@@ -15,15 +15,17 @@ local isolated = false        -- in a world of our own (Isolate world: server/di
 -- Open and close
 
 --- The weapons an NPC can carry (shared/weapon_catalog.lua), only those this game build has. `from`: which resource
---- added it; `gun`: it has a world model (it can be a Fixed Weapon). Rebuilt when the catalog changes.
+--- added it; `gun`: it has a world model (it can be a Remote Control Firearm), `model` that model (the builder's copy of
+--- one shows it: its page's Gun). Rebuilt when the catalog changes.
 local weaponList, weaponListAt
 local function weapons()
     if weaponList and weaponListAt == WeaponCatalog.version then return weaponList end
     weaponList, weaponListAt = {}, WeaponCatalog.version
     for _, w in ipairs(WeaponCatalog.list()) do
         if IsWeaponValid(GetHashKey(w.name)) then
+            local model = WeaponCatalog.modelOf(w.name)
             weaponList[#weaponList + 1] = { name = w.name, label = w.label, group = w.group, from = w.from,
-                                            gun = WeaponCatalog.modelOf(w.name) ~= nil or nil }
+                                            gun = model ~= nil or nil, model = model }
         end
     end
     return weaponList
@@ -108,7 +110,9 @@ local OPS = {
     list       = {},
     cards      = {},
     open       = { 'key', 'rev' },
-    watch      = { 'key', 'rev' },
+    watch      = { 'key', 'rev', 'join', 'roomId', 'seq' },
+    roomSave   = { 'key', 'upTo', 'note' },   -- the room's scenario saved (server/director/room.lua)
+    roomRevert = { 'key' },
     history    = { 'key' },
     create     = { 'key', 'name', 'from' },
     activate   = { 'key', 'rev', 'endRuns' },
@@ -379,6 +383,21 @@ RegisterNetEvent('whip_core:client:directorTestFlow', function(f)
                      queued = f.queued or {}, status = f.status, runId = f.runId })
 end)
 
+--- Into Test mode: the page only hidden (the server is not told the editor closed: the scenario is still open), the
+--- world builder closed (or the test would play on its camera), the test map up.
+local function enterTest(name)
+    makeKeys()
+    testing = { name = name }
+    if building and Furnisher and Furnisher.close then
+        leaving = 'test'
+        Furnisher.close()
+    end
+    DirectorEditorOpen, hidden = false, false
+    Focus.release('director')
+    SendNUIMessage({ action = 'directorClose' })
+    testWindow(true)
+end
+
 RegisterNUICallback('directorTest', function(d, cb)
     if type(d) ~= 'table' or type(d.doc) ~= 'table' or type(d.key) ~= 'string' then
         cb({ ok = false, why = 'nothing to test' })
@@ -390,18 +409,62 @@ RegisterNUICallback('directorTest', function(d, cb)
     if type(res) ~= 'table' then cb({ ok = false, why = why or 'No answer from the server' }) return end
     cb({ ok = true, data = res })
     if res.ok == false then return end   -- it did not pass its check: the page shows why
-    -- The page is only hidden and the server is not told the editor closed: the scenario is still open.
-    makeKeys()
-    testing = { name = res.name or d.key }
-    -- Close the world builder, or the test would play on its camera.
-    if building and Furnisher and Furnisher.close then
-        leaving = 'test'
-        Furnisher.close()
+    enterTest(res.name or d.key)
+end)
+
+-- TESTING TOGETHER (server/director/hub.lua's test lobby): the page offers its test to the others with the scenario
+-- open (the scenario sent as Test sends it), and answers another's offer, or starts or calls off its own.
+RegisterNUICallback('directorTestOffer', function(d, cb)
+    if type(d) ~= 'table' or type(d.doc) ~= 'table' or type(d.key) ~= 'string' then
+        cb({ ok = false, why = 'nothing to test' })
+        return
     end
-    DirectorEditorOpen, hidden = false, false
-    Focus.release('director')
-    SendNUIMessage({ action = 'directorClose' })
-    testWindow(true)
+    local token = upload(d.doc)
+    local variant = type(d.variant) == 'string' and d.variant:match('^v%d+$') and d.variant or ''
+    local res, why = Callback('whip_core:director:testOffer', d.key, token, variant)
+    if type(res) ~= 'table' then cb({ ok = false, why = why or 'No answer from the server' }) return end
+    cb({ ok = true, data = res })
+end)
+
+local LOBBY_ACTS = { join = true, no = true, start = true, cancel = true }
+RegisterNUICallback('directorTestLobby', function(d, cb)
+    if type(d) ~= 'table' or type(d.key) ~= 'string' or not LOBBY_ACTS[d.act] then cb({ ok = false, why = 'That is not one' }) return end
+    answer(cb, Callback('whip_core:director:testLobby', d.key, d.act))
+end)
+
+--- The lobby of a test offered in the scenario open here, as it is now (false: none now), to the page, with each one's
+--- name and colour from the room.
+RegisterNetEvent('whip_core:client:directorTestLobby', function(key, view)
+    if type(key) ~= 'string' then return end
+    local lobby = false
+    if type(view) == 'table' and view.host then
+        local function who(src)
+            local m = DirectorRoom.member(src)
+            return { src = src, name = m and m.name or 'Someone', rgb = m and m.rgb or { 255, 255, 255 } }
+        end
+        local function list(t)
+            local out = {}
+            for _, s in ipairs(type(t) == 'table' and t or {}) do out[#out + 1] = who(s) end
+            return out
+        end
+        lobby = { host = who(view.host), joined = list(view.joined), declined = list(view.declined) }
+    end
+    SendNUIMessage({ action = 'directorTestLobby', key = key, lobby = lobby })
+end)
+
+--- A test played together started, with this game in it: Test mode, as for one's own.
+RegisterNetEvent('whip_core:client:directorTestJoined', function(info)
+    if testing or type(info) ~= 'table' then return end
+    enterTest(type(info.name) == 'string' and info.name or 'the test')
+    if (tonumber(info.together) or 1) > 1 then testSay(('Testing together: %d of you'):format(math.floor(tonumber(info.together)))) end
+end)
+
+--- What the test's players are told as it goes: the scenario changed under it, the run started again with the changes,
+--- who started it again. At the top of the test map, and as a notice.
+RegisterNetEvent('whip_core:client:directorTestNote', function(text)
+    if not testing or type(text) ~= 'string' then return end
+    testSay(text)
+    UI.Notify(text, 'info', 6000)
 end)
 
 --- A live run of the open scenario went on: its cards light on the page (not while the page is hidden or closed).
@@ -504,7 +567,7 @@ BUILD_KINDS.point = true
 local function modelOf(t)
     if t.kind == 'door' then return tonumber(t.model) end
     if t.kind == 'container' then return type(t.model) == 'string' and t.model or '' end
-    if t.kind == 'spot' or t.kind == 'groundItem' or t.kind == 'point' or t.kind == 'route' then return '' end
+    if t.kind == 'spot' or t.kind == 'groundItem' or t.kind == 'point' or t.kind == 'route' or t.kind == 'prompt' then return '' end
     if t.kind == 'vehicle' and t.random == true and (type(t.model) ~= 'string' or t.model == '') then return '' end
     -- A Fixed Weapon is its gun's own model, whatever the page last saved.
     if t.kind == 'prop' and WeaponCatalog.modelOf(t.weapon) then return WeaponCatalog.modelOf(t.weapon) end
@@ -512,16 +575,23 @@ local function modelOf(t)
 end
 
 --- The prompt a run puts on a thing, cleaned: { label, icon, reach, ride 'entity'|'coords', lift, options }; nil when none.
+--- An interaction point's has its look too: `see` (metres it is seen from), `size`, `flat` (stands as placed, turned
+--- with the thing, leaning back by `tilt`).
 local function promptOf(p)
     if type(p) ~= 'table' then return nil end
     local function text(v, max) return (type(v) == 'string' and v ~= '') and v:sub(1, max) or nil end
     local reach, lift = tonumber(p.reach), tonumber(p.lift)
+    local see, size, tilt = tonumber(p.see), tonumber(p.size), tonumber(p.tilt)
     local out = {
         label = text(p.label, 40) or 'Use',
         icon  = text(p.icon, 32),
         reach = reach and math.max(0.5, math.min(10.0, reach)) or nil,
         ride  = p.ride == 'entity' and 'entity' or 'coords',
         lift  = lift and math.max(-2.0, math.min(3.0, lift)) or 0.0,
+        see   = see and math.max(1.0, math.min(100.0, see)) or nil,
+        size  = size and math.max(0.25, math.min(4.0, size)) or nil,
+        flat  = p.flat == true or nil,
+        tilt  = p.flat == true and tilt and math.max(-90.0, math.min(90.0, tilt)) or nil,
     }
     if type(p.options) == 'table' then
         local opts = {}
@@ -662,12 +732,49 @@ local function vehicles()
     return vehicleList
 end
 
--- More, Weapons: a Fixed Weapon, each firearm this game has, by group.
+-- More's firearms. The Director's world builder has one tile, the Remote Control Firearm: a rifle, its gun changed on
+-- its page (Gun) to any firearm. Dungeon Mode keeps a tile for each (DirectorScreen.lists: there a placed one is its gun).
 
 local WEAPON_GROUP_LABEL = { pistol = 'Pistols', smg = 'SMGs', rifle = 'Rifles', ['machine gun'] = 'Machine guns',
                              shotgun = 'Shotguns', sniper = 'Snipers', heavy = 'Heavy' }
 
---- The tiles: { categories, props }, each prop { model, kind = 'prop', weapon, category, name }; rebuilt when the catalog changes.
+--- The firearm a new Remote Control Firearm is, of those this game has: the assault rifle, else the first rifle, else the
+--- first firearm.
+local FIREARM_DEFAULT = 'WEAPON_ASSAULTRIFLE'
+
+--- A firearm this game can make: its world model, or nil.
+local function gameModelOf(name)
+    local model = WeaponCatalog.modelOf(name)
+    if model and IsWeaponValid(GetHashKey(name)) and IsModelInCdimage(GetHashKey(model)) then return model end
+    return nil
+end
+
+--- The Director builder's More tile: { categories = {}, props = { the Remote Control Firearm } } (in Places, its first
+--- category), or none when this game has no firearm with a model; rebuilt when the catalog changes.
+local firearmTileList, firearmTileAt
+local function firearmTile()
+    if firearmTileList and firearmTileAt == WeaponCatalog.version then return firearmTileList end
+    local pick, model = nil, gameModelOf(FIREARM_DEFAULT)
+    if model then pick = FIREARM_DEFAULT end
+    if not pick then
+        for _, w in ipairs(WeaponCatalog.list()) do
+            local m = gameModelOf(w.name)
+            if m and (w.group == 'rifle' or not pick) then
+                pick, model = w.name, m
+                if w.group == 'rifle' then break end
+            end
+        end
+    end
+    local props = {}
+    if pick then
+        props[1] = { model = model, kind = 'prop', weapon = pick, category = 'marks', name = 'Remote Control Firearm', glyph = 'rifle' }
+    end
+    firearmTileList, firearmTileAt = { categories = {}, props = props }, WeaponCatalog.version
+    return firearmTileList
+end
+
+--- Dungeon Mode's tiles: { categories, props }, each prop { model, kind = 'prop', weapon, category, name }; rebuilt when
+--- the catalog changes.
 local weaponTileList, weaponTilesAt
 local function weaponTiles()
     if weaponTileList and weaponTilesAt == WeaponCatalog.version then return weaponTileList end
@@ -676,8 +783,8 @@ local function weaponTiles()
         categories[#categories + 1] = { key = 'weapons_' .. g:gsub(' ', '_'), label = WEAPON_GROUP_LABEL[g] or g, cluster = 'weapons', glyph = 'gun' }
     end
     for _, w in ipairs(WeaponCatalog.list()) do
-        local model = WeaponCatalog.modelOf(w.name)
-        if model and IsWeaponValid(GetHashKey(w.name)) and IsModelInCdimage(GetHashKey(model)) then
+        local model = gameModelOf(w.name)
+        if model then
             props[#props + 1] = { model = model, kind = 'prop', weapon = w.name, category = 'weapons_' .. w.group:gsub(' ', '_'),
                                   name = WeaponCatalog.title(w), glyph = 'gun' }
         end
@@ -771,8 +878,15 @@ RegisterNUICallback('directorBuild', function(d, cb)
         if PropSets and PropSets.showHidden then PropSets.showHidden() end
         local how = leaving
         leaving = nil
-        if how == 'page' then show()
-        elseif how == nil then close() end
+        if how == 'page' then
+            show()
+        elseif how == nil then
+            -- Its Exit: the page takes back what the builder did since its last Save (in the scenario's room too) and
+            -- closes the Director itself once that has gone to the room (html/js/director/app.js directorBuilderExit).
+            -- A page that does not answer is closed here anyway.
+            SendNUIMessage({ action = 'directorBuilderExit' })
+            SetTimeout(1500, function() if DirectorEditorOpen and hidden and not building then close() end end)
+        end
     end
     held = { took = took, was = was }
     local ok, why = Furnisher.open({
@@ -785,7 +899,7 @@ RegisterNUICallback('directorBuild', function(d, cb)
         -- `director`: the page's Configure and Blueprint window. `autosave`: the page saves every five minutes
         -- while there is something to save. `configure`: the thing whose Configure opens first.
         page = { tabs = { 'catalog', 'npcs', 'vehicles', 'more', 'placed' }, done = 'Save', byName = true, vehicles = vehicles(),
-                 weapons = weaponTiles(),
+                 weapons = firearmTile(),
                  director = true, autosave = d.autosave ~= false, configure = view and d.focus or nil },
         onDone = function(payload)
             SendNUIMessage({ action = 'directorBuilt', things = builtRows(payload, held and held.was or was), took = held and held.took or took })
@@ -830,6 +944,22 @@ RegisterNUICallback('directorBuilderSync', function(d, cb)
                 local row = d.all == true and FurnishBuilder and FurnishBuilder.addPoint and rowOf(t)
                 if row then FurnishBuilder.addPoint(row) end
             end
+            -- Where the scenario has it (another builder in its room moved it, or an undo did): its copy goes there; one
+            -- the builder has not got (put down by another, or brought back) is made there. A door is the world's.
+            local c = t.coords
+            if type(c) == 'table' and tonumber(c.x) and tonumber(c.y) and tonumber(c.z) then
+                local r = type(t.rot) == 'table' and t.rot or {}
+                if FurnishBuilder.itemOf(t.id) then
+                    FurnishBuilder.follow(t.id, tonumber(c.x), tonumber(c.y), tonumber(c.z), tonumber(c.heading) or 0.0, false,
+                        tonumber(r.x), tonumber(r.y))
+                elseif d.all == true and t.kind ~= 'point' and t.kind ~= 'door' then
+                    local row = rowOf(t)
+                    if row and FurnishBuilder.addThing(row) and held then
+                        held.took[#held.took + 1] = t.id
+                        held.was[t.id] = { row.x, row.y, row.z }
+                    end
+                end
+            end
         end
     end
     -- `all`: a point the scenario no longer has goes too. `points` names every point it has now; without it, `things` is all.
@@ -843,6 +973,13 @@ RegisterNUICallback('directorBuilderSync', function(d, cb)
         elseif #d.things <= 500 then
             Furnisher.prunePoints(keep)
         end
+    end
+    -- `ids`: every thing and point the scenario has now (another builder in its room removed one, or an undo did: its
+    -- copy goes).
+    if d.all == true and type(d.ids) == 'table' and #d.ids <= 4000 and Furnisher.pruneThings then
+        local all = {}
+        for _, id in ipairs(d.ids) do if type(id) == 'string' then all[id] = true end end
+        Furnisher.pruneThings(all)
     end
 end)
 
@@ -1064,6 +1201,18 @@ function DirectorScreen.onClose(fn) closeHooks[#closeHooks + 1] = fn end
 
 --- The builder's Vehicles and Weapons lists (also used by client/director_live.lua).
 function DirectorScreen.lists() return vehicles(), weaponTiles() end
+
+--- One of the scenario's things moved in the world builder (once it stops: FurnishBuilder.moved): the page hears where
+--- it is now, as Done would hand it over, so the scenario has it at once (and the others in its room see it there).
+function DirectorScreen.thingMoved(it)
+    if not building or type(it) ~= 'table' or type(it.extra) ~= 'table' or type(it.extra.id) ~= 'string' then return end
+    local rows = builtRows({ { model = it.model, x = it.x, y = it.y, z = it.z, rx = it.rx, ry = it.ry, rz = it.rz, extra = it.extra } },
+        held and held.was or {})
+    local t = rows[1]
+    if not t then return end
+    if held then held.was[t.id] = { it.x, it.y, it.z } end
+    SendNUIMessage({ action = 'directorThingMoved', thing = t })
+end
 
 --- A take from the world builder that could not start: reopens the builder on the car.
 function DirectorScreen.reopen(car)

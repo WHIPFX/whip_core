@@ -3,8 +3,9 @@
 // #fz-map, opened by its Map button), as /whip's Scenarios page shows them (wp/places.js: each thing's own picture,
 // a mark's card, a car's takes as lines). Read from the scenario open here, saved or not, at where the builder has
 // each thing now (client/property_furnish.lua furnishWhere, asked twice a second while the window is open; one put
-// down and not given to the scenario yet is there too). The camera is the arrow. A mark's card has Go to (the camera
-// in front of it, it selected) and Configure (its page on the right).
+// down and not given to the scenario yet is there too). The camera is the arrow; the others with the scenario open are
+// an arrow each in their colour with their name, and a drive one is recording is its line as it goes. A mark's card has
+// Go to (the camera in front of it, it selected) and Configure (its page on the right).
 // ========================================
 
 import { WP } from '../whip-panel.js';
@@ -84,7 +85,12 @@ function placeOf(ed, w, x, y, namers) {
     const t = d.tasks;
     if (t && Array.isArray(t.list) && t.list.length) {
         const types = ed.tasks && ed.tasks.types;
-        const steps = t.list.map((s) => { const td = types && s && types.get(s.t); return td ? td.label : null; }).filter(Boolean);
+        // (A Stage by its name: where the next stage starts.)
+        const steps = t.list.map((s) => {
+            const td = types && s && types.get(s.t);
+            if (!td) return null;
+            return td.stage ? `Stage: ${String(s.name || '').trim()}` : td.label;
+        }).filter(Boolean);
         if (steps.length) p.tasks = { steps, loop: t.after === 'loop' };
     }
     return p;
@@ -111,6 +117,20 @@ function placesOf(ed, live) {
         const c = w.def && w.def.coords;
         if (seen.has(w.id) || notMark(w.kind) || !c || typeof c.x !== 'number' || typeof c.y !== 'number') continue;
         out.push(placeOf(ed, w, c.x, c.y, namers));
+    }
+    return out;
+}
+
+/** The others building this scenario, as the game says them: { name, colour, x, y, heading, trail? } each (their
+ *  camera in the world builder, else where they stand; the car whose drive they record, said so). */
+function peersOf(raw) {
+    const out = [];
+    for (const p of list(raw)) {
+        if (!p || typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.name !== 'string') continue;
+        const what = p.what === 'vehicle' ? ' · recording' : '';
+        const trail = list(p.trail).filter((t) => Array.isArray(t) && typeof t[0] === 'number' && typeof t[1] === 'number');
+        out.push({ name: p.name + what, colour: typeof p.colour === 'string' ? p.colour : '', x: p.x, y: p.y,
+                   heading: Number(p.heading) || 0, trail: trail.length > 1 ? trail : undefined });
     }
     return out;
 }
@@ -172,6 +192,8 @@ export function mountMap(el, ctx) {
             }
             sig = now;
             if (r && r.cam && typeof r.cam.x === 'number') area.player({ x: r.cam.x, y: r.cam.y, heading: Number(r.cam.heading) || 0 });
+            // The others with the scenario open, where they are (client/director_room.lua mapPeers).
+            area.peers(peersOf(r && r.peers));
         }
         timer = setTimeout(tick, POLL_MS);
     }
