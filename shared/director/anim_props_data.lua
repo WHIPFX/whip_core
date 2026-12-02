@@ -91,32 +91,6 @@ DirectorAnimPropsData = {
         length = 3.567,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
     },
-    ch_painting_cut = {
-        label = 'Painting: cut it out of its frame',
-        group = 'Casino',
-        model = 'ch_prop_vault_painting_01a',
-        -- GTA's scene (anim_heist@hs3f@ig11_steal_painting@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.4186, y = -1.1350, z = -1.1641, h = 180.00 },
-        stand = { x = -0.0084, y = -1.2471, z = -0.1702, h = 0.00 },
-        dict = 'anim_heist@hs3f@ig11_steal_painting@male@',
-        clips = {
-            { clip = 'ver_01_top_left_enter', at = 0.000, len = 2.033, props = { bag = 'ver_01_top_left_enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_enter_w_me_switchblade', self = 'ver_01_top_left_enter_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_cutting_top_left_to_right', at = 2.033, len = 2.600, props = { bag = 'ver_01_cutting_top_left_to_right_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_top_left_to_right_w_me_switchblade', self = 'ver_01_cutting_top_left_to_right_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_cutting_right_top_to_bottom', at = 4.633, len = 2.700, props = { bag = 'ver_01_cutting_right_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_right_top_to_bottom_w_me_switchblade', self = 'ver_01_cutting_right_top_to_bottom_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_cutting_bottom_right_to_left', at = 7.333, len = 2.933, props = { bag = 'ver_01_cutting_bottom_right_to_left_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_bottom_right_to_left_w_me_switchblade', self = 'ver_01_cutting_bottom_right_to_left_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_bottom_left_exit', at = 10.267, len = 2.233, props = { bag = 'ver_01_bottom_left_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_bottom_left_exit_w_me_switchblade', self = 'ver_01_bottom_left_exit_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_top_left_re-enter', at = 12.500, len = 2.033, props = { bag = 'ver_01_top_left_re-enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_re-enter_w_me_switchblade', self = 'ver_01_top_left_re-enter_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_re-enter_cutting_left_top_to_bottom', at = 14.533, len = 2.433, props = { bag = 'ver_01_re-enter_cutting_left_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_re-enter_cutting_left_top_to_bottom_w_me_switchblade', self = 'ver_01_re-enter_cutting_left_top_to_bottom_ch_prop_vault_painting_01a' } },
-            { clip = 'ver_01_with_painting_exit', at = 16.967, len = 7.233, props = { bag = 'ver_01_with_painting_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_with_painting_exit_w_me_switchblade', self = 'ver_01_with_painting_exit_ch_prop_vault_painting_01a' } },
-        },
-        blendIn = 8.0,
-        length = 24.200,
-        back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
-        items = {
-            { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
-            { key = 'knife', model = 'w_me_switchblade' },
-        },
-    },
     casino_slot = {
         label = 'Slot machine: pull the lever',
         group = 'Casino',
@@ -218,6 +192,32 @@ DirectorAnimPropsData = {
             { key = 'drill', model = 'ch_prop_vault_drill_01a' },
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'loot', model = 'ch_prop_ch_moneybag_01a' },
+        },
+    },
+    ch_painting_cut = {
+        label = 'Painting: cut it out of its frame',
+        group = 'Casino heist',
+        model = 'ch_prop_vault_painting_01a',
+        -- GTA's scene (anim_heist@hs3f@ig11_steal_painting@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.4186, y = -1.1350, z = -1.1641, h = 180.00 },
+        stand = { x = -0.0084, y = -1.2471, z = -0.1702, h = 0.00 },
+        dict = 'anim_heist@hs3f@ig11_steal_painting@male@',
+        clips = {
+            { clip = 'ver_01_top_left_enter', at = 0.000, len = 2.033, props = { bag = 'ver_01_top_left_enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_enter_w_me_switchblade', self = 'ver_01_top_left_enter_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_cutting_top_left_to_right', at = 2.033, len = 2.600, props = { bag = 'ver_01_cutting_top_left_to_right_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_top_left_to_right_w_me_switchblade', self = 'ver_01_cutting_top_left_to_right_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_cutting_right_top_to_bottom', at = 4.633, len = 2.700, props = { bag = 'ver_01_cutting_right_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_right_top_to_bottom_w_me_switchblade', self = 'ver_01_cutting_right_top_to_bottom_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_cutting_bottom_right_to_left', at = 7.333, len = 2.933, props = { bag = 'ver_01_cutting_bottom_right_to_left_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_bottom_right_to_left_w_me_switchblade', self = 'ver_01_cutting_bottom_right_to_left_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_bottom_left_exit', at = 10.267, len = 2.233, props = { bag = 'ver_01_bottom_left_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_bottom_left_exit_w_me_switchblade', self = 'ver_01_bottom_left_exit_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_top_left_re-enter', at = 12.500, len = 2.033, props = { bag = 'ver_01_top_left_re-enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_re-enter_w_me_switchblade', self = 'ver_01_top_left_re-enter_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_re-enter_cutting_left_top_to_bottom', at = 14.533, len = 2.433, props = { bag = 'ver_01_re-enter_cutting_left_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_re-enter_cutting_left_top_to_bottom_w_me_switchblade', self = 'ver_01_re-enter_cutting_left_top_to_bottom_ch_prop_vault_painting_01a' } },
+            { clip = 'ver_01_with_painting_exit', at = 16.967, len = 7.233, props = { bag = 'ver_01_with_painting_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_with_painting_exit_w_me_switchblade', self = 'ver_01_with_painting_exit_ch_prop_vault_painting_01a' } },
+        },
+        blendIn = 8.0,
+        length = 24.200,
+        back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+        items = {
+            { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
+            { key = 'knife', model = 'w_me_switchblade' },
         },
     },
     ch_vault_drill = {
@@ -420,31 +420,8 @@ DirectorAnimPropsData = {
             { key = 'key', model = 'h4_prop_h4_key_desk_01' },
         },
     },
-    home_doorbell = {
-        label = 'Doorbell: ring it',
-        group = 'Doors',
-        model = 'ch_prop_casino_keypad_01',
-        -- GTA's scene (mp_doorbell), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.1104, y = -0.6870, z = -1.5800, h = -88.30 },
-        stand = { x = 0.0649, y = -0.7367, z = -0.5800, h = -0.03 },
-        dict = 'mp_doorbell',
-        clips = {
-            { clip = 'ring_bell_a', at = 0.000, len = 2.433 },
-        },
-        blendIn = 8.0,
-        length = 2.433,
-    },
-    prop_dolly_01_movie_bulb = {
-        label = 'Dolly 1: work it',
-        group = 'Film set',
-        model = 'prop_dolly_01',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_MOVIE_BULB',
-        stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
-        length = 20.000,
-    },
     m24_1_prop_m41_dolly_01a_movie_bulb = {
-        label = 'Dolly 1a: work it',
+        label = 'Film dolly 2: work it',
         group = 'Film set',
         model = 'm24_1_prop_m41_dolly_01a',
         -- GTA's own use of it, from the game's mark on its model.
@@ -452,8 +429,17 @@ DirectorAnimPropsData = {
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         length = 20.000,
     },
+    prop_dolly_01_movie_bulb = {
+        label = 'Film dolly: work it',
+        group = 'Film set',
+        model = 'prop_dolly_01',
+        -- GTA's own use of it, from the game's mark on its model.
+        scenario = 'PROP_HUMAN_MOVIE_BULB',
+        stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
+        length = 20.000,
+    },
     prop_studio_light_02_movie_studio_light = {
-        label = 'Studio light 2: set it up',
+        label = 'Studio light: set it up',
         group = 'Film set',
         model = 'prop_studio_light_02',
         -- GTA's own use of it, from the game's mark on its model.
@@ -586,7 +572,7 @@ DirectorAnimPropsData = {
         length = 20.000,
     },
     prop_beach_bars_01_muscle_chin_ups = {
-        label = 'Beach bars 1: do chin-ups',
+        label = 'Beach chin-up bars 1: do chin-ups',
         group = 'Gym',
         model = 'prop_beach_bars_01',
         -- GTA's own use of it, from the game's mark on its model.
@@ -595,12 +581,21 @@ DirectorAnimPropsData = {
         length = 20.000,
     },
     prop_beach_bars_02_muscle_chin_ups = {
-        label = 'Beach bars 2: do chin-ups',
+        label = 'Beach chin-up bars 2: do chin-ups',
         group = 'Gym',
         model = 'prop_beach_bars_02',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
         stand = { x = 0.0000, y = 0.1400, z = 0.9650, h = -180.00 },
+        length = 20.000,
+    },
+    prop_muscle_bench_05_muscle_chin_ups = {
+        label = 'Chin-up station: do chin-ups',
+        group = 'Gym',
+        model = 'prop_muscle_bench_05',
+        -- GTA's own use of it, from the game's mark on its model.
+        scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
+        stand = { x = -0.0139, y = 0.8004, z = -0.0317, h = -180.00 },
         length = 20.000,
     },
     prop_pris_bars_01_muscle_chin_ups_prison = {
@@ -623,22 +618,13 @@ DirectorAnimPropsData = {
         length = 20.000,
     },
     prop_muscle_bench_03_seat_muscle_bench_press = {
-        label = 'Weight bench 2: bench press',
+        label = 'Weight bench: bench press',
         group = 'Gym',
         model = 'prop_muscle_bench_03',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS',
         sit = true,
         stand = { x = 0.0200, y = -0.1500, z = -0.2600, h = -180.00 },
-        length = 20.000,
-    },
-    prop_muscle_bench_05_muscle_chin_ups = {
-        label = 'Weight bench 3: do chin-ups',
-        group = 'Gym',
-        model = 'prop_muscle_bench_05',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
-        stand = { x = -0.0139, y = 0.8004, z = -0.0317, h = -180.00 },
         length = 20.000,
     },
     money_grab_case = {
@@ -759,6 +745,20 @@ DirectorAnimPropsData = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'card', model = 'hei_prop_heist_card_hack_02' },
         },
+    },
+    home_doorbell = {
+        label = 'Doorbell: ring it',
+        group = 'Home',
+        model = 'ch_prop_casino_keypad_01',
+        -- GTA's scene (mp_doorbell), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.1104, y = -0.6870, z = -1.5800, h = -88.30 },
+        stand = { x = 0.0649, y = -0.7367, z = -0.5800, h = -0.03 },
+        dict = 'mp_doorbell',
+        clips = {
+            { clip = 'ring_bell_a', at = 0.000, len = 2.433 },
+        },
+        blendIn = 8.0,
+        length = 2.433,
     },
     home_shower = {
         label = 'Shower: step in, wash, step out',
