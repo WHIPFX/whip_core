@@ -129,6 +129,7 @@
     --ui-skill-track:     rgba(10, 12, 18, 0.35);     /* inside the bar and the chambers, and a round's dot not reached yet */
     --ui-skill-outline:   rgba(255, 255, 255, 0.5);   /* the bar's and chambers' edges, the scale's small ticks, the springs */
     --ui-skill-clock:     rgba(255, 255, 255, 0.85);  /* the line under the drawing: the time left (red at the end) */
+    --ui-skill-size:      1.5;                        /* how big a check is drawn, over the page's scale; play is the same at any size */
 
     /* ---- The Slot — "a thing lives here": inventory grids, the accessory rail ----
        A TILE, NOT AN OUTLINE: thirty outlines on a screen holding nine items make the scaffolding

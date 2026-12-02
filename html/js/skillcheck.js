@@ -29,9 +29,9 @@ import { nuiCallback } from './utils.js';
 //          the same distance on screen in every game (SK_MOUSE_UNITS), and it stays where it is left.
 //   pad    the right stick (uiSkillStick). The sweet spot's pick and the wire's dot go as fast as the
 //          stick is pushed and stop when it is let go; a pin rises as far as the stick is pushed up.
-// Whichever was used last drives the piece, and the hint under the drawing says how.
+// Whichever was used last drives the piece. No words go with a game: it is the drawing alone.
 //
-// EACH GAME IS A TABLE (SK_GAMES, below): its hint, and five functions this shell calls —
+// EACH GAME IS A TABLE (SK_GAMES, below) of five functions this shell calls —
 //   plan(level)        read the level (anything missing or out of range gets a fair default) and lay out the
 //                      drawing: { view, markup, rounds, clock, pips? }
 //   start(st, plan)    find its parts in the drawing, set up the first round
@@ -437,8 +437,6 @@ const SS_TICKS = (function () {
 })();
 
 const SWEET_SPOT = {
-    hint: { mouse: 'Move the mouse, slowly in the blue', pad: 'Slide the stick, gently in the blue' },
-
     plan(lv) {
         const area = skNum(lv.area, 0.27, 0.05, 0.6);
         const spots = (Array.isArray(lv.spots) && lv.spots.length ? lv.spots : [0.07, 0.06, 0.05])
@@ -642,8 +640,6 @@ function pnSpring(a, b) {
 }
 
 const PINS = {
-    hint: { mouse: 'Move the mouse up, hold each pin in the blue', pad: 'Push the stick up, hold each pin in the blue' },
-
     plan(lv) {
         const widths = (Array.isArray(lv.pins) && lv.pins.length ? lv.pins : [0.24, 0.18, 0.12])
             .slice(0, 8).map((w) => skNum(w, 0.18, 0.03, 0.5));
@@ -890,8 +886,6 @@ function wrNearest(c, x, y) {
 }
 
 const WIRE = {
-    hint: { mouse: 'Move the mouse along the wire, off its edges', pad: 'Steer with the stick, off the edges' },
-
     plan(lv) {
         const n = Math.round(skNum(lv.wires, 2, 1, 6));
         const width = skNum(lv.width, 27, 14, 50), length = skNum(lv.length, 380, 230, 800);
@@ -1097,10 +1091,6 @@ export function uiSkillCheck(data) {
                     '<line class="sk-clock-rim" x1="' + c.x0 + '" y1="' + c.y + '" x2="' + c.x1 + '" y2="' + c.y + '"/>' +
                     '<line class="sk-timer" x1="' + c.x0 + '" y1="' + c.y + '" x2="' + c.x1 + '" y2="' + c.y + '"/>' +
                 '</svg>' +
-                '<div class="ui-skill-hint">' +
-                    '<span class="sk-hint-mouse">' + game.hint.mouse + '</span>' +
-                    '<span class="sk-hint-pad"><span class="sk-hint-key">R</span>' + game.hint.pad + '</span>' +
-                '</div>' +
             '</div>' +
         '</div>';
 
@@ -1162,8 +1152,6 @@ function skDrawPips(st) {
 /** Which hand drives the piece now. The piece stays where it is; the new hand takes it from there. */
 function skUse(st, device) {
     if (st.device === device) return;
-    if (st.device) st.box.classList.remove('sk-dev-' + st.device);
-    st.box.classList.add('sk-dev-' + device);
     st.device = device;
 }
 
