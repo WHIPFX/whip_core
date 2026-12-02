@@ -28,7 +28,7 @@ local _nextToken = 0
 -- Skill check games from other resources
 -- ============================================
 --
--- The ring is whip_core's own skill check. A resource may add GAMES of its own (whip_phone's, played on the
+-- The sweet spot ('sweetspot') is whip_core's own skill check. A resource may add GAMES of its own (whip_phone's, played on the
 -- phone), and anything that runs a skill check asks for one by its id: SkillCheck(source, 'hard', { game =
 -- 'phone.reroute' }), or the Director's Skill Check card's Game field. Everything else is the same check: the
 -- token, the floor, the timeout, the run's tag, the answer.
@@ -131,7 +131,7 @@ local function gameOf(id, spec, entry)
     }
 end
 
---- The skill check games on this server: whip_core's other games (never the ring).
+--- The skill check games on this server: whip_core's other games (never the sweet spot).
 SkillGames = {}
 
 --- One game, or nil.
@@ -189,18 +189,17 @@ exports('__RemoveSkillCheckGame', function(id)
     return Games:remove(owner, id)
 end)
 
---- GetSkillCheckGames() -> { { id, label, desc, levels, needs, owner }, ... }: every game but the ring.
+--- GetSkillCheckGames() -> { { id, label, desc, levels, needs, owner }, ... }: every game but the sweet spot.
 exports('GetSkillCheckGames', function() return SkillGames.list() end)
 
 --- How fast can this check honestly be answered?
 ---
---- Every round's lit part has to fill under the dot, and filling takes holdMs whatever the hand
---- does — so the rounds times holdMs is a floor no honest player can beat. Deliberately just that,
---- with nothing added for moving the dot or the flash between rounds: this is a floor, not an
---- estimate. Setting it too high rejects honest players on a bad frame, which is a far worse
---- failure than letting a patient cheat land.
+--- Every spot has to fill under the pick, and filling takes holdMs whatever the hand does — so the
+--- spots times holdMs is a floor no honest player can beat. Deliberately just that, with nothing
+--- added for finding each spot: this is a floor, not an estimate. Setting it too high rejects honest
+--- players on a bad frame, which is a far worse failure than letting a patient cheat land.
 local function minimumMs(level)
-    return math.max(300, math.floor(#level.rounds * level.holdMs))
+    return math.max(300, math.floor(#level.spots * level.holdMs))
 end
 
 --- Run a skill check on a player's screen and get a result the server can act on.
@@ -209,7 +208,7 @@ end
 --- times out. Safe to call from inside a SecureEvent/SecureCallback handler.
 ---
 --- `difficulty` is a name from Config.SkillCheckDifficulty ('easy', 'medium' or 'hard'), as the
---- client export takes it, or `{ level = { ... } }`: the ring with the caller's own numbers
+--- client export takes it, or `{ level = { ... } }`: the sweet spot with the caller's own numbers
 --- (shared/skillcheck.lua), timed from them.
 ---
 --- Answers `true`, or `false, why` in the client export's words: 'failed', 'busy' (another bar or
@@ -221,7 +220,7 @@ end
 --- answering 'cancelled' and taking it off their screen (the Director's Reset, a run's end). A tag
 --- already released is refused ('run ended'). A player who is down is not shown one ('dead').
 ---
---- `opts.game` plays another resource's game instead of the ring (see "Skill check games" above): the
+--- `opts.game` plays another resource's game instead of the sweet spot (see "Skill check games" above): the
 --- difficulty is then one of that game's levels, and its minMs and timeoutMs are the defaults. A player
 --- the game cannot start for (whip_phone's: no phone) is told why, and the answer is false, 'not
 --- started', with nothing shown (`opts.quiet`: not told). 'unavailable': their game has no such game.
@@ -238,7 +237,7 @@ function Skill.run(source, difficulty, opts, owner)
     -- Not for a session on its way out, as Progress (see timed_action.lua).
     if who.closing then return false, 'Player not loaded' end
     -- Not for someone who is down: a pass from the floor counts for nothing ('dead', below), and the
-    -- ring would hold every control of a downed player for its clock.
+    -- check would hold every control of a downed player for its clock.
     if who.isDead then return false, 'dead' end
     owner = owner or GetCurrentResourceName()
     local tag = type(opts) == 'table' and opts.tag or nil
@@ -248,12 +247,12 @@ function Skill.run(source, difficulty, opts, owner)
     if opts ~= nil and type(opts) ~= 'table' then return false, 'opts must be a table' end
     opts = opts or {}
 
-    -- Another resource's game, or the ring. A difficulty the ring (or the game) cannot be played at is
+    -- Another resource's game, or the sweet spot. A difficulty the check (or the game) cannot be played at is
     -- refused here, with the reason, so the caller never hears 'failed' for the developer's mistake: the
-    -- ring by the same reading the client draws from (shared/skillcheck.lua).
+    -- sweet spot by the same reading the client draws from (shared/skillcheck.lua).
     local game = nil
     local level, bad
-    if opts.game ~= nil and opts.game ~= 'ring' then
+    if opts.game ~= nil and opts.game ~= 'sweetspot' then
         game = SkillGames.get(opts.game)
         if not game then
             return false, ("no skill check game called '%s' (is the resource that adds it running?)"):format(tostring(opts.game))
@@ -301,13 +300,13 @@ function Skill.run(source, difficulty, opts, owner)
     local minMs = tonumber(opts.minMs)
     if not minMs or not (minMs >= 0) or minMs == math.huge then minMs = level.minMs or minimumMs(level) end
 
-    -- The default follows the ring's own clock: the ring fails itself when its clock runs out
-    -- (msPerPart times the parts, per difficulty: shared/skillcheck.lua), so the server waits that
+    -- The default follows the check's own clock: the sweet spot fails itself when its clock runs out
+    -- (msPerSpot times the spots, per difficulty: shared/skillcheck.lua), so the server waits that
     -- long plus two seconds (the miss shown before the answer, and the round trip).
     --
     -- Run checks from a SecureEvent, not a SecureCallback: whip_core's client-side Callback gives up
-    -- after CALLBACK_TIMEOUT, 10 seconds (client/callback.lua), and the ring's hard (9.2 s) and medium
-    -- (7.2 s) don't leave room. The player would see the action fail while the server commits it.
+    -- after CALLBACK_TIMEOUT, 10 seconds (client/callback.lua), and a clock plus those two seconds
+    -- leaves little room (hard: 8.8 s). The player would see the action fail while the server commits it.
     --
     -- The floor above is what stops cheating; the timeout is only about not stranding a caller. A
     -- caller's own timeout is held to 1-60 seconds (NaN or infinity would never come due).
@@ -463,7 +462,7 @@ function EndSkillChecksFor(src)
 end
 
 --- A run's end takes its check down: a check asked with a tag ends when that tag is released
---- (ReleaseTag: the Director's Reset, abort or end), answering 'cancelled', and the ring comes off
+--- (ReleaseTag: the Director's Reset, abort or end), answering 'cancelled', and the check comes off
 --- that player's screen. Never waits.
 Registry.onRelease('skillCheck', 5, function(owner, tag)
     local n = 0
@@ -496,7 +495,7 @@ end)
 ---     -- safe to hand over the reward here
 --- end
 --- ```
---- Another resource's game instead of the ring (GetSkillCheckGames names them):
+--- Another resource's game instead of the sweet spot (GetSkillCheckGames names them):
 ---
 --- ```lua
 --- local passed, why = exports.whip_core:SkillCheck(source, 'hard', { game = 'phone.reroute' })
@@ -519,10 +518,11 @@ end)
 -- `_ENV.`, not `Skill =` (the local above would assign itself), as timed_action.lua.
 _ENV.Skill = Skill
 
---- The skill check whip's own lockpicks (cars, doors) and ignition hack play: Config.LockpickGame, 'ring' (whip's)
---- or a game another resource adds (Whip.skillCheckGame). One that is not running when a lock is picked is said
---- once in the console, and the ring is played: a stopped resource must not leave every lock unpickable. Judged
---- like any check, with a one-second floor (an honest quick pass is about 1.5 s).
+--- The skill check whip's own lockpicks (cars, doors) and ignition hack play: Config.LockpickGame, 'sweetspot'
+--- (whip's) or a game another resource adds (Whip.skillCheckGame). One that is not running when a lock is picked is
+--- said once in the console, and the sweet spot is played: a stopped resource must not leave every lock
+--- unpickable. Judged like any check, with a one-second floor (under the 1.2 s that filling a medium's four spots
+--- takes alone).
 local lockpickGameMissingSaid = nil
 ---@param source number
 ---@param difficulty 'medium'|'hard'
@@ -531,12 +531,12 @@ local lockpickGameMissingSaid = nil
 function LockpickSkill(source, difficulty)
     local opts = { minMs = 1000 }
     local game = Config.LockpickGame
-    if type(game) == 'string' and game ~= '' and game ~= 'ring' then
+    if type(game) == 'string' and game ~= '' and game ~= 'sweetspot' then
         if SkillGames.get(game) then
             opts.game = game
         elseif lockpickGameMissingSaid ~= game then
             lockpickGameMissingSaid = game
-            print(("^3[whip_core] Config.LockpickGame is '%s', and no skill check game of that name is running: lockpicks play the ring^7"):format(game))
+            print(("^3[whip_core] Config.LockpickGame is '%s', and no skill check game of that name is running: lockpicks play the sweet spot^7"):format(game))
         end
     end
     return Skill.run(source, difficulty, opts)

@@ -687,23 +687,24 @@ function whip_core:PlaceObject(model, opts) end
 ---@async
 function whip_core:PlacePoint(opts) end
 
---- Run a skill check (blocking): the ring. The player pushes the dot onto the lit part of a ring and
---- holds it there until it fills, once a round (the difficulty's `rounds`, each part smaller); touching the ring
---- outside the lit part fails. Mouse (just moved, no cursor) or a pad's right stick; not the keyboard. The player's
---- word: when passing hands something out, use the server SkillCheck(source, difficulty).
+--- Run a skill check (blocking): the sweet spot. Part of a bar is lit blue with a spot hidden in it; the player slides
+--- the pick along the bar (it glows and ticks nearer the spot) and holds it on the spot until it fills, then finds
+--- the next, each smaller; moving too fast inside the blue snaps the pick and fails. Mouse (just moved, no cursor) or
+--- a pad's right stick; not the keyboard. The player's word: when passing hands something out, use the server
+--- SkillCheck(source, difficulty).
 ---
 --- Three forms: `SkillCheck(difficulty)`, `SkillCheck({ difficulty })`, and `SkillCheck({ difficulty, game })`, which
 --- plays another resource's game instead (the phone's: 'phone.reroute'; `difficulty` one of its levels). A game whose
 --- own canStart says they cannot play it (the phone's: no phone) shows nothing, tells them why, and returns
---- false, 'not started': never a fail. `SkillCheck({ level = { ... } })` plays the ring with your own numbers instead
---- of a named difficulty (WhipSkillLevel).
+--- false, 'not started': never a fail. `SkillCheck({ level = { ... } })` plays the sweet spot with your own numbers
+--- instead of a named difficulty (WhipSkillLevel).
 ---@param difficulty? WhipSkillDifficulty|{ difficulty?: WhipSkillDifficulty|string, game?: string, level?: WhipSkillLevel } Default 'medium'
----@return boolean passed True if every round was filled
+---@return boolean passed True if every spot was filled
 ---@return 'failed'|'busy'|'cancelled'|'timeout'|'not started'|'unavailable'|string|nil why  'unavailable': no running resource here has that game; or a sentence naming a bad difficulty
 ---@async
 function whip_core:SkillCheck(difficulty) end
 
---- The ring's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
+--- The sweet spot's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
 --- shows them. A copy. The server has the same export.
 ---@return { holdMs: number, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }
 function whip_core:GetSkillCheckSettings() end

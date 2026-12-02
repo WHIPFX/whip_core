@@ -1552,7 +1552,7 @@ local LOCKPICK_RANGE = 10.0   -- metres from the car, before the pick and again 
 SecureEvent('whip_core:server:attemptLockpick', {
     rateLimit = 5000,
     params = { {'vehicleId', 'id'} },
-    -- A retry inside the cooldown is answered: a miss can end the ring in under a second. The flat
+    -- A retry inside the cooldown is answered: a snap can end the check in under a second. The flat
     -- 5 s stays (no burst, decided).
     onReject = function(src, reason)
         if reason == 'Rate limited' then NotifyPlayer(src, 'One moment, then try the lock again', 'error') end

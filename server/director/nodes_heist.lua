@@ -6,7 +6,7 @@
 -- what it makes carries the run's tag, so the run's end (ReleaseTag) takes it all back:
 --   Wait for Press    a prompt at a placed thing, for the run's players (RuntimePoints)
 --   Interaction Menu  a prompt with a menu, on a placed thing, an NPC, a car, a pile or a container
---   Skill Check       the ring, run by the server (Skill.run), on the player who pressed
+--   Skill Check       the sweet spot, run by the server (Skill.run), on the player who pressed
 --   Progress          a bar the server times (TimedAction.progress): a drill, a hack
 --   Lock / Unlock     the run holds a door (Doors.hold: memory only, saved door or a temporary one)
 --   Create Container  a container that is never saved, with what it holds (Containers, persist = false)
@@ -363,7 +363,7 @@ define({
 -- Skill Check and Progress
 -- ============================================
 
---- The difficulties the ring has (Config.SkillCheckDifficulty), easiest first (shared/skillcheck.lua SortSkillLevels).
+--- The difficulties the sweet spot has (Config.SkillCheckDifficulty), easiest first (shared/skillcheck.lua SortSkillLevels).
 local function difficulties()
     local out = {}
     for k in pairs(type(Config) == 'table' and Config.SkillCheckDifficulty or {}) do out[#out + 1] = k end
@@ -372,18 +372,18 @@ local function difficulties()
     return out
 end
 
---- THE GAMES (server/skillcheck.lua): the ring, and every game another resource adds (whip_phone's, on the
+--- THE GAMES (server/skillcheck.lua): the sweet spot, and every game another resource adds (whip_phone's, on the
 --- phone). One live list the Game field reads: the editor, Check and the run all read it as it is now, and it
 --- changes as resources start and stop.
-local GAME_OPTIONS = { 'ring' }
-local GAME_LABELS = { ring = 'The ring' }
--- How hard: the ring's difficulties, then every game's own level names (a game's levels are its own: Check says when the
--- one picked is not the picked game's). One live list, as the games'.
+local GAME_OPTIONS = { 'sweetspot' }
+local GAME_LABELS = { sweetspot = 'Sweet spot' }
+-- How hard: the sweet spot's difficulties, then every game's own level names (a game's levels are its own: Check says
+-- when the one picked is not the picked game's). One live list, as the games'.
 local DIFF_OPTIONS = difficulties()
 
 local function gamesChanged()
     for i = #GAME_OPTIONS, 2, -1 do GAME_OPTIONS[i] = nil end
-    for k in pairs(GAME_LABELS) do if k ~= 'ring' then GAME_LABELS[k] = nil end end
+    for k in pairs(GAME_LABELS) do if k ~= 'sweetspot' then GAME_LABELS[k] = nil end end
     for i = #DIFF_OPTIONS, 1, -1 do DIFF_OPTIONS[i] = nil end
     local seen = {}
     for _, d in ipairs(difficulties()) do DIFF_OPTIONS[#DIFF_OPTIONS + 1] = d seen[d] = true end
@@ -400,38 +400,44 @@ local function gamesChanged()
 end
 SkillGames.onChange(gamesChanged)
 
---- The game a card names: 'ring', or another resource's id (nil: the ring).
+--- The game a card names: 'sweetspot', or another resource's id (nil: the sweet spot).
 local function gameOf(props)
     local g = type(props) == 'table' and props.game or nil
-    return (type(g) == 'string' and g ~= '') and g or 'ring'
+    return (type(g) == 'string' and g ~= '') and g or 'sweetspot'
 end
 
 define({
-    type = 'player.skillCheck', v = 1, category = 'player', title = 'Skill Check',
+    type = 'player.skillCheck', v = 2, category = 'player', title = 'Skill Check',
+    -- Version 1 named whip's own check 'ring': it is the sweet spot now.
+    upgrade = function(props)
+        if props.game == 'ring' then props.game = 'sweetspot' end
+        return props
+    end,
     ui = { page = 'skillTry' },   -- (its page has Play skill check)
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A skill check for the player who pressed: the ring, or a game on their phone. Running out of time is a miss.',
+    desc = 'A skill check for the player who pressed: the sweet spot, or a game on their phone. Running out of time is a miss.',
     help = 'Couldn\'t start: a phone game, and they have no phone.',
     outputs = { 'passed', 'failed', 'timeout', 'notStarted' },
     labels = { failed = 'Missed', timeout = 'No answer', notStarted = 'Couldn\'t start' },
     -- No answer: never now (a skill check always gets an answer). A player's own clock running
-    -- out is a miss already (the ring's, a phone game's); a game that never answers the server (it froze, or lost
-    -- it) is a miss too, below. Kept only for the wires already drawn from it: they show, and Check says they can
-    -- never happen. Couldn't start: only for another resource's game (the ring always starts), red as Missed is.
-    pinWhen = { timeout = false, notStarted = { key = 'game', isnt = 'ring' } },
+    -- out is a miss already (the sweet spot's, a phone game's); a game that never answers the server (it froze, or
+    -- lost it) is a miss too, below. Kept only for the wires already drawn from it: they show, and Check says they
+    -- can never happen. Couldn't start: only for another resource's game (the sweet spot always starts), red as
+    -- Missed is.
+    pinWhen = { timeout = false, notStarted = { key = 'game', isnt = 'sweetspot' } },
     bad = { 'notStarted' },
     latent = true, yields = true, retrigger = 'ignore',
-    -- The ring always starts, and so does a game that needs nothing: no Couldn't start to wire.
+    -- The sweet spot always starts, and so does a game that needs nothing: no Couldn't start to wire.
     unusedPin = function(props, pin)
         if pin ~= 'notStarted' then return false end
         local g = gameOf(props)
-        if g == 'ring' then return true end
+        if g == 'sweetspot' then return true end
         local game = SkillGames.get(g)
         return game ~= nil and not game.needs
     end,
     props = {
         -- (loose: a saved game whose resource has not started yet is kept, with a warning from check below.)
-        { key = 'game', kind = 'select', label = 'Game', options = GAME_OPTIONS, optionLabels = GAME_LABELS, default = 'ring', loose = true },
+        { key = 'game', kind = 'select', label = 'Game', options = GAME_OPTIONS, optionLabels = GAME_LABELS, default = 'sweetspot', loose = true },
         -- (loose: the choices move with the games, and Check, below, says when one does not fit the game picked.)
         { key = 'difficulty', kind = 'select', label = 'How hard', options = DIFF_OPTIONS, default = 'hard', loose = true },
         { key = 'at', kind = 'world', label = 'Must stay near (optional)' },
@@ -440,11 +446,11 @@ define({
     -- A game's levels are its own: the one picked must be one of them.
     check = function(props)
         local g = gameOf(props)
-        if g == 'ring' then
+        if g == 'sweetspot' then
             local diff = type(props.difficulty) == 'string' and props.difficulty or 'hard'
-            local ring = type(Config) == 'table' and type(Config.SkillCheckDifficulty) == 'table' and Config.SkillCheckDifficulty or {}
-            if next(ring) and not ring[diff] then
-                return ('the ring has no "%s" level (it has %s)'):format(diff, table.concat(difficulties(), ', '))
+            local levels = type(Config) == 'table' and type(Config.SkillCheckDifficulty) == 'table' and Config.SkillCheckDifficulty or {}
+            if next(levels) and not levels[diff] then
+                return ('the sweet spot has no "%s" level (it has %s)'):format(diff, table.concat(difficulties(), ', '))
             end
             return nil
         end
@@ -467,16 +473,16 @@ define({
         local at = ctx.node.props.at and spotOf(ctx, ctx.node.props.at) or nil
         local range = tonumber(ctx:prop('range')) or 3
         local data = { source = src }
-        -- The game as saved: one whose resource is not running now is never quietly swapped for the ring.
+        -- The game as saved: one whose resource is not running now is never quietly swapped for the sweet spot.
         local game = gameOf(ctx.node.props)
-        if game ~= 'ring' and not SkillGames.get(game) then
+        if game ~= 'sweetspot' and not SkillGames.get(game) then
             ctx:log('skill check game %s is not on the server (is the resource that adds it running?)', game)
             return 'notStarted', data
         end
         ctx:call(function()
             -- Its own clock is its timeout (Skill.run always answers); with the run's tag, the run's end
             -- or a Reset takes it off their screen.
-            local ok, why = Skill.run(src, diff, { tag = ctx:tag(), game = game ~= 'ring' and game or nil }, CORE)
+            local ok, why = Skill.run(src, diff, { tag = ctx:tag(), game = game ~= 'sweetspot' and game or nil }, CORE)
             if not ctx:isPlayer(src) then return 'failed', data end   -- they left the run meanwhile
             -- Nothing started (the phone's games and no phone: they were told). Not a fail.
             if why == 'not started' or why == 'unavailable' then

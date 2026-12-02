@@ -463,7 +463,7 @@ const PAGES = {
     skillTry: (ed, node, p, id) => {
         // Another resource's game (the phone's) plays where it lives, on the player's phone: Test runs it there.
         // (Just the button: no Try it heading or explaining.)
-        if (typeof p.game === 'string' && p.game && p.game !== 'ring') {
+        if (typeof p.game === 'string' && p.game && p.game !== 'sweetspot') {
             return '<div class="dr-hint">Plays on the phone: run a Test to try it.</div>';
         }
         return '<div class="dr-try">'

@@ -456,15 +456,15 @@ input[type="color"].ui-input-el {
 }
 
 /* ========================================
-   6. SKILL CHECK — the ring
+   6. SKILL CHECK — the sweet spot
    ========================================
 
-   A faint ring, the part to reach lit in glowing blue, a white dot
-   in the middle wearing the hand's glyph. The lit part fills pale blue under the dot, growing more
-   solid and turning white as it fills (--sk-fill, 0-1, and --sk-fill-colour, both written by ui.js
-   each frame it changes), flashes pale with a glow when it completes, then the next, smaller part
-   appears in the normal colours. A miss marks where the dot touched and shakes. How it plays is in
-   ui.js §4. */
+   A bar with a scale above it, a stretch of it lit in glowing blue, and the pick: a white bar
+   standing across it. A glow gathers round the pick as it nears the hidden spot. The spot shows,
+   pale blue turning white, as it fills, and the pick fills from the bottom with it (--sk-fill, 0-1,
+   and --sk-fill-colour, both written by ui.js each frame it changes); a found spot flashes pale with
+   a glow and fades. A pick going too fast in the blue edges amber, then red, and a snap turns it red
+   with a crack and shakes. How it plays is in ui.js §4. */
 
 #ui-skillcheck {
     position: fixed;
@@ -475,12 +475,17 @@ input[type="color"].ui-input-el {
     z-index: 925;
 }
 
+/* One transform box at the page's scale (never zoom). It carries the state classes; the way in and the
+   shake play on the box inside it, so they never fight the scale. */
 .ui-skill-box {
+    transform: scale(var(--ui-scale));
+}
+
+.ui-skill-in {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--ui-sp-5);
-    zoom: var(--ui-scale);
+    gap: var(--ui-sp-4);
     animation: skIn 0.18s var(--ui-ease);
 }
 
@@ -489,130 +494,135 @@ input[type="color"].ui-input-el {
     to   { opacity: 1; transform: scale(1); }
 }
 
-/* Twice SK_BOX in ui.js, so one unit of the drawing is one pixel: change the two together. */
+/* SK_VIEW's size in ui.js, so one unit of the drawing is one pixel: change the two together. */
 .ui-skill-svg {
-    width: 168px;
-    height: 168px;
+    width: 294px;
+    height: 92px;
     overflow: visible;
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
 }
 
-.sk-edge {
-    fill: none;
-    stroke: var(--ui-skill-outline);
-    stroke-width: 1.25;
-}
-
-.sk-edge-rim {
+/* The scale, the bar and a dot for each spot: light lines on a dark rim, so they read over a white sky too. */
+.sk-scale-rim,
+.sk-track-rim {
     fill: none;
     stroke: var(--ui-skill-edge);
-    stroke-opacity: 0.35;
+    stroke-opacity: 0.4;
     stroke-width: 3;
 }
 
-/* The clock: the outer line, running back to the top as time goes (ui.js writes the dash), and red
-   for the last of it. Its dark rim stays whole underneath, so the empty part still reads as a track. */
-.sk-timer {
+.sk-scale {
+    fill: none;
+    stroke: var(--ui-skill-outline);
+    stroke-width: 1;
+}
+.sk-scale-major {
     stroke: var(--ui-skill-clock);
-    stroke-width: 2;
-}
-.sk-late .sk-timer { stroke: var(--ui-error); }
-
-.sk-arc,
-.sk-fill,
-.sk-miss-mark {
-    stroke: var(--ui-skill-edge);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
+    stroke-width: 1.25;
 }
 
-/* Glowing, so the eye finds it at once. */
-.sk-arc {
+.sk-track,
+.sk-pip {
+    fill: var(--ui-skill-track);
+    stroke: var(--ui-skill-outline);
+    stroke-width: 1.25;
+}
+.sk-pip-now { fill: var(--ui-skill-target); stroke: var(--ui-skill-edge); }
+.sk-pip-got { fill: var(--ui-skill-done); stroke: var(--ui-skill-edge); }
+
+/* The blue: glowing, so the eye finds it at once, and a step back from solid, so the spot and the glow
+   round the pick show over it. */
+.sk-zone {
     fill: var(--ui-skill-target);
+    opacity: 0.7;
     filter: url(#ui-skill-glow);
-    transition: opacity 0.12s ease;
 }
 
-/* Between rounds: the ring does not count until the dot comes back toward the middle. */
-.sk-wait .sk-arc { opacity: 0.4; }
-
-/* --sk-fill-colour is --ui-skill-fill turning into --ui-skill-full as the part fills (ui.js). */
-.sk-fill {
+/* The spot, only while it fills. --sk-fill-colour is --ui-skill-fill turning into --ui-skill-full (ui.js). */
+.sk-spot {
     fill: var(--sk-fill-colour, var(--ui-skill-fill));
-    opacity: calc(0.55 + var(--sk-fill, 0) * 0.45);
+    opacity: 0;
 }
+.sk-filling .sk-spot { opacity: calc(0.35 + var(--sk-fill, 0) * 0.65); }
 
-.sk-miss-mark { fill: var(--ui-error); }
+/* The glow round the pick (its size and strength are ui.js's): white in the middle, the blue at its edge. */
+.sk-warm { fill: url(#ui-skill-warm); opacity: 0; }
+.sk-warm-core { stop-color: var(--ui-skill-full); stop-opacity: 0.95; }
+.sk-warm-mid  { stop-color: var(--ui-skill-fill); stop-opacity: 0.7; }
+.sk-warm-edge { stop-color: var(--ui-skill-target); stop-opacity: 0; }
 
-.sk-knob-disc {
+/* The pick: the selection pill's white, filling from the bottom as the spot does. */
+.sk-pick-body {
     fill: var(--ui-pill);
     stroke: var(--ui-skill-edge);
     stroke-width: 1.5;
 }
-
-.sk-knob-tint {
+.sk-pick-tint {
     fill: var(--sk-fill-colour, var(--ui-skill-fill));
-    opacity: calc(var(--sk-fill, 0) * 0.85);
+    opacity: 0.9;
 }
 
-.sk-glyph {
+/* Too fast in the blue: amber, then red, as the strain builds (ui.js shakes it). */
+.sk-strain .sk-pick-body { stroke: var(--ui-warning); stroke-width: 2.5; }
+.sk-strain-hard .sk-pick-body { stroke: var(--ui-error); stroke-width: 2.5; }
+
+.sk-crack {
     display: none;
-    fill: var(--ui-pill-ink);
-    font-family: var(--ui-font);
-    font-size: 21px;
-    font-weight: var(--ui-fw-bold);
-    text-anchor: middle;
-    dominant-baseline: central;
+    fill: none;
+    stroke: var(--ui-error);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: url(#ui-skill-glow);
 }
 
-.sk-glyph-mouse {
-    fill: none;
-    stroke: var(--ui-pill-ink);
+/* The clock: the line under the bar, shrinking to its middle as time goes (ui.js moves its ends), and red
+   for the last of it. Its dark rim stays whole underneath, so the spent part still reads as a track. */
+.sk-clock-rim {
+    stroke: var(--ui-skill-edge);
+    stroke-opacity: 0.5;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+.sk-timer {
+    stroke: var(--ui-skill-clock);
     stroke-width: 2;
     stroke-linecap: round;
 }
+.sk-late .sk-timer { stroke: var(--ui-error); }
 
-.sk-dev-pad .sk-glyph-pad,
-.sk-dev-mouse .sk-glyph-mouse { display: inline; }
-
-.sk-arrow { fill: var(--ui-pill-ink); }
-
-/* A part filled, with more to come: it glows pale where it was and fades, while the next part is
+/* A spot found, with more to come: it glows pale where it was and fades, while the next blue is
    already lit (ui.js restarts this each time). */
-.sk-done-arc {
+.sk-done-spot {
     fill: var(--ui-skill-done);
     opacity: 0;
     filter: url(#ui-skill-glow);
-    pointer-events: none;
 }
-.sk-done-arc.sk-glow { animation: skGlow 0.3s ease-out forwards; }
+.sk-done-spot.sk-glow { animation: skGlow 0.3s ease-out forwards; }
 
 @keyframes skGlow {
     from { opacity: 1; }
     to   { opacity: 0; }
 }
 
-/* The last part filled: the whole ring pale and glowing, for SK_FLASH_MS. (An SVG filter, not
-   drop-shadow(): CEF 103 does not reliably run CSS filter functions on elements inside an <svg>.) */
-.sk-done .sk-arc,
-.sk-done .sk-fill {
+/* The last spot found: the blue, the spot and the pick pale and glowing, for SK_FLASH_MS. (An SVG
+   filter, not drop-shadow(): CEF 103 does not reliably run CSS filter functions on elements inside an
+   <svg>.) */
+.sk-done .sk-zone,
+.sk-done .sk-spot {
     fill: var(--ui-skill-done);
     opacity: 1;
     filter: url(#ui-skill-glow);
 }
-.sk-done .sk-knob-tint {
-    fill: var(--ui-skill-done);
-    opacity: 1;
-}
-.sk-done .sk-arrow { visibility: hidden; }
+.sk-done .sk-pick-tint { fill: var(--ui-skill-done); }
 
-/* A miss. */
-.sk-miss { animation: uiShake 0.35s ease-out; }
-.sk-miss .sk-miss-mark { filter: url(#ui-skill-glow); }
-.sk-miss .sk-knob-disc { fill: var(--ui-error); }
-.sk-miss .sk-knob-tint { opacity: 0; }
+/* A miss: the clock ran out, or (sk-snap) the pick broke, red with a crack where it was. */
+.sk-miss .ui-skill-in { animation: uiShake 0.35s ease-out; }
+.sk-snap .sk-pick-body { fill: var(--ui-error); }
+.sk-snap .sk-pick-tint { opacity: 0; }
+.sk-snap .sk-crack { display: inline; }
 
-/* What to do, for the mouse. A pad's R on the dot says it. */
+/* How to move the pick, for the hand in use. */
 .ui-skill-hint {
     display: flex;
     align-items: center;
@@ -631,7 +641,24 @@ input[type="color"].ui-input-el {
     gap: var(--ui-sp-2);
 }
 
-.sk-dev-mouse .sk-hint-mouse { display: inline-flex; }
+.sk-dev-mouse .sk-hint-mouse,
+.sk-dev-pad .sk-hint-pad { display: inline-flex; }
+
+/* The stick's letter, as on a pad's buttons: the selection pill's white, dark ink. */
+.sk-hint-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ui-pill);
+    color: var(--ui-pill-ink);
+    font-size: 12px;
+    font-weight: var(--ui-fw-bold);
+    text-shadow: none;
+    box-shadow: 0 0 0 1.5px var(--ui-skill-edge);
+}
 
 /* ========================================
    9. DRAWTEXT — the hint capsule

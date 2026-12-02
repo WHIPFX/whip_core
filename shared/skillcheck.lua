@@ -2,18 +2,22 @@
 -- SKILL CHECK DIFFICULTIES — one reading of the settings, for both sides
 -- ============================================
 --
--- The client draws the ring from a difficulty and the server times the answer from the same one
--- (server/skillcheck.lua), so both read it here: a name the server accepts is always one the
--- client can draw, and a setting the ring cannot be drawn from is refused on both with the same
--- sentence.
+-- The client draws the sweet spot from a difficulty and the server times the answer from the same one
+-- (server/skillcheck.lua), so both read it here: a name the server accepts is always one the client can
+-- draw, and a setting the check cannot be drawn from is refused on both with the same sentence.
 --
--- The settings are Config.SkillCheckDifficulty and Config.SkillCheckHoldMs (config.lua, section 10).
+-- The settings are Config.SkillCheckDifficulty and Config.SkillCheckHoldMs (config.lua, section 10). Widths
+-- are written there in percent of the bar; the page gets them as shares of it (0-1).
 -- A caller can also bring its own numbers instead of a name (`{ level = { ... } }`): read the same way.
 
 local DEFAULT = 'medium'
 
 -- One difficulty's numbers (Config.SkillCheckDifficulty), as GetSkillCheckSettings hands them out.
-local LEVEL_KEYS = { 'pieces', 'parts', 'widest', 'narrowest', 'msPerPart' }
+local LEVEL_KEYS = { 'spots', 'area', 'widest', 'narrowest', 'msPerSpot' }
+
+-- The blue may be at most this wide (percent of the bar): wider, and the next spot's blue could not be put
+-- clear of where the pick is.
+local AREA_MAX = 60
 
 --- A positive number, or the default.
 local function positive(v, default)
@@ -27,37 +31,40 @@ local function whole(v)
     return type(v) == 'number' and math.tointeger(v) or nil
 end
 
---- One difficulty's numbers, read and checked. `where` names them in a refusal (a setting the ring cannot be drawn
+--- One difficulty's numbers, read and checked. `where` names them in a refusal (a setting the check cannot be drawn
 --- from is the server owner's to fix: said with where it is). `own`: a caller's own numbers, which may carry their
 --- own holdMs and mouseSpeed, and are kept on the level (level.own) so the server can hand them to the client.
 local function readLevel(name, def, where, own)
-    local pieces, parts = whole(def.pieces), whole(def.parts)
-    if not pieces or pieces < 1 or not parts or parts < 1 then
-        return nil, ('%s needs a whole number of pieces and of parts'):format(where)
+    local spots = whole(def.spots)
+    if not spots or spots < 1 or spots > 20 then
+        return nil, ('%s needs spots, a whole number from 1 to 20'):format(where)
+    end
+    local area = def.area
+    if type(area) ~= 'number' or not (area >= 5) or area > AREA_MAX then
+        return nil, ('%s: area is how wide the blue is, in percent of the bar, from 5 to %d'):format(where, AREA_MAX)
     end
     local widest, narrowest = def.widest, def.narrowest
-    local function isWidth(w) return type(w) == 'number' and w > 0 and w <= pieces end
+    local function isWidth(w) return type(w) == 'number' and w >= 0.5 and w <= area end
     if not isWidth(widest) or not isWidth(narrowest) or narrowest > widest then
-        return nil, ('%s: widest and narrowest must be numbers of pieces above 0, up to %d, widest the bigger')
-            :format(where, pieces)
+        return nil, ('%s: widest and narrowest are spot widths in percent of the bar, from 0.5 up to the area (%s), '
+            .. 'widest the bigger'):format(where, tostring(area))
     end
 
-    -- Each part narrower than the one before, evenly from widest to narrowest. The page reads one width
-    -- per part.
+    -- Each spot narrower than the one before, evenly from widest to narrowest. The page reads one width per spot.
     local widths = {}
-    for i = 1, parts do
-        local t = parts > 1 and (i - 1) / (parts - 1) or 0
-        widths[i] = widest - (widest - narrowest) * t
+    for i = 1, spots do
+        local t = spots > 1 and (i - 1) / (spots - 1) or 0
+        widths[i] = (widest - (widest - narrowest) * t) / 100
     end
 
-    -- The clock is per difficulty: msPerPart × parts. A difficulty added without msPerPart gets 600.
-    local msPerPart = def.msPerPart
-    if msPerPart == nil then msPerPart = 600 end
-    if type(msPerPart) ~= 'number' or not (msPerPart > 0) or msPerPart == math.huge then
-        return nil, ('%s: msPerPart must be a number of milliseconds above 0'):format(where)
+    -- The clock is per difficulty: msPerSpot × spots. A difficulty added without msPerSpot gets 1400.
+    local msPerSpot = def.msPerSpot
+    if msPerSpot == nil then msPerSpot = 1400 end
+    if type(msPerSpot) ~= 'number' or not (msPerSpot > 0) or msPerSpot == math.huge then
+        return nil, ('%s: msPerSpot must be a number of milliseconds above 0'):format(where)
     end
 
-    local holdMs = positive(Config.SkillCheckHoldMs, 196)
+    local holdMs = positive(Config.SkillCheckHoldMs, 300)
     local mouseSpeed = positive(Config.SkillCheckMouseSpeed, 1.0)
     if own then
         holdMs = positive(def.holdMs, holdMs)
@@ -66,13 +73,13 @@ local function readLevel(name, def, where, own)
 
     return {
         name        = name,
-        pieces      = pieces,
-        rounds      = widths,
+        spots       = widths,
+        area        = area / 100,
         holdMs      = holdMs,
-        timeLimitMs = math.floor(msPerPart * #widths),
+        timeLimitMs = math.floor(msPerSpot * #widths),
         mouseSpeed  = mouseSpeed,
-        own         = own and { pieces = pieces, parts = parts, widest = widest, narrowest = narrowest,
-            msPerPart = msPerPart, holdMs = holdMs, mouseSpeed = mouseSpeed } or nil,
+        own         = own and { spots = spots, area = area, widest = widest, narrowest = narrowest,
+            msPerSpot = msPerSpot, holdMs = holdMs, mouseSpeed = mouseSpeed } or nil,
     }
 end
 
@@ -82,17 +89,17 @@ end
 --- server owner added), nil for 'medium', or `{ difficulty = name }` (the one-table form every UI
 --- component takes).
 ---
---- Or `{ level = { pieces, parts, widest, narrowest, msPerPart, holdMs?, mouseSpeed? } }`: the ring with the
+--- Or `{ level = { spots, area, widest, narrowest, msPerSpot, holdMs?, mouseSpeed? } }`: the sweet spot with the
 --- caller's own numbers instead of a named difficulty (a tester, a check of its own). Each means what it means in
 --- Config.SkillCheckDifficulty; holdMs and mouseSpeed default to config.lua's.
 ---@param difficulty string|table|nil
----@return table|nil level  { name, pieces, rounds (one width per part), holdMs, timeLimitMs, mouseSpeed, own? } — what the page draws
+---@return table|nil level  { name, spots (one width per spot, 0-1), area (0-1), holdMs, timeLimitMs, mouseSpeed, own? } — what the page draws
 ---@return string|nil why   a sentence naming the problem, when there is no level
 function SkillCheckLevel(difficulty)
     if type(difficulty) == 'table' then
         if difficulty.level ~= nil then
             if type(difficulty.level) ~= 'table' then
-                return nil, 'SkillCheck { level } takes a table of the ring\'s numbers (pieces, parts, widest, narrowest, msPerPart)'
+                return nil, 'SkillCheck { level } takes a table of the sweet spot\'s numbers (spots, area, widest, narrowest, msPerSpot)'
             end
             return readLevel('own', difficulty.level, "The skill check's own level", true)
         end
@@ -127,12 +134,12 @@ function SortSkillLevels(names)
     return names
 end
 
---- The ring's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
---- shows them: { holdMs, mouseSpeed, difficulties = { easy = { pieces, parts, widest, narrowest, msPerPart }, ... } }.
+--- The sweet spot's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool
+--- that shows them: { holdMs, mouseSpeed, difficulties = { easy = { spots, area, widest, narrowest, msPerSpot }, ... } }.
 --- A copy: changing it changes nothing.
 exports('GetSkillCheckSettings', function()
     local out = {
-        holdMs = positive(Config.SkillCheckHoldMs, 196),
+        holdMs = positive(Config.SkillCheckHoldMs, 300),
         mouseSpeed = positive(Config.SkillCheckMouseSpeed, 1.0),
         difficulties = {},
     }

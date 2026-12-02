@@ -532,7 +532,7 @@ end
 --- hands through the game and posts them to the page:
 ---   mouse  the game's mouse look (1/2): distance moved this frame (uiSkillMouse). Only while no pad is the device.
 ---   pad    the frontend right stick (197/198) as uiSkillStick: every real move, and always the return to rest.
----          Stick-up arrives negative, which is up on the page.
+---          The page reads it as a speed, so the stick held still keeps the pick moving.
 --- The game is held still with every control off (the 'skillCheck' control block, all = true), read by the block's
 --- per-frame hook with the disabled readers. Let go when the check ends.
 ---@param id number
@@ -543,7 +543,7 @@ local function _readHandsFor(id)
         if WhipPadActive then
             local x = GetDisabledControlNormal(0, 197)
             local y = GetDisabledControlNormal(0, 198)
-            -- Every real move, and always the return to rest, so the dot ends centred.
+            -- Every real move, and always the return to rest, so the pick stops when the stick is let go.
             local rest = x == 0 and y == 0 and (lastX ~= 0 or lastY ~= 0)
             if rest or math.abs(x - lastX) > 0.02 or math.abs(y - lastY) > 0.02 then
                 lastX, lastY = x, y
@@ -657,12 +657,13 @@ local function _playGame(game, difficulty, owner, serverAsked)
     return false, _why(timedOut, type(result) == 'string' and result or CANCELLED)
 end
 
---- Run a skill check: the ring. Part of a ring lights up; the player pushes the dot onto it and holds it until it
---- fills (holdMs), then again on a smaller part, one round per entry in the difficulty's `rounds`. Touching the ring
---- outside the lit part fails. The mouse or a pad's right stick moves the dot; no keyboard.
+--- Run a skill check: the sweet spot. Part of a bar is lit blue with a spot hidden in it; the player slides the pick
+--- along the bar (it glows and ticks as it nears the spot) and holds it on the spot until it fills (holdMs), then finds
+--- the next, one per entry in the difficulty's `spots`. Moving too fast inside the blue snaps the pick and fails. The
+--- mouse or a pad's right stick moves the pick; no keyboard.
 ---
 --- Forms: SkillCheck(difficulty), SkillCheck({ difficulty }), SkillCheck({ difficulty, game }) for another resource's
---- game, or SkillCheck({ level = { pieces, parts, widest, narrowest, msPerPart, holdMs?, mouseSpeed? } }) for the
+--- game, or SkillCheck({ level = { spots, area, widest, narrowest, msPerSpot, holdMs?, mouseSpeed? } }) for the
 --- caller's own numbers (shared/skillcheck.lua). This is the client's claim; rewards belong behind the server's SkillCheck.
 --- @param difficulty string|table|nil — 'easy' | 'medium' | 'hard' (Config.SkillCheckDifficulty; default 'medium')
 --- @param owner string|nil — the resource asking (the export fills it in)
@@ -671,7 +672,7 @@ end
 --- 'not started': the game's canStart said they cannot play it, and they were told why: not a fail)
 function UI.SkillCheck(difficulty, owner)
     owner = owner or RESOURCE
-    if type(difficulty) == 'table' and difficulty.game ~= nil and difficulty.game ~= 'ring' then
+    if type(difficulty) == 'table' and difficulty.game ~= nil and difficulty.game ~= 'sweetspot' then
         return _playGame(tostring(difficulty.game), difficulty.difficulty, owner)
     end
     if type(difficulty) == 'table' and difficulty.game ~= nil then difficulty = { difficulty = difficulty.difficulty, level = difficulty.level } end
@@ -690,7 +691,7 @@ function UI.SkillCheck(difficulty, owner)
         level  = level,
     })
     _readHandsFor(id)
-    -- The ring has no clock; this is only the stuck-page backstop: 'timeout' after a minute.
+    -- The page runs the check's own clock; this is only the stuck-page backstop: 'timeout' after a minute.
     local result, timedOut = _await(id, 60000)
     _release(id)
     ControlBlocks.release('skillCheck')
@@ -1056,7 +1057,7 @@ RegisterNetEvent('whip_core:client:serverSkillCheck', function(token, difficulty
     -- Now, not on the next tick: a cancel right behind this request must find the token set.
     Citizen.CreateThreadNow(function()
         _serverCheckToken, _serverCheckCalledOff = token, false
-        -- Another resource's game (server/skillcheck.lua), or the ring.
+        -- Another resource's game (server/skillcheck.lua), or the sweet spot.
         local passed, why
         if type(game) == 'string' then
             passed, why = _playGame(game, difficulty, RESOURCE, true)

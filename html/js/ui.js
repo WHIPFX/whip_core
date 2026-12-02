@@ -825,142 +825,150 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     }
 
     // ========================================
-    // 4. SKILL CHECK — the ring
+    // 4. SKILL CHECK — the sweet spot
     // ========================================
     //
-    // Part of a ring lights up; push the dot in the middle onto it and hold it there while it fills
-    // (holdMs). Then again on a smaller part somewhere else — one round per entry in the difficulty's
-    // `rounds` (Config.SkillCheckDifficulty, read by shared/skillcheck.lua and sent here as `level`).
-    // TOUCHING THE RING OUTSIDE THE LIT PART IS A MISS, and the check fails.
+    // Part of a bar is lit blue (level.area), and a spot inside the blue is hidden. The player slides the
+    // pick along the bar: the nearer it is to the spot, the brighter it glows and the faster it ticks. Held
+    // on the spot, it fills (holdMs). Then the next spot, narrower, is hidden in blue somewhere else, clear
+    // of the pick: one spot per entry in the difficulty's `spots` (Config.SkillCheckDifficulty, read by
+    // shared/skillcheck.lua and sent here as `level`).
+    // MOVING FASTER THAN SK_SNAP INSIDE THE BLUE STRAINS THE PICK (it shakes, amber, then red), and a
+    // full strain snaps it: the check fails. So does the clock (the line under the bar) running out.
     //
-    // TWO HANDS, ONE DOT — mouse and pad; no keyboard. Neither reaches this page
+    // TWO HANDS, ONE PICK — mouse and pad; no keyboard. Neither reaches this page
     // itself: the check takes no NUI focus (there is no cursor, nothing to click), so client/ui.lua
     // reads both through the game while the check is up and posts them here.
-    //   mouse     just move it, no button. Each move moves the dot by how far the mouse went
-    //             (uiSkillMouse), and the dot stays where it is left.
-    //   pad       the right stick IS the dot (uiSkillStick): let go and it is back in the middle.
-    // Whichever was used last drives the dot, and the dot wears its glyph: a mouse or an R.
+    //   mouse     just move it, no button. Each move slides the pick by how far the mouse went
+    //             (uiSkillMouse), and the pick stays where it is left.
+    //   pad       the right stick is a speed (uiSkillStick): push it and the pick slides, let go and it stops.
+    // Whichever was used last drives the pick, and the hint under the bar says how to move it.
     //
     // THE FILL STARTS SLOW AND ENDS QUICK: the time is holdMs whatever, and only the drawing
     // is eased (skEase). The sound follows the same curve — see skSound below.
-    //
-    // AFTER A ROUND THE RING WAITS, dimmed, for the dot to come back toward the middle (SK_ARM). The
-    // dot is on the ring when a round completes and the next part is somewhere else, so without the
-    // wait the frame the new part appeared would already be a miss.
 
     const skillEl = document.getElementById('ui-skillcheck');
     let _skillId = null;
     let _skill   = null;   // the running check's state, or null
 
     // The drawing, in the SVG's own units: a unit is a pixel at 1440p, like everything under
-    // --ui-scale. A tight ring with a big dot, so the dot has little far to go. Its box is SK_BOX
-    // either side of the centre, and .ui-skill-svg in ui.css is drawn at twice that — change the two
-    // together.
-    const SK_C      = 100;    // the centre
-    const SK_OUT    = 72;     // the ring's outer edge
-    const SK_IN     = 50;     // its inner edge
-    const SK_KNOB   = 24;     // the dot's radius
-    const SK_TRAVEL = 37;     // how far the dot's centre goes: at full reach it covers half the band
-    const SK_BOX    = 84;     // half the drawing's box: the ring plus room for its glow
+    // --ui-scale. Its box is SK_VIEW, and .ui-skill-svg in ui.css is drawn at the same size: change
+    // the two together.
+    const SK_BAR    = 270;    // the bar's length; the pick's place runs 0 (left end) to 1 (right end) of it
+    const SK_PICK_H = 36;     // the pick's height (it is 8 wide), centred on the bar
+    const SK_VIEW   = '-12 -44 294 92';   // the bar, the scale and the dots above it, the clock below, room for glow
 
-    // The feel. Reach is 0 (middle) to 1 (full travel).
+    // The feel. Speeds are in bar lengths a second.
     //
-    // THE NEXT PART IS LIVE THE MOMENT ONE FILLS: the finished part's glow fades on its own while the
-    // next is already lit, and the dot only has to lift off the ring (SK_ARM) before it counts again.
-    const SK_RIM        = 0.85;   // this far out and the dot is touching the ring
-    const SK_ARM        = 0.7;    // back inside this after a part before the ring counts again
-    const SK_FLASH_MS   = 250;    // the LAST part's glow before the check answers
-    const SK_MISS_MS    = 450;    // a miss (or the clock running out) shown before the answer
-    const SK_LATE       = 0.3;    // the clock turns red with this much of it left
-    // THE MOUSE'S SPEED: reach per unit of the game's mouse look (GetDisabledControlNormal 1/2, the
+    // THE NEXT SPOT IS LIVE THE MOMENT ONE FILLS: the found spot's glow fades on its own while the next
+    // blue is already lit, always clear of the pick (SK_CLEAR), so it has somewhere to go.
+    const SK_SNAP        = 0.7;    // faster than this inside the blue strains the pick
+    const SK_STRAIN_GAIN = 7;      // how quickly too much speed strains it: a full strain (1) snaps it
+    const SK_STRAIN_EASE = 1.6;    // how much strain goes a second, moving gently or outside the blue
+    const SK_SPEED_MS    = 35;     // the pick's speed is smoothed over about this long: one big mouse report is not a rush
+    const SK_GLOW_REACH  = 0.9;    // the glow starts this many widths of the blue away from the spot
+    const SK_CLEAR       = 0.08;   // the next blue starts at least this far (bar lengths) past the pick
+    const SK_FLASH_MS    = 250;    // the LAST spot's glow before the check answers
+    const SK_MISS_MS     = 450;    // a miss (a snap, or the clock running out) shown before the answer
+    const SK_LATE        = 0.3;    // the clock turns red with this much of it left
+    // THE MOUSE'S SPEED: bar lengths per unit of the game's mouse look (GetDisabledControlNormal 1, the
     // same numbers the cameras turn by — client/camera.lua), times Config.SkillCheckMouseSpeed. It
     // also follows the player's own GTA mouse sensitivity.
-    const SK_MOUSE_GAIN = 0.8;
-    const SK_MOUSE_WAKE = 0.02;   // less than this is a hand resting on the mouse, not taking the dot from the pad
+    const SK_MOUSE_GAIN = 0.4;
+    const SK_MOUSE_WAKE = 0.02;   // less than this is a hand resting on the mouse, not taking the pick from the pad
+    const SK_PAD_SPEED  = 0.9;    // the stick pushed all the way
+    const SK_PAD_REST   = 0.15;   // less than this is the stick's resting wobble
+
+    // The scale above the bar: a tick every twentieth of it, a longer one every quarter.
+    const SK_TICKS = (function () {
+        let minor = '', major = '';
+        for (let i = 0; i <= 20; i++) {
+            const x = (i * SK_BAR / 20).toFixed(1);
+            if (i % 5 === 0) major += 'M' + x + ' -19V-9';
+            else minor += 'M' + x + ' -15V-9';
+        }
+        return { minor: minor, major: major };
+    })();
 
     const SK_MARKUP =
         '<div class="ui-skill-box">' +
-            '<svg class="ui-skill-svg" viewBox="' + (SK_C - SK_BOX) + ' ' + (SK_C - SK_BOX) + ' ' +
-                (2 * SK_BOX) + ' ' + (2 * SK_BOX) + '">' +
-                '<defs><filter id="ui-skill-glow" x="-30%" y="-30%" width="160%" height="160%">' +
-                    '<feGaussianBlur stdDeviation="4" result="blur"/>' +
-                    '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-                '</filter></defs>' +
-                // The unlit ring: a faint light line on a dark rim, so it reads over a white sky too.
-                '<circle class="sk-edge-rim" cx="' + SK_C + '" cy="' + SK_C + '" r="' + SK_IN + '"/>' +
-                '<circle class="sk-edge" cx="' + SK_C + '" cy="' + SK_C + '" r="' + SK_IN + '"/>' +
-                '<path class="sk-arc"/>' +
-                '<path class="sk-fill"/>' +
-                // The part just filled, glowing where it was while the next one is already lit.
-                '<path class="sk-done-arc"/>' +
-                '<path class="sk-miss-mark"/>' +
-                // THE OUTER LINE IS THE CLOCK (the difficulty's msPerPart times its parts): full at the start, running
-                // back to the top as time goes. pathLength 1, so the dash is simply the time left; turned
-                // a quarter so it starts at the top. DRAWN AFTER THE PARTS: it sits on their outer edge,
-                // so it has to be on top of them.
-                '<circle class="sk-edge-rim" cx="' + SK_C + '" cy="' + SK_C + '" r="' + SK_OUT + '"/>' +
-                '<circle class="sk-edge sk-timer" cx="' + SK_C + '" cy="' + SK_C + '" r="' + SK_OUT + '" ' +
-                    'pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 ' + SK_C + ' ' + SK_C + ')"/>' +
-                '<g class="sk-knob" transform="translate(' + SK_C + ' ' + SK_C + ')">' +
-                    '<circle class="sk-knob-disc" r="' + SK_KNOB + '"/>' +
-                    '<circle class="sk-knob-tint" r="' + SK_KNOB + '"/>' +
-                    '<text class="sk-glyph sk-glyph-pad">R</text>' +
-                    '<g class="sk-glyph sk-glyph-mouse">' +
-                        '<rect x="-6" y="-9" width="12" height="18" rx="6"/>' +
-                        '<line x1="0" y1="-5.5" x2="0" y2="-2"/>' +
+            '<div class="ui-skill-in">' +
+                '<svg class="ui-skill-svg" viewBox="' + SK_VIEW + '">' +
+                    '<defs>' +
+                        // In the drawing's own units, as big as the drawing: a flat shape (the blue, a line)
+                        // has no height for a box measured off itself, and would lose its glow.
+                        '<filter id="ui-skill-glow" filterUnits="userSpaceOnUse" x="-60" y="-90" width="' +
+                            (SK_BAR + 120) + '" height="190">' +
+                            '<feGaussianBlur stdDeviation="3.5" result="blur"/>' +
+                            '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+                        '</filter>' +
+                        // The glow round the pick: white in the middle, the blue at its edge (ui.css colours the stops).
+                        '<radialGradient id="ui-skill-warm">' +
+                            '<stop offset="0" class="sk-warm-core"/>' +
+                            '<stop offset="0.35" class="sk-warm-mid"/>' +
+                            '<stop offset="1" class="sk-warm-edge"/>' +
+                        '</radialGradient>' +
+                    '</defs>' +
+                    // A dot for each spot: found, the one now, the ones to come (skPips).
+                    '<g class="sk-pips"></g>' +
+                    '<path class="sk-scale-rim" d="' + SK_TICKS.minor + SK_TICKS.major + '"/>' +
+                    '<path class="sk-scale" d="' + SK_TICKS.minor + '"/>' +
+                    '<path class="sk-scale sk-scale-major" d="' + SK_TICKS.major + '"/>' +
+                    '<rect class="sk-track-rim" x="0" y="-6" width="' + SK_BAR + '" height="12" rx="6"/>' +
+                    '<rect class="sk-track" x="0" y="-6" width="' + SK_BAR + '" height="12" rx="6"/>' +
+                    '<rect class="sk-zone" y="-4" width="0" height="8" rx="4"/>' +
+                    // The spot just found, glowing where it was while the next blue is already lit.
+                    '<rect class="sk-done-spot" y="-6" width="0" height="12" rx="3"/>' +
+                    // The spot under the pick, showing as it fills.
+                    '<rect class="sk-spot" y="-4" width="0" height="8" rx="3"/>' +
+                    '<circle class="sk-warm" cx="0" cy="0" r="6"/>' +
+                    '<g class="sk-pick">' +
+                        '<rect class="sk-pick-body" x="-4" y="' + (-SK_PICK_H / 2) + '" width="8" height="' + SK_PICK_H + '" rx="4"/>' +
+                        '<rect class="sk-pick-tint" x="-4" y="' + (SK_PICK_H / 2) + '" width="8" height="0" rx="4"/>' +
                     '</g>' +
-                    // Drawn pointing up, and turned to wherever the dot points.
-                    '<path class="sk-arrow" d="M-4 -14.5L4 -14.5L0 -19.5Z"/>' +
-                '</g>' +
-            '</svg>' +
-            '<div class="ui-skill-hint">' +
-                '<span class="sk-hint-mouse">Move the mouse</span>' +
+                    '<path class="sk-crack" d="M-8 -5L2 -1L-3 2L8 6"/>' +
+                    // THE LINE UNDER THE BAR IS THE CLOCK (the difficulty's msPerSpot times its spots): it
+                    // shrinks to its middle as time goes, over a dark rim that stays whole.
+                    '<line class="sk-clock-rim" x1="0" y1="32" x2="' + SK_BAR + '" y2="32"/>' +
+                    '<line class="sk-timer" x1="0" y1="32" x2="' + SK_BAR + '" y2="32"/>' +
+                '</svg>' +
+                '<div class="ui-skill-hint">' +
+                    '<span class="sk-hint-mouse">Move the mouse, slowly in the blue</span>' +
+                    '<span class="sk-hint-pad"><span class="sk-hint-key">R</span>Slide the stick, gently in the blue</span>' +
+                '</div>' +
             '</div>' +
         '</div>';
 
-    /** A point on a circle of radius r at `deg` degrees clockwise from the top, as "x y". */
-    function skPoint(r, deg) {
-        const a = deg * Math.PI / 180;
-        return (SK_C + r * Math.sin(a)).toFixed(2) + ' ' + (SK_C - r * Math.cos(a)).toFixed(2);
-    }
-
-    /** The ring's band from `from` to `to` degrees, clockwise, as one closed shape ('' when empty). */
-    function skBand(from, to) {
-        const span = Math.min(to - from, 359.9);
-        if (!(span > 0)) return '';
-        const end = from + span;
-        const large = span > 180 ? 1 : 0;
-        return 'M' + skPoint(SK_OUT, from) +
-               'A' + SK_OUT + ' ' + SK_OUT + ' 0 ' + large + ' 1 ' + skPoint(SK_OUT, end) +
-               'L' + skPoint(SK_IN, end) +
-               'A' + SK_IN + ' ' + SK_IN + ' 0 ' + large + ' 0 ' + skPoint(SK_IN, from) + 'Z';
-    }
-
-    /** How far apart two angles are, the short way round (0-180). */
-    function skApart(a, b) {
-        return Math.abs(((a - b) % 360 + 540) % 360 - 180);
-    }
-
-    /** How much of the part is DRAWN when `t` of its time has passed: slow, then quick (a cubic
-     *  ease-in). The time itself is never eased — the part still fills in exactly holdMs. */
+    /** How much of the spot is DRAWN when `t` of its time has passed: slow, then quick (a cubic
+     *  ease-in). The time itself is never eased — the spot still fills in exactly holdMs. */
     function skEase(t) {
         return t * t * t;
     }
 
+    /** The stick's push as a speed, -1..1: nothing inside its resting wobble, and small pushes kept
+     *  slow, for searching inside the blue. */
+    function skStick(v) {
+        const a = Math.abs(v);
+        if (!(a > SK_PAD_REST)) return 0;
+        const t = Math.min(1, (a - SK_PAD_REST) / (1 - SK_PAD_REST));
+        return (v < 0 ? -1 : 1) * t * (0.35 + 0.65 * t);
+    }
+
     // ---- The sound ----
     //
-    // While a part fills, a swoosh of filtered noise rises with the bar (the same skEase curve); when
-    // the part fills, a click lands on top of it, higher each part; after the last part, the "you did
-    // it" (skSound.success); and on a miss or the clock running out, the failure (skSound.fail).
+    // As the pick nears the spot it ticks, faster and higher the nearer (skSound.tick). While the spot
+    // fills, a swoosh of filtered noise rises with it (the same skEase curve); when it fills, a click
+    // lands on top, higher each spot; after the last spot, the "you did it" (skSound.success). A snap
+    // cracks before the failure (skSound.snap); the clock running out is the failure alone (skSound.fail).
     //
-    // THE CLICKS CLIMB ONE OCTAVE IN ALL, however many parts there are (up to 16): the first part's
-    // click is the lowest, the last an octave above it, and the rest spread evenly between.
+    // THE CLICKS CLIMB ONE OCTAVE IN ALL, however many spots there are: the first spot's click is the
+    // lowest, the last an octave above it, and the rest spread evenly between.
     //
-    // MADE HERE, NOT PLAYED FROM FILES: Web Audio builds all three, so there is nothing to ship or
+    // MADE HERE, NOT PLAYED FROM FILES: Web Audio builds them all, so there is nothing to ship or
     // load. SOUND NEVER COSTS THE CHECK — every call is in a try, and a page with no audio just plays
     // the check silently. The context is made on first use and woken if the browser had it asleep.
     const SK_VOLUME = 0.5;
-    const SK_CLIMB  = 12;   // semitones from the first part's click to the last's: one octave
+    const SK_CLIMB  = 12;   // semitones from the first spot's click to the last's: one octave
 
     const skSound = (function () {
         let ac = null, out = null, noise = null;
@@ -989,8 +997,8 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             return Math.pow(2, semis / 12);
         }
 
-        /** The swoosh for part `part` of `of`, from `fromT` of the way through to the end, over `ms`.
-         *  Answers a stop() for when the dot leaves before the part fills — or null. */
+        /** The swoosh for spot `part` of `of`, from `fromT` of the way through to the end, over `ms`.
+         *  Answers a stop() for when the pick leaves before the spot fills — or null. */
         function swoosh(part, of, fromT, ms) {
             try {
                 const a = ctx();
@@ -1161,7 +1169,45 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             } catch (_) { /* silent */ }
         }
 
-        return { swoosh: swoosh, click: click, success: success, fail: fail };
+        /** A tick of the pick nearing the spot: higher and louder the warmer it is (`warm`, 0-1). */
+        function tick(warm) {
+            try {
+                const a = ctx();
+                if (!a) return;
+                const t = a.currentTime;
+                const o = a.createOscillator();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(1300 + 900 * warm, t);
+                const g = a.createGain();
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.05 + 0.2 * warm, t + 0.003);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+                o.connect(g); g.connect(out);
+                o.start(t); o.stop(t + 0.04);
+            } catch (_) { /* silent */ }
+        }
+
+        /** The pick snapping: a dry crack of noise, then the failure. */
+        function snap() {
+            try {
+                const a = ctx();
+                if (!a) return;
+                const t = a.currentTime;
+                const n = a.createBufferSource();
+                n.buffer = noise;
+                const hp = a.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.value = 1800;
+                const g = a.createGain();
+                g.gain.setValueAtTime(0.6, t);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+                n.connect(hp); hp.connect(g); g.connect(out);
+                n.start(t); n.stop(t + 0.08);
+            } catch (_) { /* silent */ }
+            fail();
+        }
+
+        return { swoosh: swoosh, click: click, success: success, fail: fail, tick: tick, snap: snap };
     })();
 
     const SK_SUCCESS_AFTER_MS = 110;   // the "you did it", after the last click
@@ -1169,51 +1215,77 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     function uiSkillCheck(data) {
         // Lua holds one blocking slot, so a check never arrives over a running one; a loop left over
         // from a page that missed its cancel is stopped rather than left running beside this one.
-        if (_skill) { cancelAnimationFrame(_skill.raf); clearTimeout(_skill.timer); _skill = null; }
+        if (_skill) { cancelAnimationFrame(_skill.raf); clearTimeout(_skill.timer); skHush(_skill); _skill = null; }
 
         const lv = (data && data.level) || {};
-        const pieces = Math.max(1, Math.floor(Number(lv.pieces) || 8));
-        const rounds = (Array.isArray(lv.rounds) && lv.rounds.length) ? lv.rounds.map(Number) : [4, 2, 1];
-        const holdMs = Number(lv.holdMs) > 0 ? Number(lv.holdMs) : 196;
-        const limitMs = Number(lv.timeLimitMs) > 0 ? Number(lv.timeLimitMs) : 4000;
+        const area = Number(lv.area) > 0 ? Math.min(0.6, Number(lv.area)) : 0.27;
+        const spots = (Array.isArray(lv.spots) && lv.spots.length ? lv.spots : [0.07, 0.06, 0.05])
+            .map((w) => Math.min(area, Math.max(0.005, Number(w) || 0.06)));
+        const holdMs = Number(lv.holdMs) > 0 ? Number(lv.holdMs) : 300;
+        const limitMs = Number(lv.timeLimitMs) > 0 ? Number(lv.timeLimitMs) : 5800;
         const mouseSpeed = Number(lv.mouseSpeed) > 0 ? Number(lv.mouseSpeed) : 1;
 
         _skillId = data.id;
         skillEl.innerHTML = SK_MARKUP;
         const box = skillEl.firstElementChild;
+        const now = performance.now();
         const st = {
             box: box,
-            arc: box.querySelector('.sk-arc'),
-            fillEl: box.querySelector('.sk-fill'),
-            missEl: box.querySelector('.sk-miss-mark'),
-            doneEl: box.querySelector('.sk-done-arc'),
+            zoneEl: box.querySelector('.sk-zone'),
+            spotEl: box.querySelector('.sk-spot'),
+            doneEl: box.querySelector('.sk-done-spot'),
+            warmEl: box.querySelector('.sk-warm'),
+            pickEl: box.querySelector('.sk-pick'),
+            tintEl: box.querySelector('.sk-pick-tint'),
+            crackEl: box.querySelector('.sk-crack'),
             clockEl: box.querySelector('.sk-timer'),
-            knob: box.querySelector('.sk-knob'),
-            arrow: box.querySelector('.sk-arrow'),
-            pieces: pieces, rounds: rounds, holdMs: holdMs,
-            round: 0, centre: 0, width: 0, lastDir: -1, fill: 0,
-            phase: 'play', armed: false, timer: null, raf: 0, last: performance.now(),
-            limitMs: limitMs, deadline: performance.now() + limitMs,   // the clock (the outer line)
-            device: '', x: 0, y: 0,                         // the dot, -1..1 each way, y down
-            stickX: 0, stickY: 0,                           // pad
+            pipEls: [],
+            spots: spots, area: area, holdMs: holdMs,
+            round: 0, zone: null, fill: 0,
+            phase: 'play', timer: null, raf: 0, last: now,
+            limitMs: limitMs, deadline: now + limitMs,      // the clock (the line under the bar)
+            device: '',
+            x: 0.5, lastX: 0.5,                             // the pick: 0 (left end) to 1 (right end)
+            speed: 0, strain: 0, warmth: 0, lastTick: 0,    // how fast it goes (smoothed), and what that does
+            stickX: 0,                                      // pad
             mouseGain: SK_MOUSE_GAIN * mouseSpeed,          // mouse
-            swoosh: null,                                   // the sound of the part filling, while it is
-            pointer: 180,                                   // where the arrow points: down, as drawn
+            swoosh: null,                                   // the sound of the spot filling, while it is
             left: 1,                                        // how much of the clock is left, 0-1
             // The fill's colour as it starts and as it completes (base.css tokens, so a theme's own):
-            // skDraw blends between them as the part fills. null when a token is not a colour this
+            // skDraw blends between them as the spot fills. null when a token is not a colour this
             // can read — the stylesheet's plain fill colour then stands.
             fromRGB: skRGB(getComputedStyle(document.documentElement).getPropertyValue('--ui-skill-fill')),
             toRGB: skRGB(getComputedStyle(document.documentElement).getPropertyValue('--ui-skill-full')),
-            drawnKnob: '', drawnArrow: '', drawnFill: -1, drawnWait: null, drawnClock: '', drawnLate: null,
+            drawnPick: '', drawnStrain: -1, drawnWarm: '', drawnFill: -1, drawnClock: '', drawnLate: null,
         };
-        st.frame = function (now) { skFrame(st, now); };
+        st.frame = function (t) { skFrame(st, t); };
         _skill = st;
 
+        skPips(st);
         skUse(st, document.documentElement.dataset.input === 'pad' ? 'pad' : 'mouse');
         skRound(st);
         skillEl.style.display = 'flex';
         st.raf = requestAnimationFrame(st.frame);
+    }
+
+    /** A dot over the bar for each spot, made once; skDrawPips lights them as spots are found. */
+    function skPips(st) {
+        const g = st.box.querySelector('.sk-pips');
+        const n = st.spots.length, gap = 12, x0 = SK_BAR / 2 - (n - 1) * gap / 2;
+        for (let i = 0; i < n; i++) {
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('cx', (x0 + i * gap).toFixed(1));
+            c.setAttribute('cy', '-34');
+            c.setAttribute('r', '3.4');
+            g.appendChild(c);
+            st.pipEls.push(c);
+        }
+    }
+
+    function skDrawPips(st) {
+        for (let i = 0; i < st.pipEls.length; i++) {
+            st.pipEls[i].setAttribute('class', 'sk-pip' + (i < st.round ? ' sk-pip-got' : i === st.round ? ' sk-pip-now' : ''));
+        }
     }
 
     /** A token's colour as [r, g, b] — #rgb, #rrggbb, rgb() or rgba(), the forms base.css and a theme
@@ -1229,22 +1301,29 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         return null;
     }
 
-    /** Light this round's part: its width in pieces, centred on one of the ring's directions, and
-     *  never where the last one was. */
+    /** Hide this round's spot: its blue somewhere along the bar, clear of the pick (SK_CLEAR), and the
+     *  spot somewhere inside the blue. */
     function skRound(st) {
-        const size = 360 / st.pieces;
-        let dir;
-        do { dir = Math.floor(Math.random() * st.pieces); } while (st.pieces > 1 && dir === st.lastDir);
-        st.lastDir = dir;
-        st.centre = dir * size;
-        st.width = Math.min(360, Math.max(0, st.rounds[st.round] || 1) * size);
+        const half = st.area / 2, w = st.spots[st.round];
+        const from = half + 0.02, span = Math.max(0, 1 - st.area - 0.04);
+        let c = from + Math.random() * span;
+        for (let tries = 0; tries < 60 && Math.abs(c - st.x) < half + SK_CLEAR; tries++) c = from + Math.random() * span;
+        // None clear (a blue too wide for the bar): the end farther from the pick.
+        if (Math.abs(c - st.x) < half + SK_CLEAR) c = st.x < 0.5 ? 1 - from : from;
+        const s = c - half + w / 2 + Math.random() * (st.area - w);
+        st.zone = { z0: c - half, z1: c + half, s0: s - w / 2, s1: s + w / 2 };
         st.fill = 0;
-        st.armed = false;
+        st.strain = 0;
         st.phase = 'play';
-        st.arc.setAttribute('d', skBand(st.centre - st.width / 2, st.centre + st.width / 2));
+        st.zoneEl.setAttribute('x', (st.zone.z0 * SK_BAR).toFixed(2));
+        st.zoneEl.setAttribute('width', (st.area * SK_BAR).toFixed(2));
+        st.spotEl.setAttribute('x', (st.zone.s0 * SK_BAR).toFixed(2));
+        st.spotEl.setAttribute('width', (w * SK_BAR).toFixed(2));
+        st.drawnFill = -1;
+        skDrawPips(st);
     }
 
-    /** Which hand drives the dot now. The dot stays where it is; the new hand picks it up from there. */
+    /** Which hand drives the pick now. The pick stays where it is; the new hand takes it from there. */
     function skUse(st, device) {
         if (st.device === device) return;
         if (st.device) st.box.classList.remove('sk-dev-' + st.device);
@@ -1252,17 +1331,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         st.device = device;
     }
 
-    /** Move the dot for this frame: the pad's stick puts it where the stick is. (The mouse moves it
-     *  in uiSkillMouse, below, and leaves it where it is between moves.) */
-    function skMove(st) {
-        if (st.device !== 'pad') return;
-        let x = st.stickX, y = st.stickY;
-        const m = Math.hypot(x, y);
-        if (m > 1) { x /= m; y /= m; }      // a square-gated stick reads past 1 on the diagonals
-        st.x = x; st.y = y;
-    }
-
-    /** The part stopped filling (or never will now): its sound stops with it. */
+    /** The spot stopped filling (or never will now): its sound stops with it. */
     function skHush(st) {
         if (st.swoosh) { st.swoosh.stop(); st.swoosh = null; }
     }
@@ -1271,35 +1340,49 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         if (st !== _skill) return;
         const dt = Math.min(50, Math.max(0, now - st.last));   // a stalled frame is not a leap
         st.last = now;
-        skMove(st);
 
-        const r = Math.min(1, Math.hypot(st.x, st.y));
-        const deg = (Math.atan2(st.x, -st.y) * 180 / Math.PI + 360) % 360;
-        if (r > 0.15) st.pointer = deg;
-
-        // THE CLOCK runs while the check is being played, and stops when the last part fills.
         if (st.phase === 'play') {
+            // The pad's stick is a speed: it slides the pick every frame it is pushed. (The mouse moves it
+            // in uiSkillMouse, below, and leaves it where it is between moves.)
+            if (st.device === 'pad') st.x = Math.min(1, Math.max(0, st.x + skStick(st.stickX) * SK_PAD_SPEED * dt / 1000));
+
+            // THE CLOCK runs while the check is being played, and stops when the last spot fills.
             st.left = Math.max(0, (st.deadline - now) / st.limitMs);
             if (st.left <= 0) skTimeUp(st);
         }
 
         let filling = false;
         if (st.phase === 'play') {
-            if (!st.armed) {
-                if (r < SK_ARM) st.armed = true;
-            } else if (r >= SK_RIM) {
-                if (skApart(deg, st.centre) <= st.width / 2) {
+            // How fast the pick goes, smoothed (SK_SPEED_MS): the mouse reports in bursts.
+            const moved = Math.abs(st.x - st.lastX) * 1000 / Math.max(dt, 4);
+            st.lastX = st.x;
+            st.speed += (moved - st.speed) * (1 - Math.exp(-dt / SK_SPEED_MS));
+
+            const z = st.zone;
+            const inBlue = st.x >= z.z0 - 0.01 && st.x <= z.z1 + 0.01;
+            if (inBlue && st.speed > SK_SNAP) st.strain += (st.speed / SK_SNAP - 1) * SK_STRAIN_GAIN * dt / 1000;
+            else st.strain = Math.max(0, st.strain - SK_STRAIN_EASE * dt / 1000);
+
+            if (st.strain >= 1) {
+                skSnap(st);
+            } else {
+                const centre = (z.s0 + z.s1) / 2;
+                st.warmth = Math.pow(Math.max(0, 1 - Math.abs(st.x - centre) / ((z.z1 - z.z0) * SK_GLOW_REACH)), 1.5);
+                if (st.x >= z.s0 && st.x <= z.s1) {
                     filling = true;
                     // The swoosh starts with the fill — from wherever the fill is, if it drained part way.
-                    if (!st.swoosh) st.swoosh = skSound.swoosh(st.round, st.rounds.length, st.fill, (1 - st.fill) * st.holdMs);
+                    if (!st.swoosh) st.swoosh = skSound.swoosh(st.round, st.spots.length, st.fill, (1 - st.fill) * st.holdMs);
                     st.fill = Math.min(1, st.fill + dt / st.holdMs);
                     if (st.fill >= 1) skRoundDone(st);
-                } else {
-                    skMiss(st, deg);
+                } else if (st.fill > 0) {
+                    // Slid off before it filled: it drains, three times as fast as it fills.
+                    st.fill = Math.max(0, st.fill - 3 * dt / st.holdMs);
                 }
-            } else if (st.fill > 0) {
-                // Pulled back before it filled: it drains, twice as fast as it fills.
-                st.fill = Math.max(0, st.fill - 2 * dt / st.holdMs);
+                // The ticks, closer together the warmer it is; quiet while the swoosh plays.
+                if (!filling && st.warmth > 0.04 && now - st.lastTick > 280 - 230 * st.warmth) {
+                    st.lastTick = now;
+                    skSound.tick(st.warmth);
+                }
             }
         }
         if (!filling) skHush(st);
@@ -1310,19 +1393,36 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
 
     /** Write what changed this frame, and nothing else. */
     function skDraw(st) {
-        const knob = 'translate(' + (SK_C + st.x * SK_TRAVEL).toFixed(2) + ' ' + (SK_C + st.y * SK_TRAVEL).toFixed(2) + ')';
-        if (knob !== st.drawnKnob) { st.knob.setAttribute('transform', knob); st.drawnKnob = knob; }
+        const px = st.x * SK_BAR;
+        // A strained pick shakes where it is, harder the nearer it is to snapping.
+        const shake = st.phase === 'play' && st.strain > 0.3 ? (Math.random() - 0.5) * 3 * st.strain : 0;
+        const pick = 'translate(' + (px + shake).toFixed(2) + ' 0)';
+        if (pick !== st.drawnPick) { st.pickEl.setAttribute('transform', pick); st.drawnPick = pick; }
 
-        const arrow = 'rotate(' + st.pointer.toFixed(1) + ')';
-        if (arrow !== st.drawnArrow) { st.arrow.setAttribute('transform', arrow); st.drawnArrow = arrow; }
+        const strain = st.strain < 0.3 ? 0 : st.strain < 0.65 ? 1 : 2;
+        if (strain !== st.drawnStrain) {
+            st.box.classList.toggle('sk-strain', strain === 1);
+            st.box.classList.toggle('sk-strain-hard', strain === 2);
+            st.drawnStrain = strain;
+        }
+
+        // The glow round the pick: bigger and brighter the nearer the spot.
+        const warmth = st.phase === 'play' ? st.warmth : 0;
+        const warm = px.toFixed(1) + ' ' + warmth.toFixed(3);
+        if (warm !== st.drawnWarm) {
+            st.warmEl.setAttribute('cx', px.toFixed(1));
+            st.warmEl.setAttribute('r', (6 + 28 * warmth).toFixed(2));
+            st.warmEl.style.opacity = warmth.toFixed(3);
+            st.drawnWarm = warm;
+        }
 
         if (st.fill !== st.drawnFill) {
-            // The part fills clockwise from its start, slow then quick (skEase), and grows more solid
-            // as it goes (ui.css).
+            // The spot shows as it fills, slow then quick (skEase), and the pick fills from the bottom with it.
             const shown = skEase(st.fill);
-            const from = st.centre - st.width / 2;
-            st.fillEl.setAttribute('d', skBand(from, from + st.width * shown));
+            st.box.classList.toggle('sk-filling', st.fill > 0);
             st.box.style.setProperty('--sk-fill', shown.toFixed(3));
+            st.tintEl.setAttribute('y', (SK_PICK_H / 2 - SK_PICK_H * shown).toFixed(2));
+            st.tintEl.setAttribute('height', (SK_PICK_H * shown).toFixed(2));
             // ...and turns from the fill colour to the full one (white) as it goes.
             if (st.fromRGB && st.toRGB) {
                 const c = st.fromRGB.map((v, i) => Math.round(v + (st.toRGB[i] - v) * shown));
@@ -1331,11 +1431,14 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             st.drawnFill = st.fill;
         }
 
-        const wait = st.phase === 'play' && !st.armed;
-        if (wait !== st.drawnWait) { st.box.classList.toggle('sk-wait', wait); st.drawnWait = wait; }
-
-        const clock = st.left.toFixed(3) + ' 1';
-        if (clock !== st.drawnClock) { st.clockEl.setAttribute('stroke-dasharray', clock); st.drawnClock = clock; }
+        const half = SK_BAR * st.left / 2;
+        const clock = half.toFixed(2);
+        if (clock !== st.drawnClock) {
+            st.clockEl.setAttribute('x1', (SK_BAR / 2 - half).toFixed(2));
+            st.clockEl.setAttribute('x2', (SK_BAR / 2 + half).toFixed(2));
+            st.clockEl.style.visibility = st.left > 0.003 ? '' : 'hidden';
+            st.drawnClock = clock;
+        }
         const late = st.left < SK_LATE;
         if (late !== st.drawnLate) { st.box.classList.toggle('sk-late', late); st.drawnLate = late; }
     }
@@ -1343,14 +1446,16 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     // The timers act only on THEIR check: a cancel and a new check inside the window
     // must not let the old timer pass or fail the new one.
     function skRoundDone(st) {
-        const last = st.round + 1 >= st.rounds.length;
+        const last = st.round + 1 >= st.spots.length;
         skHush(st);
-        skSound.click(st.round, st.rounds.length);
+        skSound.click(st.round, st.spots.length);
 
         if (!last) {
-            // THE NEXT PART AT ONCE (see SK_ARM). The one just filled glows where it was and fades on
-            // its own (ui.css, .sk-done-arc) — restarted by taking the class off and putting it back.
-            st.doneEl.setAttribute('d', skBand(st.centre - st.width / 2, st.centre + st.width / 2));
+            // THE NEXT SPOT AT ONCE. The one just found glows where it was and fades on its own (ui.css,
+            // .sk-done-spot), restarted by taking the class off and putting it back.
+            const z = st.zone;
+            st.doneEl.setAttribute('x', (z.s0 * SK_BAR - 2).toFixed(2));
+            st.doneEl.setAttribute('width', ((z.s1 - z.s0) * SK_BAR + 4).toFixed(2));
             st.doneEl.classList.remove('sk-glow');
             st.doneEl.getBoundingClientRect();
             st.doneEl.classList.add('sk-glow');
@@ -1359,8 +1464,10 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             return;
         }
 
-        // The last: the whole ring flashes, the "you did it" plays, and then it answers.
+        // The last: the bar flashes, the "you did it" plays, and then it answers.
         st.phase = 'flash';
+        st.round = st.spots.length;
+        skDrawPips(st);
         st.box.classList.add('sk-done');
         skSound.success(SK_SUCCESS_AFTER_MS);
         st.timer = setTimeout(function () {
@@ -1369,7 +1476,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         }, SK_FLASH_MS);
     }
 
-    /** The clock ran out: a failure, shown as a miss with nowhere marked. */
+    /** The clock ran out: a failure, shown as a miss with nothing marked. */
     function skTimeUp(st) {
         st.phase = 'miss';
         st.left = 0;
@@ -1382,12 +1489,13 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         }, SK_MISS_MS);
     }
 
-    function skMiss(st, deg) {
+    /** Too fast in the blue: the pick snaps where it is. */
+    function skSnap(st) {
         st.phase = 'miss';
         skHush(st);
-        skSound.fail();
-        st.missEl.setAttribute('d', skBand(deg - 4, deg + 4));   // where the dot touched
-        st.box.classList.add('sk-miss');
+        skSound.snap();
+        st.crackEl.setAttribute('transform', 'translate(' + (st.x * SK_BAR).toFixed(2) + ' 0)');
+        st.box.classList.add('sk-miss', 'sk-snap');
         st.timer = setTimeout(function () {
             if (st !== _skill) return;
             finishSkillCheck(false);
@@ -1408,19 +1516,18 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         }
     }
 
-    /** The pad's right stick, from client/ui.lua. A push past the stick's resting wobble hands the dot
-     *  to the pad. */
+    /** The pad's right stick, from client/ui.lua: a speed, read each frame (skFrame). A push past the
+     *  stick's resting wobble hands the pick to the pad. */
     function uiSkillStick(d) {
         const st = _skill;
         if (!st || !d || d.id !== _skillId) return;
         st.stickX = Number(d.x) || 0;
-        st.stickY = Number(d.y) || 0;
-        if (st.device !== 'pad' && Math.hypot(st.stickX, st.stickY) > 0.25) skUse(st, 'pad');
+        if (st.device !== 'pad' && Math.hypot(st.stickX, Number(d.y) || 0) > 0.25) skUse(st, 'pad');
     }
 
     /** How far the mouse moved this frame, from client/ui.lua (the game's mouse look, 1/2). THE MOUSE
-     *  NEEDS NO BUTTON: every move moves the dot by how far it went, and the dot stays where it is
-     *  left. It stops at the ring's edge and comes straight back off it when the mouse turns round. */
+     *  NEEDS NO BUTTON: every move slides the pick by how far it went side to side, and the pick stays
+     *  where it is left. It stops at the bar's ends. */
     function uiSkillMouse(d) {
         const st = _skill;
         if (!st || !d || d.id !== _skillId) return;
@@ -1430,12 +1537,8 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             if (Math.abs(dx) + Math.abs(dy) < SK_MOUSE_WAKE) return;
             skUse(st, 'mouse');
         }
-        let x = st.x + dx * st.mouseGain;
-        let y = st.y + dy * st.mouseGain;
-        const m = Math.hypot(x, y);
-        if (m > 1) { x /= m; y /= m; }
-        st.x = x;
-        st.y = y;
+        if (st.phase !== 'play') return;
+        st.x = Math.min(1, Math.max(0, st.x + dx * st.mouseGain));
     }
 
     // ========================================
@@ -2648,7 +2751,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     // Input, Alert, Confirm and SkillCheck need a key scope, or the pad driver stays off. One scope for
     // all four, above everything but the creator (a dialog never opens over the creator: ui.lua's
     // FocusScreenUp refuses it). select = OK / yes / submit; back = cancel. The skill check takes only
-    // 'back' here: its dot is the RIGHT STICK, which arrives as uiSkillStick, not as nav. (It takes no
+    // 'back' here: its pick is the RIGHT STICK, which arrives as uiSkillStick, not as nav. (It takes no
     // NUI focus, but stays in this scope: the scope is what runs the pad driver, and with it the B to
     // back out.)
     // Its onKey does nothing on purpose: this file's own listeners handle Escape and Enter, and a key

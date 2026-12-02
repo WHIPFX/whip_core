@@ -53,7 +53,7 @@ const DEMOS = [
     },
     {
         key: 'skillcheck', label: 'Skill Check', cols: 3,
-        desc: 'The ring: push the dot onto the lit part and hold it. Mouse or right stick.',
+        desc: 'The sweet spot: slide the pick to the hidden spot in the blue and hold it there. Mouse or right stick.',
         buttons: [
             { label: 'Easy',   action: 'uitTestSkillCheck', arg: 'easy' },
             { label: 'Medium', action: 'uitTestSkillCheck', arg: 'medium' },

@@ -2,10 +2,10 @@
 -- Systems — cards for a player's screen and map
 -- ============================================
 --
--- What a system puts in front of a player: the skill ring and a progress bar (both timed by the
+-- What a system puts in front of a player: the skill check and a progress bar (both timed by the
 -- server: a pass or a full bar is one they really played), the objective band, a marker on the map,
 -- their waypoint. Everything shown is made under the system's tag, so switching the system off takes
--- it away (the bar and the ring come off their screen; the band and the markers go). In a Test, what
+-- it away (the bar and the check come off their screen; the band and the markers go). In a Test, what
 -- would be shown to everyone is shown to the tester alone.
 
 local C = SystemCards
@@ -35,7 +35,7 @@ local function whoOf(ctx)
     return who, ctx:source(who)
 end
 
---- THIS pulse's own player and their server id, or nil. The ring and the bar hold a player's
+--- THIS pulse's own player and their server id, or nil. The skill check and the bar hold a player's
 --- controls for their length, so without a power they are only ever this pulse's player's (wired to
 --- Players in Area, a bar would freeze everyone in a zone).
 local function ownOf(ctx)
@@ -45,7 +45,7 @@ local function ownOf(ctx)
 end
 
 -- ============================================
--- The ring and the bar (server-timed)
+-- The skill check and the bar (server-timed)
 -- ============================================
 
 local function difficulties()
@@ -58,7 +58,7 @@ end
 
 define({
     type = 'screen.skill', category = 'players', kind = 'wait', title = 'Skill Check', api = 'SkillCheck',
-    desc = 'The ring on THIS pulse\'s player\'s screen (a lock, a hack), timed by the server: Passed only if they really played it. No Answer if they were busy with another screen, down, or left.',
+    desc = 'The sweet spot skill check on THIS pulse\'s player\'s screen (a lock, a hack), timed by the server: Passed only if they really played it. No Answer if they were busy with another screen, down, or left.',
     props = { { key = 'difficulty', kind = 'select', label = 'How hard', options = difficulties(), default = 'medium' } },
     outputs = { 'passed', 'failed', 'noAnswer' },
     labels = { passed = 'Passed', failed = 'Missed', noAnswer = 'No answer' },
@@ -69,7 +69,7 @@ define({
         local diff, tag = ctx:prop('difficulty'), ctx:tag()
         ctx:call(function()
             if not ctx:source(who) then return 'noAnswer', { why = 'not here' } end
-            -- Its own clock is its timeout (60 s at the most); the system's tag takes the ring down.
+            -- Its own clock is its timeout (60 s at the most); the system's tag takes the check down.
             local ok, why = Skill.run(src, diff, { tag = tag }, CORE)
             if ok then return 'passed' end
             if why == 'failed' or why == 'too fast' then return 'failed' end

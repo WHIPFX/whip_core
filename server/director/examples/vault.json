@@ -52,7 +52,7 @@
         "at": "bank", "label": "The bank", "color": "red", "route": true } },
     { "id": "keypadPress", "type": "point.press", "v": 1, "x": 2016, "y": -192, "props": {
         "at": "keypad", "label": "Hack the keypad", "reach": 2 } },
-    { "id": "hack", "type": "player.skillCheck", "v": 1, "x": 2352, "y": -192, "props": {
+    { "id": "hack", "type": "player.skillCheck", "v": 2, "x": 2352, "y": -192, "props": {
         "difficulty": "hard", "at": "keypad", "range": 3 } },
     { "id": "alarm", "type": "npc.hostile", "v": 1, "x": 2688, "y": 160, "props": { "npc": "guard", "hostile": true } },
     { "id": "alarmMsg", "type": "player.message", "v": 1, "x": 3024, "y": 160, "props": {

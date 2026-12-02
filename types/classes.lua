@@ -515,16 +515,16 @@ function WhipPlayer:removeCash(amount, why, withNext) end
 --- A skill check difficulty: a name from Config.SkillCheckDifficulty (a server can add its own).
 ---@alias WhipSkillDifficulty 'easy'|'medium'|'hard'|string
 
---- The ring's own numbers, as one difficulty in Config.SkillCheckDifficulty has them (config.lua section 10 says what
---- each means). holdMs and mouseSpeed are every difficulty's (Config.SkillCheckHoldMs / MouseSpeed) unless given.
+--- The sweet spot's own numbers, as one difficulty in Config.SkillCheckDifficulty has them (config.lua section 10 says
+--- what each means). holdMs and mouseSpeed are every difficulty's (Config.SkillCheckHoldMs / MouseSpeed) unless given.
 ---@class WhipSkillLevel
----@field pieces integer How many directions the ring is cut into
----@field parts integer How many parts to fill
----@field widest number The first part's width, in pieces
----@field narrowest number The last part's width, in pieces
----@field msPerPart number The time for each part (the clock is this times the parts)
----@field holdMs number|nil How long the dot must stay on a part to fill it
----@field mouseSpeed number|nil How fast the mouse moves the dot
+---@field spots integer How many spots to find (1 to 20)
+---@field area number How wide the blue each spot hides in is, in percent of the bar (5 to 60)
+---@field widest number The first spot's width, in percent of the bar
+---@field narrowest number The last spot's width, in percent of the bar
+---@field msPerSpot number The time for each spot (the clock is this times the spots)
+---@field holdMs number|nil How long the pick must stay on a spot to fill it
+---@field mouseSpeed number|nil How fast the mouse moves the pick
 
 ---@class WhipInputField
 ---@field label string Field label

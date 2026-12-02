@@ -566,7 +566,7 @@ end)
 -- Lockpick offer
 --
 -- The attempt is one server event: the server runs the minigame through its verified SkillCheck
--- (pushing the ring to this screen), judges the result, and unlocks the door itself. The item check
+-- (pushing the skill check to this screen), judges the result, and unlocks the door itself. The item check
 -- here is only courtesy feedback; the server verifies the lockpick itself.
 RegisterNetEvent('whip_core:client:doorLockpickOffer', function(doorId)
     if Inventory.hasItemFlag('lockpick') then

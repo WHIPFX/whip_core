@@ -2544,7 +2544,7 @@ async function onAct(act, el) {
             ed.glyphOpen = ed.glyphOpen === key ? null : key;
             return drawColumn();
         }
-        // Skill Check's Play skill check: the ring at its difficulty, here (try.js), and how it went beside the button.
+        // Skill Check's Play skill check: the sweet spot at its difficulty, here (try.js), and how it went beside the button.
         case 'try-skill': {
             const n = findNode(ed.doc, el.dataset.id);
             if (!n) return;
@@ -2556,7 +2556,7 @@ async function onAct(act, el) {
             const out = (text) => document.querySelectorAll(`[data-try-out="${CSS.escape(n.id)}"]`).forEach((o) => { o.textContent = text; });
             out('');
             nuiCallback('directorSkillLevel', { difficulty }).then((r) => {
-                if (!r || !r.ok) { out((r && r.why) || 'The ring could not be drawn'); return; }
+                if (!r || !r.ok) { out((r && r.why) || 'The skill check could not be drawn'); return; }
                 trySkillCheck(r.level, (passed) => out(passed === true ? 'Passed' : passed === false ? 'Missed' : 'Stopped'));
             });
             return;

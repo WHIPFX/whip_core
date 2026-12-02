@@ -3472,11 +3472,11 @@ function whip_core:IsCharacterBeingInspected(charId) end
 --- a cheater who waits the honest time can still lie, so do not gate anything
 --- that must be uncheatable on a minigame.
 ---
---- `opts.game`: another resource's game instead of the ring (GetSkillCheckGames names them; `difficulty` is then one
+--- `opts.game`: another resource's game instead of the sweet spot (GetSkillCheckGames names them; `difficulty` is then one
 --- of that game's levels). One the player cannot start (whip_phone's: no phone) shows nothing, tells them why
 --- (`opts.quiet`: not told), and returns false, 'not started': never a fail.
 ---@param source number Player server ID
----@param difficulty? WhipSkillDifficulty|string|{ difficulty?: WhipSkillDifficulty|string, game?: string, level?: WhipSkillLevel } Default 'medium'; `{ level }`: the ring with your own numbers, timed from them
+---@param difficulty? WhipSkillDifficulty|string|{ difficulty?: WhipSkillDifficulty|string, game?: string, level?: WhipSkillLevel } Default 'medium'; `{ level }`: the sweet spot with your own numbers, timed from them
 ---@param opts? { timeoutMs?: number, minMs?: number, tag?: string, game?: string, quiet?: boolean }  timeout default: the check's clock + 2 s (run medium/hard from an event, not a callback); minMs must be shorter than the timeout, or the call is refused; `tag` (your run tag): ReleaseTag(tag) ends the check at once ('cancelled') and takes it off their screen, and a released tag is refused ('run ended')
 ---@return boolean passed
 ---@return string|nil why  only with false: 'failed' | 'busy' | 'cancelled' | 'timeout' | 'too fast' | 'dead' (down: not shown one, or passed from the floor) | 'run ended' | 'Player not loaded' | 'not started' (a game they could not start: told why) | 'unavailable' (their game does not have that game), or a sentence naming a bad argument
@@ -3489,7 +3489,7 @@ function whip_core:SkillCheck(source, difficulty, opts) end
 ---@return { id: string, label: string, desc: string|nil, levels: string[], needs: boolean|nil, owner: string }[]
 function whip_core:GetSkillCheckGames() end
 
---- The ring's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
+--- The sweet spot's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
 --- shows them. A copy. The client has the same export.
 ---@return { holdMs: number, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }
 function whip_core:GetSkillCheckSettings() end

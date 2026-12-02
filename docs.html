@@ -8910,17 +8910,17 @@ exports.whip_core:AnswerAsk(source, token, true)   -- later, they pressed Accept
 
 <h3>Skill checks</h3>
 
-<div class="export-card" id="ui-skillcheck" data-search="skill check minigame ring dot stick qte lockpick">
+<div class="export-card" id="ui-skillcheck" data-search="skill check minigame sweet spot pick bar stick qte lockpick">
 <div class="export-header"><span class="export-name">SkillCheck(difficulty?) · SkillCheck({ difficulty }) · SkillCheck({ difficulty, game })</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>The ring: the player pushes the centre dot onto the lit part and holds it until it fills (<code>Config.SkillCheckHoldMs</code>), part after narrower part. Touching outside it, or the clock running out, fails. Mouse (<code>Config.SkillCheckMouseSpeed</code>) or right stick, not keyboard.</p>
+  <p>The sweet spot: part of a bar is lit blue with a spot hidden in it. The player slides the pick along the bar (it glows and ticks faster nearer the spot) and holds it on the spot until it fills (<code>Config.SkillCheckHoldMs</code>), spot after smaller spot. Moving too fast inside the blue snaps the pick, and that, or the clock running out, fails. Mouse (<code>Config.SkillCheckMouseSpeed</code>) or right stick, not keyboard.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>difficulty</td><td>string?</td><td>A name in <code>Config.SkillCheckDifficulty</code> (servers can add their own). Default <code>'medium'</code></td></tr>
-  <tr><td>game</td><td>string?</td><td>A <a href="#ui-skillcheck-games">game</a> instead of the ring (<code>'phone.reroute'</code>); its <code>canStart</code> is asked first</td></tr></table>
-  <table class="param-table"><tr><th>Name</th><th>Parts</th><th>Ring cut into</th><th>Lit part</th><th>Clock (<code>msPerPart</code>)</th></tr>
-  <tr><td><code>easy</code></td><td>6</td><td>4</td><td>3/4 to 1/4</td><td>3.9 s (0.65 s a part)</td></tr>
-  <tr><td><code>medium</code></td><td>12</td><td>8</td><td>1/2 to 1/8</td><td>7.2 s (0.6 s a part)</td></tr>
-  <tr><td><code>hard</code></td><td>16</td><td>16</td><td>1/4 to 1/16</td><td>9.2 s (0.575 s a part)</td></tr></table>
+  <tr><td>game</td><td>string?</td><td>A <a href="#ui-skillcheck-games">game</a> instead of the sweet spot (<code>'phone.reroute'</code>); its <code>canStart</code> is asked first</td></tr></table>
+  <table class="param-table"><tr><th>Name</th><th>Spots</th><th>Blue (<code>area</code>)</th><th>Spot</th><th>Clock (<code>msPerSpot</code>)</th></tr>
+  <tr><td><code>easy</code></td><td>3</td><td>30% of the bar</td><td>9% to 7%</td><td>5 s (1.65 s a spot)</td></tr>
+  <tr><td><code>medium</code></td><td>4</td><td>27%</td><td>7% to 5%</td><td>5.8 s (1.45 s a spot)</td></tr>
+  <tr><td><code>hard</code></td><td>5</td><td>24%</td><td>5.5% to 3.5%</td><td>6.8 s (1.35 s a spot)</td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code>: <code>'failed'</code>, <code>'cancelled'</code>, <code>'busy'</code>, <code>'timeout'</code>; with a game, <code>'not started'</code> (not a fail) or <code>'unavailable'</code>; or a sentence naming an unknown difficulty</div>
   <div class="info-box warn"><strong>A client skill check is the player's word.</strong> If passing hands something out, use the server <a href="#ui-skillcheck-server"><code>SkillCheck(source, difficulty)</code></a>.</div>
 </div></div>
@@ -8928,12 +8928,12 @@ exports.whip_core:AnswerAsk(source, token, true)   -- later, they pressed Accept
 <div class="export-card" id="ui-skillcheck-server" data-search="skillcheck server skill check verified minigame token reward lockpick">
 <div class="export-header"><span class="export-name">SkillCheck(source, difficulty?, opts?)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
-  <p>The ring from the server, with a one-shot token, a minimum time and a timeout; waits, then clears their screen. Run medium and hard from a SecureEvent: they can outlast a SecureCallback's 10 s.</p>
+  <p>The sweet spot from the server, with a one-shot token, a minimum time and a timeout; waits, then clears their screen. Run it from a SecureEvent: with its 2 s added, medium and hard come close to a SecureCallback's 10 s.</p>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>source</td><td>number</td><td>The player</td></tr>
   <tr><td>difficulty</td><td>string?</td><td>Default <code>'medium'</code></td></tr>
   <tr><td>opts.timeoutMs</td><td>number?</td><td>Default the check's clock plus 2 s</td></tr>
-  <tr><td>opts.minMs</td><td>number?</td><td>Fastest believable answer (default parts × fill time); must be under the timeout</td></tr>
+  <tr><td>opts.minMs</td><td>number?</td><td>Fastest believable answer (default spots × fill time); must be under the timeout</td></tr>
   <tr><td>opts.tag</td><td>any?</td><td>Your run tag: <code>ReleaseTag(tag)</code> cancels it</td></tr>
   <tr><td>opts.game</td><td>string?</td><td>A game at one of its levels, on its own timings unless you pass yours</td></tr>
   <tr><td>opts.quiet</td><td>boolean?</td><td>Don't tell a player why a game couldn't start</td></tr></table>
@@ -11838,7 +11838,7 @@ end</code></pre>
 <tr><td><code>VehicleKeySlots</code> / <code>VehicleKeyMaxWeight</code></td><td><code>1</code> / <code>1.0</code></td><td>The ignition: one key</td></tr>
 <tr><td><code>VehicleLockRange</code></td><td><code>8.0</code></td><td>Metres to lock with <kbd>L</kbd></td></tr>
 <tr><td><code>UnlockOnExit</code></td><td><code>true</code></td><td>Getting out unlocks the car. <code>false</code>: it stays locked</td></tr>
-<tr><td><code>LockpickGame</code></td><td><code>'ring'</code></td><td>Skill check for lockpicks and the ignition hack, or a <code>Whip.skillCheckGame</code> game (falls back to the ring)</td></tr>
+<tr><td><code>LockpickGame</code></td><td><code>'sweetspot'</code></td><td>Skill check for lockpicks and the ignition hack, or a <code>Whip.skillCheckGame</code> game (falls back to the sweet spot)</td></tr>
 <tr><td><code>Seats</code></td><td><code>{ NoAutoShuffle = true }</code></td><td>Passengers stay in their seat (<a href="#guide-vehicles">Vehicles &amp; Keys</a>)</td></tr>
 <tr><td><code>VehicleTrunkRange</code></td><td><code>2.5</code></td><td>Metres from the rear to open the boot</td></tr>
 <tr><td><code>GarageSpotRadius</code></td><td><code>3.5</code></td><td>How close to a bay's middle a car must be to store there. Occupancy uses the bay's outline</td></tr>
@@ -11971,7 +11971,7 @@ end</code></pre>
 <tr><td><code>/whipcost [seconds]</code></td><td>Times every part of WHIP and every resource's <code>WhipCost</code> sections (20 s; 5 to 120), then prints the dearest first (<a href="#measuring">Measuring your resource</a>)</td></tr>
 <tr><td><code>/nativecost</code></td><td>Prices each call the controls loop makes</td></tr>
 <tr><td><code>/paddebug</code></td><td>A controller's chain live: controls down, their buttons, and what WHIP claimed</td></tr>
-<tr><td><code>/mousedebug</code></td><td>Measures this player's mouse speed, for the skill check's dot</td></tr>
+<tr><td><code>/mousedebug</code></td><td>Measures this player's mouse speed, for the skill check's pick</td></tr>
 <tr><td><code>/nuicaps</code></td><td>Prints what this game's browser can do (<code>GetNuiCaps</code>)</td></tr>
 <tr><td><code>/vector3</code>, <code>/vector4</code>, <code>/vector2</code>, <code>/heading</code></td><td>Copies where you stand (<code>vector4(x, y, z, heading)</code>, two decimals) or the way you face, ready to paste into a config, and shows it. Short forms: <code>/vec</code> (a vector4), <code>/vec2</code>, <code>/vec3</code>, <code>/vec4</code>. The same text as <strong>Coords</strong> in <code>/w</code> copies with <kbd>G</kbd>; if the copy can't happen it's in F8</td></tr>
 <tr><td><code>/whipplatform</code></td><td>The platform this game read at start and now. A wrong one means <code>server.cfg</code> needs <code>setr</code></td></tr>

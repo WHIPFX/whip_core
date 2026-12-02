@@ -2395,8 +2395,8 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 
 /* ---- a card's icon, and trying a card here (js/director/panels.js glyphField, cardTry; try.js) ----
    An icon field: the one picked and Change; open, every glyph as a key (a segmented key's, the picked one the
-   pill), the Director's own first. Under some cards, Play skill check or Simulate (the ring and the bar, played on
-   this page) and how their card or prompt looks. */
+   pill), the Director's own first. Under some cards, Play skill check or Simulate (the skill check and the bar,
+   played on this page) and how their card or prompt looks. */
 .dr-glyph-row { display: flex; align-items: center; gap: var(--ui-sp-4); }
 .dr-glyph-now { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px;
     padding: 6px; box-sizing: border-box; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--ui-text); }
@@ -2415,11 +2415,11 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 
 .dr-try { display: flex; align-items: center; gap: var(--ui-sp-5); margin-top: 10px; }
 .dr-try-out { font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
-/* The ring's dot follows the mouse while it is played: the pointer would only be in the way. While either is
-   tried, the layer the ring and the bar are on (#ui-layer, ui.css) is over this screen (9550), not under it as
-   in the game's own order. */
+/* The skill check's pick follows the mouse while it is played: the pointer would only be in the way. While
+   either is tried, the layer the check and the bar are on (#ui-layer, ui.css) is over this screen (9550), not
+   under it as in the game's own order. */
 html.dr-trying, html.dr-trying * { cursor: none !important; }
-html.dr-trying .dr-root { filter: brightness(0.45); }   /* the ring read over the cards, not lost in their lines */
+html.dr-trying .dr-root { filter: brightness(0.45); }   /* the check read over the cards, not lost in their lines */
 html.dr-try-up #ui-layer { z-index: 9600; }
 
 /* How it looks: on a dark ground like the world's at night, the card or the prompt at the size it has there. */

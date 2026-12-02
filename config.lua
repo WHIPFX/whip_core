@@ -1506,34 +1506,35 @@ Config.Conversations = {
     noAnswerText     = "I don't talk to mutes, get lost.",
 }
 
--- Skill checks (lockpicks, hotwiring, anything a script asks for): a ring with a dot in the middle. Part of the ring
--- lights up; the mouse (or a controller's right stick) pushes the dot onto it and holds it until it fills, then again
--- on a smaller part elsewhere. Touching the ring outside the lit part, or running out of time (the thin outer line
--- is the clock), fails the check.
---   pieces     How many directions the ring is cut into; the lit part is centred on one of them.
---   parts      How many parts the player must fill.
---   widest     How wide the first part is, in pieces: on a 4-piece ring 3 is three quarters, 2 a half.
---   narrowest  How wide the last part is, in pieces; the parts between narrow evenly.
---   msPerPart  The time allowed for each part, in milliseconds. The clock is this times the number of parts.
---              A skilled player needs about 0.5 s a part; raise it to make a check kinder.
+-- Skill checks (lockpicks, hotwiring, anything a script asks for): the sweet spot. Part of a bar is lit blue, and a
+-- spot somewhere inside the blue is hidden. The mouse (or a controller's right stick) slides the pick along the bar;
+-- it glows brighter and ticks faster the closer it gets. Holding it on the spot fills it, then the next spot is
+-- hidden in blue somewhere else. Moving the pick too fast inside the blue snaps it, and running out of time (the
+-- line under the bar is the clock) fails the check.
+--   spots      How many spots the player must find.
+--   area       How wide the blue is, in percent of the bar (5 to 60).
+--   widest     How wide the first spot is, in percent of the bar.
+--   narrowest  How wide the last spot is; the spots between narrow evenly.
+--   msPerSpot  The time allowed for each spot, in milliseconds. The clock is this times the number of spots.
+--              A skilled player needs about 1 s a spot; raise it to make a check kinder.
 -- A script picks one by name: exports.whip_core:SkillCheck('hard'). Add your own name here and scripts can use it.
-Config.SkillCheckHoldMs      = 196    -- How long the dot must stay on the lit part to fill it (ms)
-Config.SkillCheckMouseSpeed  = 1.0    -- How fast the mouse moves the dot: 2.0 is twice as fast.
+Config.SkillCheckHoldMs      = 300    -- How long the pick must stay on the spot to fill it (ms)
+Config.SkillCheckMouseSpeed  = 1.0    -- How fast the mouse moves the pick: 2.0 is twice as fast.
                                       -- The player's own GTA mouse sensitivity counts too.
 
 Config.SkillCheckDifficulty = {
-    -- 6 parts, three quarters down to a quarter: 3.9 s
-    easy   = { pieces = 4,  parts = 6,  widest = 3, narrowest = 1, msPerPart = 650 },
-    -- 12 parts, a half down to an eighth: 7.2 s
-    medium = { pieces = 8,  parts = 12, widest = 4, narrowest = 1, msPerPart = 600 },
-    -- 16 parts, a quarter down to a sixteenth: 9.2 s
-    hard   = { pieces = 16, parts = 16, widest = 4, narrowest = 1, msPerPart = 575 },
+    -- 3 spots, 9% of the bar down to 7%, in a blue 30% wide: 5 s
+    easy   = { spots = 3, area = 30, widest = 9,   narrowest = 7,   msPerSpot = 1650 },
+    -- 4 spots, 7% down to 5%, in a blue 27% wide: 5.8 s
+    medium = { spots = 4, area = 27, widest = 7,   narrowest = 5,   msPerSpot = 1450 },
+    -- 5 spots, 5.5% down to 3.5%, in a blue 24% wide: 6.8 s
+    hard   = { spots = 5, area = 24, widest = 5.5, narrowest = 3.5, msPerSpot = 1350 },
 }
 
--- The game whip's own lockpicks play (car and door lockpicks at medium, the ignition hack at hard): 'ring', the
--- check above, or the name of a game another resource adds (Whip.skillCheckGame). If that resource is not
--- running, the ring is played and the console says so.
-Config.LockpickGame = 'ring'
+-- The game whip's own lockpicks play (car and door lockpicks at medium, the ignition hack at hard): 'sweetspot',
+-- the check above, or the name of a game another resource adds (Whip.skillCheckGame). If that resource is not
+-- running, the sweet spot is played and the console says so.
+Config.LockpickGame = 'sweetspot'
 
 
 -- 11. Character select screen

@@ -2,7 +2,7 @@
 -- MOUSE SPEED PROBE — /mousedebug
 -- ============================================
 --
--- The skill check's dot can be fast for some players and slow for others. It reads GTA's
+-- The skill check's pick can be fast for some players and slow for others. It reads GTA's
 -- mouse look (1/2), which carries each player's own GTA sensitivity, and FiveM players set that
 -- anywhere from -60 to 100 (profile_mouseOnFootScale). This measures one five-second sweep three ways,
 -- so the fix is picked from numbers, not a guess:

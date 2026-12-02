@@ -437,8 +437,8 @@ function Settings.change(src, list)
         }
     end
 
-    -- SETTINGS THAT MUST AGREE WITH EACH OTHER (a skill check's widest part no wider than its
-    -- pieces): each changed entry with a `cross` check is asked about the values as they will be
+    -- SETTINGS THAT MUST AGREE WITH EACH OTHER (a skill check's widest spot no wider than its
+    -- blue): each changed entry with a `cross` check is asked about the values as they will be
     -- once this change is saved — this change's, else what is saved, else the default.
     local planned = {}
     for _, p in ipairs(plan) do planned[p.owner .. '\0' .. p.path] = { v = p.value } end

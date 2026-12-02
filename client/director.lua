@@ -1085,7 +1085,7 @@ RegisterNUICallback('directorBuilderLook', function(d, cb)
     if not FurnishBuilder.lookAt(d.id) then UI.Notify('It is not placed in the world yet', 'error', 3000) end
 end)
 
---- The skill check ring's settings at a difficulty (shared/skillcheck.lua), for the page to play itself.
+--- The sweet spot's settings at a difficulty (shared/skillcheck.lua), for the page to play itself.
 RegisterNUICallback('directorSkillLevel', function(d, cb)
     if not DirectorEditorOpen then cb({ ok = false, why = 'The Director is not open' }) return end
     local level, why = SkillCheckLevel(type(d) == 'table' and d.difficulty or nil)
