@@ -128,6 +128,14 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     const CAP_GROW_MS   = 350;    // its max-height transition, and #minimap3d's (minimap.css)
     const NOTIF_LINE_MS = 1000;
 
+    // A burst moves along: while another notice waits that will still be shown, the one up gets NOTIF_HURRY_MS (or
+    // NOTIF_HURRY_LAST_MS more, if it has been up that long already). The last keeps its whole time, and so does one
+    // on more than one line.
+    const NOTIF_HURRY_MS      = 1500;
+    const NOTIF_HURRY_LAST_MS = 400;
+    let capsuleShownAt = 0;         // the notice up: when its time started (performance.now())
+    let capsuleEndsAt  = 0;         // ...and when it ends
+
     let capsuleWrapped   = false;   // the notice up is on more than one line
     let capsuleShrinking = false;   // ...and on its way back down to one
     let capsuleWrapGen   = 0;       // a grow or shrink still waiting belongs to this notice
@@ -196,11 +204,13 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         el.classList.add(cls);
     }
 
-    /** Drain a notice's disc (its fill and ink, clipped away from the top) from full to empty over `ms`. */
-    function drainDisc(wipes, ms) {
+    /** Drain a notice's disc (its fill and ink, clipped away from the top) to empty over `ms`: from full, or with
+     *  `fromNow` from where it has got to. */
+    function drainDisc(wipes, ms, fromNow) {
         for (const w of wipes) {
+            const at = fromNow && /inset\(\s*([\d.]+)%/.exec(getComputedStyle(w).clipPath);
             w.style.transition = 'none';
-            w.style.clipPath = 'inset(0 0 0 0)';
+            w.style.clipPath = 'inset(' + (at ? at[1] : 0) + '% 0 0 0)';
             void w.offsetWidth;
             w.style.transition = 'clip-path ' + ms + 'ms linear';
             w.style.clipPath = 'inset(100% 0 0 0)';
@@ -329,10 +339,33 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     /** The notice's time from now, its disc draining over it: its duration, and NOTIF_LINE_MS for each line after
      *  the first. */
     function capsuleStart(data) {
-        const ms = (data.duration || 3000) + (capsuleLinesN - 1) * NOTIF_LINE_MS;
+        const whole = (data.duration || 3000) + (capsuleLinesN - 1) * NOTIF_LINE_MS;
+        const ms = capsuleLinesN > 1 ? whole : capsuleHurried(whole);
         if (capsuleTimer) clearTimeout(capsuleTimer);
         capsuleTimer = setTimeout(capsuleTimeUp, ms);
+        capsuleShownAt = performance.now();
+        capsuleEndsAt = capsuleShownAt + ms;
         drainDisc(capsuleWipes, ms);
+    }
+
+    /** `ms`, or NOTIF_HURRY_MS while another waits that will still be shown by then (pumpCapsule drops one older than
+     *  NOTIF_MAX_STALE_MS: cutting this one short for it would be for nothing). */
+    function capsuleHurried(ms) {
+        const short = Math.min(ms, NOTIF_HURRY_MS), goesAt = Date.now() + short;
+        return capsuleQueue.some((q) => goesAt - q.at <= NOTIF_MAX_STALE_MS) ? short : ms;
+    }
+
+    /** Another is waiting now: the notice up (on one line) goes NOTIF_HURRY_MS after it came, or NOTIF_HURRY_LAST_MS
+     *  from now if that has passed; never later than it would have. */
+    function capsuleHurry() {
+        if (!capsuleShowing || !capsuleTimer || capsuleMode() !== 'notify' || capsuleLinesN > 1) return;
+        const now = performance.now();
+        const end = Math.min(capsuleEndsAt, Math.max(capsuleShownAt + NOTIF_HURRY_MS, now + NOTIF_HURRY_LAST_MS));
+        if (end >= capsuleEndsAt - 1) return;
+        clearTimeout(capsuleTimer);
+        capsuleTimer = setTimeout(capsuleTimeUp, end - now);
+        capsuleEndsAt = end;
+        drainDisc(capsuleWipes, end - now, true);
     }
 
     /** The notice up came again: counted, its rim drawn on again, an error shaken, and its time from now. */
@@ -507,6 +540,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             capsuleQueue.push({
                 text: data.text, type: data.type, duration: data.duration, at: Date.now(), key: key, count: 1,
             });
+            capsuleHurry();
             return;
         }
 
