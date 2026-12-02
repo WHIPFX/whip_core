@@ -788,19 +788,6 @@
 
 /* ---- the notification ---- */
 
-/* A long notice's edge fades, registered so they ease in and out. */
-@property --cap-fade-l {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-}
-
-@property --cap-fade-r {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-}
-
 #capsuleNotifyText {
     /* The widest it opens to; ui.js reads it. */
     --cap-notify-max: 520px;
@@ -828,8 +815,7 @@
     transition:
         max-width 0.4s var(--ui-ease),
         margin 0.4s var(--ui-ease),
-        --cap-fade-l 0.4s var(--ui-ease),
-        --cap-fade-r 0.4s var(--ui-ease);
+        max-height 0.35s var(--ui-ease);
 }
 
 .mode-notify #capsuleNotifyText {
@@ -840,28 +826,20 @@
     margin-left: 4px;
 }
 
-/* A long notice slides along to its end (ui.js scrollCapsule sets the distance and time). */
+/* Inline-block, so ui.js can measure the line's width. */
 .cap-notify-line {
     display: inline-block;
 }
 
-#capsuleNotifyText.cap-long {
-    --cap-fade-r: 1em;
-    -webkit-mask-image: linear-gradient(to right,
-        transparent, #000 var(--cap-fade-l), #000 calc(100% - var(--cap-fade-r)), transparent);
-}
-
-#capsuleNotifyText.cap-moving {
-    --cap-fade-l: 1em;
-}
-
-#capsuleNotifyText.cap-at-end {
-    --cap-fade-r: 0px;
-}
-
-.cap-moving .cap-notify-line {
-    transform: translateX(var(--cap-scroll-x));
-    transition: transform var(--cap-scroll-ms) linear;
+/* A notice too long for one line wraps (ui.js capsuleGrow): once open to its widest, its box grows from one line to
+   all of them (--cap-lines-h), and back before it leaves. A little room over and under the lines for when they are
+   taller than the disc. */
+.mode-notify #capsuleNotifyText.cap-wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    max-height: var(--cap-lines-h, none);
 }
 
 /* A CAPSULE NOBODY CAN SEE CHANGES AT ONCE (capsule.js, .cap-snap): the HUD fading in for the

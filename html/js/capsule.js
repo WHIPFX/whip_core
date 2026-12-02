@@ -37,6 +37,8 @@ let _mode = 'stats';
 // Called whenever the capsule goes back to the gauges — ui.js uses it to show the notifications
 // that waited for it. See onCapsuleFree.
 const _freeListeners = [];
+// Called on every change, with the new mode. See onCapsuleMode.
+const _modeListeners = [];
 
 /** Which state is the capsule in right now? */
 export function capsuleMode() {
@@ -94,6 +96,10 @@ export function setCapsuleMode(mode) {
         container.classList.remove('cap-snap');     // ...and the next change animates again
     }
 
+    for (let i = 0; i < _modeListeners.length; i++) {
+        try { _modeListeners[i](mode); } catch (e) { console.error('[capsule] onCapsuleMode:', e); }
+    }
+
     if (mode === 'stats') {
         for (let i = 0; i < _freeListeners.length; i++) {
             try { _freeListeners[i](); } catch (e) { console.error('[capsule] onCapsuleFree:', e); }
@@ -104,6 +110,11 @@ export function setCapsuleMode(mode) {
 /** Run `fn` every time the capsule goes back to the gauges. */
 export function onCapsuleFree(fn) {
     if (typeof fn === 'function') _freeListeners.push(fn);
+}
+
+/** Run `fn(mode)` every time the capsule changes mode, before onCapsuleFree's. */
+export function onCapsuleMode(fn) {
+    if (typeof fn === 'function') _modeListeners.push(fn);
 }
 
 /**

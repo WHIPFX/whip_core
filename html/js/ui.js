@@ -2,7 +2,7 @@ import { NuiRouter } from './router.js';
 import { nuiCallback, escapeHtml as esc, setItemImage } from './utils.js';
 import { inv } from './core/inv-state.js';            // the radial's hotkeys wheel: pocket slots 1-5
 import { invItemDefs } from './core/item-defs.js';
-import { setCapsuleMode, capsuleMode, capsuleAvailable, onCapsuleFree } from './capsule.js';
+import { setCapsuleMode, capsuleMode, capsuleAvailable, onCapsuleFree, onCapsuleMode } from './capsule.js';
 import { loadingNow, onLoadingEnd } from './curtain.js';   // §1: notices wait out a load
 import { headerNoticeAvailable, showHeaderNotice, setHeaderNoticeFallback } from './inv-notice.js';   // §1: the inventory's and /whip's headers
 import { talkNoticeAvailable, talkNotice, setTalkNoticeFallback } from './shop-talk.js';             // §1: the shop screen's talk row
@@ -46,12 +46,14 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     // ========================================
 
     const notifContainer = document.getElementById('ui-notifications');
+    const statusHudEl    = document.getElementById('status-hud');
+    const capsuleBox     = document.getElementById('statusHudContainer');
     const capsuleBubble  = document.getElementById('capsuleBubble');
     // The glyph slot inside the bubble's disc. The disc, its white ring and its fill are static
     // markup — only the glyph and the tint are ever written. See renderToCapsule.
     const capsuleIcon    = capsuleBubble ? capsuleBubble.querySelector('.sh-icon') : null;
     const capsuleText    = document.getElementById('capsuleNotifyText');
-    // The line of words, which slides when a notice is too long.
+    // The line of words, measured for its width.
     const capsuleLine    = capsuleText ? capsuleText.querySelector('.cap-notify-line') : null;
     const MAX_NOTIFS = 5;
 
@@ -112,11 +114,17 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
      */
     const NOTIF_MAX_STALE_MS = 8000;
 
-    // A notice too long for the capsule holds still, scrolls to its end, then rests. A longer duration
-    // makes the rest longer.
-    const LONG_HOLD_MS  = 2000;
-    const LONG_REST_MS  = 2000;
-    const LONG_SPEED_EM = 3.5;   // about seven letters a second
+    // A notice too long for one line wraps once the capsule has opened to its widest: it grows upward onto more
+    // lines, the minimap going up with it, and comes back down before it leaves. It stays NOTIF_LINE_MS longer for
+    // each line after the first.
+    const CAP_OPEN_MS   = 400;    // #capsuleNotifyText's max-width transition (status-hud.css)
+    const CAP_GROW_MS   = 350;    // its max-height transition, and #minimap3d's (minimap.css)
+    const NOTIF_LINE_MS = 1000;
+
+    let capsuleWrapped   = false;   // the notice up is on more than one line
+    let capsuleShrinking = false;   // ...and on its way back down to one
+    let capsuleWrapGen   = 0;       // a grow or shrink still waiting belongs to this notice
+    let capsuleOneH      = 0;       // the words' box on one line (HUD px)
 
     /** Each type's drawn mark (js/glyphs.js): a tick, a cross, an i, a !, centred in their boxes. */
     const NOTIF_GLYPHS = { success: 'success', error: 'fail', info: 'info', warning: 'warning' };
@@ -265,59 +273,88 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
      * would build a fresh .sh-fill with no previous value and the colour would cut instead.
      */
     function renderToCapsule(data) {
-        const type = data.type || 'info';
+        const type = NOTIF_COLORS[data.type] ? data.type : 'info';
+        capsuleUnwrap();   // the last one's lines, before this one's width is read
 
         capsuleIcon.innerHTML = notifIcon(type);
-        capsuleBubble.style.setProperty('--cap-bubble-color', NOTIF_COLORS[type] || NOTIF_COLORS.info);
+        capsuleBubble.style.setProperty('--cap-bubble-color', NOTIF_COLORS[type]);
 
         // textContent, not innerHTML: this string can carry an item name a player chose.
         capsuleLine.textContent = String(data.text || '');
-        // Back to the start, unscrolled.
-        capsuleText.classList.remove('cap-long', 'cap-moving', 'cap-at-end');
 
         setCapsuleMode('notify');
         capsuleShowing = true;
 
-        const duration = data.duration || 3000;
+        const lines = capsuleLines();
         if (capsuleTimer) clearTimeout(capsuleTimer);
-        if (capsuleOverflows()) {
-            capsuleText.classList.add('cap-long');
-            capsuleTimer = setTimeout(() => scrollCapsule(duration), LONG_HOLD_MS);
-        } else {
-            capsuleTimer = setTimeout(finishCapsule, duration);
+        capsuleTimer = setTimeout(capsuleTimeUp, (data.duration || 3000) + (lines - 1) * NOTIF_LINE_MS);
+        capsuleWrapped = lines > 1;
+        if (capsuleWrapped) {
+            const gen = capsuleWrapGen;
+            setTimeout(() => { if (gen === capsuleWrapGen && capsuleMode() === 'notify') capsuleGrow(); }, CAP_OPEN_MS);
         }
     }
 
-    /** Is the notice too long for the capsule? Uses --cap-notify-max, as the box is still opening. */
-    function capsuleOverflows() {
+    /** How many lines the notice needs at the capsule's widest (--cap-notify-max: the box is still opening). */
+    function capsuleLines() {
         const cs = getComputedStyle(capsuleText);
         const room = parseFloat(cs.getPropertyValue('--cap-notify-max'))
             - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        return capsuleLine.offsetWidth > room;
+        return Math.max(1, Math.ceil(capsuleLine.offsetWidth / room));
     }
 
-    /** Slide a long notice to its end, then rest it there. */
-    function scrollCapsule(duration) {
-        if (capsuleMode() !== 'notify') { finishCapsule(); return; }
+    /** The minimap up by `px` on screen (css/minimap.css), or back. It sits right above the capsule in both skins. */
+    function setHudLift(px) {
+        document.documentElement.style.setProperty('--hud-lift', (px > 0.5 ? px.toFixed(1) : 0) + 'px');
+    }
 
+    /** The words onto every line they need. The capsule is placed by its bottom, so it grows upward, and the
+     *  minimap goes up as far (nothing while the lines still fit beside the disc). */
+    function capsuleGrow() {
+        capsuleShrinking = false;
+        capsuleText.classList.add('cap-wrap');
+        capsuleText.style.setProperty('--cap-lines-h', 'none');
+        const full = capsuleText.offsetHeight, grown = capsuleBox.offsetHeight;
         const cs = getComputedStyle(capsuleText);
-        const room = capsuleText.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        const over = capsuleLine.offsetWidth - room;
-        if (over <= 0) {
-            capsuleTimer = setTimeout(finishCapsule, Math.max(0, duration - LONG_HOLD_MS));
-            return;
-        }
-
-        const ms = Math.round(over / (parseFloat(cs.fontSize) * LONG_SPEED_EM) * 1000);
-        capsuleText.style.setProperty('--cap-scroll-x', -over + 'px');
-        capsuleText.style.setProperty('--cap-scroll-ms', ms + 'ms');
-        capsuleText.classList.add('cap-moving');
-
-        capsuleTimer = setTimeout(() => {
-            capsuleText.classList.add('cap-at-end');
-            capsuleTimer = setTimeout(finishCapsule, Math.max(LONG_REST_MS, duration - LONG_HOLD_MS - ms));
-        }, ms);
+        capsuleOneH = parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        capsuleText.style.setProperty('--cap-lines-h', capsuleOneH + 'px');
+        const one = capsuleBox.offsetHeight;   // (read, so the growing starts from one line)
+        capsuleText.style.setProperty('--cap-lines-h', full + 'px');
+        setHudLift((grown - one) * (parseFloat(getComputedStyle(statusHudEl).zoom) || 1));
     }
+
+    /** Back down to one line, the minimap with it, then `then`: if this is still the notice up. */
+    function capsuleShrink(then) {
+        const gen = capsuleWrapGen;
+        capsuleShrinking = true;
+        capsuleText.style.setProperty('--cap-lines-h', capsuleOneH + 'px');
+        setHudLift(0);
+        setTimeout(() => {
+            if (gen !== capsuleWrapGen) return;
+            capsuleUnwrap();
+            then();
+        }, CAP_GROW_MS);
+    }
+
+    /** One line and the minimap in its place, at once. */
+    function capsuleUnwrap() {
+        capsuleWrapGen++;
+        capsuleWrapped = false;
+        capsuleShrinking = false;
+        capsuleText.classList.remove('cap-wrap');
+        capsuleText.style.removeProperty('--cap-lines-h');
+        setHudLift(0);
+    }
+
+    /** The notice's time is up: a wrapped one comes back down to one line first. */
+    function capsuleTimeUp() {
+        capsuleTimer = null;
+        if (capsuleWrapped && capsuleMode() === 'notify') capsuleShrink(finishCapsule);
+        else finishCapsule();
+    }
+
+    // The capsule taken from a notice (the chat field outranks it): one line and the map back, now.
+    onCapsuleMode((mode) => { if (mode !== 'notify' && capsuleWrapped) capsuleUnwrap(); });
 
     /** The current capsule notification's time is up. */
     function finishCapsule() {
