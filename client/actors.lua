@@ -70,19 +70,9 @@ STEP.speedTo = function(_, w, s, left)
     w.speed = { mps = s.p.mps or 15.0, untilAt = GetGameTimer() + left }
 end
 
--- Everyone in it is told to get out as an NPC's own Get Out does (client/npcs.lua), this game's player too; another
--- player's ped is theirs to move. (TaskEveryoneLeaveVehicle leaves a whip NPC seated.)
-STEP.everyoneOut = function(veh)
-    local me = PlayerPedId()
-    for seat = -1, GetVehicleMaxNumberOfPassengers(veh) - 1 do
-        local ped = GetPedInVehicleSeat(veh, seat)
-        if ped and ped ~= 0 then
-            local p = IsPedAPlayer(ped)
-            if ped == me or not (p == true or p == 1) then TaskLeaveVehicle(ped, veh, 0) end
-        end
-    end
-    return { empty = true }
-end
+-- Everyone in it is taken out by the seat engine, from the server (server/actors.lua everyoneOut): every game's
+-- players and peds. This game watches for the seats to empty.
+STEP.everyoneOut = function() return { empty = true } end
 
 STEP.siren = function(veh, _, s)
     SetVehicleSiren(veh, s.p.on ~= false)

@@ -64,8 +64,9 @@
 --   ride    { net, seat }: it sits in that car's seat (a take's driver and passengers), seated again by every
 --           game that takes it over, and never knocked out. A list of TASKS that ends with it sat in a car (a Get In,
 --           a Drive To) gives it this ride too: it stays in the car until its next tasks get it out or the car's
---           Everyone Out lets it off (and gets out where the car is). A fight may take it out of the seat, to be seated
---           again after; one with `stay` (the seat engine's holds: server/seats.lua) fights from the seat instead
+--           Everyone Out does (the seat engine's Get Out, server/actors.lua: it stays where it got out). A fight may
+--           take it out of the seat, to be seated again after; one with `stay` (the seat engine's holds:
+--           server/seats.lua) fights from the seat instead
 --   job     the step of its TASKS it is on (Npcs.runTasks; the Director's Tasks, server/director/tasks.lua), or
 --           of its patrol (Npcs.setIdleTasks: IDLE TASKS, below)
 --
@@ -402,7 +403,7 @@ local TASK_HOOKS = {
             rec.x, rec.y, rec.z, rec.h = c.x, c.y, c.z, GetEntityHeading(rec.ent)
             rec.gate = nil
             -- Sat in a car where it got to (a Get In, a Drive To), it stays sat: it rides that car (the header's ride)
-            -- until its next tasks get it out (a step that ends a ride) or the car's Everyone Out lets it off. Without
+            -- until its next tasks get it out (a step that ends a ride) or the car's Everyone Out gets it out. Without
             -- the ride, its brain would stand it at its post: out of the car. The server's read of the ped can be a
             -- moment behind its game's, so a list that ended right on a Get In or a Sit In goes by that step's seat,
             -- and one that ended done on a Get Out is out: read as still in, it was put back in the car it just left.
@@ -1139,23 +1140,6 @@ function Npcs.setState(owner, npcId, patch, because)
     end
     bump(rec, 'changed')
     return true
-end
-
---- Every NPC riding the car `netId` is let off (its ride goes: an Everyone Out, server/actors.lua). Its brain is
---- pushed again.
-function Npcs.leaveRide(netId)
-    for _, rec in pairs(recs) do
-        if rec.ride and rec.ride.net == netId and not rec.gone then
-            rec.ride = nil
-            -- It gets out where the car is now: that is its post, so it does not walk back to where it got in.
-            if rec.ent and DoesEntityExist(rec.ent) then
-                local c = GetEntityCoords(rec.ent)
-                rec.x, rec.y, rec.z, rec.h = c.x, c.y, c.z, GetEntityHeading(rec.ent)
-                rec.gate = nil
-            end
-            bump(rec, 'ride over')
-        end
-    end
 end
 
 --- Start an NPC's tasks (the header's TASKS), in place of any it was running (those end 'stopped').

@@ -99,9 +99,14 @@ check('1 list over', brain.b.job == nil)
 check('1 rides the car, seat read', brain.b.ride and brain.b.ride.net == 900 and brain.b.ride.seat == 0)
 check('1 explain riding', Npcs.explain(id).state == 'riding')
 
--- 2. Everyone Out: let off, its post where it is now (not where it got in).
+-- 2. Everyone Out (the seat engine's one-step Get Out: server/actors.lua): its ride over, its post where it got out
+-- (not where it got in).
 PED.x, PED.y = 500.0, 600.0
-Npcs.leaveRide(900)
+assert(Npcs.runTasks('core', id, { steps = { { k = 'seat', t = 'getOut', timing = 'until', giveUpMs = 10000, p = {} } },
+                                   after = 'stop', fight = false }, { resolve = function() return {} end }))
+settle()
+PED.inVeh, PED.seat = 0, nil
+report('done')
 settle()
 check('2 ride gone', brain.b.ride == nil)
 check('2 post where it got out', brain.b.post.x == 500.0 and brain.b.post.y == 600.0)
