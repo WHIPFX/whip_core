@@ -47,6 +47,15 @@ function Seats.ask(source, entity, seat)
     TriggerClientEvent('whip_core:client:seatMove', source, NetworkGetNetworkIdFromEntity(entity), seat)
 end
 
+--- Put a player out of `seat` of the vehicle at once, beside it, by their own game (a Get In that could not pull them out:
+--- server/npcs.lua). Their game does it only while they still sit there.
+---@param source number
+---@param entity number
+---@param seat number  -1 the driver's
+function Seats.putOut(source, entity, seat)
+    TriggerClientEvent('whip_core:client:seatOut', source, NetworkGetNetworkIdFromEntity(entity), seat)
+end
+
 --- Let go of every claim `source` holds, and of any that have run out (so the table only ever holds
 --- the few claims made in the last few seconds).
 ---@param source number|nil  nil only sweeps the expired ones

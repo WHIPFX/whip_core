@@ -2988,8 +2988,8 @@ function otherTakes(w) {
         };
         const cardTake = (n) => {
             const d = ed.cards.get(n.type);
-            const f = d && d.props.find((y) => y.kind === 'take' && y.of);
-            return f && n.props && n.props[f.of] === x.id ? n.props[f.key] : undefined;
+            const f = d && n.props && d.props.find((y) => y.kind === 'take' && y.of && n.props[y.of] === x.id);
+            return f ? n.props[f.key] : undefined;
         };
         const task = list.map(stepTake).find(has);
         const card = ed.doc.nodes.map(cardTake).find(has);

@@ -24,6 +24,9 @@
 --   not start is undone (the ped is put back in its seat). It shows, so it is only the net under the
 --   two above.
 --
+-- And F at a car an NPC drives who cannot be pulled out (a Director rider) gets in beside them: GTA would only try to
+-- pull them out, and fail (besideDriver).
+--
 -- The Seats page, inside the wheel. Seats on the F1 wheel does not close
 -- it: the ring gives way to the vehicle's seats as slabs laid out like the car round the centre disc,
 -- two to a row (one behind another on a bike), each Free, Occupied or You (client/radial.lua's
@@ -230,6 +233,44 @@ local function checkEntry(ped)
     watchCancel(ped, veh)
 end
 
+-- ---- a driver who cannot be pulled out ----------------------------------------
+--
+-- F at a car whose driver is an NPC that cannot be pulled out (DontDragMeOutCar: a Director NPC riding a driving event's
+-- car, client/npcs.lua) does nothing in GTA: it goes for the driver's seat to pull them out, and that is refused. The
+-- player is sent to the free seat nearest them instead, by its own door, as F at an empty car's passenger door is
+-- (checkEntry). Whatever the Seats setting: it is how they get in at all.
+local FLAG_DONT_DRAG_OUT = 26   -- CPED_CONFIG_FLAG_DontDragMeOutCar (SetPedCanBeDraggedOut false)
+local SEAT_BONES = { [0] = 'seat_pside_f', [1] = 'seat_dside_r', [2] = 'seat_pside_r' }
+local besideOf = 0   -- the vehicle whose get-in was sent to a seat beside its driver, so it is sent once
+
+--- The free passenger seat nearest the ped (by its seat's bone; one with no bone after those with one), or nil.
+local function nearestFree(veh, ped)
+    local at = GetEntityCoords(ped)
+    local best, bestD = nil, math.huge
+    for s = 0, GetVehicleMaxNumberOfPassengers(veh) - 1 do
+        if seatFree(veh, s) then
+            local bone = SEAT_BONES[s] and GetEntityBoneIndexByName(veh, SEAT_BONES[s]) or -1
+            local d = bone ~= -1 and #(GetWorldPositionOfEntityBone(veh, bone) - at) or (1000.0 + s)
+            if d < bestD then best, bestD = s, d end
+        end
+    end
+    return best
+end
+
+local function besideDriver(ped)
+    local veh = GetVehiclePedIsTryingToEnter(ped)
+    if veh == 0 then besideOf = 0 return end
+    if veh == besideOf or GetSeatPedIsTryingToEnter(ped) ~= -1 then return end
+    local driver = GetPedInVehicleSeat(veh, -1)
+    if driver == 0 or IsPedAPlayer(driver) or not GetPedConfigFlag(driver, FLAG_DONT_DRAG_OUT, true) then return end
+    local seat = nearestFree(veh, ped)
+    if not seat then return end
+    besideOf = veh
+    local speed = (IsPedRunning(ped) or IsPedSprinting(ped)) and 2.0 or 1.0
+    TaskEnterVehicle(ped, veh, CANCEL_WATCH_MS, seat, speed, ENTER_RESUME | ENTER_NO_SLIDE, 0)
+    watchCancel(ped, veh)
+end
+
 --- A slide to the driver's seat whip did not start: put the ped back where it sits.
 local function backstop(ped)
     if moving or not GetIsTaskActive(ped, TASK_SEAT_SHUFFLE) then return end
@@ -244,6 +285,7 @@ end
 ---@param ped number
 ---@param inVehicle boolean  sitting in one (not just getting in)
 function Seats.tick(ped, inVehicle)
+    if not inVehicle then besideDriver(ped) end
     if not on() then return end
     assertFlags(ped)
     hold(inVehicle)
@@ -359,6 +401,18 @@ RegisterNetEvent('whip_core:client:seatMove', function(netId, seat)
         local ok, why = Seats.moveTo(veh, seat)
         if not ok and why then print(('[whip_core:seats] a move the server asked for, to seat %d: %s'):format(seat, why)) end
     end)
+end)
+
+-- The server putting the player out of a seat (server/seats.lua Seats.putOut): out at once, beside the vehicle, while
+-- they still sit in that seat.
+local LEAVE_TELEPORT = 16   -- TaskLeaveVehicle: out at once
+RegisterNetEvent('whip_core:client:seatOut', function(netId, seat)
+    netId, seat = math.tointeger(tonumber(netId)), math.tointeger(tonumber(seat))
+    if not netId or not seat or not NetworkDoesNetworkIdExist(netId) then return end
+    local veh = NetworkGetEntityFromNetworkId(netId)
+    local ped = PlayerPedId()
+    if veh == 0 or GetPedInVehicleSeat(veh, seat) ~= ped then return end
+    TaskLeaveVehicle(ped, veh, LEAVE_TELEPORT)
 end)
 
 -- ---- the Seats page of the F1 wheel -----------------------------------------------

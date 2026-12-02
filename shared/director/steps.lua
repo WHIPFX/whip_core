@@ -87,6 +87,11 @@ S.SEAT_N = { ['driver'] = -1, ['front passenger'] = 0, ['back left'] = 1, ['back
 local SEAT   = { key = 'seat', kind = 'select', label = 'Seat', options = { 'driver', 'front passenger', 'back left', 'back right', 'any free seat' },
                  default = 'driver' }
 local CAR    = { key = 'car', kind = 'world', worldKind = 'vehicle', label = 'Vehicle', required = true }
+-- Get In with a player in its seat: it sits in another free seat and moves over once its own is free, or it pulls them
+-- out (client/npcs.lua STEP.getIn).
+S.TAKEN_JACK = 'it pulls them out'
+local TAKEN  = { key = 'taken', kind = 'select', label = 'If a player sits there', options = { 'it waits in another seat', S.TAKEN_JACK },
+                 default = 'it waits in another seat', when = { key = 'seat', isnt = 'any free seat' } }
 
 -- GTA driving-style flags: normal stops for cars and lights, careful also slows round people, rushed swerves through
 -- traffic and runs the lights.
@@ -268,7 +273,7 @@ T('speech', { label = 'GTA Speech', group = 'act', kinds = NPC, timing = 'instan
 -- ---- Car (an NPC's) ----
 T('getIn', { label = 'Get In', group = 'car', kinds = NPC, timing = 'until', giveUp = 20, moves = true, endsRide = true,
     seatsIn = 'car', standingSkip = 'getting in a vehicle needs a vehicle a run makes',
-    fields = { CAR, SEAT } })
+    fields = { CAR, SEAT, TAKEN } })
 T('getOut', { label = 'Get Out', group = 'car', kinds = NPC, timing = 'until', giveUp = 10, moves = true, endsRide = true,
     fields = {} })
 T('warpIn', { label = 'Sit In (at once)', group = 'car', kinds = NPC, timing = 'instant', moves = true, endsRide = true,

@@ -1104,11 +1104,86 @@ local function withCar(w, p, fn)
     return false
 end
 
+-- GET IN WITH A PLAYER IN ITS SEAT (the step's If a player sits there), looked at every look of the watch, so a seat
+-- taken or let go of on the way is seen: it gets into another free seat and moves over once its own is free (by the
+-- next one, it slides; else it is put there), or none free, waits by the car. Or it pulls them out (GTA's jack), and
+-- if that has not worked in JACK_MS its game asks the server, which puts the player out (server/npcs.lua), and it is
+-- put in. A seat an NPC holds is GTA's to settle, as before.
+local JACK_MS       = 10000
+local MOVE_MS       = 3000      -- a slide over to its own seat that has not landed by then: put there
+local ENTER_RESUME  = 1         -- TaskEnterVehicle: carry on if interrupted
+local ENTER_JACK    = 8         -- TaskEnterVehicle: JackAnyone
+
+--- Is a player sitting in this seat?
+local function playerIn(car, n)
+    local p = GetPedInVehicleSeat(car, n)
+    return p ~= 0 and IsPedAPlayer(p)
+end
+
+--- A free seat of the car other than `skip`, or nil.
+local function otherFree(car, skip)
+    for s = -1, GetVehicleMaxNumberOfPassengers(car) - 1 do
+        if s ~= skip and IsVehicleSeatFree(car, s) then return s end
+    end
+    return nil
+end
+
+--- The seat a ped sits in, or nil.
+local function seatIn(car, ped)
+    for s = -1, GetVehicleMaxNumberOfPassengers(car) - 1 do
+        if GetPedInVehicleSeat(car, s) == ped then return s end
+    end
+    return nil
+end
+
 STEP.getIn = function(ped, w, s)
     local look = { waitCarUntil = GetGameTimer() + CAR_WAIT_MS }
     withCar(w, s.p, function(car)
-        TaskEnterVehicle(ped, car, 20000, seatOf(car, s.p.seatN or -1), 1.0, 1, 0)
-        look.inCar = car
+        local any = (s.p.seatN or -1) == -2
+        local want = seatOf(car, s.p.seatN or -1)
+        local jack = s.p.taken == DirectorSteps.TAKEN_JACK
+        local jobId = not w.preview and w.brain.job and w.brain.job.id or nil
+        local asked, jackAt, putOut, moveAt = nil, nil, false, nil
+        look.check = function()
+            if not DoesEntityExist(car) or not DoesEntityExist(ped) then return 'failed' end
+            local now = GetGameTimer()
+            local at = IsPedInVehicle(ped, car, false) and seatIn(car, ped) or nil
+            if at and (any or at == want) then return 'done' end
+            if at then
+                -- Sat in another seat to wait: over to its own once that is free.
+                if IsVehicleSeatFree(car, want) and (not moveAt or now - moveAt >= MOVE_MS) then
+                    local slide = not moveAt and math.floor((at + 1) / 2) == math.floor((want + 1) / 2)
+                    moveAt = now
+                    if slide then TaskShuffleToNextVehicleSeat(ped, car, 0) else SetPedIntoVehicle(ped, car, want) end
+                end
+                return nil
+            end
+            if not playerIn(car, want) then
+                if putOut and IsVehicleSeatFree(car, want) then
+                    SetPedIntoVehicle(ped, car, want)
+                elseif asked ~= want then
+                    asked = want
+                    TaskEnterVehicle(ped, car, 20000, want, 1.0, ENTER_RESUME, 0)
+                end
+                return nil
+            end
+            if jack then
+                if asked ~= 'jack' then
+                    asked, jackAt = 'jack', now
+                    TaskEnterVehicle(ped, car, 20000, want, 1.0, ENTER_RESUME | ENTER_JACK, 0)
+                elseif not putOut and jobId and now - jackAt >= JACK_MS then
+                    putOut = true
+                    TriggerServerEvent('whip_core:server:npcSeatHeld', w.id, w.netId, jobId)
+                end
+                return nil
+            end
+            local other = otherFree(car, want)
+            if other and asked ~= other then
+                asked = other
+                TaskEnterVehicle(ped, car, 20000, other, 1.0, ENTER_RESUME, 0)
+            end
+            return nil
+        end
     end)
     return look
 end

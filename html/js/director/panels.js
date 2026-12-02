@@ -724,6 +724,16 @@ export function repeatShown(ed, node, def, r) {
     return Math.min(rep.to, Math.max(last, (ed.repeatOpen && ed.repeatOpen[node.id + ':' + r]) || 0));
 }
 
+/** Is set `n` of a numbered set filled in, each of its fields written? The set before `from` is the card's first,
+ *  its keys without the number (Play Scripted Driving Event's car and take, before car2 and take2). */
+function setFilled(node, rep, n) {
+    if (n < 1) return true;
+    return rep.keys.every((k) => {
+        const v = node.props[k.replace('%d', n < rep.from ? '' : String(n))];
+        return typeof v === 'string' ? v.trim() !== '' : v !== undefined && v !== null;
+    });
+}
+
 // ---- Dialog Line's answers (opt1-opt4, each followed by its rules: server/director/nodes_world.lua) ----
 
 /** An answer: its number, its box, then its rules' gear (no rules line under it). The gear opens the
@@ -789,8 +799,12 @@ function fieldHtml(ed, node, f, t, v, lab) {
                 : textField(t, f.key, v, { label: lab, max: 64, placeholder: dflt || 'job key' });
         }
         case 'world': {
-            const opts = worldOptions(ed, f.worldKind, f.weaponsOnly === true);
-            const hint = opts.length ? '' : f.weaponsOnly ? 'place a Remote Control Firearm from the world builder\'s More' : `make one in the World tab`;
+            // (`withTakes`: only the vehicles with a driving event recorded, and the one picked, whatever it has now.)
+            const takes = f.withTakes === true;
+            const opts = worldOptions(ed, f.worldKind, f.weaponsOnly === true)
+                .filter(([id]) => !takes || id === v || takesOf(findWorld(ed.doc, id)).length > 0);
+            const hint = opts.length ? '' : f.weaponsOnly ? 'place a Remote Control Firearm from the world builder\'s More'
+                : takes ? 'record one on a vehicle\'s page: Scripted Driving Events' : `make one in the World tab`;
             return selectField(t, f.key, v, opts, { label: lab, hint, none: '— pick a placed thing —' });
         }
         case 'item':
@@ -1063,10 +1077,10 @@ function cardFields(ed, node, def) {
         const rp = repeatOf(def, f.key);
         if (rp) {
             const upTo = repeatShown(ed, node, def, rp.r);
-            if (rp.n <= upTo) html += propField(ed, node, f);
-            // (Its Add after the set's very last field, shown or not.)
+            if (rp.n <= upTo && holds(f.when, node.props, def.props)) html += propField(ed, node, f);
+            // (Its Add after the set's very last field, shown or not: with `filled`, once the last set shown is.)
             const lastKey = rp.rep.keys[rp.rep.keys.length - 1].replace('%d', rp.rep.to);
-            if (f.key === lastKey && upTo < rp.rep.to) {
+            if (f.key === lastKey && upTo < rp.rep.to && (!rp.rep.filled || setFilled(node, rp.rep, upTo))) {
                 html += `<button class="dr-add" data-act="repeat-add" data-id="${e(node.id)}" data-r="${rp.r}">${ICON.plus}${e(rp.rep.add)}</button>`;
             }
             continue;
@@ -3224,8 +3238,20 @@ export function writeField(ed, el) {
             if (gun && gun.model) obj.model = gun.model;
         }
     }
+    if (changed && el.dataset.t.startsWith('node:')) dropOtherTakes(ed, findNode(ed.doc, el.dataset.t.slice(5)), k);
     tidy(ed, el.dataset.t);
     return changed;
+}
+
+/** A card's vehicle changed (field `k`): the driving event picked in a take field of it (its `of`) goes, unless the
+ *  vehicle now picked has it. */
+function dropOtherTakes(ed, n, k) {
+    const def = n && ed.cards.get(n.type);
+    for (const f of def ? def.props : []) {
+        if (f.kind !== 'take' || f.of !== k || n.props[f.key] == null) continue;
+        const car = findWorld(ed.doc, n.props[k]);
+        if (!car || !takesOf(car).some((t) => String(t.id) === String(n.props[f.key]))) delete n.props[f.key];
+    }
 }
 
 /** A segmented key pressed. */
