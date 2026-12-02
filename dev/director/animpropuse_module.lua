@@ -30,10 +30,10 @@ end)
 local function reset() told, acts = {}, {} end
 local function n(id, t, props) return { id = id, type = t, v = 1, x = 0, y = 0, props = props or {} } end
 local function l(id, a, ap, b) return { id = id, from = { node = a, pin = ap }, to = { node = b, pin = 'in' } } end
-local function doc(anim)
+local function doc(anim, camera)
     local world = { { id = 'thing', kind = 'prop', layer = 'standing', label = 'Thing', def = { model = 'prop_atm_01', anim = anim,
         coords = { x = 10.0, y = 20.0, z = 30.0, heading = 0.0 } } } }
-    local nodes = { n('s', 'scenario.started'), n('u', 'prop.useAnim', { prop = 'thing', lineUp = 5 }),
+    local nodes = { n('s', 'scenario.started'), n('u', 'prop.useAnim', { prop = 'thing', lineUp = 5, camera = camera }),
                     n('w', 'scenario.succeed'), n('f', 'scenario.fail') }
     local links = { l('a', 's', 'out', 'u'), l('b', 'u', 'done', 'w'), l('c', 'u', 'failed', 'f') }
     return { format = 2, name = 'Use', description = '', vars = {}, comments = {}, world = world, nodes = nodes, links = links,
@@ -78,6 +78,7 @@ RegisterTestModule({
             assertEqual(acts[1].act.net, 101 + 10000, 'following the player\'s ped')
             local p = last('animPropPlay')
             assertTrue(p ~= nil and p.args[2].anim == 'tu_atm' and p.args[2].startAt == acts[1].act.at, 'theirs from the same moment')
+            assertTrue(p.args[2].camera == true, 'with the scene\'s camera unless the card turns it off')
             assertTrue(last('animPropOver') == nil, 'still held while it plays')
             ticks(4000 + 2500 + 600 + 200)
             assertTrue(last('animPropOver') ~= nil, 'let go once it is over')
@@ -126,9 +127,10 @@ RegisterTestModule({
             assertTrue(math.abs(p.at.y - 20.0) < 1e-6 and p.scene == nil, 'it sits from the seat itself; no scene')
             Director.deactivate('au_f', 'switched off')
             reset()
-            start('au_g', doc('tu_trolley'))
+            start('au_g', doc('tu_trolley', false))
             answer('there')
             p = last('animPropPlay').args[2]
+            assertTrue(p.camera == false, 'Scene camera off: their game is told so')
             assertTrue(p.scene ~= nil and math.abs(p.scene.x - 11.0) < 1e-6 and math.abs(p.scene.y - 22.0) < 1e-6
                 and math.abs(p.scene.heading - 90.0) < 1e-6, 'the scene\'s place on the prop')
             assertTrue(math.abs(p.at.y - 19.4) < 1e-6, 'from its start')

@@ -490,7 +490,8 @@ define({
 -- More, Animated props: shared/director/anim_props.lua) and uses it, as an NPC's Use Animated Prop task does. Their
 -- game walks them onto its spot with only the camera, chat and the pause menu working (client/anim_prop_use.lua) and
 -- says when they are there (not there within Lines up within, it puts them there); then the beat plays from one moment:
--- theirs on their game (client/anim_prop_actor.lua), the prop's on every game (DirectorNodes.playAnimProp). Finished
+-- theirs on their game (client/anim_prop_actor.lua), the prop's on every game (DirectorNodes.playAnimProp), and the
+-- camera move GTA made for the scene, where it has one, on theirs (Scene camera, on unless turned off). Finished
 -- when the beat is over; Could not when there is no player, the prop has no animation or is not in the world, or they
 -- die or leave on the way.
 
@@ -524,6 +525,8 @@ define({
         { key = 'prop', kind = 'world', worldKind = 'prop', animOnly = true, label = 'Animated prop', required = true },
         { key = 'lineUp', kind = 'number', label = 'Lines up within', hint = 'seconds; then they are put on its spot',
           min = 2, max = 120, default = 15 },
+        { key = 'camera', kind = 'bool', label = 'Scene camera', default = true,
+          hint = 'the camera move GTA made for it (a vault drill, a painting cut), where it has one' },
     },
     check = function(props, doc)
         local w = nil
@@ -570,7 +573,8 @@ define({
                                                                  net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src)) })
             if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(wid), tostring(w)) end
             TriggerClientEvent('whip_core:client:animPropPlay', src, token,
-                { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt })
+                { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt,
+                  camera = ctx:prop('camera') ~= false })
             SetTimeout(USE_LEAD_MS + lengthMs, function() if u.play.state == 0 then u.play:resolve(true) end end)
             Citizen.Await(u.play)
             local failed = u.failed

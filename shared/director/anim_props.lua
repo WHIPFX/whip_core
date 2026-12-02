@@ -27,7 +27,8 @@
 --     scene        { x, y, z, h }: the scene's origin in the prop's own space. Every clip of it is authored there.
 --     dict, clips  as above, each clip with `props` ({ [key] = clip }): what else plays beside the actor's clip, from
 --                  the same moment in the same place: 'self' the prop itself, one of its parts (a fridge's door), or
---                  one of its items
+--                  one of its items; and `cam`, the camera move GTA made for that clip (a player using it sees it:
+--                  client/anim_prop_use.lua)
 --     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
 --                  beat names it, gone when none does. One with `bone` has no clip (the game's own script holds it:
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
@@ -131,6 +132,16 @@ function A.items(id)
         if type(it) == 'table' and type(it.key) == 'string' and type(it.model) == 'string' then out[#out + 1] = it end
     end
     return out
+end
+
+--- Did GTA make a camera move for any clip of an entry's scene (a clip's `cam`)?
+function A.hasCamera(id)
+    local e = A.get(id)
+    if not e or type(e.scene) ~= 'table' or type(e.clips) ~= 'table' then return false end
+    for _, c in ipairs(e.clips) do
+        if type(c) == 'table' and type(c.cam) == 'string' and c.cam ~= '' then return true end
+    end
+    return false
 end
 
 --- How long an entry's beat lasts, in ms (0 for one with none).

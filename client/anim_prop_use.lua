@@ -6,12 +6,100 @@
 -- with only the camera, chat and the pause menu working (client/anim_prop_actor.lua's walk), and tells the server when
 -- they are there; the server names the beat's moment and their game plays it (the actor's play). It ends when the
 -- server says, and by itself with a death, a logout or when the time it was given is up: nothing the server fails to
--- say can leave a player held. The prop's side, on every game, is client/anim_props.lua.
+-- say can leave a player held. The prop's side, on every game, is client/anim_props.lua; the scene's own camera, on
+-- theirs, THE SCENE'S CAMERA below.
 
 local CONTROLS = { 0, 1, 2, 3, 4, 5, 6, 26, 79, 80, 199, 200, 245, 249 }   -- look, chat, pause (as Ride along's)
 local LOOK_MS  = 100
+local CAM_IN_MS = 600   -- the scene's camera eases in over this from the player's own
 
-local use = nil   -- { token, untilAt, anim (once it plays) }
+local use = nil   -- { token, untilAt, anim (once it plays), cam (its scene camera while one is up) }
+
+-- THE SCENE'S CAMERA (Scene camera on the card): GTA made some of these scenes with a camera move of their own (a vault
+-- drill, a painting cut: a clip's `cam`). While the player plays a clip that has one, it is on their screen as the game
+-- shows it: a local synchronized scene per clip at the scene's place, at the phase of the player's own clip. A clip
+-- without one gives the player's own camera back until one with one comes (the Fleeca drill's intro and outro have
+-- one, its drilling not). Never over a scripted camera something else has up (GetRenderingCam). Given back as arrivals
+-- give theirs back (client/arrival.lua): the player's camera taking over where the scene's looks; cut straight back
+-- for a dead player.
+
+--- The scene's camera given back to the player. Safe twice.
+local function camBack(u)
+    local c = u and u.cam
+    if not c then return end
+    u.cam = nil
+    if c.cam then
+        if c.shown then
+            local ped = PlayerPedId()
+            if PlayerIsDead or IsEntityDead(ped) then
+                RenderScriptCams(false, false, 0, true, false)
+            else
+                local camRot = GetCamRot(c.cam, 2)
+                SetGameplayCamRelativeHeading((camRot.z - GetEntityHeading(ped) + 540.0) % 360.0 - 180.0)
+                SetGameplayCamRelativePitch(camRot.x, 1.0)
+                ---@diagnostic disable-next-line: redundant-parameter -- renderingOptions, NativeDB's 4th: not in the natives' docs
+                StopRenderingScriptCamsUsingCatchUp(false, 0.0, 3, 0)
+            end
+        end
+        DestroyCam(c.cam, false)
+    end
+    for _, sid in pairs(c.scenes) do DisposeSynchronizedScene(sid) end
+end
+
+--- Which clip of the beat the player is playing, and how far into it (0..1): nil while none.
+local function playingClip(e, ped)
+    for i = #e.clips, 1, -1 do
+        local c = e.clips[i]
+        if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then return i, GetEntityAnimCurrentTime(ped, e.dict, c.clip) end
+    end
+    return nil
+end
+
+--- One frame of the scene's camera: on the clip the player plays, if that clip has one. False once it cannot be up
+--- (something else's scripted camera is on screen).
+local function camFrame(u, e, scene)
+    local i, phase = playingClip(e, PlayerPedId())
+    local c = i and e.clips[i]
+    if not (i and c and type(c.cam) == 'string') then
+        if u.cam and u.cam.shown then camBack(u) end
+        return true
+    end
+    if not u.cam then
+        if GetRenderingCam() ~= -1 then return false end
+        u.cam = { cam = CreateCam('DEFAULT_ANIMATED_CAMERA', true), scenes = {} }
+    end
+    local cs = u.cam
+    if cs.shown ~= i then
+        local sid = cs.scenes[i]
+        if not sid then
+            sid = CreateSynchronizedScene(scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0, (scene.heading or 0.0) + 0.0, 2)
+            SetSynchronizedSceneHoldLastFrame(sid, true)
+            SetSynchronizedSceneRate(sid, 0.0)   -- (where it is, the player's clip says)
+            cs.scenes[i] = sid
+        end
+        PlaySynchronizedCamAnim(cs.cam, sid, c.cam, e.dict)
+        if not cs.shown then RenderScriptCams(true, true, CAM_IN_MS, true, false) end
+        cs.shown = i
+    end
+    SetSynchronizedScenePhase(cs.scenes[i], (phase or 0.0) + 0.0)
+    return true
+end
+
+--- The scene's camera for this use's beat, while it lasts (its own thread).
+local function playCamera(u, play)
+    local e = DirectorAnimProps.get(play.anim)
+    if not (e and type(play.scene) == 'table' and DirectorAnimProps.hasCamera(play.anim)) then return end
+    CreateThread(function()
+        local ok, err = pcall(function()
+            while use == u do
+                if not camFrame(u, e, play.scene) then break end
+                Wait(0)
+            end
+        end)
+        if not ok then print(('[whip_core:animPropUse] the scene camera stopped: %s'):format(tostring(err))) end
+        camBack(u)
+    end)
+end
 
 --- The beat's clips stopped on the player (a scene's last one is held until something stops it). A scenario ends
 --- itself (client/anim_prop_actor.lua).
@@ -30,10 +118,11 @@ end
 --- Their controls back: the one way out (the server's word, a death, a logout, the time up). Safe twice.
 local function over()
     if not use then return end
-    local anim = use.anim
+    local u = use
     use = nil
     ControlBlocks.release('animPropUse')
-    stopClips(anim)
+    camBack(u)
+    stopClips(u.anim)
 end
 
 local function tell(token, how) TriggerServerEvent('whip_core:server:animPropUse', token, how) end
@@ -79,7 +168,8 @@ RegisterNetEvent('whip_core:client:animPropPlay', function(token, play)
         if use ~= u or PlayerIsDead then return nil end
         return PlayerPedId()
     end)
-    if look.failed then tell(token, 'failed') end
+    if look.failed then tell(token, 'failed') return end
+    if play.camera ~= false then playCamera(u, play) end
 end)
 
 RegisterNetEvent('whip_core:client:animPropOver', function(token)
@@ -97,5 +187,7 @@ AddEventHandler('whip_core:player:died', abandon)
 AddEventHandler('whip_core:player:logout', abandon)
 
 AddEventHandler('onResourceStop', function(res)
-    if res == GetCurrentResourceName() then ControlBlocks.release('animPropUse') end
+    if res ~= GetCurrentResourceName() then return end
+    ControlBlocks.release('animPropUse')
+    if use and use.cam and use.cam.shown then RenderScriptCams(false, false, 0, true, false) end
 end)
