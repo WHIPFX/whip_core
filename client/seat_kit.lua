@@ -39,8 +39,10 @@
 --   how       'walk' (default), or 'now': at once, beside its door.
 --   moving    'wait' (default): no further than its door until the vehicle has slowed to a stop. 'jump': out as it
 --             goes (GTA's bail). 'now': at once, beside it.
--- A walk still in after STUCK_MS (its door against a wall or another car) is out at once. A dead ped takes no task: it is
--- laid beside its door (a player by client/death.lua, as a pull from the seat is).
+-- A walk still in after STUCK_MS of the vehicle standing still (its door against a wall or another car) is out at once;
+-- a walk asked while still whose vehicle sets off, set to jump or now, does that instead; a bail out GTA does not take
+-- (from some seats or vehicles it will not) is out at once after JUMP_MS. A dead ped takes no task: it is laid beside
+-- its door (a player by client/death.lua, as a pull from the seat is).
 --
 -- CODES (shared/seat_rules.lua says each in words): taken, full, gone (the vehicle), wrecked, down (the ped is dead or
 -- dying), lost (the ped is gone), noSeat, cancelled (a player walked away from a walk in), slow.
@@ -62,7 +64,8 @@ local JACK_REACH_M   = 3.0
 local PUT_IN_MS      = 6000      -- the server put whoever sat there out: walked in from the door, or put in after this
 local SETTLE_MS      = 800       -- a seat clear this long (nobody in it, nobody on the way in) before anyone is put in
                                  -- it at once or moves over to it: never on top of an animation still playing
-local STUCK_MS       = 6000      -- a walk out still in after this: out at once
+local STUCK_MS       = 6000      -- a walk out still in after this (the vehicle still): out at once
+local JUMP_MS        = 2500      -- a bail out, or an out at once, still in after this: out at once (again)
 local RETRY_MS       = 2500      -- an NPC's get in that ended without it in is asked again after this
 local NATIVE_SEAT_FREE = 0x22AC59A870E6A669   -- IS_VEHICLE_SEAT_FREE(veh, seat, isTaskRunning)
 local FLAG_NO_SHUFFLE_TO_DRIVER = 184   -- client/seats.lua holds it on the player; a move to the wheel lifts it
@@ -457,6 +460,13 @@ local function outStep(j, now)
     end
     if j.asked == LEAVE_WALK and now - j.askedAt >= STUCK_MS then
         j.asked, j.askedAt = LEAVE_NOW, now   -- its door is blocked: out at once
+        TaskLeaveVehicle(ped, veh, LEAVE_NOW)
+        return nil
+    end
+    -- A bail out GTA did not take (it may not, from some seats or vehicles), or an out at once that did not land:
+    -- out at once, again until it does.
+    if (j.asked == LEAVE_JUMP or j.asked == LEAVE_NOW) and now - j.askedAt >= JUMP_MS then
+        j.asked, j.askedAt = LEAVE_NOW, now
         TaskLeaveVehicle(ped, veh, LEAVE_NOW)
     end
     return nil

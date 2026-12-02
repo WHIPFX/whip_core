@@ -32,7 +32,7 @@ end
 local function car(h, n, opts)
     opts = opts or {}
     cars[h] = { n = n, occ = {}, speed = 0.0, dead = false, model = opts.model or 1234, blocked = opts.blocked,
-                miss = opts.miss, inline = opts.inline }
+                miss = opts.miss, inline = opts.inline, noBail = opts.noBail }
     return h
 end
 local BONES = { seat_dside_f = vec(-0.5, 0.5, 0), seat_pside_f = vec(0.5, 0.5, 0),
@@ -126,7 +126,8 @@ local function world(ms)
             end
         elseif t and t.kind == 'leave' and P.veh ~= 0 and clock - t.at >= (t.flag == 0 and OUT_TAKES or 0) then
             local C = cars[P.veh]
-            if t.flag ~= 0 or (C.speed <= 1.0 and not C.blocked) then out(p) end
+            -- (A bail out a car will not have does nothing, as GTA from some seats.)
+            if (t.flag ~= 0 and not (t.flag == 4160 and C.noBail)) or (C.speed <= 1.0 and not C.blocked) then out(p) end
         elseif t and t.kind == 'slide' and clock - t.at >= SLIDE_TAKES then
             local C = cars[t.veh]
             local to = P.seat % 2 == 0 and P.seat - 1 or P.seat + 1
@@ -411,6 +412,14 @@ check('32 the same with wait: still in while it goes, never put out for a blocke
 cars[100].speed = 0.0
 how = play(job)
 check('32 it stops: out by its door', how == 'done' and lastOf('leave', 10)[4] == 0 and asked('leave', 10, 1))
+
+fresh() ped(10) car(100, 4, { noBail = true }) sit(10, 100, 0)
+cars[100].speed = 12.0
+job = SeatKit.out(10, { moving = 'jump' })
+how = play(job, 2000)
+check('33 a bail out GTA does not take: still in at first', how == nil and lastOf('leave', 10)[4] == 4160)
+how = play(job)
+check('33 then out at once', how == 'done' and lastOf('leave', 10)[4] == 16)
 
 -- ---- seats as the kit sees them ----
 
