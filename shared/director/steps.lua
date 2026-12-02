@@ -10,6 +10,8 @@
 -- THE FLAGS (each optional; a step without one is false):
 --   moves           takes it somewhere: one riding a car's deck lets go of the car first (client/npcs.lua)
 --   endsRide        gets it out of a car, or on its feet somewhere: a rider's ride is over (server/npcs.lua)
+--   leavesCar       done, it is out of any car: a list that ends on it gives it no ride, whatever the server's read of
+--                   the ped (a moment behind its game's) says (server/npcs.lua)
 --   faces           points it at its target: one riding a car turns to that (client/npcs.lua)
 --   previewAtCamera in the world builder's preview "the nearest player" is the free camera (client/director_preview)
 --   previewSkip     why the preview passes it over (it could hit you)
@@ -280,6 +282,7 @@ T('getIn', { label = 'Get In', group = 'car', kinds = NPC, timing = 'until', giv
     seatsIn = 'car', standingSkip = 'getting in a vehicle needs a vehicle a run makes',
     fields = { CAR, SEAT, TAKEN } })
 T('getOut', { label = 'Get Out', group = 'car', kinds = NPC, timing = 'until', giveUp = 10, moves = true, endsRide = true,
+    leavesCar = true,
     fields = { LEAVING } })
 T('warpIn', { label = 'Sit In (at once)', group = 'car', kinds = NPC, timing = 'instant', moves = true, endsRide = true,
     seatsIn = 'car', standingSkip = 'sitting in a vehicle needs a vehicle a run makes',

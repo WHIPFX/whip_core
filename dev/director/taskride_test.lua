@@ -123,6 +123,17 @@ report('done')
 settle()
 check('4 out: no ride after', brain.b.ride == nil and brain.b.job == nil)
 
+-- 4b. A Get Out done while the server's read is behind (still in seat 0): out, no ride. (Read as in, it was put back in
+-- the car it had just jumped out of.)
+assert(Npcs.runTasks('core', id, { steps = { { k = 'o', t = 'getOut', timing = 'until', giveUpMs = 10000, p = {} } }, after = 'stop' },
+                     { resolve = function() return {} end }))
+settle()
+PED.inVeh, PED.seat = 900, 0
+report('done')
+settle()
+check('4b out, the read behind: no ride after', brain.b.ride == nil and brain.b.job == nil)
+PED.inVeh, PED.seat = 0, nil
+
 -- 5. Get In that gave up (never in, no read): no ride.
 id = spawn()
 assert(Npcs.runTasks('core', id, getIn(1)))

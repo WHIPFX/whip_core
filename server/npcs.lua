@@ -387,6 +387,8 @@ local TASK_HOOKS = {
         local p = last and type(last.p) == 'table' and last.p or nil
         rec.seq.seated = d and d.seatsIn and p and p.carNet
             and { net = p.carNet, seat = p.seatN or -1, instant = last.timing == 'instant' } or nil
+        -- One that ends on a Get Out: done, it is out (ended).
+        rec.seq.leaves = d and d.leavesCar or nil
     end,
     -- Done with "it stops" (or stopped with `stay`), it stays where it got to: that is its post now, so it
     -- does not walk back to where it was made (not after a look round: `keepPost`). Then its patrol again, if
@@ -402,8 +404,9 @@ local TASK_HOOKS = {
             -- Sat in a car where it got to (a Get In, a Drive To), it stays sat: it rides that car (the header's ride)
             -- until its next tasks get it out (a step that ends a ride) or the car's Everyone Out lets it off. Without
             -- the ride, its brain would stand it at its post: out of the car. The server's read of the ped can be a
-            -- moment behind its game's, so a list that ended right on a Get In or a Sit In goes by that step's seat.
-            if rec.alive and not rec.ride then
+            -- moment behind its game's, so a list that ended right on a Get In or a Sit In goes by that step's seat,
+            -- and one that ended done on a Get Out is out: read as still in, it was put back in the car it just left.
+            if rec.alive and not rec.ride and not (seq.leaves and why == 'done') then
                 local s = seq.seated
                 local ride = seatNow(rec)
                     or (s and (s.instant or seq.reported == 'done') and { net = s.net, seat = s.seat } or nil)
