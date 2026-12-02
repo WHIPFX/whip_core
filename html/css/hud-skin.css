@@ -168,13 +168,14 @@
     box-shadow: var(--sh-disc-outline);
 }
 
-/* ---- the capsule: only while it holds something ---- */
+/* ---- the capsule: only while it holds something ----
+   A thin white line with a black edge outside it, as the gauges' rims and the map's frame have. */
 
 #status-hud.skin-black #statusHudContainer {
     min-width: 0px;   /* a length, so a notice's min-width eases from it (below) */
     background: #050608;
-    border: 3px solid #fff;
-    box-shadow: 0 0 0 2.5px #000, 0 4px 16px rgba(0, 0, 0, 0.5);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #000, 0 4px 16px rgba(0, 0, 0, 0.5);
     transition:
         background-color 0.4s var(--ui-ease),
         border-color 0.4s var(--ui-ease),
@@ -182,7 +183,10 @@
 }
 #status-hud.skin-black #statusHudContainer::before { display: none; }
 
+/* A notice's ground is the corner cards' glass. */
 #status-hud.skin-black #statusHudContainer.mode-notify {
+    background-color: var(--ui-surface);
+    box-shadow: 0 0 0 1px #000, 0 4px 20px rgba(0, 0, 0, 0.4);
     transition:
         background-color 0.4s var(--ui-ease),
         border-color 0.4s var(--ui-ease),
@@ -191,12 +195,12 @@
 }
 
 /* The command list out of the capsule's top (composer.css): the capsule's black in the same white rim,
-   open at the bottom and down over the capsule's 3px top rim, so the rim opens where the two meet. No
+   open at the bottom and down over the capsule's 2px top rim, so the rim opens where the two meet. No
    black edge round it: a shadow's spread would cut a notch in the capsule's rim beside the join. */
 #status-hud.skin-black #capsuleSuggestions {
-    bottom: calc(100% - 3px);
+    bottom: calc(100% - 2px);
     background: #050608;
-    border: 3px solid #fff;
+    border: 2px solid #fff;
     border-bottom: none;
 }
 
