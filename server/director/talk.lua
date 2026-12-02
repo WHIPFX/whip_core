@@ -12,9 +12,8 @@
 -- anything else closes it, the NPC saying its parting line over its head (leave), unless the outcome goes straight to
 -- a line of its own above the NPC (a card with saysAbove: NPC /me).
 --
--- A question on the screen (Multiple Choice: DirectorTalk.ask) is the same capsule's `screen` kind, with no NPC. Its
--- answers come back the same way; it is kept apart from the conversations above (run.asks, not run.convs), so a
--- talking card never carries it on, and it never cuts into a conversation the player is having.
+-- A question on the screen (Multiple Choice: DirectorTalk.ask) is kept apart from the conversations above (run.asks,
+-- not run.convs), so a talking card never carries it on.
 
 DirectorTalk = {}
 

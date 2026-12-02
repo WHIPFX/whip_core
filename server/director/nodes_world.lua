@@ -418,12 +418,8 @@ define({
 -- Multiple Choice
 -- ============================================
 
--- A Dialog Line with no NPC: a question and up to four answers on the player's screen, flat in the bottom capsule
--- (Conversations' `screen`: DirectorTalk.ask), answered with the same keys. Each answer is an outcome, with a Dialog
--- Line's rules (Only if, Costs, Offered, Works). Asked of the player the trigger carries (Director.playerOf), else, once
--- there is one, the run's first player. It never cuts into a conversation they are having and is not asked while they
--- are down: it is asked once they can answer. The inventory or the phone only puts it away until it closes
--- (client/conversations.lua). Gives up after: No answer.
+-- A Dialog Line with no NPC (DirectorTalk.ask): each answer an outcome, with a Dialog Line's rules. Asked of the player
+-- the trigger carries, else the run's first; not while they are talking or down, but as soon as they can answer.
 
 local CHOICE_PINS = { timeout = ANSWER_PINS.timeout }
 for i = 1, 4 do

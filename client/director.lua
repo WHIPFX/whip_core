@@ -1166,9 +1166,8 @@ RegisterNUICallback('directorVehicleModel', function(d, cb)
     cb({ ok = true, model = name })
 end)
 
---- A vehicle model's seats, for Force Player(s) Change Vehicle Seat's Seats (the server cannot count them): { ok, seats
---- (the driver's counted), bike }, or { ok = false, why }. The model is loaded a moment to read them unless it is in
---- already (a wait), then let go; each model is read once.
+--- A vehicle model's seats, which only a game can count (Force Player(s) Change Vehicle Seat): { ok, seats (the
+--- driver's counted), bike }, or { ok = false, why }. Loads the model a moment if it is not in (a wait); once a model.
 local seatsRead = {}
 RegisterNUICallback('directorVehicleSeats', function(d, cb)
     local name = type(d) == 'table' and type(d.model) == 'string' and d.model:lower():match('^%s*([%w_]+)%s*$') or nil

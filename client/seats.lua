@@ -37,9 +37,6 @@
 --
 -- Moving at speed is allowed, and so is a locked car. Downed players have no wheel and the
 -- server refuses them; the page closes the wheel when they go down or leave the vehicle.
---
--- The server can ask for a move too (whip_core:client:seatMove, from server/seats.lua Seats.ask: a Director card).
--- It is made the same way, Seats.moveTo, claim and all.
 
 Seats = {}
 
@@ -347,9 +344,8 @@ local function firstFree(veh)
     return nil
 end
 
--- The server asking for a move (server/seats.lua Seats.ask: the Director's Force Player(s) Change Vehicle Seat), made
--- as a pick on the Seats page is, the claim included. -2 is any free seat (two players swapping: one makes way first).
--- A refusal is not said: the player did not ask, and the server watches the seat.
+-- The server asking for a move (server/seats.lua Seats.ask), made as a pick on the Seats page is. A refusal is not
+-- said: the player did not ask.
 RegisterNetEvent('whip_core:client:seatMove', function(netId, seat)
     netId, seat = math.tointeger(tonumber(netId)), math.tointeger(tonumber(seat))
     if not netId or not seat or not NetworkDoesNetworkIdExist(netId) then return end

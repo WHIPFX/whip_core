@@ -55,12 +55,9 @@
 -- ruler between the line and the answers: the prices asked so far, how close each came, where the other side's
 -- limit can still be. Its answer that takes an amount moves along the ruler (client/conversations.lua).
 --
--- ON THE SCREEN (`screen = true`): a conversation with no speaker. Its line and answers are drawn flat in the bottom
--- capsule (html/js/conversation-screen.js) and answered with the same keys: the Director's Multiple Choice ("Shots
--- inside: go in, or stay in the car?"). The owner opens it, so it needs no press (no fromUse) and has no speaker (no
--- npcId or netId) and no distance to keep. It is a line and its answers: no team page, haggle or typed amount.
--- Nobody else sees it (no /me bubbles). Walking off does not end it, and a screen that takes the keys (the inventory,
--- the phone) only puts it away until that closes (client/conversations.lua); the rest ends it as any other.
+-- ON THE SCREEN (`screen = true`): a conversation with no speaker, drawn flat in the bottom capsule and answered with
+-- the same keys (the Director's Multiple Choice). The owner opens it: no press (fromUse), no npcId or netId, no
+-- distance, and no bubbles for others. A line and its answers only: no team page, haggle or typed amount.
 
 Conversations = {}
 

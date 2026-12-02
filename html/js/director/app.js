@@ -325,8 +325,7 @@ function askPedOpts(model) {
 }
 ed.askPedOpts = askPedOpts;
 
-/** A vehicle model's seats, for Force Player(s) Change Vehicle Seat's Seats (panels.js seatMovesField): asked of the
- *  game once a model (client/director.lua: the server cannot count them), the page drawn again with them. */
+/** A vehicle model's seats (panels.js seatMovesField), asked of the game once a model, the page drawn again with them. */
 const vehSeatsAsking = new Set();
 function askVehSeats(model) {
     if (!model || ed.vehSeats[model] || vehSeatsAsking.has(model)) return;

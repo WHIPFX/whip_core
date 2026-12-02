@@ -2,14 +2,9 @@
 // A CONVERSATION ON THE SCREEN — a line and up to four answers, bottom centre (css/ui.css §9 has the look)
 // ========================================
 //
-// What client/conversations.lua shows for a conversation with no speaker (server/conversations.lua `screen`: the
-// Director's Multiple Choice). It is the NPC's dialog capsule (interact3d/dialog.html) laid flat: the title over the
-// line, then the answers numbered in a 2x2 grid, the selected one lit, all of them dimmed while an answer waits for the
-// server. It is a part of the bottom hint capsule (hint.js `conv`), so a bar, item notices and the hotbar sit beside it
-// rather than on it.
-//
-// It takes no keys: Lua's prompt does (the scroll wheel and E, the number keys, the D-pad and A on a pad) and says
-// where the selection is (convScreenSel), which moves a class and never the layout. Words go in with textContent.
+// A conversation with no speaker (server/conversations.lua `screen`: the Director's Multiple Choice), drawn as the NPC
+// dialog capsule laid flat, a part of the bottom hint capsule (hint.js `conv`) so the hotbar and bars sit beside it.
+// It takes no keys: client/conversations.lua's prompt does, and says where the selection is (convScreenSel).
 
 import { NuiRouter } from './router.js';
 import { setPartNode, removePart } from './hint.js';

@@ -861,8 +861,7 @@ function fieldHtml(ed, node, f, t, v, lab) {
 
 // ---- where each seat's player goes (kind 'seatMoves': Force Player(s) Change Vehicle Seat, server/director/nodes_cars.lua) ----
 
-/** A seat's name by GTA's number (-1 the driver's) in a vehicle of `count` seats; a bike's are its rider's and pillion's.
- *  (Check and a run's log say a car's: fields.lua seatName.) */
+/** A seat's name by GTA's number (-1 the driver's) in a vehicle of `count` seats. (Check says a car's: fields.lua.) */
 function seatName(seat, count, bike) {
     if (seat === -1) return bike ? 'Rider' : 'Driver';
     if (seat === 0) return bike ? 'Pillion' : 'Front right';
@@ -877,9 +876,8 @@ function vehicleModels(w) {
     return w.def && typeof w.def.model === 'string' && w.def.model ? [w.def.model] : [];
 }
 
-/** For each seat the vehicle has, where whoever sits there goes: "If in Driver, move to…", Stay or another of its seats.
- *  Its seats are asked of the game (app.js askVehSeats: the server cannot count them); a random vehicle's are those of
- *  its model with the most. A move saved for a seat it has not got (its model changed since) still shows, to undo. */
+/** "If in Driver, move to…" for each seat the vehicle has (app.js askVehSeats; a random vehicle: its model with the
+ *  most). A move saved for a seat it has not got still shows, to undo. */
 function seatMovesField(ed, node, f, lab) {
     const car = f.of ? findWorld(ed.doc, node.props[f.of]) : null;
     const say = (text) => `<div class="dr-row">${label(lab)}<div class="dr-none">${e(text)}</div></div>`;

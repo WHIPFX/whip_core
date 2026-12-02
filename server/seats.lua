@@ -16,9 +16,8 @@
 -- move: a lock is about getting in, and these players are in. Moving at speed is allowed.
 -- A downed player is refused by SecureCallback itself (no `whileDead`).
 --
--- THE SERVER CAN ASK FOR A MOVE (Seats.ask: the Director's Force Player(s) Change Vehicle Seat). The player's game
--- makes it as it makes a pick on the Seats page, this claim included, so a forced move and a player's own can never
--- take one seat twice. Nothing comes back: whoever asked watches the seat (Seats.seatOf).
+-- THE SERVER CAN ASK FOR A MOVE (Seats.ask). The player's game makes it through this claim too, so a forced move and a
+-- player's own never take one seat twice.
 
 Seats = {}
 
@@ -39,9 +38,8 @@ local function seatIn(entity, ped)
 end
 Seats.seatOf = seatIn
 
---- Ask a player's game to move them to `seat` of `entity`, the vehicle they are in, as if they had picked it on the
---- wheel's Seats page (client/seats.lua: the claim above, then GTA's slide or the put). -2 is any free seat. Their
---- game refuses what the page would (a taken seat, one the vehicle has not got) and says nothing to them.
+--- Ask a player's game to move them to `seat` (-2: any free one) of the vehicle they are in, as a pick on the Seats
+--- page does. Nothing comes back: watch the seat (Seats.seatOf).
 ---@param source number
 ---@param entity number
 ---@param seat number  -1 the driver's

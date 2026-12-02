@@ -221,12 +221,8 @@ define({
 
 -- ---- Force Player(s) Change Vehicle Seat ----------------------------------------------------------------------------
 --
--- For each seat of the run's vehicle, where whoever sits in it goes. Each of the run's players in a seat that moves is
--- moved by their own game, as a pick on the wheel's Seats page is (server/seats.lua Seats.ask), and the card watches
--- the seats from here. A seat is asked for once it is free, so a chain (driver to front right, front right to back
--- left) goes one after another; players who swap (driver and front right, each to the other's) are a ring no free seat
--- opens, so one of them makes way through a free seat. A seat held by someone staying (an NPC, a player whose seat
--- stays, someone not in the run) is not going to free: that move is not made, nor one waiting on its seat in turn.
+-- Each of the run's players in a seat that moves is moved by their own game (server/seats.lua Seats.ask); the card
+-- watches the seats from here and asks for each once it is free.
 
 local SEAT_LOOK_MS = 250   -- how often the seats are looked at
 local SEAT_TRIES   = 20    -- looks a move asked of a player's game has to land in (5 s: a slide is about 2 s, then the seat replicates)
@@ -278,8 +274,7 @@ define({
             return Seats.seatOf(ent, ped)
         end
 
-        -- Each of the run's players in a seat that moves: { src, start, from (where it is now), to, tries (while its
-        -- game is asked), via (asked to a free seat first, making way), done }.
+        -- { src, start, from (where it is now), to, tries (while its game is asked), via (making way for a swap), done }
         local todo = {}
         for _, src in ipairs(ctx:players()) do
             local at = seatOf(src)
@@ -327,8 +322,8 @@ define({
                     end
                 end
             end
-            -- A seat someone staying holds is not going to free: that move is not made, nor one waiting on its seat in
-            -- turn (round again until none changes).
+            -- A seat someone staying holds (an NPC, a player whose seat stays) will not free: that move is not made,
+            -- nor one waiting on its seat in turn.
             local settled = false
             while not settled do
                 settled = true
@@ -342,7 +337,8 @@ define({
                     end
                 end
             end
-            -- Asked for once its seat is free, by one at a time (two sent to one seat: the second finds it taken).
+            -- A free seat, asked for by one at a time (two sent to one seat: the second finds it taken). A chain goes
+            -- one move after another this way.
             local wanted, open, asked = {}, false, false
             for _, m in ipairs(todo) do
                 if not m.done and m.tries and not m.via then wanted[m.to] = true end
@@ -359,8 +355,8 @@ define({
             end
             if not open then return failed and 'failed' or 'out' end
             if not asked then
-                -- Every one left waits on a seat another of them holds: some of them swap. Following whose seat each
-                -- waits for comes round to one of those, who makes way through a free seat.
+                -- Every one left waits on a seat another of them holds: a swap. Following whose seat each waits for
+                -- comes round to one of the swappers, who makes way through a free seat.
                 local m = nil
                 for _, x in ipairs(todo) do
                     if not x.done then m = x break end

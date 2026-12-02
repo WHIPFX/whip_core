@@ -316,8 +316,7 @@ K('take', { card = true, step = true,
         return n
     end })
 
---- A seat by GTA's number (-1 the driver's) as Check and a run's log say it: a car's four, then "Seat 5" on. The page
---- names a bike's its rider's and pillion's (panels.js seatName).
+--- A seat by GTA's number (-1 the driver's), as Check and a run's log say it (the page's own: panels.js seatName).
 function F.seatName(seat)
     if seat == -1 then return 'Driver' end
     if seat == 0 then return 'Front right' end
@@ -326,8 +325,7 @@ function F.seatName(seat)
     return 'Seat ' .. tostring((tonumber(seat) or 0) + 2)
 end
 
---- A seat map's moves (the kind below) as numbers, { [from] = to }: what is not a seat GTA can have, or a seat to
---- itself, left out.
+--- A seat map's moves as numbers, { [from] = to }, anything else left out.
 function F.seatMoves(v)
     local out = {}
     for k, to in pairs(type(v) == 'table' and v or {}) do
@@ -337,9 +335,8 @@ function F.seatMoves(v)
     return out
 end
 
--- Where whoever sits in each seat goes, by GTA's seat numbers as text ({ ['-1'] = '0' }: the driver to the front right),
--- a seat that stays left out (Force Player(s) Change Vehicle Seat: nodes_cars.lua). The vehicle's own seats are the
--- page's to offer, asked of the game (the server cannot count them): here only that each is a seat GTA can have.
+-- Where whoever sits in each seat goes, GTA's seat numbers as text ({ ['-1'] = '0' }: the driver to the front right), a
+-- seat that stays left out (nodes_cars.lua vehicle.seats). Only the page knows the vehicle's own seats.
 K('seatMoves', { card = true,
     check = function(f, v)
         if type(v) ~= 'table' then return name(f) .. ' are not readable' end
