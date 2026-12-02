@@ -54,6 +54,12 @@
     margin-left: 0;
 }
 
+/* A notice opens from its disc. Nothing is behind the gauges in this skin, so they go at once rather than folding,
+   and the capsule grows from the disc to the gauges' width (capsule.js's min-width, eased below) as the words open. */
+#status-hud.skin-black .mode-notify #statusHudStats > .sh-stat {
+    transition: width 0s, margin 0s, opacity 0.12s ease, transform 0.12s ease;
+}
+
 /* The rim. A conic gradient cut to a ring: white up to the level, the track after it. */
 #status-hud.skin-black #statusHudStats > .sh-stat:not(.icon-only)::after,
 .sh-copy.skin-black > .sh-stat:not(.icon-only)::after {
@@ -165,6 +171,7 @@
 /* ---- the capsule: only while it holds something ---- */
 
 #status-hud.skin-black #statusHudContainer {
+    min-width: 0px;   /* a length, so a notice's min-width eases from it (below) */
     background: #050608;
     border: 3px solid #fff;
     box-shadow: 0 0 0 2.5px #000, 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -174,6 +181,14 @@
         box-shadow 0.4s var(--ui-ease);
 }
 #status-hud.skin-black #statusHudContainer::before { display: none; }
+
+#status-hud.skin-black #statusHudContainer.mode-notify {
+    transition:
+        background-color 0.4s var(--ui-ease),
+        border-color 0.4s var(--ui-ease),
+        box-shadow 0.4s var(--ui-ease),
+        min-width 0.4s var(--ui-ease);
+}
 
 /* The command list out of the capsule's top (composer.css): the capsule's black in the same white rim,
    open at the bottom and down over the capsule's 3px top rim, so the rim opens where the two meet. No

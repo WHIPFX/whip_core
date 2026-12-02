@@ -305,6 +305,11 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         setCapsuleMode('notify');
         capsuleShowing = true;
 
+        // The words open to their own width, so the opening lasts the whole 0.4 s.
+        const cs = getComputedStyle(capsuleText);
+        capsuleText.style.setProperty('--cap-open', Math.min(parseFloat(cs.getPropertyValue('--cap-notify-max')),
+            capsuleLine.offsetWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 'px');
+
         // Its count (it came again while it waited: uiNotify), its rim drawn on, an error shaken.
         capsuleKey = notifKey(type, data.text);
         capsuleTimes = data.count > 1 ? data.count : 1;
