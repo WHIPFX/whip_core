@@ -11,13 +11,29 @@
 local CONTROLS = { 0, 1, 2, 3, 4, 5, 6, 26, 79, 80, 199, 200, 245, 249 }   -- look, chat, pause (as Ride along's)
 local LOOK_MS  = 100
 
-local use = nil   -- { token, untilAt }
+local use = nil   -- { token, untilAt, anim (once it plays) }
+
+--- The beat's clips stopped on the player (a scene's last one is held until something stops it). A scenario ends
+--- itself (client/anim_prop_actor.lua).
+local function stopClips(anim)
+    local e = anim and DirectorAnimProps.get(anim)
+    if not e or type(e.clips) ~= 'table' then return end
+    local ped = PlayerPedId()
+    for _, c in ipairs(e.clips) do
+        local dict = type(c.dict) == 'string' and c.dict or e.dict
+        if type(dict) == 'string' and type(c.clip) == 'string' and IsEntityPlayingAnim(ped, dict, c.clip, 3) then
+            StopAnimTask(ped, dict, c.clip, 2.0)
+        end
+    end
+end
 
 --- Their controls back: the one way out (the server's word, a death, a logout, the time up). Safe twice.
 local function over()
     if not use then return end
+    local anim = use.anim
     use = nil
     ControlBlocks.release('animPropUse')
+    stopClips(anim)
 end
 
 local function tell(token, how) TriggerServerEvent('whip_core:server:animPropUse', token, how) end
@@ -58,6 +74,7 @@ end)
 RegisterNetEvent('whip_core:client:animPropPlay', function(token, play)
     local u = use
     if not u or u.token ~= token or type(play) ~= 'table' then return end
+    u.anim = type(play.anim) == 'string' and play.anim or nil
     local look = AnimPropActor.play(PlayerPedId(), play, function()
         if use ~= u or PlayerIsDead then return nil end
         return PlayerPedId()

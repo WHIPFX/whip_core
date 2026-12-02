@@ -27,7 +27,7 @@ local GRACE_S = 1.0    -- a beat counts as under way from this before its start 
 
 local acts = {}        -- [wireId] = { [index] = { a, at, net } }, as the server sent them
 local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO,
-                       --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity } }
+                       --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity }, dict }
 local loadingModel = {}
 local loadingDict = {}
 
@@ -138,6 +138,7 @@ local function putScene(wireId, index, e, st, t, over)
         for key, it in pairs(st.items) do dropEntity(it); st.items[key] = nil end
     end
     if t < 0 or not dictReady(e.dict) then return end
+    st.dict = e.dict   -- (let go of as the beat is taken back: resetScene)
     local i, phase = DirectorAnimProps.clipAt(st.act.a, t)
     local obj, piece = PropSets.pieceOf(wireId, index)
     if not i or not obj or not piece then return end
@@ -223,7 +224,8 @@ local function resetScene(wireId, index, st)
         end
     end
     for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
-    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed = nil, nil, nil, nil
+    if st.dict then RemoveAnimDict(st.dict) end
+    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict = nil, nil, nil, nil, nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and

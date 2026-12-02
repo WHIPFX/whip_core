@@ -26,6 +26,7 @@ local ON_M, FACE_DEG = 0.15, 12.0       -- on its spot: this near, facing its wa
 local STUCK_MS, STUCK_M = 3000, 0.25    -- no nearer by this in this long: stuck
 local SNAP_M, FADE_M = 0.6, 1.5         -- the beat finds it this near its spot: moved there; this far: faded there
 local EXIT_MS = 2500                    -- a scenario's own way out, once its time is up
+local RELEASE_MAX_MS = 60000            -- a scene's dictionary is let go of by this long after its beat, held or not
 local GAIT = { walk = 1.0, run = 2.0, sprint = 3.0 }
 -- A scene's clip: held at its end, the ped where the clip has it rather than where physics would push it, from the
 -- clip's own start in the scene (AF_HOLD_LAST_FRAME | AF_OVERRIDE_PHYSICS | AF_EXTRACT_INITIAL_OFFSET).
@@ -175,8 +176,8 @@ function AnimPropActor.play(ped, p, still)
     end
     local scene = kind == 'scene' and type(p.scene) == 'table' and p.scene or nil
     look.check = function() return Clock.now() >= endAt and 'done' or nil end
-    CreateThread(function()
-        if not LoadAnimDict(e.dict, 3000) then look.failed = true return end
+    --- Each clip from its moment; returns as soon as the actor is let go of.
+    local function clips()
         ped = still()
         if not ped then return end
         if Clock.now() < startAt then onSpot(ped, p.at) end
@@ -200,6 +201,24 @@ function AnimPropActor.play(ped, p, still)
                 end
             end
         end
+    end
+    CreateThread(function()
+        if not LoadAnimDict(e.dict, 3000) then look.failed = true return end
+        clips()
+        -- Its dictionary let go of once the ped plays none of its clips (it holds the last one until its next task),
+        -- or it is let go of.
+        local giveUpAt = endAt + RELEASE_MAX_MS
+        while Clock.now() < giveUpAt do
+            ped = still()
+            if not ped or not DoesEntityExist(ped) then break end
+            local playing = false
+            for _, c in ipairs(e.clips) do
+                if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then playing = true break end
+            end
+            if not playing and Clock.now() >= endAt then break end
+            Wait(500)
+        end
+        RemoveAnimDict(e.dict)
     end)
     return look
 end
