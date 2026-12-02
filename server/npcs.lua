@@ -1268,9 +1268,9 @@ SecureEvent('whip_core:server:npcJob', {
     TaskSeq.report(rec, jobId, how)
 end)
 
--- A Get In set to pull a player out of its seat that has not managed it (client/npcs.lua STEP.getIn): the player is put
--- out by their own game (Seats.putOut), and the NPC's game puts it in. Only for the job it is on, its car near.
-local SEAT_HELD_M = 10.0
+-- A Get In set to pull whoever sits in its seat out, that has not managed it (client/npcs.lua STEP.getIn): the seat
+-- engine puts them out unless they are held (server/seats.lua Seats.putOutFor), and the NPC's game puts it in. Only for
+-- the job it is on.
 SecureEvent('whip_core:server:npcSeatHeld', {
     rateLimit = 1000, burst = 4, whileDead = true,
     params = { {'npcId', 'id'}, {'netId', 'id', 1, 65535}, {'jobId', 'id'} },
@@ -1281,21 +1281,28 @@ SecureEvent('whip_core:server:npcSeatHeld', {
     local list = rec.job.list
     local s = list and list[#list]
     local p = s and s.t == 'getIn' and type(s.p) == 'table' and s.p or nil
-    if not p or p.taken ~= DirectorSteps.TAKEN_JACK or p.seatN == -2 then return end
+    if not p or p.ifTaken ~= 'jack' or (p.seatN or -1) == -2 then return end
     local car = math.tointeger(tonumber(p.carNet)) and NetworkGetEntityFromNetworkId(p.carNet) or 0
-    if car == 0 or not DoesEntityExist(car) or not rec.ent or not DoesEntityExist(rec.ent) then return end
-    if #(GetEntityCoords(rec.ent) - GetEntityCoords(car)) > SEAT_HELD_M then return end
-    local seat = p.seatN or -1
-    local holder = GetPedInVehicleSeat(car, seat)
-    if not holder or holder == 0 then return end
-    for _, src in ipairs(GetPlayers()) do
-        if GetPlayerPed(src) == holder then
-            if rec.seq and rec.seq.log then rec.seq.log(('player %s could not be pulled out of the seat: put out'):format(src)) end
-            Seats.putOut(tonumber(src) --[[@as number]], car, seat)
-            return
-        end
+    if car == 0 then return end
+    local ok, why = Seats.putOutFor({ key = 'n:' .. npcId, npc = npcId }, car, p.seatN or -1)
+    if rec.seq and rec.seq.log then
+        rec.seq.log(ok and 'whoever sat in its seat would not be pulled out: put out'
+            or ('whoever sits in its seat stays: %s'):format(tostring(why)))
     end
 end)
+
+--- What the seat engine asks of an NPC (server/seats.lua): its ped, who made it, whether it rides (its brain holds it
+--- in its seat), and whether it fights `source` now. nil when there is no such NPC.
+---@param npcId number
+---@param source number|nil
+---@return { ent: number, owner: string, ride: table|nil, foe: boolean }|nil
+function Npcs.seatView(npcId, source)
+    local rec = recs[npcId]
+    if not rec or rec.gone or not isOurs(rec) then return nil end
+    local foe = false
+    if source then foe = (Audience.sources(rec.hostileTo)[source] or rec.attackers[source]) and true or false end
+    return { ent = rec.ent, owner = rec.owner, ride = rec.ride, foe = foe }
+end
 
 SecureEvent('whip_core:server:npcDied', {
     rateLimit = 50, burst = 40, whileDead = true,

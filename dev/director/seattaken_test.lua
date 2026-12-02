@@ -1,7 +1,8 @@
 -- A driving event plays unfrozen on a car its list froze, the freeze back after it unless a Freeze changed it
--- (server/task_seq.lua); and Get In set to pull a player out of its seat: the server puts the player out only for the
--- job it is on, set so, with its car near and a player in that seat (server/npcs.lua npcSeatHeld). Against the real
--- server/task_seq.lua, server/npcs.lua and the step catalogue, with stand-in natives.
+-- (server/task_seq.lua); and Get In set to pull whoever sits in its seat out: its game's ask goes to the seat engine
+-- (Seats.putOutFor) only for the job it is on, set so, for a seat of its own (server/npcs.lua npcSeatHeld). The engine's
+-- own checks (near, held, who) are dev/seats_test.lua's. Against the real server/task_seq.lua, server/npcs.lua and the
+-- step catalogue, with stand-in natives.
 --   lua54 seattaken_test.lua [resources path/]   (from dev/director; default: the resources it is in)
 local ROOT = arg[1] or (((arg[0] or ''):match('^(.*)[/\\]') or '.') .. '/../../../')
 local CORE = ROOT .. 'whip_core/'
@@ -69,8 +70,12 @@ rawset(_G, 'TriggerClientEvent', function(name, _, id, net, ver, b)
     end
 end)
 local outs = {}
-rawset(_G, 'Seats', { putOut = function(src, car, seat) outs[#outs + 1] = { src = src, car = car, seat = seat } end })
+rawset(_G, 'Seats', { putOutFor = function(occ, car, seat)
+    outs[#outs + 1] = { npc = occ.npc, car = car, seat = seat }
+    return true
+end })
 
+dofile(CORE .. 'shared/seat_rules.lua')
 dofile(CORE .. 'shared/director/kit.lua')
 dofile(CORE .. 'shared/director/steps.lua')
 dofile(CORE .. 'server/task_seq.lua')
@@ -96,7 +101,7 @@ local function getIn(p)
            { resolve = function() return p end }
 end
 local function held(jobId) handlers['whip_core:server:npcSeatHeld'](1, {}, brain.id, brain.net, jobId or brain.b.job.id) end
-local JACK, WAIT = DirectorSteps.TAKEN_JACK, 'it waits in another seat'
+local JACK, WAIT = 'jack', 'wait'   -- (the seat engine's words, as a step's list carries them: p.ifTaken)
 
 -- ---- 1-3: a driving event on a frozen car (TaskSeq on its own, as a car's host runs it) ----
 
@@ -151,46 +156,41 @@ TaskSeq.tick(r, clock, HOOKS)
 play(r)
 check('3 driven on (a Freeze off after it): left unfrozen', r.seq == nil and r.frozen == nil)
 
--- ---- 4-7: Get In that could not pull a player out ----
+-- ---- 4-7: Get In that could not pull whoever sits there out: its game's ask, to the seat engine ----
 
-spawn()
-SEATS[-1] = 700
-assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -1, taken = JACK })))
+local npc = spawn()
+assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -1, ifTaken = JACK })))
 settle()
 held()
-check('4 put out: player 7 from the driver\'s seat', #outs == 1 and outs[1].src == 7 and outs[1].car == 900 and outs[1].seat == -1)
+check('4 asked of the engine: this NPC, the car, the driver\'s seat', #outs == 1 and outs[1].npc == npc and outs[1].car == 900 and outs[1].seat == -1)
 
 outs = {}
 held(brain.b.job.id + 1)
 check('5 another job: nothing', #outs == 0)
-PED.x = 40.0
-held()
-check('5 its car far off: nothing', #outs == 0)
-PED.x = 1.0
-SEATS[-1] = 0
-held()
-check('5 nobody in the seat: nothing', #outs == 0)
-SEATS[-1] = ents[PED.ent] and PED.ent or 0
-held()
-check('5 an NPC in the seat: nothing', #outs == 0)
 
 spawn()
-SEATS[-1] = 700
-assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -1, taken = WAIT })))
+assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -1, ifTaken = WAIT })))
 settle()
 held()
 check('6 set to wait in another seat: nothing', #outs == 0)
 
 spawn()
-assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -2, taken = JACK })))
+assert(Npcs.runTasks('core', cur, getIn({ carNet = 900, seatN = -2, ifTaken = JACK })))
 settle()
 held()
 check('7 any free seat: nothing', #outs == 0)
 
--- The step's field: shown unless any free seat will do.
-local def = DirectorSteps.get('getIn')
-local taken
-for _, f in ipairs(def and def.fields or {}) do if f.key == 'taken' then taken = f end end
-check('8 Get In has If a player sits there', taken ~= nil and taken.options[2] == JACK and taken.when and taken.when.isnt == 'any free seat')
+-- The steps' fields, by the page's words, and the engine's word each becomes.
+local function fieldOf(t, key)
+    for _, f in ipairs((DirectorSteps.get(t) or {}).fields or {}) do if f.key == key then return f end end
+end
+local taken, leaving = fieldOf('getIn', 'taken'), fieldOf('getOut', 'leaving')
+check('8 Get In: If someone sits there, shown unless any free seat will do', taken ~= nil and taken.when
+    and taken.when.isnt == 'any free seat' and #taken.options == 4)
+local words = true
+for _, o in ipairs(taken and taken.options or {}) do words = words and SeatRules.IF_TAKEN[DirectorSteps.IF_TAKEN[o]] == true end
+check('8 each of its choices is one of the engine\'s', words)
+check('8 Get Out: If the vehicle is moving, it waits or jumps out', leaving ~= nil
+    and DirectorSteps.MOVING_OUT[leaving.options[1]] == 'wait' and DirectorSteps.MOVING_OUT[leaving.options[2]] == 'jump')
 
 print(('%d passed, %d failed'):format(pass, fail))

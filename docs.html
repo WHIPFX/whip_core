@@ -5398,6 +5398,8 @@ exports.whip_core:OpenPanel(source, {
 
 <h3>Seats</h3>
 <p>Passengers stay in their seat: no sliding into an empty driver's seat, and GTA's shuffle button (<kbd>H</kbd>, D-pad right) does nothing. <code>Config.Seats.NoAutoShuffle = false</code> brings GTA's behaviour back. Players change seat with <strong>Seats</strong> on the <kbd>F1</kbd> wheel or <code>/seats</code>. Read a seat with <code>GetPlayerSeat</code>; <code>whip_core:vehicle:entered</code> fires again on a seat change.</p>
+<p>Seat anyone from a script with the seat engine, never with <code>SetPedIntoVehicle</code> or <code>TaskEnterVehicle</code> of your own. It works the same for a player, one of WHIP's NPCs or any other ped. <code>PutInSeat</code> walks them to the seat's own door or puts them in at once, and settles a seat someone sits in (refuse, take another, wait in another and move over, or pull them out). <code>TakeOutOfSeat</code> gets them out, waiting for a moving vehicle to stop or bailing out. <code>HoldInSeat</code> keeps them in until you release it: their exit is held, nobody can pull them out, and they are put back if they are thrown out. Each job runs on the game that runs the ped, and is done only when the server sees them in that seat.</p>
+<p>F at a car whose driver is held (a Director rider, a chauffeur a script holds) gets the player in beside them instead of trying to pull them out. A held driver who is fighting that player doesn't let them in. Any other driver is GTA's to pull out, as before.</p>
 
 <h3>Storage</h3>
 <p>Each car's boot (trunk), glovebox and ignition are <a href="#guide-stores">stores</a>. Their sizes come from the first that is set: the car's own (given when it was made), its model's, its category's (a GTA vehicle class), then the config (<code>VehicleTrunkSlots</code> and the rest). Set models and categories in <code>/whip</code> → Vehicles → <strong>Vehicle Adjustments</strong>, where either can also turn off its boot or glovebox. Shrinking or turning off slots is refused while a car still has items in them.</p>
@@ -5572,6 +5574,63 @@ print(v.plate, v.model, v.owner.charId, v.state, v.locked)</code></pre>
   <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
   <tr><td>source</td><td>number</td><td>Player server id</td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>{ seat, driver, vehicleId, netId }</code> (<code>vehicleId</code> is <code>nil</code> for a street car), or <code>false, why</code>: not in a vehicle, or still getting in</div>
+</div></div>
+
+<div class="export-card" id="putinseat" data-search="putinseat put seat enter get in vehicle npc ped player warp jack pull out taken">
+<div class="export-header"><span class="export-name">PutInSeat(who, vehicle, seat, opts?)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Put a player, one of WHIP's NPCs or any ped into a seat, by its own door or at once. The game that runs them does it, and it is done when the server sees them in that seat. Each has one job: a new one ends the last. One of WHIP's NPCs gets in as its own Get In task, in place of the tasks it had.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>who</td><td>number|table</td><td>A player's server id, <code>{ entity = ped }</code>, <code>{ netId = n }</code> or <code>{ npc = npcId }</code></td></tr>
+  <tr><td>vehicle</td><td>number|table</td><td>A <a href="#vehicle-references">vehicle reference</a>, or <code>{ entity }</code> / <code>{ netId }</code> for any vehicle, a street car too</td></tr>
+  <tr><td>seat</td><td>number|string</td><td><code>-1</code> the driver's, <code>0</code> the front passenger's, then the rear; <code>'any'</code> (the first free) or <code>'nearest'</code></td></tr>
+  <tr><td>opts</td><td>table?</td><td><code>how</code> <code>'walk'</code> (default) or <code>'warp'</code>. <code>ifTaken</code> when someone sits there: <code>'refuse'</code> (default), <code>'other'</code> (another free seat), <code>'wait'</code> (another, then over to its own once free) or <code>'jack'</code> (pull them out; still there after <code>jackMs</code>, 10 s, they are put out unless held). <code>moving</code> <code>'wait'</code> (default: no walk to a moving vehicle) or <code>'warp'</code>. <code>pace</code> <code>'walk'</code> or <code>'run'</code>. <code>elsewhere</code>: already in it, move to another seat. <code>warpAfter</code>, <code>timeoutMs</code> (ms). <code>force</code>: off a hold first. <code>onEnd(ok, why)</code>: called once when it is over</td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>true, jobId</code>, or <code>false, why</code> (the seat is taken and <code>ifTaken</code> is <code>'refuse'</code>, they are held in another vehicle, no such vehicle)</div>
+  <pre><code>Whip.core:PutInSeat(source, { netId = taxiNet }, 'nearest', { ifTaken = 'other', onEnd = function(ok, why)
+    if not ok then Whip.core:NotifyPlayer(source, why, 'error') end
+end })</code></pre>
+</div></div>
+
+<div class="export-card" id="takeoutofseat" data-search="takeoutofseat get out leave exit vehicle seat bail jump moving">
+<div class="export-header"><span class="export-name">TakeOutOfSeat(who, opts?)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Get a player or a ped out of whatever they sit in. A door against a wall: out at once after a while. Someone dead in their seat is laid beside their door. Someone held is only taken out with <code>force</code>, which lets go of every hold on them.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>who</td><td>number|table</td><td>As <code>PutInSeat</code>'s</td></tr>
+  <tr><td>opts</td><td>table?</td><td><code>how</code> <code>'walk'</code> (default) or <code>'now'</code>. <code>moving</code> while the vehicle moves: <code>'wait'</code> (default, until it stops), <code>'jump'</code> (bail out) or <code>'now'</code>. <code>timeoutMs</code>, <code>force</code>, <code>onEnd(ok, why)</code></td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>true, jobId</code> (<code>true</code> alone when they are not in a vehicle; <code>onEnd</code> is told at once), or <code>false, why</code></div>
+</div></div>
+
+<div class="export-card" id="holdinseat" data-search="holdinseat hold keep seat locked in no exit cuffed escort ride along cannot get out jack">
+<div class="export-header"><span class="export-name">HoldInSeat(who, reason, opts?)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Keep a player or a ped in the seat they sit in now until you call <code>ReleaseSeatHold</code> with the same reason, or your resource stops. Several reasons stack, from any resources. A player who presses the exit is told they can't get out right now. Moving them within the same vehicle takes the hold along. One of WHIP's NPCs is held by its own ride.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>who</td><td>number|table</td><td>As <code>PutInSeat</code>'s</td></tr>
+  <tr><td>reason</td><td>string</td><td>A short name of your own (<code>'escort'</code>, <code>'ride'</code>)</td></tr>
+  <tr><td>opts</td><td>table?</td><td>Each on unless <code>false</code>: <code>noExit</code> (their exit is held), <code>noJack</code> (nobody can pull them out, and they never go through the windscreen), <code>putBack</code> (thrown out alive, they are put back in). <code>tag</code>: a run tag that releases it</td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code> (not in a vehicle)</div>
+</div></div>
+
+<div class="export-card" id="releaseseathold" data-search="releaseseathold release hold seat let out">
+<div class="export-header"><span class="export-name">ReleaseSeatHold(who, reason)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Let go of the hold you put on them for <code>reason</code>. Another resource's holds on them stay.</p>
+  <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code></div>
+</div></div>
+
+<div class="export-card" id="getseat" data-search="getseat seat which ped npc player held vehicle">
+<div class="export-header"><span class="export-name">GetSeat(who)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Which seat a player or a ped sits in, as the server sees it, and whether something holds them there.</p>
+  <div class="return-info"><strong>Returns: </strong><code>{ seat, driver, netId, vehicleId, held }</code> (<code>vehicleId</code> is <code>nil</code> for a street car), or <code>false, why</code></div>
+</div></div>
+
+<div class="export-card" id="getseatholder" data-search="getseatholder who sits seat driver occupant">
+<div class="export-header"><span class="export-name">GetSeatHolder(vehicle, seat)</span><span class="export-side side-server">SERVER</span></div>
+<div class="export-body">
+  <p>Who sits in a seat of a vehicle.</p>
+  <div class="return-info"><strong>Returns: </strong><code>{ source, held }</code> for a player, <code>{ npc, entity, held }</code> for a ped (<code>npc</code> only for one of WHIP's NPCs), or <code>false, 'Nobody sits there'</code></div>
 </div></div>
 
 <div class="export-card" data-search="getvehicleposition vehicle position coords where distance near">
