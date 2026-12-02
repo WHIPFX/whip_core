@@ -1819,11 +1819,28 @@ function takesGroup(ed, w) {
             + '</div>';
     });
     const placed = w.def.coords && typeof w.def.coords.x === 'number';
+    html += startPointRow(ed, w);
     // (How recording goes is said while it is under way: client/director_takes.lua. Only why the button is off is said here.)
     html += `<div class="dr-btns"><button class="dr-btn primary" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>Record a Scripted Driving Event</button></div>`
-        + (placed ? '' : '<div class="dr-hint">Place the vehicle first: you drive from where it is placed.</div>')
+        + (placed ? '' : '<div class="dr-hint">Place the vehicle first: you drive from where it is placed, or from its start point.</div>')
         + (placed ? '<div class="dr-hint">While you record, the scenario\'s other vehicles with no take stand where they are placed: back into a trailer to hook it. A trailer you hook is saved as it went, and plays that way with the vehicle. Vehicles with a take drive it beside you, with their trailers.</div>' : '');
     return html;
+}
+
+/** Where its recordings start: its Scripted drive start point (w.def.driveStart: a copy of the car in the world builder,
+ *  app.js driveThing), else where it spawns. Placed or selected as a task's point is (app.js task-point, its key 'drive'). */
+function startPointRow(ed, w) {
+    const at = w.def.driveStart && w.def.driveStart.at;
+    const set = !!(at && typeof at.x === 'number');
+    const pt = `data-act="task-point" data-id="${e(w.id)}" data-k="drive"`;
+    const buttons = ed.inBuilder
+        ? `<button class="dr-btn${set ? '' : ' primary'}" ${pt} data-carry="1">${set ? 'Move start point' : 'Place start point'}</button>`
+            + (set ? `<button class="dr-btn" ${pt}>Select it</button>` : '')
+        : `<button class="dr-btn${set ? '' : ' primary'}" ${pt}>${set ? 'Show in the world' : 'Place a start point'}</button>`;
+    return `<div class="dr-row">${label('Recordings start from')}<div class="dr-where${set ? '' : ' none'}">${set ? 'Its scripted drive start point' : 'Where it spawns'}</div></div>`
+        + `<div class="dr-btns">${buttons}`
+        + (set ? `<button class="dr-btn ghost" data-act="drive-start-clear" data-id="${e(w.id)}">Start where it spawns</button>` : '') + '</div>'
+        + '<div class="dr-hint">A driving event plays from wherever the vehicle is when it starts, sliding onto its line over the first 2 seconds, if it is within 50 m of where it was recorded from. Further away, it does not play. Record from a start point when it will be somewhere else by then: a bay it is parked in.</div>';
 }
 
 /** Does a card play this take? */

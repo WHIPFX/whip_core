@@ -161,7 +161,7 @@ end
 
 -- ---- shows: the take each car plays, told to every game in its world ----
 
-local shows = {}   -- [netId] = { show = { take, startAt, pin, tow }, bucket, key }
+local shows = {}   -- [netId] = { show = { take, startAt, pin, tow, leave, from }, bucket, key }
 
 --- The take this car plays now, as every game is told it, or nil: its job's step under way is a take, and the
 --- setting is on.
@@ -170,7 +170,7 @@ local function showOf(rec)
     local list = rec.job and rec.job.list
     local s = list and list[#list]
     if not (s and DirectorSteps.is(s.t, 'playsTake') and type(s.p) == 'table' and s.p.take and s.p.startAt) then return nil end
-    return { take = s.p.take, startAt = s.p.startAt, pin = s.p.pin, tow = s.p.tow, leave = s.p.leave }
+    return { take = s.p.take, startAt = s.p.startAt, pin = s.p.pin, tow = s.p.tow, leave = s.p.leave, from = s.p.from }
 end
 
 --- Every player in a routing bucket.

@@ -106,12 +106,15 @@ local function towTracks(ctx, p, car)
         local tid = tow.tracks[wid]
         local ent = vehicleOf(ctx.run, wid)
         local track = DirectorTakes.get(tid)
+        local far = ent and track and DirectorTakes.tooFar(track, ent)
         if not ent then
             ctx:log('its trailer %s is not in the world: the driving event plays without it', wid)
         elseif not track then
             ctx:log('its trailer %s: its movement %s is not read yet (or is gone)', wid, tostring(tid))
+        elseif far then
+            ctx:log('its trailer %s: %s: the driving event plays without it', wid, far)
         else
-            local q = { take = tid, startAt = p.startAt, pin = p.pin }
+            local q = { take = tid, startAt = p.startAt, pin = p.pin, from = DirectorTakes.poseOf(ent) }
             local ok, why = Actors.runTasks(CORE, ent, { steps = { { k = 'take', t = 'take', timing = 'until',
                 giveUpMs = track.lengthMs + TAKE_LEAD_MS + 15000, p = q } }, after = 'stop', fight = false }, {
                 tag = ctx:tag(), with = car,
@@ -231,6 +234,12 @@ local function resolverFor(ctx, here, car, selfNet)
                 -- (Read as the run started: DirectorTakes.preload.) Its moment, how long it may take, and its game.
                 local take = DirectorTakes.get(p.take)
                 if not take then return nil, ('driving event %s is not read yet (or is gone)'):format(tostring(p.take)) end
+                -- From where the car is now: within reach, it slides onto the line (DirectorTakes.START_REACH).
+                if car then
+                    local far = DirectorTakes.tooFar(take, car)
+                    if far then return nil, far end
+                    p.from = DirectorTakes.poseOf(car)
+                end
                 p.startAt = GetGameTimer() + TAKE_LEAD_MS
                 p.giveUpMs = take.lengthMs + TAKE_LEAD_MS + 15000
                 p.pin = takePin(ctx, here())
@@ -938,7 +947,7 @@ end
 
 define({
     type = 'vehicle.playTake', v = 1, category = 'world', title = 'Play Scripted Driving Event',
-    desc = 'Drives the vehicle exactly as one of its recorded Scripted Driving Events, with whoever rides in it. Ride along puts the player at the wheel.',
+    desc = 'Drives the vehicle exactly as one of its recorded Scripted Driving Events, with whoever rides in it, from where it is: within 50 m of where it was recorded from, it slides onto the line. Ride along puts the player at the wheel.',
     outputs = { 'done', 'failed', 'timeout' },
     labels = { done = 'Finished', failed = 'Could not' },
     latent = true, yields = true, heavy = true,
@@ -978,7 +987,13 @@ define({
             local take, why = DirectorTakes.load(takeId)
             if not take then ctx:log('%s: %s', tostring(carW), tostring(why)) return 'failed' end
             local ent = runCarEntity(ctx, carW)
-            if not ent then ent, why = makeCarAt(ctx, carW, take.start, wantsRide) end
+            if ent then
+                -- Out already: it plays from where it is, if that is near enough (DirectorTakes.START_REACH).
+                local far = DirectorTakes.tooFar(take, ent)
+                if far then ctx:log('%s: %s', tostring(carW), far) return 'failed' end
+            else
+                ent, why = makeCarAt(ctx, carW, take.start, wantsRide)
+            end
             if not ent then ctx:log('%s: the vehicle could not be made: %s', tostring(carW), tostring(why)) return 'failed' end
             -- Its trailers (the take's tow), each made where its own track starts if the run has not made it, as the car is:
             -- the take hitches them when it did. A trailer its page's Tows keeps on is the take's to hitch from now.
