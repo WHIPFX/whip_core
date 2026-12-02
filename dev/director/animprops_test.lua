@@ -1,0 +1,99 @@
+-- Animated props (shared/director/anim_props.lua and its generated data): every entry the data file holds is one the
+-- Director can place and play, and the spots on a placed prop come out where they should, for each kind.
+-- lua54 animprops_test.lua [resources path/]   (from dev/director; default: the resources it is in)
+local ROOT = arg[1] or (((arg[0] or ''):match('^(.*)[/\\]') or '.') .. '/../../../')
+local CORE = ROOT .. 'whip_core/'
+
+dofile(CORE .. 'shared/director/anim_props_data.lua')
+-- Three made-up entries beside the real ones, one of each kind, for the maths.
+DirectorAnimPropsData.t_scenario = { label = 'T: sit', group = 'T', model = 'prop_t', scenario = 'PROP_HUMAN_SEAT_BENCH',
+    sit = true, stand = { x = 0.0, y = 0.0, z = 0.5, h = 180.0 }, length = 30.0 }
+DirectorAnimPropsData.t_scene = { label = 'T: scene', group = 'T', model = 'prop_t', scene = { x = 1.0, y = 0.0, z = 0.0, h = 90.0 },
+    stand = { x = 0.0, y = -1.0, z = 1.0, h = 0.0 }, dict = 'd',
+    clips = { { clip = 'a', at = 0.0, len = 2.0, props = { item = 'a_item' } },
+              { clip = 'b', at = 2.0, len = 10.0, play = 4.0, props = { self = 'b_self', item = 'b_item' } } },
+    length = 6.0, items = { { key = 'item', model = 'prop_item' } } }
+DirectorAnimPropsData.t_broken = { label = 'T: none', model = 'prop_t' }
+dofile(CORE .. 'shared/director/anim_props.lua')
+local A = DirectorAnimProps
+
+local pass, fail = 0, 0
+local function check(name, ok)
+    if ok then pass = pass + 1 else fail = fail + 1 print('FAIL ' .. name) end
+end
+local function near(a, b, e) return math.abs(a - b) <= (e or 1e-6) end
+
+-- ---- every real entry ----
+local real, kinds = 0, {}
+for id, e in pairs(DirectorAnimPropsData) do
+    if not id:match('^t_') then
+        real = real + 1
+        local kind = A.kind(id)
+        kinds[kind] = (kinds[kind] or 0) + 1
+        local where = ' (' .. id .. ')'
+        check('a label, a group and a model' .. where, type(e.label) == 'string' and e.label ~= '' and type(e.group) == 'string'
+            and type(e.model) == 'string' and e.model ~= '')
+        check('it plays' .. where, A.plays(id))
+        check('a stand on it' .. where, type(e.stand) == 'table' and tonumber(e.stand.x) and tonumber(e.stand.y)
+            and tonumber(e.stand.z) and tonumber(e.stand.h))
+        check('a length' .. where, tonumber(e.length) and e.length > 0)
+        if kind == 'scenario' then
+            check('a scenario by its name' .. where, e.scenario:match('^PROP_HUMAN_[A-Z_]+$') ~= nil)
+            check('sit only on a seat' .. where, (e.sit == true) == (e.scenario:find('_SEAT_', 1, true) ~= nil))
+        elseif kind == 'scene' then
+            check('a scene origin' .. where, tonumber(e.scene.x) and tonumber(e.scene.h))
+            local items = {}
+            for _, it in ipairs(A.items(id)) do items[it.key] = it.model end
+            for _, p in ipairs(A.parts(id)) do if p.key then items[p.key] = p.model end end
+            local t, ok, named = 0.0, true, true
+            for _, c in ipairs(e.clips) do
+                if not near(c.at, t, 0.002) or not (c.len > 0) then ok = false end
+                t = c.at + math.min(c.len, c.play or c.len)
+                for key, clip in pairs(c.props or {}) do
+                    if (key ~= 'self' and not items[key]) or type(clip) ~= 'string' then named = false end
+                end
+            end
+            check('its clips one after another' .. where, ok)
+            check('it ends with its last clip' .. where, near(t, e.length, 0.002))
+            check('its prop clips name the prop, one of its parts or items' .. where, named)
+        end
+    end
+end
+check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
+print(('  %d real entries: %d scenario, %d scene, %d of their own'):format(real, kinds.scenario or 0, kinds.scene or 0,
+    kinds.clips or 0))
+
+-- ---- kinds ----
+check('kind: scenario', A.kind('t_scenario') == 'scenario')
+check('kind: scene', A.kind('t_scene') == 'scene')
+check('kind: the dumpster has a beat of its own', A.kind('dumpster_bag') == 'clips')
+check('an entry with nothing to play does not play', not A.plays('t_broken'))
+check('a seat sits; a scene does not', A.sits('t_scenario') and not A.sits('t_scene'))
+check('items', #A.items('t_scene') == 1 and A.items('t_scene')[1].model == 'prop_item' and #A.items('t_scenario') == 0)
+check('length in ms', A.lengthMs('t_scene') == 6000)
+
+-- ---- spots on a placed prop ----
+local placed = { x = 100.0, y = 200.0, z = 30.0, heading = 90.0 }
+local x, y, z, h = A.standAt('t_scene', placed)
+-- (Turned 90: the prop's -y is the world's +x.)
+check('stand: on the turned prop', near(x, 101.0) and near(y, 200.0) and near(z, 31.0) and near(h, 90.0))
+x, y, z, h = A.sceneAt('t_scene', placed)
+check('scene: on the turned prop', near(x, 100.0) and near(y, 201.0) and near(z, 30.0) and near(h, 180.0))
+check('no scene for a scenario', A.sceneAt('t_scenario', placed) == nil)
+x, y, z, h = A.approachAt('t_scenario', { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 })
+-- (Facing 180, -y: in front of the seat is 0.8 m along -y.)
+check('a seat is walked up to from in front', near(x, 0.0, 1e-6) and near(y, -0.8, 1e-6) and near(z, 0.5) and near(h, 180.0))
+x, y = A.approachAt('t_scene', { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 })
+check('anything else is walked up to its start', near(x, 0.0) and near(y, -1.0))
+
+-- ---- where in the beat ----
+local i, ph = A.clipAt('t_scene', 1.0)
+check('the first clip, halfway', i == 1 and near(ph, 0.5))
+i, ph = A.clipAt('t_scene', 3.0)
+check('the second, one second in: a tenth of the whole clip', i == 2 and near(ph, 0.1))
+i, ph = A.clipAt('t_scene', 99.0)
+check('past the end: the second, where it stops playing (4 s of 10)', i == 2 and near(ph, 0.4))
+check('time of a phase', near(A.timeOf('t_scene', 2, 0.4), 6.0))
+
+print(('%d passed, %d failed'):format(pass, fail))
+os.exit(fail == 0 and 0 or 1)

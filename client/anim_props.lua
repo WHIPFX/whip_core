@@ -12,6 +12,13 @@
 --   AFTER IT: it stays as it ended, the lid open and the bag in the NPC's hand while this game has the NPC.
 --   TAKEN BACK (the act gone, or its set): the lid shuts and the bag goes.
 --
+-- A GAME SCENE (an entry with `scene`): the prop and the items its actor brings play GTA's own clips, as the scene was
+-- made: one local synchronized scene for each clip of the beat, at the scene's place on this game's copy of the prop,
+-- its phase where the beat is (as above), with every participant that clip names. The prop ('self') stays as its last
+-- clip left it (a trolley with its cash gone) until the beat is taken back, when it is put back as it was placed; one of
+-- its parts (a fridge's door) comes off the prop while it plays and goes back on as the beat is taken back; an item is
+-- made while a clip of the beat names it and goes when none does, and at the beat's end.
+--
 -- Every frame while a beat is under way here; four times a second else (a prop or an NPC that comes into range, a bag to
 -- hang again on an NPC that came back).
 
@@ -19,8 +26,10 @@ local LATE_S  = 3.0    -- an NPC here not playing its clips this long after the 
 local GRACE_S = 1.0    -- a beat counts as under way from this before its start to this after its end
 
 local acts = {}        -- [wireId] = { [index] = { a, at, net } }, as the server sent them
-local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO }
+local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO,
+                       --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity } }
 local loadingModel = {}
+local loadingDict = {}
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
 
@@ -68,8 +77,9 @@ local function dropBag(st)
     st.bag, st.bagPed, st.bagO = nil, nil, nil
 end
 
---- A copy of the item at the NPC, once its model is here (loaded in a thread of its own: nil meanwhile).
-local function makeItem(model, ped)
+--- A copy of an item at an entity (the NPC, the prop), once its model is here (loaded in a thread of its own: nil
+--- meanwhile).
+local function makeItem(model, near)
     local hash = GetHashKey(model)
     if not IsModelInCdimage(hash) then return nil end
     if not HasModelLoaded(hash) then
@@ -82,13 +92,138 @@ local function makeItem(model, ped)
         end
         return nil
     end
-    local c = GetEntityCoords(ped)
+    local c = GetEntityCoords(near)
     local o = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, false)
     SetModelAsNoLongerNeeded(hash)
     if not o or o == 0 then return nil end
     SetEntityCollision(o, false, false)
     SetEntityAsMissionEntity(o, true, true)
     return o
+end
+
+local function dropEntity(o)
+    if o and DoesEntityExist(o) then
+        SetEntityAsMissionEntity(o, true, true)
+        DeleteEntity(o)
+    end
+end
+
+--- Is an animation dictionary here (loaded in a thread of its own: false meanwhile)?
+local function dictReady(dict)
+    if HasAnimDictLoaded(dict) then return true end
+    if not loadingDict[dict] then
+        loadingDict[dict] = true
+        CreateThread(function()
+            LoadAnimDict(dict)
+            loadingDict[dict] = nil
+        end)
+    end
+    return false
+end
+
+--- An entry's item model by its key, or nil.
+local function itemModel(e, key)
+    for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
+        if it.key == key then return it.model end
+    end
+    return nil
+end
+
+--- A game scene where the beat is at `t` (the header's A GAME SCENE): the clip's own scene made once, at the scene's
+--- place on this game's copy of the prop, every participant it names put in it, its phase set. Its items: made while
+--- named, gone at the beat's end (`over`).
+local function putScene(wireId, index, e, st, t, over)
+    st.items = st.items or {}
+    if over then
+        for key, it in pairs(st.items) do dropEntity(it); st.items[key] = nil end
+    end
+    if t < 0 or not dictReady(e.dict) then return end
+    local i, phase = DirectorAnimProps.clipAt(st.act.a, t)
+    local obj, piece = PropSets.pieceOf(wireId, index)
+    if not i or not obj or not piece then return end
+    st.scenes = st.scenes or {}
+    local sc = st.scenes[i]
+    if not sc then
+        local x, y, z, h = DirectorAnimProps.sceneAt(st.act.a, { x = piece.x, y = piece.y, z = piece.z, heading = piece.rz })
+        if not x then return end
+        sc = { id = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2), joined = {} }
+        SetSynchronizedSceneHoldLastFrame(sc.id, true)
+        SetSynchronizedSceneRate(sc.id, 0.0)   -- (where it is, the beat says: set below)
+        st.scenes[i] = sc
+        -- What stays in a clip the beat has left (a door the next clip does not name) stays where that clip ends, not
+        -- where the last frame here happened to leave it.
+        for j, prev in pairs(st.scenes) do
+            local cj = e.clips[j]
+            if j < i and cj and cj.len > 0 then
+                SetSynchronizedScenePhase(prev.id, math.min(1.0, (tonumber(cj.play) or cj.len) / cj.len) + 0.0)
+            end
+        end
+    end
+    local named = {}
+    for key, clip in pairs(type(e.clips[i].props) == 'table' and e.clips[i].props or {}) do
+        local ent = nil
+        local part = key ~= 'self' and PropSets.partOf(wireId, index, key) or nil
+        if key == 'self' then
+            ent = obj
+        elseif part then
+            ent = part   -- (one of the prop's own parts, a safe's door: off its attach while it plays: resetScene)
+        elseif not over then
+            named[key] = true
+            local model = itemModel(e, key)
+            ent = st.items[key]
+            if (not ent or not DoesEntityExist(ent)) and model then
+                ent = makeItem(model, obj)
+                st.items[key] = ent
+            end
+        end
+        if ent and sc.joined[key] ~= ent then
+            if key == 'self' then
+                FreezeEntityPosition(obj, false)   -- (put back frozen as it is taken back: resetScene)
+                st.selfPlayed = true
+            elseif part then
+                DetachEntity(ent, false, false)
+                st.partsPlayed = st.partsPlayed or {}
+                st.partsPlayed[key] = true
+            end
+            PlaySynchronizedEntityAnim(ent, sc.id, clip, e.dict, 1000.0, -1000.0, 0, 1000.0)
+            sc.joined[key] = ent
+        end
+    end
+    SetSynchronizedScenePhase(sc.id, phase + 0.0)
+    for key, it in pairs(st.items) do
+        if not named[key] then dropEntity(it); st.items[key] = nil end
+    end
+    -- One whose own clips leave it elsewhere (a laptop packed away: `back`) goes back where it was placed as it ends.
+    if over and e.back and st.selfPlayed and not st.selfBack then
+        st.selfBack = true
+        StopSynchronizedEntityAnim(obj, -1000.0, true)
+        SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
+        SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
+        FreezeEntityPosition(obj, true)
+    end
+end
+
+--- A game scene taken back: its items gone, the prop out of its clips and back where it was placed, its scenes let go.
+local function resetScene(wireId, index, st)
+    for key, it in pairs(st.items or {}) do dropEntity(it); st.items[key] = nil end
+    local obj, piece = PropSets.pieceOf(wireId, index)
+    if st.selfPlayed and obj and piece then
+        StopSynchronizedEntityAnim(obj, -1000.0, true)
+        SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
+        SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
+        FreezeEntityPosition(obj, true)
+    end
+    -- Its parts that played, back on it where they were made (client/prop_sets.lua makeParts).
+    for key in pairs(st.partsPlayed or {}) do
+        local ent, q = PropSets.partOf(wireId, index, key)
+        if ent and q and obj then
+            StopSynchronizedEntityAnim(ent, -1000.0, true)
+            AttachEntityToEntity(ent, obj, 0, q.x + 0.0, q.y + 0.0, q.z + 0.0, q.rx + 0.0, q.ry + 0.0, q.rz + 0.0,
+                false, false, not (piece and piece.nocol), false, 2, true)
+        end
+    end
+    for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
+    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed = nil, nil, nil, nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and
@@ -118,11 +253,12 @@ local function putBag(e, st, t, ped)
         false, false, false, false, 2, true)
 end
 
---- A prop's beat taken back: its lid shut, its item gone.
+--- A prop's beat taken back: its lid shut, its items gone, a scene's prop put back.
 local function reset(wireId, index, st)
     local e = DirectorAnimProps.get(st.act.a)
     if e then putLid(wireId, index, e, nil, 0.0, true) end
     dropBag(st)
+    resetScene(wireId, index, st)
 end
 
 local running = false
@@ -150,6 +286,7 @@ local function loop()
                         local still = st.t <= 0 or st.t >= length
                         putLid(wireId, index, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
                         putBag(e, st, st.t, ped)
+                        if type(e.scene) == 'table' then putScene(wireId, index, e, st, st.t, st.t >= length) end
                         if st.t > -GRACE_S and st.t < length + GRACE_S then busy = true end
                     end
                 end
@@ -164,7 +301,10 @@ end
 local function dropSet(wireId)
     for index in pairs(acts[wireId] or {}) do
         local k = keyOf(wireId, index)
-        if state[k] then dropBag(state[k]) end
+        if state[k] then
+            dropBag(state[k])
+            resetScene(wireId, index, state[k])
+        end
         state[k] = nil
     end
     acts[wireId] = nil
@@ -209,5 +349,9 @@ end)
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
-    for _, st in pairs(state) do dropBag(st) end
+    for _, st in pairs(state) do
+        dropBag(st)
+        for _, it in pairs(st.items or {}) do dropEntity(it) end
+        for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
+    end
 end)

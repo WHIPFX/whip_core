@@ -1,3 +1,4 @@
+animpropuse_module.lua                   8 passed, 0 failed, 0 skipped
 doc_module.lua                           9 passed, 0 failed, 0 skipped
 examples_module.lua                      12 passed, 0 failed, 0 skipped
 goals_module.lua                         8 passed, 0 failed, 0 skipped
@@ -54,7 +55,7 @@ taskride_test.lua                        17 passed, 0 failed
 85_director_tasks_npc.lua                0 passed, 0 failed, 0 skipped
 85_director_tasks_npc.lua (Check)        22 scenarios checked, 0 with errors
 86_director_tasks_car.lua                0 passed, 0 failed, 0 skipped
-86_director_tasks_car.lua (Check)        18 scenarios checked, 0 with errors
+86_director_tasks_car.lua (Check)        20 scenarios checked, 0 with errors
 87_director_security.lua                 5 passed, 0 failed, 0 skipped
 87_director_security.lua (Check)         14 scenarios checked, 2 with errors
 88_director_weapons.lua                  2 passed, 0 failed, 3 skipped

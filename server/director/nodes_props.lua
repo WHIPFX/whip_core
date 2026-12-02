@@ -1,5 +1,5 @@
 -- ============================================
--- Director — props: Show Prop and Hide Prop
+-- Director — props: Show Prop, Hide Prop and Player Uses Animated Prop
 -- ============================================
 --
 -- A PROP is a placed thing of the World tab: a model where it was put and turned as it was turned,
@@ -479,6 +479,113 @@ define({
             sendSet(ctx, sid)
         end
         return 'out'
+    end,
+})
+
+-- ============================================
+-- PLAYER USES ANIMATED PROP
+-- ============================================
+--
+-- The run's player (the one who set the card off, else its starter) walks up to an animated prop (the world builder's
+-- More, Animated props: shared/director/anim_props.lua) and uses it, as an NPC's Use Animated Prop task does. Their
+-- game walks them onto its spot with only the camera, chat and the pause menu working (client/anim_prop_use.lua) and
+-- says when they are there (not there within Lines up within, it puts them there); then the beat plays from one moment:
+-- theirs on their game (client/anim_prop_actor.lua), the prop's on every game (DirectorNodes.playAnimProp). Finished
+-- when the beat is over; Could not when there is no player, the prop has no animation or is not in the world, or they
+-- die or leave on the way.
+
+local USE_LEAD_MS  = 600     -- the beat starts this far ahead, so every game has the moment
+local USE_EXIT_MS  = 2500    -- a scenario's own way out, after its time
+local USE_SPARE_MS = 5000    -- the walk's give-up past its line-up time; and their game lets go this long after the end
+local uses, lastUse = {}, 0  -- [token] = { src, walk (a promise: 'there' or 'failed'), play (one: true) }
+
+-- Their game: there, or it could not (dead, logged out, refused) at any point.
+SecureEvent('whip_core:server:animPropUse', {
+    whileDead = true, rateLimit = 200, burst = 4,
+    params = { { 'token', 'id' }, { 'how', 'enum', { 'there', 'failed' } } },
+}, function(source, _, token, how)
+    local u = uses[token]
+    if not u or u.src ~= source then return end
+    if u.walk.state == 0 then
+        u.walk:resolve(how)
+    elseif how == 'failed' and u.play.state == 0 then
+        u.failed = true
+        u.play:resolve(true)
+    end
+end)
+
+define({
+    type = 'prop.useAnim', v = 1, category = 'player', title = 'Player Uses Animated Prop',
+    desc = 'The player walks up to an animated prop and uses it: an ATM, a bench, a cash trolley, a safe. Only their camera, chat and the pause menu work while they do. Finished when it is over.',
+    outputs = { 'done', 'failed', 'timeout' },
+    labels = { done = 'Finished', failed = 'Could not' },
+    latent = true, yields = true,
+    props = {
+        { key = 'prop', kind = 'world', worldKind = 'prop', animOnly = true, label = 'Animated prop', required = true },
+        { key = 'lineUp', kind = 'number', label = 'Lines up within', hint = 'seconds; then they are put on its spot',
+          min = 2, max = 120, default = 15 },
+    },
+    check = function(props, doc)
+        local w = nil
+        for _, x in ipairs(type(doc) == 'table' and type(doc.world) == 'table' and doc.world or {}) do
+            if type(x) == 'table' and x.id == props.prop then w = x break end
+        end
+        local def = w and type(w.def) == 'table' and w.def or nil
+        if w and not (def and DirectorAnimProps.plays(def.anim)) then
+            return 'Animated prop: that prop has no animation (place one from the world builder\'s More, Animated props)'
+        end
+    end,
+    run = function(ctx)
+        local wid = ctx:prop('prop')
+        local plan, why = DirectorTasks.animPropPlan(ctx.run.graph.world, wid, { lineUp = ctx:prop('lineUp') })
+        if not plan then ctx:log('%s', tostring(why)) return 'failed' end
+        local src = Director.playerOf(ctx)
+        if not src then ctx:log('there is no player to use it') return 'failed' end
+        ctx:call(function()
+            lastUse = lastUse + 1
+            local token = lastUse
+            local u = { src = src, walk = promise.new(), play = promise.new() }
+            uses[token] = u
+            local function letGo()
+                if u.walk.state == 0 then u.walk:resolve('failed') end
+                if u.play.state == 0 then u.play:resolve(true) end
+                if uses[token] == u then
+                    uses[token] = nil
+                    if GetPlayerName(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
+                end
+            end
+            ctx:onEnd(letGo)
+            local kind = DirectorAnimProps.kind(plan.anim)
+            local lengthMs = DirectorAnimProps.lengthMs(plan.anim) + (kind == 'scenario' and USE_EXIT_MS or 0)
+            SetTimeout(plan.lineUpMs + USE_SPARE_MS, function() if u.walk.state == 0 then u.walk:resolve('failed') end end)
+            TriggerClientEvent('whip_core:client:animPropUse', src, token, plan.walk,
+                plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS + lengthMs + USE_SPARE_MS)
+            if Citizen.Await(u.walk) ~= 'there' or not ctx:alive() or not GetPlayerName(src) then
+                ctx:log('the player could not get to it')
+                letGo()
+                return 'failed'
+            end
+            local startAt = GetGameTimer() + USE_LEAD_MS
+            local ok, w = DirectorNodes.playAnimProp(ctx, wid, { a = plan.anim, at = startAt,
+                                                                 net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src)) })
+            if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(wid), tostring(w)) end
+            TriggerClientEvent('whip_core:client:animPropPlay', src, token,
+                { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt })
+            SetTimeout(USE_LEAD_MS + lengthMs, function() if u.play.state == 0 then u.play:resolve(true) end end)
+            Citizen.Await(u.play)
+            local failed = u.failed
+            letGo()
+            if failed or not ctx:alive() or not GetPlayerName(src) then
+                ctx:log('the player stopped using it')
+                return 'failed'
+            end
+            return 'done'
+        end)
+        -- (Past the walk's line-up and the whole beat, something has gone wrong: their game is let go as the card ends.)
+        local kind = DirectorAnimProps.kind(plan.anim)
+        ctx:after(plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS + DirectorAnimProps.lengthMs(plan.anim)
+            + (kind == 'scenario' and USE_EXIT_MS or 0) + USE_SPARE_MS, 'timeout')
+        return nil
     end,
 })
 
