@@ -37,7 +37,8 @@
 -- noJack (nobody pulls them out, and they never go through the windscreen), putBack (knocked out of it alive, they are
 -- put back while beside it; it taken meanwhile, into the first free seat). A move within the vehicle takes the hold
 -- along. A held occupant is not put into another vehicle or taken out unless the job says `force`, which lets go of
--- every hold first. One of whip's NPCs is held by its brain's ride (server/npcs.lua): its hold is its ride.
+-- every hold first. One of whip's NPCs is held by its brain's ride (server/npcs.lua), marked to stay: it fights from
+-- the seat rather than leave it.
 --
 -- F AT A CAR SOMEONE DRIVES is GTA's: the player pulls them out. A held driver cannot be pulled out, so GTA would try
 -- and fail, at once. So every game is told which cars a held driver sits in (a hold's noJack at the wheel, or one of
@@ -274,7 +275,7 @@ local function restate(occ)
     if occ.npc then
         local v = Npcs.seatView(occ.npc)
         if v then
-            Npcs.setState(v.owner, occ.npc, { ride = spec and { net = spec.veh, seat = spec.seat } or false }, 'held in its seat')
+            Npcs.setState(v.owner, occ.npc, { ride = spec and { net = spec.veh, seat = spec.seat, stay = spec.noExit or nil } or false }, 'held in its seat')
         end
         return
     end

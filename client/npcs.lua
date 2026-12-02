@@ -1349,6 +1349,8 @@ local function applyBrain(ped, w)
     SetPedCanBeKnockedOffVehicle(ped, riding and 1 or 0)
     SetPedConfigFlag(ped, 32, not riding)
     SetPedCanBeDraggedOut(ped, not riding)
+    -- A ride that stays (the seat engine's holds): it fights from the seat, never leaving it of its own accord.
+    SetPedCombatAttributes(ped, 3, not (riding and b.ride.stay == true))   -- BF_CanLeaveVehicle
     -- Jacked from its seat: one that rides, or reacts to nothing, stays in it. (A player getting into the empty driver's
     -- seat is another matter, which this does not stop: RIDER_GROUP, above.)
     SetPedStayInVehicleWhenJacked(ped, riding or not c.reacts)
@@ -1506,8 +1508,8 @@ local function look(netId, w, now)
             idle(ped, w)                           -- whoever it follows is back (up, or in range)
         elseif b.flee and not w.fleeing and pedOfServerId(b.flee) then
             idle(ped, w)                           -- whoever it ran from is back: it runs again
-        elseif b.ride and not IsPedInCombat(ped, 0) then
-            seat(ped, b.ride)                      -- riding: back in its seat if it came out of it
+        elseif b.ride and (b.ride.stay or not IsPedInCombat(ped, 0)) then
+            seat(ped, b.ride)                      -- riding: back in its seat if it came out of it (a stay, mid-fight too)
         end
     end
     return true

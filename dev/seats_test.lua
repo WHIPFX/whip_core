@@ -356,7 +356,8 @@ fresh() ped(90, { owner = 3 }) car(300)
 sit(90, 300, 1)
 ok = Seats.hold(CORE, { npc = 9 }, 'chauffeur')
 local st = npcStates[#npcStates]
-check('15 one of whip\'s NPCs held: its brain\'s ride', ok and st and st.patch.ride and st.patch.ride.net == 5300 and st.patch.ride.seat == 1)
+check('15 one of whip\'s NPCs held: its brain\'s ride, marked to stay (it fights from the seat)', ok and st and st.patch.ride
+    and st.patch.ride.net == 5300 and st.patch.ride.seat == 1 and st.patch.ride.stay == true)
 Seats.release(CORE, { npc = 9 }, 'chauffeur')
 check('15 let go of: its ride ends', npcStates[#npcStates].patch.ride == false)
 

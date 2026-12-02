@@ -64,7 +64,8 @@
 --   ride    { net, seat }: it sits in that car's seat (a take's driver and passengers), seated again by every
 --           game that takes it over, and never knocked out. A list of TASKS that ends with it sat in a car (a Get In,
 --           a Drive To) gives it this ride too: it stays in the car until its next tasks get it out or the car's
---           Everyone Out lets it off (and gets out where the car is)
+--           Everyone Out lets it off (and gets out where the car is). A fight may take it out of the seat, to be seated
+--           again after; one with `stay` (the seat engine's holds: server/seats.lua) fights from the seat instead
 --   job     the step of its TASKS it is on (Npcs.runTasks; the Director's Tasks, server/director/tasks.lua), or
 --           of its patrol (Npcs.setIdleTasks: IDLE TASKS, below)
 --
@@ -1002,7 +1003,8 @@ local function readRide(v)
     if type(v) ~= 'table' then return nil, 'ride is { net, seat } or false' end
     local net, seat = Sanitize.id(v.net), math.tointeger(tonumber(v.seat))
     if not net or net > 65535 or not seat or seat < -1 or seat > 14 then return nil, 'ride is { net = a car\'s netId, seat = -1 .. 14 }' end
-    return { net = net, seat = seat }
+    -- (`stay`: it never leaves the seat of its own accord, a fight included: it fights from it. The seat engine's holds.)
+    return { net = net, seat = seat, stay = v.stay == true or nil }
 end
 
 --- Change what an NPC does: { behaviour, hostileTo = audience | false, fightBack, conditions = {...},

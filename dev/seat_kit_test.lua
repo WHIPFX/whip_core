@@ -395,6 +395,23 @@ fresh() ped(10) car(100, 4) sit(10, 100, 0)
 how = play(SeatKit.out(10, { how = 'now' }))
 check('30 how = now: out at once', how == 'done' and lastOf('leave', 10)[4] == 16)
 
+fresh() ped(10) car(100, 4) sit(10, 100, 0)
+job = SeatKit.out(10, { moving = 'jump' })
+SeatKit.step(job)   -- (still: by its door)
+cars[100].speed = 12.0
+how = play(job)
+check('32 asked out by its door while still, then the car set off, jump: bails out', how == 'done' and lastOf('leave', 10)[4] == 4160)
+fresh() ped(10) car(100, 4) sit(10, 100, 0)
+job = SeatKit.out(10)
+SeatKit.step(job)
+cars[100].speed = 12.0
+how = play(job, 9000)
+check('32 the same with wait: still in while it goes, never put out for a blocked door', how == nil and peds[10].veh == 100
+    and asked('leave', 10, 1))
+cars[100].speed = 0.0
+how = play(job)
+check('32 it stops: out by its door', how == 'done' and lastOf('leave', 10)[4] == 0 and asked('leave', 10, 1))
+
 -- ---- seats as the kit sees them ----
 
 fresh() car(100, 4, { inline = true }) car(101, 2, { inline = true })

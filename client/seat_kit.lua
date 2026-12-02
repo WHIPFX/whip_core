@@ -444,6 +444,17 @@ local function outStep(j, now)
         TaskLeaveVehicle(ped, veh, flag)
         return nil
     end
+    -- Asked out by its door while still, and the vehicle has set off since: GTA's walk out waits for it to stop, so a
+    -- job that would rather bail out, or be out at once, does that now.
+    if j.asked == LEAVE_WALK and fast then
+        if j.moving == 'jump' or j.moving == 'now' then
+            j.asked, j.askedAt = j.moving == 'jump' and LEAVE_JUMP or LEAVE_NOW, now
+            TaskLeaveVehicle(ped, veh, j.asked)
+            return nil
+        end
+        j.askedAt = now   -- (a blocked door's time counts while it stands still: GTA's walk out waits for a stop)
+        return nil
+    end
     if j.asked == LEAVE_WALK and now - j.askedAt >= STUCK_MS then
         j.asked, j.askedAt = LEAVE_NOW, now   -- its door is blocked: out at once
         TaskLeaveVehicle(ped, veh, LEAVE_NOW)
