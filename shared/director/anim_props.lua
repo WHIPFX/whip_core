@@ -26,10 +26,12 @@
 --   A GAME SCENE (a cash trolley, a safe): GTA's own scripted scene with the prop, replayed as it was made:
 --     scene        { x, y, z, h }: the scene's origin in the prop's own space. Every clip of it is authored there.
 --     dict, clips  as above, each clip with `props` ({ [key] = clip }): what else plays beside the actor's clip, from
---                  the same moment in the same place: 'self' the prop itself, one of its parts (a safe's door), or one
---                  of its items
---     items        { { key, model } }: what the actor brings (a bag, a card, a drill): made by every game while a clip of
---                  the beat names it, gone when none does
+--                  the same moment in the same place: 'self' the prop itself, one of its parts (a fridge's door), or
+--                  one of its items
+--     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
+--                  beat names it, gone when none does. One with `bone` has no clip (the game's own script holds it:
+--                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
+--                  at that offset (rotation order 2) from `from` to `to` seconds into the beat
 --     back         its own clips leave the prop elsewhere (a laptop packed back into the bag): as the beat ends it goes
 --                  back where it was placed; without, it stays as its last clip left it (a trolley with its cash gone)
 --   A SCENARIO (an ATM, a bench): GTA's own use of a prop it marks for use, played by the game itself:

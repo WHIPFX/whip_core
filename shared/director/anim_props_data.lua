@@ -688,6 +688,27 @@ DirectorAnimPropsData = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
         },
     },
+    fleeca_box_drill = {
+        label = 'Deposit box: drill it open',
+        group = 'Heists',
+        model = 'hei_prop_heist_safedepdoor',
+        -- GTA's scene (anim@heists@fleeca_bank@drilling), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 6.9364, y = -10.1284, z = -1.2618, h = -0.06 },
+        stand = { x = 0.1218, y = -0.5353, z = -0.2329, h = -0.06 },
+        dict = 'anim@heists@fleeca_bank@drilling',
+        clips = {
+            { clip = 'intro', at = 0.000, len = 7.900, props = { self = 'intro_door' } },
+            { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { self = 'drill_straight_start_door' } },
+            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { self = 'drill_straight_idle_door' } },
+            { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { self = 'drill_straight_end_door' } },
+            { clip = 'outro', at = 19.433, len = 7.000 },
+        },
+        blendIn = 8.0,
+        length = 26.433,
+        items = {
+            { key = 'drill', model = 'hei_prop_heist_drill', bone = 28422, x = 0.0000, y = 0.0000, z = 0.0000, rx = 0.00, ry = 0.00, rz = 0.00, from = 3.950, to = 19.433 },
+        },
+    },
     hei_gold_grab = {
         label = 'Gold trolley: grab it into a bag',
         group = 'Heists',
@@ -706,6 +727,20 @@ DirectorAnimPropsData = {
         items = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
         },
+    },
+    jewel_case_smash = {
+        label = 'Jewellery case: smash it and grab a tray',
+        group = 'Heists',
+        model = 'des_jewel_cab_start',
+        -- GTA's scene (missheist_jewel), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0000, y = -0.7500, z = -0.4400, h = 0.00 },
+        stand = { x = 0.0015, y = -0.7499, z = 0.5600, h = -0.10 },
+        dict = 'missheist_jewel',
+        clips = {
+            { clip = 'smash_case_tray_a', at = 0.000, len = 2.867 },
+        },
+        blendIn = 8.0,
+        length = 2.867,
     },
     mini_safe_crack = {
         label = 'Safe: crack the dial and open it',

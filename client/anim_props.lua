@@ -17,7 +17,8 @@
 -- its phase where the beat is (as above), with every participant that clip names. The prop ('self') stays as its last
 -- clip left it (a trolley with its cash gone) until the beat is taken back, when it is put back as it was placed; one of
 -- its parts (a fridge's door) comes off the prop while it plays and goes back on as the beat is taken back; an item is
--- made while a clip of the beat names it and goes when none does, and at the beat's end.
+-- made while a clip of the beat names it and goes when none does, and at the beat's end. An item the game's own
+-- script puts in the hand (a drill: it has no clip) is held on the actor's hand bone for its stretch of the beat.
 --
 -- Every frame while a beat is under way here; four times a second else (a prop or an NPC that comes into range, a bag to
 -- hang again on an NPC that came back).
@@ -27,7 +28,8 @@ local GRACE_S = 1.0    -- a beat counts as under way from this before its start 
 
 local acts = {}        -- [wireId] = { [index] = { a, at, net } }, as the server sent them
 local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO,
-                       --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity }, dict }
+                       --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity },
+--   held = { [key] = { ent, ped } }, dict }
 local loadingModel = {}
 local loadingDict = {}
 
@@ -204,9 +206,37 @@ local function putScene(wireId, index, e, st, t, over)
     end
 end
 
+--- The items held in the actor's hand (an item with a `bone`: the game's own script puts it there, so it has no clip):
+--- on that bone from its `from` to its `to` in the beat while this game has the actor (`ped`); gone else.
+local function putHeld(e, st, t, ped, over)
+    st.held = st.held or {}
+    for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
+        local bone = type(it) == 'table' and math.tointeger(tonumber(it.bone)) or nil
+        if bone and type(it.key) == 'string' and type(it.model) == 'string' then
+            local h = st.held[it.key]
+            if not ped or over or t < (tonumber(it.from) or 0) or t >= (tonumber(it.to) or 0) then
+                if h then dropEntity(h.ent); st.held[it.key] = nil end
+            else
+                if not h or not DoesEntityExist(h.ent) then
+                    local ent = makeItem(it.model, ped)
+                    h = ent and { ent = ent } or nil
+                    st.held[it.key] = h
+                end
+                if h and h.ped ~= ped then
+                    h.ped = ped
+                    AttachEntityToEntity(h.ent, ped, GetPedBoneIndex(ped, bone), (tonumber(it.x) or 0) + 0.0,
+                        (tonumber(it.y) or 0) + 0.0, (tonumber(it.z) or 0) + 0.0, (tonumber(it.rx) or 0) + 0.0,
+                        (tonumber(it.ry) or 0) + 0.0, (tonumber(it.rz) or 0) + 0.0, false, false, false, false, 2, true)
+                end
+            end
+        end
+    end
+end
+
 --- A game scene taken back: its items gone, the prop out of its clips and back where it was placed, its scenes let go.
 local function resetScene(wireId, index, st)
     for key, it in pairs(st.items or {}) do dropEntity(it); st.items[key] = nil end
+    for key, h in pairs(st.held or {}) do dropEntity(h.ent); st.held[key] = nil end
     local obj, piece = PropSets.pieceOf(wireId, index)
     if st.selfPlayed and obj and piece then
         StopSynchronizedEntityAnim(obj, -1000.0, true)
@@ -288,7 +318,10 @@ local function loop()
                         local still = st.t <= 0 or st.t >= length
                         putLid(wireId, index, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
                         putBag(e, st, st.t, ped)
-                        if type(e.scene) == 'table' then putScene(wireId, index, e, st, st.t, st.t >= length) end
+                        if type(e.scene) == 'table' then
+                            putScene(wireId, index, e, st, st.t, st.t >= length)
+                            putHeld(e, st, st.t, ped, st.t >= length)
+                        end
                         if st.t > -GRACE_S and st.t < length + GRACE_S then busy = true end
                     end
                 end
@@ -354,6 +387,7 @@ AddEventHandler('onResourceStop', function(res)
     for _, st in pairs(state) do
         dropBag(st)
         for _, it in pairs(st.items or {}) do dropEntity(it) end
+        for _, h in pairs(st.held or {}) do dropEntity(h.ent) end
         for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
     end
 end)

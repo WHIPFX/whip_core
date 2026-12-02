@@ -55,6 +55,15 @@ for id, e in pairs(DirectorAnimPropsData) do
             end
             check('its clips one after another' .. where, ok)
             check('it ends with its last clip' .. where, near(t, e.length, 0.002))
+            local heldOk = true
+            for _, it in ipairs(A.items(id)) do
+                if it.bone ~= nil then
+                    local f, to = tonumber(it.from), tonumber(it.to)
+                    if not (math.tointeger(it.bone) and f and to and f >= 0 and f < to and to <= e.length + 0.002
+                        and tonumber(it.x) and tonumber(it.rz)) then heldOk = false end
+                end
+            end
+            check('a held item is on a bone for a stretch of the beat' .. where, heldOk)
             check('its prop clips name the prop, one of its parts or items' .. where, named)
         end
     end
