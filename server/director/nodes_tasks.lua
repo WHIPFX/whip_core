@@ -801,14 +801,17 @@ define({
 -- has ended: Finished when each one finished.
 --
 -- RIDE ALONG (the card's switch): a player at the wheel of the first car instead of its driver, the takes played on
--- their game. Their game seats them (client/director_takes.lua) and says so, and only then do the takes start. They
--- count as a rider with no tasks when it ends. A car the card makes for the ride has its key in the ignition, so they
--- can drive on; one the run made already keeps its own Key settings.
+-- their game. Their game brings them to the car (client/director_takes.lua), the seat engine puts them at its wheel
+-- (server/seats.lua: a ped there is put out first; another player there, and it plays without them), their game says
+-- so once it has the car, and only then do the takes start. They count as a rider with no tasks when it ends. A car
+-- the card makes for the ride has its key in the ignition, so they can drive on; one the run made already keeps its
+-- own Key settings.
 
 local ENDINGS = { 'it stops, the driver brakes', 'everyone gets out', 'their tasks start', 'it drives on' }
 local TAKE_LIMIT_MS = 5 * 60 * 1000
 local DRIVE_ON_MS = 60 * 60 * 1000
-local RIDE_SEAT_MS = 10000    -- how long their game has to seat them (its own limits add up to less: client/director_takes.lua)
+local RIDE_SEAT_MS = 10000    -- how long they have to be at the wheel, their game holding the car
+local RIDE_PUT_MS  = 8000     --   of which the seat engine's put
 local RIDE_LATE_MS = 30000    -- past the take's length: their game lets go by itself, if nothing has told it to
 local PLAY_CARS = 8           -- cars one card plays (as many as a recording shows beside its own: app.js OTHER_CARS_MAX)
 
@@ -921,7 +924,7 @@ local function afterTake(ctx, carW, riders, ending)
             started[r.npc] = true
             DirectorTasks.startFor(ctx, r.npc)
         elseif not own then
-            Npcs.runTasks(CORE, r.id, oneStep({ k = 'out', t = 'getOut', timing = 'until', giveUpMs = 10000, p = {} }), { resolve = same })
+            Seats.out(CORE, { npc = r.id }, { timeoutMs = 10000 })
         end
     end
     if ending == ENDINGS[3] then DirectorTasks.startFor(ctx, carW) end
@@ -955,19 +958,39 @@ local function rideBegin(ctx, ent, take)
     ctx:onEnd(noAnswer)
     TriggerClientEvent('whip_core:client:takeRide', src, token, NetworkGetNetworkIdFromEntity(ent),
         { x = at.x, y = at.y, z = at.z }, take.lengthMs + TAKE_LEAD_MS + RIDE_LATE_MS)
+    -- At the wheel through the seat engine, once the car has reached their game: whoever else sits there out first, unless
+    -- that is a player (refused: the wheel is theirs).
+    local function failed(_, why) r.why = why noAnswer() end
+    local function putIn()
+        local ok, why = Seats.put(CORE, src, { entity = ent }, -1, { how = 'warp', force = true, timeoutMs = RIDE_PUT_MS,
+            onEnd = function(sat, w) if not sat then failed(nil, w) end end })
+        if not ok then failed(nil, why) end
+    end
+    local holder = GetPedInVehicleSeat(ent, -1)
+    local hocc = holder ~= 0 and holder ~= GetPlayerPed(src) and Seats.who({ entity = holder }) or nil
+    if hocc and not hocc.src then
+        local ok, why = Seats.out(CORE, { entity = holder }, { how = 'now', onEnd = function(out, w)
+            if out then putIn() else failed(nil, w) end
+        end })
+        if not ok then failed(nil, why) end
+    else
+        putIn()
+    end
     local answer = Citizen.Await(r.p)
     rides[token] = nil
     if answer ~= true or not GetPlayerName(src) then
         TriggerClientEvent('whip_core:client:takeRideOver', src, token, false)
-        return nil, ('player %s could not be put at the wheel'):format(tostring(src))
+        return nil, ('player %s could not be put at the wheel%s'):format(tostring(src), r.why and (': ' .. tostring(r.why)) or '')
     end
     ctx.run.takePin = src
     return { src = src, token = token }
 end
 
---- The ride over: their controls back, and out of the car if `getOut`.
+--- The ride over: their controls back, and out of the car by their door if `getOut` (the seat engine's).
 local function rideEnd(ride, getOut)
-    if ride then TriggerClientEvent('whip_core:client:takeRideOver', ride.src, ride.token, getOut == true) end
+    if not ride then return end
+    TriggerClientEvent('whip_core:client:takeRideOver', ride.src, ride.token)
+    if getOut == true and GetPlayerName(ride.src) then Seats.out(CORE, ride.src) end
 end
 
 define({
