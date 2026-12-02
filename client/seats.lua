@@ -79,6 +79,7 @@ local CAR_WAIT_MS               = 8000      -- a job's vehicle not on this game 
 local MOVE_MS                   = 6000      -- a move on the Seats page gives up after this
 local HELD_SAY_MS               = 3000      -- "You can't get out right now", at most this often
 local PUT_BACK_M                = 25.0      -- a held ped out of its seat further than this from it is left there
+local PUT_BACK_MS               = 1000      -- out of its seat and on its feet this long before it is put back
 local CONTROL_ENTER             = 23        -- INPUT_ENTER: F, Y
 local HELD_WATCH_M              = 8.0       -- on foot this near a held driver's car, its frame watch runs
 local HELD_REACH_M              = 4.5       -- F counts for that car this near it
@@ -442,10 +443,19 @@ local function applyHold(key, h)
     local veh = entityOfNet(h.veh)
     local inIt = veh ~= nil and GetVehiclePedIsIn(ped, false) == veh
     if not isPed then holdExit(h.noExit and inIt) end
-    if not veh or inIt or not h.putBack or SeatKit.busy(ped) then return end
-    if yes(IsPedDeadOrDying(ped, true)) or yes(IsPedInAnyVehicle(ped, true)) then return end
+    if not veh or inIt or not h.putBack or SeatKit.busy(ped) then h.outSince = nil return end
+    -- Never into an animation still playing: not while down, falling, getting up or climbing in or out.
+    if yes(IsPedDeadOrDying(ped, true)) or SeatKit.midMove(ped) or yes(IsPedInAnyVehicle(ped, true)) then
+        h.outSince = nil
+        return
+    end
     -- (Thrown out is beside it: one far from it got there some other way, a respawn, a teleport.)
     if #(GetEntityCoords(ped) - GetEntityCoords(veh)) > PUT_BACK_M then return end
+    -- Out of it a moment, and on their feet: back in.
+    local now = GetGameTimer()
+    h.outSince = h.outSince or now
+    if now - h.outSince < PUT_BACK_MS then return end
+    h.outSince = nil
     local t = h.seat
     local holder = SeatKit.holder(veh, t)
     if holder and holder ~= ped then t = SeatKit.firstFree(veh) end

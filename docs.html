@@ -9167,6 +9167,13 @@ exports.whip_core:SetScreenOpen(false)</code></pre>
 exports.whip_core:UnblockControls('shop')</code></pre>
 </div></div>
 
+<div class="export-card" id="iscontrolblocked" data-search="iscontrolblocked control blocked held disabled exit vehicle block">
+<div class="export-header"><span class="export-name">IsControlBlocked(control)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+  <p>Whether a GTA control is held off by a block right now, any resource's or WHIP's own (a player held in their seat has <code>75</code>, the vehicle exit). Use it instead of <code>IsControlEnabled</code>, which can't reliably see another resource's block, since a block is renewed one frame at a time.</p>
+  <div class="return-info"><strong>Returns: </strong><code>boolean</code></div>
+</div></div>
+
 <div class="export-card" id="ui-holdplayerped" data-search="holdplayerped releaseplayerped ped hold invincible frozen freeze hidden invisible collision player ped">
 <div class="export-header"><span class="export-name">HoldPlayerPed(id, flags) / ReleasePlayerPed(id)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">

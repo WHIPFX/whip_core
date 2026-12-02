@@ -66,6 +66,7 @@ local MOVE_MS     = 8000      --   a move within the vehicle
 local OUT_MS      = 30000     --   out (a moving vehicle may take a while to stop)
 local MAX_MS      = 600000    -- the longest a caller may give
 local JACK_NEAR_M = 10.0      -- a ped pulling someone out is this near the vehicle
+local SETTLE_MS   = 2000      -- an NPC's list over: the server waits this long to see it seated (replication)
 
 local WHY = SeatRules.WHY
 local SAY = {
@@ -450,10 +451,8 @@ local function byBrain(owner, job, step, p)
             for k, v in pairs(p) do c[k] = v end
             return c
         end,
-        onEnd = function()
-            local how, code = settled(job)
-            if how == 'done' then finish(job, true) else finish(job, false, WHY[code or 'slow']) end
-        end,
+        -- (Its game sees it seated a moment before the server does: the tick reads the world for a while yet.)
+        onEnd = function() job.listOver = GetGameTimer() end,
     })
     if not ok then finish(job, false, tostring(err)) end
     return ok, err
@@ -701,8 +700,18 @@ Every('seats', function() return (next(jobs) or next(sentHold) or next(heldBy)) 
     local now = GetGameTimer()
     sendDrivers(now)
     for _, job in pairs(jobs) do
-        -- (One of whip's NPCs: its brain's list says when it is over.)
-        if not job.occ.npc then
+        if job.occ.npc then
+            -- One of whip's NPCs: done once the server sees it seated; failed once its list is over and the server
+            -- still does not, SETTLE_MS on (the seat a client sees replicates a moment later), or long past its time.
+            local how, code = settled(job)
+            if how == 'done' then
+                finish(job, true)
+            elseif how == 'failed' then
+                finish(job, false, WHY[code])
+            elseif (job.listOver and now - job.listOver >= SETTLE_MS) or now >= job.deadline + SETTLE_MS then
+                finish(job, false, WHY.slow)
+            end
+        else
             local how, code = settled(job)
             if how == 'done' then
                 finish(job, true)

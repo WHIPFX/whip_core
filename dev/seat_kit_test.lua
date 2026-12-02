@@ -66,6 +66,19 @@ rawset(_G, 'GetVehiclePedIsTryingToEnter', function(p)
     local t = peds[p] and peds[p].task
     return (t and t.kind == 'enter') and t.veh or 0
 end)
+rawset(_G, 'GetSeatPedIsTryingToEnter', function(p)
+    local t = peds[p] and peds[p].task
+    return (t and t.kind == 'enter') and t.seat or -3
+end)
+-- Free, counting anyone on the way into it (GTA's task half: the kit asks by hash, and falls back to this).
+rawset(_G, 'IsVehicleSeatFree', function(c, s)
+    if cars[c].occ[s] then return false end
+    for _, P in pairs(peds) do
+        local t = P.task
+        if t and t.kind == 'enter' and t.veh == c and t.seat == s then return false end
+    end
+    return true
+end)
 rawset(_G, 'GetEntitySpeed', function(c) return cars[c] and cars[c].speed or 0.0 end)
 rawset(_G, 'GetEntityCoords', function(e) if peds[e] then return vec(peds[e].x, 0, 0) end return vec(0, 0, 0) end)
 rawset(_G, 'GetEntityBoneIndexByName', function(c, name)
@@ -199,7 +212,24 @@ how = play(job, 3000)
 check('7 after jackMs: the server is asked, once, for that seat', how == nil and #jacked == 1 and jacked[1] == -1)
 out(20)   -- (the server put them out)
 how = play(job)
-check('7 the seat free: put straight in', how == 'done' and peds[10].seat == -1 and asked('into', 10) and #jacked == 1)
+e = lastOf('enter', 10)
+check('7 the seat free: in by the door it is at, no pull-out now', how == 'done' and peds[10].seat == -1 and e and e[5] & 8 == 0
+    and not asked('into', 10) and #jacked == 1)
+
+fresh() ped(10, 12.0) ped(20, 0, { drag = false }) car(100, 4) sit(20, 100, -1)
+jacked = {}
+job = SeatKit.put(10, 100, -1, { ifTaken = 'jack', jackMs = 2000, onJack = function(_, s) jacked[#jacked + 1] = s end })
+how = play(job, 5000)
+check('7 its time counts from reaching the vehicle: far off, the server is not asked yet', how == nil and #jacked == 0)
+peds[10].x = 1.0
+play(job, 3000)
+check('7 and once it is there, it is', #jacked == 1)
+peds[20].task = nil
+out(20)
+peds[10].task = { kind = 'enter', veh = 999, seat = -1, at = clock }   -- (stuck: its own get in never lands)
+job.asked, job.askFlags = -1, 0
+how = play(job, 8000)
+check('7 not in by the door after a while: put in', how == 'done' and asked('into', 10))
 
 fresh() ped(10) for i = 20, 23 do ped(i) end car(100, 4)
 for s = -1, 2 do sit(19 + s + 2, 100, s) end

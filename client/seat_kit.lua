@@ -19,13 +19,18 @@
 --               'refuse' (default)  failed 'taken'
 --               'other'             another free seat will do (the nearest)
 --               'wait'              another free seat, then over to its own once that is free; none free, it waits
---               'jack'              it pulls them out (GTA's jack). Still there after jackMs (10 s), `onJack(job, seat)`
---                                   is called once: the caller asks the server to put them out, which it does unless
---                                   they are held in that seat. Once the seat is free, the ped is put in
+--               'jack'              it pulls them out (GTA's jack). Still there jackMs (10 s) after it reached the
+--                                   vehicle (the walk there is not the pull-out), `onJack(job, seat)` is called once:
+--                                   the caller asks the server to put them out, which it does unless they are held
+--                                   in that seat. Once the seat is free it gets in by the door it is at, and is put in
+--                                   if that has not worked PUT_IN_MS on
 --   moving    'wait' (default): a walk does not set off while the vehicle goes faster than a walk. 'warp': put in.
 --   pace      'walk' (default) or 'run' to the door.
 --   elsewhere true: already in the vehicle, it moves anyway ('any' and 'nearest' pick a seat other than its own).
 --   warpAfter ms a walk may take before the ped is put in (nil: never). timeoutMs: failed 'slow' after it.
+-- NEVER ON TOP OF AN ANIMATION: nobody is put in at once, or moved over, until the seat has been clear SETTLE_MS (nobody
+-- in it, nobody else on the way in: whoever just left it may still be climbing out) and the ped is not part way through
+-- a move of its own (climbing in or out, on the ground, getting up: SeatKit.midMove).
 -- Already in the vehicle, it is a MOVE: to the seat beside it in the same row, GTA's slide; one that has not landed
 -- within MOVE_MS (it goes elsewhere on some models) is put there, and that pair of seats of that model is a put from
 -- then on. To any other seat: put there. In ANOTHER vehicle: a walk gets out first, a warp goes straight in.
@@ -52,9 +57,14 @@ local ENTER_MS       = 20000     -- a get in's own time limit (GTA's)
 local BOARD_MPS      = 2.0       -- a walk in waits while the vehicle goes faster than this
 local STOP_MPS       = 1.0       -- a walk out waits while it goes faster than this
 local MOVE_MS        = 3000      -- a slide over that has not landed in this long: put there
-local JACK_MS        = 10000
+local JACK_MS        = 10000     -- a pull-out's time, counted from the ped's reaching the vehicle (JACK_REACH_M)
+local JACK_REACH_M   = 3.0
+local PUT_IN_MS      = 6000      -- the server put whoever sat there out: walked in from the door, or put in after this
+local SETTLE_MS      = 800       -- a seat clear this long (nobody in it, nobody on the way in) before anyone is put in
+                                 -- it at once or moves over to it: never on top of an animation still playing
 local STUCK_MS       = 6000      -- a walk out still in after this: out at once
 local RETRY_MS       = 2500      -- an NPC's get in that ended without it in is asked again after this
+local NATIVE_SEAT_FREE = 0x22AC59A870E6A669   -- IS_VEHICLE_SEAT_FREE(veh, seat, isTaskRunning)
 local FLAG_NO_SHUFFLE_TO_DRIVER = 184   -- client/seats.lua holds it on the player; a move to the wheel lifts it
 local CONTROL_ENTER  = 23        -- INPUT_ENTER: F, Y
 local CONTROL_MOVE_LR, CONTROL_MOVE_UD = 30, 31
@@ -65,6 +75,41 @@ local noSlide = {}   -- [model .. ':' .. from .. '>' .. to] = true: a slide ther
 
 local function yes(v) return v == true or v == 1 end   -- (a BOOL native answers 1)
 local function down(ped) return yes(IsPedDeadOrDying(ped, true)) or yes(IsEntityDead(ped)) end
+
+--- Free, counting someone getting in or sliding in as taken (the task half of the native: FiveM's wrapper may not pass
+--- it, so it goes by hash).
+local function taskFree(veh, seat)
+    local r = Citizen.InvokeNative(NATIVE_SEAT_FREE, veh, seat, true, Citizen.ReturnResultAnyway())
+    if r == nil then return yes(IsVehicleSeatFree(veh, seat)) end
+    return r == true or r == 1
+end
+
+--- Is this ped part way through a move it should be left to finish: climbing into a vehicle, on the ground after a
+--- fall, getting up?
+---@param ped number
+---@return boolean
+function SeatKit.midMove(ped)
+    if yes(IsPedRagdoll(ped)) or yes(IsPedGettingUp(ped)) or yes(IsPedFalling(ped)) then return true end
+    return yes(IsPedInAnyVehicle(ped, true)) and not yes(IsPedInAnyVehicle(ped, false))
+end
+
+--- Is `seat` clear for `ped`: nobody in it, and nobody but `ped` itself on the way into it?
+local function clearFor(veh, seat, ped)
+    if GetPedInVehicleSeat(veh, seat) ~= 0 then return false end
+    if taskFree(veh, seat) then return true end
+    return GetVehiclePedIsTryingToEnter(ped) == veh and GetSeatPedIsTryingToEnter(ped) == seat
+end
+
+--- Has `seat` been clear for the job's ped SETTLE_MS on end, and is the ped itself not part way through a move? Only
+--- then is it put in at once, or moved over.
+local function settled(j, seat, now)
+    if not clearFor(j.veh, seat, j.ped) then
+        j.clearSeat, j.clearSince = nil, nil
+        return false
+    end
+    if j.clearSeat ~= seat then j.clearSeat, j.clearSince = seat, now end
+    return now - j.clearSince >= SETTLE_MS and not SeatKit.midMove(j.ped)
+end
 
 -- ============================================
 -- Seats as this game sees them
@@ -246,7 +291,7 @@ end
 local function enterStep(j, t, now, flags)
     local fast = GetEntitySpeed(j.veh) > BOARD_MPS
     if j.how == 'warp' or (fast and j.moving == 'warp') or (j.warpAfter and now - j.started >= j.warpAfter) then
-        putIn(j, t)
+        if settled(j, t, now) then putIn(j, t) end
         return nil
     end
     if fast and j.asked == nil then return nil end   -- sets off once it slows to a walk
@@ -281,6 +326,7 @@ local function moveStep(j, at, t, now)
         return nil
     end
     if j.moveAt and now - j.moveAt < MOVE_MS then return nil end
+    if not settled(j, t, now) then return nil end   -- (whoever left it may still be on their way out)
     if not j.moveAt and canSlide(j.veh, at, t) then
         j.moveAt, j.slid = now, ('%d:%d>%d'):format(GetEntityModel(j.veh), at, t)
         if t == -1 and j.player then SetPedConfigFlag(j.ped, FLAG_NO_SHUFFLE_TO_DRIVER, false) end
@@ -307,8 +353,8 @@ local function putStep(j, now)
     -- Where it is going: its seat, or for any seat the first free (nearest) one, not its own when it is to move.
     local t = j.want
     if j.any then
-        if at and not (j.elsewhere and not j.target) then return 'done' end
-        if at and j.target and at == j.target then return 'done' end
+        if at and not j.elsewhere then return 'done' end            -- any seat of it will do, and it has one
+        if at and j.target and at == j.target then return 'done' end -- moved to the one picked
         local skip = j.elsewhere and at or nil
         t = j.target and not SeatKit.holder(veh, j.target) and j.target
             or (j.want == 'nearest' and SeatKit.nearestFree(veh, ped, nil, skip) or SeatKit.firstFree(veh, nil, skip))
@@ -334,10 +380,11 @@ local function putStep(j, now)
     if holder and holder ~= ped then
         if j.ifTaken == 'refuse' then return 'failed', 'taken' end
         if j.ifTaken == 'jack' then
-            j.jackAt = j.jackAt or now
             if j.jacked then return nil end   -- the server was asked to put them out: in once the seat is free
-            if now - j.jackAt >= j.jackMs then
-                j.jacked = true
+            -- (Its time counts from its reaching the vehicle: the walk there is not the pull-out.)
+            if #(GetEntityCoords(ped) - GetEntityCoords(veh)) <= JACK_REACH_M then j.jackAt = j.jackAt or now end
+            if j.jackAt and now - j.jackAt >= j.jackMs then
+                j.jacked, j.jackedAt = true, now
                 if j.onJack then pcall(j.onJack, j, t) end
                 return nil
             end
@@ -354,10 +401,13 @@ local function putStep(j, now)
         end
         return enterStep(j, o, now, 0)
     end
-    -- Free. One it pulled the holder out of by the server's hand is put in at once.
+    -- Free. One whose holder the server put out is at the door: in by it, and put in if that has not worked a while on.
     if j.jacked then
-        putIn(j, t)
-        return nil
+        if now - (j.jackedAt or now) >= PUT_IN_MS then
+            if settled(j, t, now) then putIn(j, t) end
+            return nil
+        end
+        return enterStep(j, t, now, 0)
     end
     return enterStep(j, t, now, 0)
 end
