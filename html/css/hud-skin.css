@@ -156,6 +156,12 @@
     box-shadow: none;
 }
 
+/* A notice's: the faint ring its white rim draws itself on over (css/ui.css .ui-notif-ring), as the corner cards'. */
+#status-hud.skin-black #statusHudContainer:not(.mode-composer) #capsuleBubble::after {
+    border-color: var(--sh-disc-ring);
+    box-shadow: var(--sh-disc-outline);
+}
+
 /* ---- the capsule: only while it holds something ---- */
 
 #status-hud.skin-black #statusHudContainer {

@@ -55,6 +55,10 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     const capsuleText    = document.getElementById('capsuleNotifyText');
     // The line of words, measured for its width.
     const capsuleLine    = capsuleText ? capsuleText.querySelector('.cap-notify-line') : null;
+    // A notice's disc (status-hud.css): its fill and the ink copy of its mark, which drain together, and its count.
+    const capsuleWipes   = capsuleBubble ? [capsuleBubble.querySelector('.sh-fill'), capsuleBubble.querySelector('.ui-notif-ink')] : [];
+    const capsuleInkIcon = capsuleBubble ? capsuleBubble.querySelector('.ui-notif-ink .sh-icon') : null;
+    const capsuleCount   = document.getElementById('capsuleNotifyCount');
     const MAX_NOTIFS = 5;
 
     const NOTIF_ICONS = {
@@ -101,10 +105,13 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
        notice older than NOTIF_MAX_STALE_MS by the time the picture is back is dropped.
        ======================================== */
 
-    /** Notifications waiting for the capsule. Each carries the time it arrived. */
+    /** Notifications waiting for the capsule. Each carries the time it arrived, its key and how many times it came. */
     const capsuleQueue = [];
     let capsuleShowing = false;
     let capsuleTimer   = null;
+    let capsuleKey     = null;   // the notice up: its type and text (notifKey)
+    let capsuleTimes   = 0;      // ...how many times it has come
+    let capsuleLinesN  = 1;      // ...and on how many lines
 
     /**
      * How late a queued notification may be before it is dropped instead of shown.
@@ -140,6 +147,11 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     function notifIcon(type) {
         return notifGlyph(type)
             || '<span class="cap-bubble-glyph">' + (NOTIF_ICONS[type] || NOTIF_ICONS.info) + '</span>';
+    }
+
+    /** The same notice is the same type and text. */
+    function notifKey(type, text) {
+        return type + '\u0000' + String(text || '');
     }
 
     /** A notice disc's white rim (css/ui.css .ui-notif-ring): from the top and from the bottom, each half the way
@@ -184,17 +196,22 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         el.classList.add(cls);
     }
 
-    /** Start (or restart) a card's time: the timer that drops it and the disc's drain, both `ms` long. */
-    function stackArm(n, ms) {
-        clearTimeout(n.timer);
-        n.timer = setTimeout(function() { stackDrop(n); }, ms);
-        for (const w of n.wipes) {
+    /** Drain a notice's disc (its fill and ink, clipped away from the top) from full to empty over `ms`. */
+    function drainDisc(wipes, ms) {
+        for (const w of wipes) {
             w.style.transition = 'none';
             w.style.clipPath = 'inset(0 0 0 0)';
             void w.offsetWidth;
             w.style.transition = 'clip-path ' + ms + 'ms linear';
             w.style.clipPath = 'inset(100% 0 0 0)';
         }
+    }
+
+    /** Start (or restart) a card's time: the timer that drops it and the disc's drain, both `ms` long. */
+    function stackArm(n, ms) {
+        clearTimeout(n.timer);
+        n.timer = setTimeout(function() { stackDrop(n); }, ms);
+        drainDisc(n.wipes, ms);
     }
 
     function stackDrop(n) {
@@ -215,7 +232,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
     function renderToStack(data) {
         const type = NOTIF_COLORS[data.type] ? data.type : 'info';
         const text = String(data.text || '');
-        const key = type + '\u0000' + text;
+        const key = notifKey(type, text);
         const duration = data.duration || 3000;
 
         const same = stack.find(function(n) { return !n.out && n.key === key; });
@@ -276,7 +293,10 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         const type = NOTIF_COLORS[data.type] ? data.type : 'info';
         capsuleUnwrap();   // the last one's lines, before this one's width is read
 
-        capsuleIcon.innerHTML = notifIcon(type);
+        // The mark twice: in the colour, and in ink (the half still filled).
+        const glyph = notifIcon(type);
+        capsuleIcon.innerHTML = glyph;
+        capsuleInkIcon.innerHTML = glyph;
         capsuleBubble.style.setProperty('--cap-bubble-color', NOTIF_COLORS[type]);
 
         // textContent, not innerHTML: this string can carry an item name a player chose.
@@ -285,14 +305,40 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         setCapsuleMode('notify');
         capsuleShowing = true;
 
-        const lines = capsuleLines();
-        if (capsuleTimer) clearTimeout(capsuleTimer);
-        capsuleTimer = setTimeout(capsuleTimeUp, (data.duration || 3000) + (lines - 1) * NOTIF_LINE_MS);
-        capsuleWrapped = lines > 1;
+        // Its count (it came again while it waited: uiNotify), its rim drawn on, an error shaken.
+        capsuleKey = notifKey(type, data.text);
+        capsuleTimes = data.count > 1 ? data.count : 1;
+        capsuleCount.textContent = capsuleTimes > 1 ? '×' + capsuleTimes : '';
+        replay(capsuleBubble, 'ui-notif-draw');
+        if (type === 'error') setTimeout(() => { if (capsuleMode() === 'notify') replay(capsuleBox, 'ui-notif-shake'); }, 250);
+
+        capsuleLinesN = capsuleLines();
+        capsuleStart(data);
+        capsuleWrapped = capsuleLinesN > 1;
         if (capsuleWrapped) {
             const gen = capsuleWrapGen;
             setTimeout(() => { if (gen === capsuleWrapGen && capsuleMode() === 'notify') capsuleGrow(); }, CAP_OPEN_MS);
         }
+    }
+
+    /** The notice's time from now, its disc draining over it: its duration, and NOTIF_LINE_MS for each line after
+     *  the first. */
+    function capsuleStart(data) {
+        const ms = (data.duration || 3000) + (capsuleLinesN - 1) * NOTIF_LINE_MS;
+        if (capsuleTimer) clearTimeout(capsuleTimer);
+        capsuleTimer = setTimeout(capsuleTimeUp, ms);
+        drainDisc(capsuleWipes, ms);
+    }
+
+    /** The notice up came again: counted, its rim drawn on again, an error shaken, and its time from now. */
+    function capsuleAgain(data) {
+        capsuleTimes += 1;
+        capsuleCount.textContent = '×' + capsuleTimes;
+        replay(capsuleCount, 'ui-notif-bump');
+        replay(capsuleBubble, 'ui-notif-draw');
+        if (data.type === 'error') replay(capsuleBox, 'ui-notif-shake');
+        if (capsuleShrinking) { capsuleWrapGen++; capsuleGrow(); }   // on its way back down: back up
+        capsuleStart(data);
     }
 
     /** How many lines the notice needs at the capsule's widest (--cap-notify-max: the box is still opening). */
@@ -402,6 +448,8 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             capsuleTimer = null;
             capsuleShowing = false;
         }
+        capsuleKey = null;
+        capsuleCount.textContent = '';
         pumpCapsule();
     });
 
@@ -433,11 +481,26 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             return;
         }
 
+        // The same notice again counts instead of waiting its turn twice: on the capsule while it is up, or on its
+        // place in the queue (as news again, so not dropped as stale for the first one's wait).
+        const key = notifKey(NOTIF_COLORS[data.type] ? data.type : 'info', data.text);
+        if (capsuleShowing && capsuleMode() === 'notify' && key === capsuleKey) {
+            capsuleAgain(data);
+            return;
+        }
+
         // Waiting behind another notification, or out a load: queue it, timestamped, and let the
         // running timer (or the load ending) pull it through.
         if (capsuleShowing || loadingNow()) {
+            const waiting = capsuleQueue.find((q) => q.key === key);
+            if (waiting) {
+                waiting.count += 1;
+                waiting.at = Date.now();
+                waiting.duration = data.duration;
+                return;
+            }
             capsuleQueue.push({
-                text: data.text, type: data.type, duration: data.duration, at: Date.now(),
+                text: data.text, type: data.type, duration: data.duration, at: Date.now(), key: key, count: 1,
             });
             return;
         }

@@ -676,6 +676,12 @@
     transform: scale(1) !important;
 }
 
+/* Under a notice it fades, keeping its slot: the notice's ring is see-through, and the microphone's level would
+   show through it. */
+.mode-notify #statusHudStats > .sh-stat:first-child {
+    opacity: 0 !important;
+}
+
 /* The bubble needs a slot even before any stat has registered — during the first seconds of a
    session, or if a satellite opens a composer on a fresh client. Without this the disc would
    have nothing to sit on and would land on top of the text. */
@@ -746,12 +752,34 @@
     height: 55%;
 }
 
-/* FULL, ALWAYS. A stat's fill is its value; this one is not a reading, it is the object's
-   colour. --cap-bubble-color is written by composer.js and ui.js, and .sh-fill already carries
-   `transition: background 0.4s ease`, so changing type re-tints the core rather than cutting. */
+/* FULL: this fill is the object's colour, not a reading. --cap-bubble-color is written by composer.js
+   and ui.js, and .sh-fill already carries `transition: background 0.4s ease`, so changing type
+   re-tints the core rather than cutting. */
 #capsuleBubble .sh-fill {
     height: 100%;
     background: var(--cap-bubble-color);
+}
+
+/* A notice's disc is the corner cards' (css/ui.css §1). Its colour drains from the top over its time (ui.js), and its
+   mark is drawn twice so it reads on both halves: in the colour here, on the dark core, and in ink in .ui-notif-ink,
+   which drains with the fill. Its white rim draws itself on (.ui-notif-ring). None of it in the chat field's bubble. */
+#statusHudContainer:not(.mode-composer) #capsuleBubble > .sh-icon {
+    color: var(--cap-bubble-color);
+}
+
+#capsuleBubble .ui-notif-ink .sh-icon {
+    width: calc(var(--sh-ring-size) * 0.55);
+    height: calc(var(--sh-ring-size) * 0.55);
+}
+
+.mode-composer #capsuleBubble .ui-notif-ink,
+.mode-composer #capsuleBubble .ui-notif-ring,
+#statusHudContainer:not(.mode-notify) #capsuleNotifyCount {
+    display: none;
+}
+
+.mode-composer #capsuleBubble .sh-fill {
+    clip-path: none !important;   /* a notice's drain, left on the fill (ui.js) */
 }
 
 /* ---- the field ---- */
