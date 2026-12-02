@@ -278,7 +278,7 @@ end
 local function dressAnim(it, ent)
     local x = it.extra
     if type(x) ~= 'table' or ed.kindOf(it) ~= 'prop' or not DirectorAnimProps.get(x.anim) or animParts[ent] then return end
-    local list = {}
+    local list = { byKey = {} }   -- (byKey: [its key] = { ent, q }, for its Preview animation: client/anim_prop_preview.lua)
     animParts[ent] = list
     local parts = DirectorAnimProps.parts(x.anim)
     CreateThread(function()
@@ -294,11 +294,18 @@ local function dressAnim(it, ent)
                     SetEntityAsMissionEntity(e, true, true)
                     AttachEntityToEntity(e, ent, 0, o.x, o.y, o.z, r.x, r.y, r.z, false, false, false, false, 2, true)
                     list[#list + 1] = e
+                    if q.key then list.byKey[q.key] = { ent = e, q = { x = o.x, y = o.y, z = o.z, rx = r.x, ry = r.y, rz = r.z } } end
                 end
             end
             SetModelAsNoLongerNeeded(hash)
         end
     end)
+end
+
+--- An animated prop's copy's parts by their keys: { [key] = { ent, q = { x, y, z, rx, ry, rz } } } ({} while none).
+function FurnishBuilder.animPartsOf(ent)
+    local list = ent and animParts[ent]
+    return list and list.byKey or {}
 end
 
 --- A copy of one of the Director's things was made (ped, car or prop, from the furnisher's spawnWorking): the

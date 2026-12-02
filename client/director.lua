@@ -911,6 +911,7 @@ RegisterNUICallback('directorBuild', function(d, cb)
     local function back()
         building = false
         held = nil
+        AnimPropPreview.stop()   -- (a Preview animation playing: its ped gone, the copy put back)
         if PropSets and PropSets.showHidden then PropSets.showHidden() end
         local how = leaving
         leaving = nil
@@ -1083,6 +1084,17 @@ RegisterNUICallback('directorBuilderLook', function(d, cb)
     if not building or type(d) ~= 'table' or type(d.id) ~= 'string' or #d.id > 140 then return end
     if not (FurnishBuilder and FurnishBuilder.lookAt) then return end
     if not FurnishBuilder.lookAt(d.id) then UI.Notify('It is not placed in the world yet', 'error', 3000) end
+end)
+
+--- An animated prop's Preview animation: a ped plays it there and then with the builder's copy of the prop, and it is
+--- all put back after (client/anim_prop_preview.lua).
+RegisterNUICallback('directorAnimPreview', function(d, cb)
+    cb('ok')
+    if not building or type(d) ~= 'table' or type(d.id) ~= 'string' or #d.id > 140 then return end
+    local it = FurnishBuilder and FurnishBuilder.itemOf(d.id)
+    if not it or not it.obj then UI.Notify('Place it in the world first', 'error', 3000) return end
+    local ok, why = AnimPropPreview.play(it.obj, type(it.extra) == 'table' and it.extra.anim or nil)
+    if not ok then UI.Notify(why or 'It could not be previewed', 'error', 3000) end
 end)
 
 --- The skill check ring's settings at a difficulty (shared/skillcheck.lua), for the page to play itself.

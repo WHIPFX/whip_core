@@ -2515,7 +2515,8 @@ function generalFields(ed, w, i) {
             const still = propStillWhy(w);
             // (An animated prop, from the world builder's More: its animation, its model and parts that animation's.)
             html += (w.def.anim ? picked('Animation', animText(ed, w.def.anim), 'none')
-                    + '<div class="dr-hint">Placed with its parts (a dumpster\'s lids). An NPC plays its animation with it: give the NPC a Use Animated Prop task. Its model is its animation\'s: to change it, place another from the world builder\'s More.</div>'
+                    + `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="anim-preview" data-id="${e(w.id)}">Preview animation</button></div>`
+                    + '<div class="dr-hint">Preview animation: a man plays it here with the prop, in the world builder, and it is all put back after. Placed with its parts (a dumpster\'s lids). An NPC plays its animation with it: give the NPC a Use Animated Prop task; the player, the Player Uses Animated Prop card. Its model is its animation\'s: to change it, place another from the world builder\'s More.</div>'
                 : picked('Prop', w.def.model, 'none yet'))
                 + textField(d, 'group', w.def.group, { label: 'Group', max: 40, placeholder: 'none',
                     hint: w.layer === 'standing' ? '' : 'Show Prop can bring a whole group in' })

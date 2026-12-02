@@ -2570,6 +2570,15 @@ async function onAct(act, el) {
             if (ed.inBuilder) return nuiCallback('directorBuilderLook', { id: w.id });
             return openBuilder(w.id);
         }
+        // An animated prop's Preview animation: in the world builder, a man plays it there with the prop
+        // (client/anim_prop_preview.lua); from the editor, the builder opened with it selected, to press it there.
+        case 'anim-preview': {
+            const w = findWorld(ed.doc, el.dataset.id);
+            if (!w) return;
+            commitField();
+            if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id });
+            return openBuilder(w.id);
+        }
         // Progress's Simulate: its bar, for its length (try.js).
         case 'try-progress': {
             const n = findNode(ed.doc, el.dataset.id);

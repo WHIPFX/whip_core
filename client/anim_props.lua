@@ -35,6 +35,25 @@ local loadingDict = {}
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
 
+-- WHERE A BEAT PLAYS (`tg`): a prop set's piece on this game ({ wireId, index }: PropSets), or a prop of this game's
+-- own ({ obj, piece = { x, y, z, rx, ry, rz }, parts = { [key] = { ent, q } } }: the world builder's copy, played by its
+-- Preview animation through AnimProps below).
+
+--- The prop's object here and where it was placed (the piece), or nil.
+local function pieceOf(tg)
+    if tg.wireId then return PropSets.pieceOf(tg.wireId, tg.index) end
+    if tg.obj and DoesEntityExist(tg.obj) then return tg.obj, tg.piece end
+    return nil
+end
+
+--- One of the prop's parts by its key: its object, how it sits on the prop ({ x, y, z, rx, ry, rz }) and the prop's.
+local function partOf(tg, key)
+    if tg.wireId then return PropSets.partOf(tg.wireId, tg.index, key) end
+    local p = tg.parts and tg.parts[key]
+    if p and DoesEntityExist(p.ent) and tg.obj then return p.ent, p.q, tg.obj end
+    return nil
+end
+
 --- The NPC an act follows, while this game has it.
 local function actorOf(act)
     if not act.net or not NetworkDoesNetworkIdExist(act.net) then return nil end
@@ -58,17 +77,17 @@ local function beatTime(act, e, ped)
 end
 
 --- The beat's lid on this game's copy, turned `deg` (its sign applied) from where it sits shut. Solid only at rest.
-local function putLid(wireId, index, e, st, deg, still)
+local function putLid(tg, e, st, deg, still)
     local L = e.lid
     if type(L) ~= 'table' then return end
-    local ent, q, obj = PropSets.partOf(wireId, index, L.part)
-    if not ent then return end
-    local _, piece = PropSets.pieceOf(wireId, index)
+    local ent, q, obj = partOf(tg, L.part)
+    if not (ent and q and obj) then return end
+    local _, piece = pieceOf(tg)
     local turn = (tonumber(L.sign) or -1) * deg
     if st and st.lidEnt == ent and st.lidDeg and math.abs(st.lidDeg - turn) < 0.05 and st.lidStill == still then return end
     if st then st.lidEnt, st.lidDeg, st.lidStill = ent, turn, still end
-    AttachEntityToEntity(ent, obj, 0, q.x + 0.0, q.y + 0.0, q.z + 0.0, q.rx + turn, q.ry + 0.0, q.rz + 0.0,
-        false, false, still and not (piece and piece.nocol), false, 2, true)
+    AttachEntityToEntity(ent, obj, 0, q.x + 0.0, q.y + 0.0, q.z + 0.0, (tonumber(q.rx) or 0) + turn, (tonumber(q.ry) or 0) + 0.0,
+        (tonumber(q.rz) or 0) + 0.0, false, false, still and not (piece and piece.nocol) and not tg.noCollide, false, 2, true)
 end
 
 local function dropBag(st)
@@ -134,7 +153,7 @@ end
 --- A game scene where the beat is at `t` (the header's A GAME SCENE): the clip's own scene made once, at the scene's
 --- place on this game's copy of the prop, every participant it names put in it, its phase set. Its items: made while
 --- named, gone at the beat's end (`over`).
-local function putScene(wireId, index, e, st, t, over)
+local function putScene(tg, e, st, t, over)
     st.items = st.items or {}
     if over then
         for key, it in pairs(st.items) do dropEntity(it); st.items[key] = nil end
@@ -142,7 +161,7 @@ local function putScene(wireId, index, e, st, t, over)
     if t < 0 or not dictReady(e.dict) then return end
     st.dict = e.dict   -- (let go of as the beat is taken back: resetScene)
     local i, phase = DirectorAnimProps.clipAt(st.act.a, t)
-    local obj, piece = PropSets.pieceOf(wireId, index)
+    local obj, piece = pieceOf(tg)
     if not i or not obj or not piece then return end
     st.scenes = st.scenes or {}
     local sc = st.scenes[i]
@@ -165,7 +184,7 @@ local function putScene(wireId, index, e, st, t, over)
     local named = {}
     for key, clip in pairs(type(e.clips[i].props) == 'table' and e.clips[i].props or {}) do
         local ent = nil
-        local part = key ~= 'self' and PropSets.partOf(wireId, index, key) or nil
+        local part = key ~= 'self' and partOf(tg, key) or nil
         if key == 'self' then
             ent = obj
         elseif part then
@@ -234,10 +253,10 @@ local function putHeld(e, st, t, ped, over)
 end
 
 --- A game scene taken back: its items gone, the prop out of its clips and back where it was placed, its scenes let go.
-local function resetScene(wireId, index, st)
+local function resetScene(tg, st)
     for key, it in pairs(st.items or {}) do dropEntity(it); st.items[key] = nil end
     for key, h in pairs(st.held or {}) do dropEntity(h.ent); st.held[key] = nil end
-    local obj, piece = PropSets.pieceOf(wireId, index)
+    local obj, piece = pieceOf(tg)
     if st.selfPlayed and obj and piece then
         StopSynchronizedEntityAnim(obj, -1000.0, true)
         SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
@@ -246,11 +265,12 @@ local function resetScene(wireId, index, st)
     end
     -- Its parts that played, back on it where they were made (client/prop_sets.lua makeParts).
     for key in pairs(st.partsPlayed or {}) do
-        local ent, q = PropSets.partOf(wireId, index, key)
+        local ent, q = partOf(tg, key)
         if ent and q and obj then
             StopSynchronizedEntityAnim(ent, -1000.0, true)
-            AttachEntityToEntity(ent, obj, 0, q.x + 0.0, q.y + 0.0, q.z + 0.0, q.rx + 0.0, q.ry + 0.0, q.rz + 0.0,
-                false, false, not (piece and piece.nocol), false, 2, true)
+            AttachEntityToEntity(ent, obj, 0, (tonumber(q.x) or 0) + 0.0, (tonumber(q.y) or 0) + 0.0, (tonumber(q.z) or 0) + 0.0,
+                (tonumber(q.rx) or 0) + 0.0, (tonumber(q.ry) or 0) + 0.0, (tonumber(q.rz) or 0) + 0.0,
+                false, false, not (piece and piece.nocol) and not tg.noCollide, false, 2, true)
         end
     end
     for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
@@ -286,11 +306,30 @@ local function putBag(e, st, t, ped)
 end
 
 --- A prop's beat taken back: its lid shut, its items gone, a scene's prop put back.
-local function reset(wireId, index, st)
+local function reset(st)
     local e = DirectorAnimProps.get(st.act.a)
-    if e then putLid(wireId, index, e, nil, 0.0, true) end
+    if e then putLid(st.tg, e, nil, 0.0, true) end
     dropBag(st)
-    resetScene(wireId, index, st)
+    resetScene(st.tg, st)
+end
+
+--- One pass of a beat (`st`: { act, t, tg }) where its actor `ped` has it (nil: this game has not got the actor): true
+--- while it is under way (every frame then).
+local function step(st, ped)
+    local act = st.act
+    local e = DirectorAnimProps.get(act.a)
+    if not e then return false end
+    local t = beatTime(act, e, ped)
+    if t > st.t then st.t = t end
+    local length = tonumber(e.length) or 0
+    local still = st.t <= 0 or st.t >= length
+    putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
+    putBag(e, st, st.t, ped)
+    if type(e.scene) == 'table' then
+        putScene(st.tg, e, st, st.t, st.t >= length)
+        putHeld(e, st, st.t, ped, st.t >= length)
+    end
+    return st.t > -GRACE_S and st.t < length + GRACE_S
 end
 
 local running = false
@@ -305,25 +344,11 @@ local function loop()
                     local k = keyOf(wireId, index)
                     local st = state[k]
                     if not st or st.act ~= act then
-                        if st then reset(wireId, index, st) end   -- (another beat: from its own start)
-                        st = { act = act, t = -1e9 }
+                        if st then reset(st) end   -- (another beat: from its own start)
+                        st = { act = act, t = -1e9, tg = { wireId = wireId, index = index } }
                         state[k] = st
                     end
-                    local e = DirectorAnimProps.get(act.a)
-                    if e then
-                        local ped = actorOf(act)
-                        local t = beatTime(act, e, ped)
-                        if t > st.t then st.t = t end
-                        local length = tonumber(e.length) or 0
-                        local still = st.t <= 0 or st.t >= length
-                        putLid(wireId, index, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
-                        putBag(e, st, st.t, ped)
-                        if type(e.scene) == 'table' then
-                            putScene(wireId, index, e, st, st.t, st.t >= length)
-                            putHeld(e, st, st.t, ped, st.t >= length)
-                        end
-                        if st.t > -GRACE_S and st.t < length + GRACE_S then busy = true end
-                    end
+                    if step(st, actorOf(act)) then busy = true end
                 end
             end
             Wait(busy and 0 or 250)
@@ -338,12 +363,33 @@ local function dropSet(wireId)
         local k = keyOf(wireId, index)
         if state[k] then
             dropBag(state[k])
-            resetScene(wireId, index, state[k])
+            resetScene(state[k].tg, state[k])
         end
         state[k] = nil
     end
     acts[wireId] = nil
 end
+
+-- ============================================
+-- A beat on a prop of this game's own
+-- ============================================
+--
+-- The world builder's Preview animation (client/anim_prop_preview.lua) plays a beat on its own copy of the prop, with a
+-- ped of its own: the same beat a run plays, followed by that ped's clips. Its caller steps it every frame and takes it
+-- back with stop.
+AnimProps = {}
+
+--- A beat of entry `anim` from `startAt` (Clock ms) on `tg` = { obj, piece = { x, y, z, rx, ry, rz },
+--- parts = { [key] = { ent, q = { x, y, z, rx, ry, rz } } }, noCollide }.
+function AnimProps.start(anim, startAt, tg)
+    return { act = { a = anim, at = startAt }, t = -1e9, tg = tg }
+end
+
+--- One frame of it, its actor `ped`: true while it is under way.
+function AnimProps.step(beat, ped) return step(beat, ped) end
+
+--- Taken back: the prop where it was placed, its parts back on it, its items gone, its dictionary let go of.
+function AnimProps.stop(beat) reset(beat) end
 
 RegisterNetEvent('whip_core:client:propActs', function(wireId, list)
     if type(wireId) ~= 'number' then return end
@@ -361,7 +407,7 @@ RegisterNetEvent('whip_core:client:propActs', function(wireId, list)
             got[i] = o   -- (the same beat again: it goes on as it was)
         elseif not a then
             local k = keyOf(wireId, i)
-            if state[k] then reset(wireId, i, state[k]) end
+            if state[k] then reset(state[k]) end
             state[k] = nil
         end
     end

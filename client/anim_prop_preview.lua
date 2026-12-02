@@ -1,0 +1,98 @@
+-- ============================================
+-- Animated props, the world builder's Preview animation
+-- ============================================
+--
+-- An animated prop's page in the world builder has Preview animation (html/js/director/panels.js). A ped of this
+-- game's own (an ordinary man: the clips are made for one; not networked, nobody else sees it) is made by the prop and
+-- plays its animation there and then with the builder's copy of the prop, as a run plays it: the ped by
+-- client/anim_prop_actor.lua, the prop, its parts and its items by AnimProps (client/anim_props.lua). When it is done
+-- everything is put back: the ped gone, the copy exactly where it is placed with its parts on it.
+--
+-- One at a time: pressed again, it starts again. It stops with the builder (client/director.lua) and with the
+-- resource.
+
+AnimPropPreview = {}
+
+local PED_MODEL = 'a_m_y_business_01'
+local LEAD_MS   = 500     -- the beat starts this long after the ped is made (its clips loading meanwhile)
+local REST_MS   = 1500    -- after the beat, held on its last frame this long before it is all put back
+
+local current = nil       -- { obj, pose, anim, ped, beat, over }
+
+--- Everything put back as it was. Safe twice; never waits.
+local function finish(run)
+    if not run or run.over then return end
+    run.over = true
+    if current == run then current = nil end
+    if run.beat then AnimProps.stop(run.beat) end
+    if run.ped and DoesEntityExist(run.ped) then
+        SetEntityAsMissionEntity(run.ped, true, true)
+        DeletePed(run.ped)
+    end
+    -- (The copy exactly where it was: a scene's clips may have left it elsewhere.)
+    local o, p = run.obj, run.pose
+    if DoesEntityExist(o) then
+        SetEntityCoordsNoOffset(o, p.x, p.y, p.z, false, false, false)
+        SetEntityRotation(o, p.rx, p.ry, p.rz, 2, false)
+    end
+end
+
+local function spot(x, y, z, h) return x and { x = x, y = y, z = z, heading = h } or nil end
+
+--- The preview itself, in its own thread. Returns when it is over or let go of.
+local function playRun(run)
+    local coords = { x = run.pose.x, y = run.pose.y, z = run.pose.z, heading = run.pose.rz }
+    local at = spot(DirectorAnimProps.standAt(run.anim, coords))
+    local from = spot(DirectorAnimProps.approachAt(run.anim, coords)) or at   -- (a seat: in front of it)
+    if not at or not from then return end
+    local hash = GetHashKey(PED_MODEL)
+    if not LoadModel(hash) or current ~= run then return end
+    local ped = CreatePed(4, hash, from.x + 0.0, from.y + 0.0, from.z + 0.0, (from.heading or 0.0) + 0.0, false, true)
+    SetModelAsNoLongerNeeded(hash)
+    if not ped or ped == 0 then return end
+    run.ped = ped
+    SetEntityAsMissionEntity(ped, true, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+    SetEntityInvincible(ped, true)
+    SetPedCanRagdoll(ped, false)
+    if not Clock.synced() then Clock.sync() end
+    local startAt = Clock.now() + LEAD_MS
+    run.beat = AnimProps.start(run.anim, startAt, {
+        obj = run.obj, piece = run.pose, parts = FurnishBuilder.animPartsOf(run.obj), noCollide = true })
+    local function still() return current == run and DoesEntityExist(ped) and ped or nil end
+    local look = AnimPropActor.play(ped, { anim = run.anim, at = at, startAt = startAt,
+                                          scene = spot(DirectorAnimProps.sceneAt(run.anim, coords)) }, still)
+    if look.failed then return end
+    while still() and look.check() ~= 'done' do
+        AnimProps.step(run.beat, ped)
+        Wait(0)
+    end
+    local restAt = GetGameTimer() + REST_MS
+    while still() and GetGameTimer() < restAt do
+        AnimProps.step(run.beat, ped)
+        Wait(0)
+    end
+end
+
+--- Play animated prop entry `anim` on the builder's copy `obj`, there and then. true, or false and why.
+function AnimPropPreview.play(obj, anim)
+    if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
+    if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
+    finish(current)
+    local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
+    local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z } }
+    current = run
+    CreateThread(function()
+        local ok, err = pcall(playRun, run)
+        if not ok then print(('[whip_core:animPropPreview] %s stopped: %s'):format(anim, tostring(err))) end
+        finish(run)
+    end)
+    return true
+end
+
+--- The preview playing now stopped and everything put back (the builder closing).
+function AnimPropPreview.stop() finish(current) end
+
+AddEventHandler('onResourceStop', function(res)
+    if res == GetCurrentResourceName() then finish(current) end
+end)
