@@ -532,7 +532,8 @@ end
 --- hands through the game and posts them to the page:
 ---   mouse  the game's mouse look (1/2): distance moved this frame (uiSkillMouse). Only while no pad is the device.
 ---   pad    the frontend right stick (197/198) as uiSkillStick: every real move, and always the return to rest.
----          The page reads it as a speed, so the stick held still keeps the pick moving.
+---          The sweet spot and the wire read it as a speed (the stick held still keeps the piece moving); pins
+---          read how far up it is pushed.
 --- The game is held still with every control off (the 'skillCheck' control block, all = true), read by the block's
 --- per-frame hook with the disabled readers. Let go when the check ends.
 ---@param id number
@@ -657,25 +658,26 @@ local function _playGame(game, difficulty, owner, serverAsked)
     return false, _why(timedOut, type(result) == 'string' and result or CANCELLED)
 end
 
---- Run a skill check: the sweet spot. Part of a bar is lit blue with a spot hidden in it; the player slides the pick
---- along the bar (it glows and ticks as it nears the spot) and holds it on the spot until it fills (holdMs), then finds
---- the next, one per entry in the difficulty's `spots`. Moving too fast inside the blue snaps the pick and fails. The
---- mouse or a pad's right stick moves the pick; no keyboard.
+--- Run a skill check: one of whip's own three (html/js/skillcheck.js), played with the mouse or a pad's right stick,
+--- no keyboard, against a clock.
+---   sweetspot  (the default) slide the pick along a bar to the spot hidden in the blue and hold it there while it
+---              fills, then the next; moving too fast inside the blue snaps the pick and fails.
+---   pins       lift each pin into its band and hold it there while it fills, then the next; past the band fails.
+---   wire       steer the dot along each wire to its end; rubbing the edges heats the wire, and too much shorts it.
 ---
---- Forms: SkillCheck(difficulty), SkillCheck({ difficulty }), SkillCheck({ difficulty, game }) for another resource's
---- game, or SkillCheck({ level = { spots, area, widest, narrowest, msPerSpot, holdMs?, mouseSpeed? } }) for the
---- caller's own numbers (shared/skillcheck.lua). This is the client's claim; rewards belong behind the server's SkillCheck.
---- @param difficulty string|table|nil — 'easy' | 'medium' | 'hard' (Config.SkillCheckDifficulty; default 'medium')
+--- Forms: SkillCheck(difficulty), SkillCheck({ difficulty }), SkillCheck({ difficulty, game }) for pins, the wire or
+--- another resource's game, or SkillCheck({ game, level = { ... } }) for the caller's own numbers (shared/skillcheck.lua).
+--- This is the client's claim; rewards belong behind the server's SkillCheck.
+--- @param difficulty string|table|nil — 'easy' | 'medium' | 'hard' (the game's difficulties in config.lua; default 'medium')
 --- @param owner string|nil — the resource asking (the export fills it in)
 --- @return boolean passed
 --- @return string|nil why — 'failed' | 'busy' | 'cancelled' | 'timeout' when not passed ('unavailable': no such game;
 --- 'not started': the game's canStart said they cannot play it, and they were told why: not a fail)
 function UI.SkillCheck(difficulty, owner)
     owner = owner or RESOURCE
-    if type(difficulty) == 'table' and difficulty.game ~= nil and difficulty.game ~= 'sweetspot' then
+    if type(difficulty) == 'table' and difficulty.game ~= nil and not SkillCheckBuiltIn.labels[difficulty.game] then
         return _playGame(tostring(difficulty.game), difficulty.difficulty, owner)
     end
-    if type(difficulty) == 'table' and difficulty.game ~= nil then difficulty = { difficulty = difficulty.difficulty, level = difficulty.level } end
 
     -- Checked before the slot is taken and refused with the reason: a bad difficulty must not read as 'failed'.
     local level, bad = SkillCheckLevel(difficulty)
@@ -1057,12 +1059,15 @@ RegisterNetEvent('whip_core:client:serverSkillCheck', function(token, difficulty
     -- Now, not on the next tick: a cancel right behind this request must find the token set.
     Citizen.CreateThreadNow(function()
         _serverCheckToken, _serverCheckCalledOff = token, false
-        -- Another resource's game (server/skillcheck.lua), or the sweet spot.
+        -- Another resource's game (server/skillcheck.lua), or one of whip's own: a difficulty's name, or the
+        -- caller's own numbers ({ level }).
         local passed, why
-        if type(game) == 'string' then
+        if type(game) == 'string' and not SkillCheckBuiltIn.labels[game] then
             passed, why = _playGame(game, difficulty, RESOURCE, true)
+        elseif type(difficulty) == 'table' then
+            passed, why = UI.SkillCheck({ level = difficulty.level, game = game })
         else
-            passed, why = UI.SkillCheck(difficulty)
+            passed, why = UI.SkillCheck({ difficulty = difficulty, game = game })
         end
         local calledOff = _serverCheckToken == token and _serverCheckCalledOff
         if _serverCheckToken == token then _serverCheckToken, _serverCheckCalledOff = nil, false end

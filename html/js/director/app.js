@@ -2544,7 +2544,8 @@ async function onAct(act, el) {
             ed.glyphOpen = ed.glyphOpen === key ? null : key;
             return drawColumn();
         }
-        // Skill Check's Play skill check: the sweet spot at its difficulty, here (try.js), and how it went beside the button.
+        // Skill Check's Play skill check: its game (one of whip's own) at its difficulty, here (try.js), and how it
+        // went beside the button.
         case 'try-skill': {
             const n = findNode(ed.doc, el.dataset.id);
             if (!n) return;
@@ -2552,10 +2553,11 @@ async function onAct(act, el) {
             const def = ed.cards.get(n.type);
             const f = def && (def.props || []).find((x) => x.key === 'difficulty');
             const difficulty = typeof n.props.difficulty === 'string' && n.props.difficulty ? n.props.difficulty : (f && f.default) || 'hard';
+            const game = typeof n.props.game === 'string' && n.props.game ? n.props.game : 'sweetspot';
             // (The page may be up twice: the editor's column and the world builder's panel.)
             const out = (text) => document.querySelectorAll(`[data-try-out="${CSS.escape(n.id)}"]`).forEach((o) => { o.textContent = text; });
             out('');
-            nuiCallback('directorSkillLevel', { difficulty }).then((r) => {
+            nuiCallback('directorSkillLevel', { difficulty, game }).then((r) => {
                 if (!r || !r.ok) { out((r && r.why) || 'The skill check could not be drawn'); return; }
                 trySkillCheck(r.level, (passed) => out(passed === true ? 'Passed' : passed === false ? 'Missed' : 'Stopped'));
             });

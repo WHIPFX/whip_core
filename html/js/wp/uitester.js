@@ -53,11 +53,18 @@ const DEMOS = [
     },
     {
         key: 'skillcheck', label: 'Skill Check', cols: 3,
-        desc: 'The sweet spot: slide the pick to the hidden spot in the blue and hold it there. Mouse or right stick.',
+        desc: 'whip\'s three, with the mouse or the right stick. Sweet spot: find the hidden spot in the blue and hold the pick there. Pins: lift each pin into its band and hold it. Wire: steer the dot to the end without rubbing the edges.',
+        // arg: the game and the difficulty, "game:difficulty".
         buttons: [
-            { label: 'Easy',   action: 'uitTestSkillCheck', arg: 'easy' },
-            { label: 'Medium', action: 'uitTestSkillCheck', arg: 'medium' },
-            { label: 'Hard',   action: 'uitTestSkillCheck', arg: 'hard' },
+            { label: 'Sweet spot · Easy',   action: 'uitTestSkillCheck', arg: 'sweetspot:easy' },
+            { label: 'Sweet spot · Medium', action: 'uitTestSkillCheck', arg: 'sweetspot:medium' },
+            { label: 'Sweet spot · Hard',   action: 'uitTestSkillCheck', arg: 'sweetspot:hard' },
+            { label: 'Pins · Easy',         action: 'uitTestSkillCheck', arg: 'pins:easy' },
+            { label: 'Pins · Medium',       action: 'uitTestSkillCheck', arg: 'pins:medium' },
+            { label: 'Pins · Hard',         action: 'uitTestSkillCheck', arg: 'pins:hard' },
+            { label: 'Wire · Easy',         action: 'uitTestSkillCheck', arg: 'wire:easy' },
+            { label: 'Wire · Medium',       action: 'uitTestSkillCheck', arg: 'wire:medium' },
+            { label: 'Wire · Hard',         action: 'uitTestSkillCheck', arg: 'wire:hard' },
         ],
     },
     {
@@ -227,7 +234,10 @@ WhipPanel.registerSection({
             });
         },
         uitTestInput: () => nuiCallback('uitTestInput', {}),
-        uitTestSkillCheck: (el) => nuiCallback('uitTestSkillCheck', { difficulty: el.dataset.arg }),
+        uitTestSkillCheck: (el) => {
+            const [game, difficulty] = String(el.dataset.arg).split(':');
+            nuiCallback('uitTestSkillCheck', { game, difficulty });
+        },
         uitTestAlert: () => nuiCallback('uitTestAlert', {}),
         uitTestConfirm: () => nuiCallback('uitTestConfirm', {}),
         uitTestDrawtext: () => nuiCallback('uitTestDrawtext', {}),

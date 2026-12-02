@@ -363,27 +363,40 @@ define({
 -- Skill Check and Progress
 -- ============================================
 
---- The difficulties the sweet spot has (Config.SkillCheckDifficulty), easiest first (shared/skillcheck.lua SortSkillLevels).
+--- The difficulties whip's own games have (config.lua), each name once, easiest first (shared/skillcheck.lua
+--- SortSkillLevels).
 local function difficulties()
-    local out = {}
-    for k in pairs(type(Config) == 'table' and Config.SkillCheckDifficulty or {}) do out[#out + 1] = k end
+    local out, seen = {}, {}
+    for _, id in ipairs(SkillCheckBuiltIn.ids) do
+        for _, d in ipairs(SkillCheckBuiltIn.levels(id)) do
+            if not seen[d] then seen[d] = true out[#out + 1] = d end
+        end
+    end
     SortSkillLevels(out)
     if #out == 0 then out = { 'easy', 'medium', 'hard' } end
     return out
 end
 
---- THE GAMES (server/skillcheck.lua): the sweet spot, and every game another resource adds (whip_phone's, on the
---- phone). One live list the Game field reads: the editor, Check and the run all read it as it is now, and it
---- changes as resources start and stop.
-local GAME_OPTIONS = { 'sweetspot' }
-local GAME_LABELS = { sweetspot = 'Sweet spot' }
--- How hard: the sweet spot's difficulties, then every game's own level names (a game's levels are its own: Check says
--- when the one picked is not the picked game's). One live list, as the games'.
+--- THE GAMES (server/skillcheck.lua): whip's own three (the sweet spot, pins, the wire), then every game another
+--- resource adds (whip_phone's, on the phone). One live list the Game field reads: the editor, Check and the run
+--- all read it as it is now, and it changes as resources start and stop.
+local GAME_OPTIONS, GAME_LABELS = {}, {}
+for _, id in ipairs(SkillCheckBuiltIn.ids) do
+    GAME_OPTIONS[#GAME_OPTIONS + 1] = id
+    GAME_LABELS[id] = SkillCheckBuiltIn.labels[id]
+end
+local OWN_GAMES = #GAME_OPTIONS
+-- How hard: whip's own games' difficulties, then every other game's own level names (a game's levels are its own:
+-- Check says when the one picked is not the picked game's). One live list, as the games'.
 local DIFF_OPTIONS = difficulties()
 
+-- Couldn't start: only another resource's game has it (whip's own always start).
+local OTHER_GAME = { all = {} }
+for _, id in ipairs(SkillCheckBuiltIn.ids) do OTHER_GAME.all[#OTHER_GAME.all + 1] = { key = 'game', isnt = id } end
+
 local function gamesChanged()
-    for i = #GAME_OPTIONS, 2, -1 do GAME_OPTIONS[i] = nil end
-    for k in pairs(GAME_LABELS) do if k ~= 'sweetspot' then GAME_LABELS[k] = nil end end
+    for i = #GAME_OPTIONS, OWN_GAMES + 1, -1 do GAME_OPTIONS[i] = nil end
+    for k in pairs(GAME_LABELS) do if not SkillCheckBuiltIn.labels[k] then GAME_LABELS[k] = nil end end
     for i = #DIFF_OPTIONS, 1, -1 do DIFF_OPTIONS[i] = nil end
     local seen = {}
     for _, d in ipairs(difficulties()) do DIFF_OPTIONS[#DIFF_OPTIONS + 1] = d seen[d] = true end
@@ -400,7 +413,7 @@ local function gamesChanged()
 end
 SkillGames.onChange(gamesChanged)
 
---- The game a card names: 'sweetspot', or another resource's id (nil: the sweet spot).
+--- The game a card names: one of whip's own ('sweetspot', 'pins', 'wire'), or another resource's id (nil: the sweet spot).
 local function gameOf(props)
     local g = type(props) == 'table' and props.game or nil
     return (type(g) == 'string' and g ~= '') and g or 'sweetspot'
@@ -415,23 +428,23 @@ define({
     end,
     ui = { page = 'skillTry' },   -- (its page has Play skill check)
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A skill check for the player who pressed: the sweet spot, or a game on their phone. Running out of time is a miss.',
+    desc = 'A skill check for the player who pressed: the sweet spot, pins, the wire, or a game on their phone. Running out of time is a miss.',
     help = 'Couldn\'t start: a phone game, and they have no phone.',
     outputs = { 'passed', 'failed', 'timeout', 'notStarted' },
     labels = { failed = 'Missed', timeout = 'No answer', notStarted = 'Couldn\'t start' },
     -- No answer: never now (a skill check always gets an answer). A player's own clock running
-    -- out is a miss already (the sweet spot's, a phone game's); a game that never answers the server (it froze, or
+    -- out is a miss already (whip's own games', a phone game's); a game that never answers the server (it froze, or
     -- lost it) is a miss too, below. Kept only for the wires already drawn from it: they show, and Check says they
-    -- can never happen. Couldn't start: only for another resource's game (the sweet spot always starts), red as
+    -- can never happen. Couldn't start: only for another resource's game (whip's own always start), red as
     -- Missed is.
-    pinWhen = { timeout = false, notStarted = { key = 'game', isnt = 'sweetspot' } },
+    pinWhen = { timeout = false, notStarted = OTHER_GAME },
     bad = { 'notStarted' },
     latent = true, yields = true, retrigger = 'ignore',
-    -- The sweet spot always starts, and so does a game that needs nothing: no Couldn't start to wire.
+    -- whip's own games always start, and so does a game that needs nothing: no Couldn't start to wire.
     unusedPin = function(props, pin)
         if pin ~= 'notStarted' then return false end
         local g = gameOf(props)
-        if g == 'sweetspot' then return true end
+        if SkillCheckBuiltIn.labels[g] then return true end
         local game = SkillGames.get(g)
         return game ~= nil and not game.needs
     end,
@@ -446,11 +459,13 @@ define({
     -- A game's levels are its own: the one picked must be one of them.
     check = function(props)
         local g = gameOf(props)
-        if g == 'sweetspot' then
+        if SkillCheckBuiltIn.labels[g] then
             local diff = type(props.difficulty) == 'string' and props.difficulty or 'hard'
-            local levels = type(Config) == 'table' and type(Config.SkillCheckDifficulty) == 'table' and Config.SkillCheckDifficulty or {}
-            if next(levels) and not levels[diff] then
-                return ('the sweet spot has no "%s" level (it has %s)'):format(diff, table.concat(difficulties(), ', '))
+            local names = SkillCheckBuiltIn.levels(g)
+            local has = false
+            for _, d in ipairs(names) do if d == diff then has = true break end end
+            if #names > 0 and not has then
+                return ('%s has no "%s" level (it has %s)'):format(SkillCheckBuiltIn.labels[g], diff, table.concat(names, ', '))
             end
             return nil
         end
@@ -475,14 +490,14 @@ define({
         local data = { source = src }
         -- The game as saved: one whose resource is not running now is never quietly swapped for the sweet spot.
         local game = gameOf(ctx.node.props)
-        if game ~= 'sweetspot' and not SkillGames.get(game) then
+        if not SkillCheckBuiltIn.labels[game] and not SkillGames.get(game) then
             ctx:log('skill check game %s is not on the server (is the resource that adds it running?)', game)
             return 'notStarted', data
         end
         ctx:call(function()
             -- Its own clock is its timeout (Skill.run always answers); with the run's tag, the run's end
             -- or a Reset takes it off their screen.
-            local ok, why = Skill.run(src, diff, { tag = ctx:tag(), game = game ~= 'sweetspot' and game or nil }, CORE)
+            local ok, why = Skill.run(src, diff, { tag = ctx:tag(), game = game }, CORE)
             if not ctx:isPlayer(src) then return 'failed', data end   -- they left the run meanwhile
             -- Nothing started (the phone's games and no phone: they were told). Not a fail.
             if why == 'not started' or why == 'unavailable' then

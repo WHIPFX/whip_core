@@ -440,7 +440,7 @@ function WhipSatellite.removeObjectViewerOption(id) end
 ---@field cancel fun(token: number)|nil  (client, optional) called off (the server gave up): make run return
 
 --- BOTH SIDES. A skill check game of yours: what SkillCheck's `{ game = id }` (either side's) and the Director's Skill
---- Check card play instead of the sweet spot. id '<yours>.<name>'; one call in a file both sides load (each reads its own
+--- Check card play instead of whip's own. id '<yours>.<name>'; one call in a file both sides load (each reads its own
 --- fields), or one on each side with the same id. Sent again whenever whip_core restarts; it goes when your resource
 --- stops. Someone canStart refuses is told its words, nothing starts, and the check returns false, 'not started'.
 ---@param id string

@@ -687,27 +687,30 @@ function whip_core:PlaceObject(model, opts) end
 ---@async
 function whip_core:PlacePoint(opts) end
 
---- Run a skill check (blocking): the sweet spot. Part of a bar is lit blue with a spot hidden in it; the player slides
---- the pick along the bar (it glows and ticks nearer the spot) and holds it on the spot until it fills, then finds
---- the next, each smaller; moving too fast inside the blue snaps the pick and fails. Mouse (just moved, no cursor) or
---- a pad's right stick; not the keyboard. The player's word: when passing hands something out, use the server
+--- Run a skill check (blocking): one of whip's own three, against a clock. The sweet spot (the default): slide the pick
+--- to the spot hidden in the blue and hold it there while it fills, then the next; too fast in the blue snaps the pick.
+--- Pins: lift each pin into its band and hold it while it fills; past the band fails. The wire: steer the dot along
+--- each wire to its end; rubbing the edges heats the wire, and too much shorts it. Mouse (just moved, no cursor) or a
+--- pad's right stick; not the keyboard. The player's word: when passing hands something out, use the server
 --- SkillCheck(source, difficulty).
 ---
---- Three forms: `SkillCheck(difficulty)`, `SkillCheck({ difficulty })`, and `SkillCheck({ difficulty, game })`, which
---- plays another resource's game instead (the phone's: 'phone.reroute'; `difficulty` one of its levels). A game whose
+--- Forms: `SkillCheck(difficulty)`, `SkillCheck({ difficulty })`, and `SkillCheck({ difficulty, game })`: 'pins',
+--- 'wire', or another resource's game (the phone's: 'phone.reroute'; `difficulty` one of its levels). A game whose
 --- own canStart says they cannot play it (the phone's: no phone) shows nothing, tells them why, and returns
---- false, 'not started': never a fail. `SkillCheck({ level = { ... } })` plays the sweet spot with your own numbers
---- instead of a named difficulty (WhipSkillLevel).
----@param difficulty? WhipSkillDifficulty|{ difficulty?: WhipSkillDifficulty|string, game?: string, level?: WhipSkillLevel } Default 'medium'
----@return boolean passed True if every spot was filled
+--- false, 'not started': never a fail. `SkillCheck({ game, level = { ... } })` plays one of whip's own with your own
+--- numbers instead of a named difficulty (WhipSkillLevel).
+---@param difficulty? WhipSkillDifficulty|{ difficulty?: WhipSkillDifficulty|string, game?: WhipSkillGame|string, level?: WhipSkillLevel } Default 'medium'
+---@return boolean passed True if every round was done
 ---@return 'failed'|'busy'|'cancelled'|'timeout'|'not started'|'unavailable'|string|nil why  'unavailable': no running resource here has that game; or a sentence naming a bad difficulty
 ---@async
 function whip_core:SkillCheck(difficulty) end
 
---- The sweet spot's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
---- shows them. A copy. The server has the same export.
----@return { holdMs: number, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }
-function whip_core:GetSkillCheckSettings() end
+--- One of whip's own skill checks' settings as they are now (config.lua's, or what an admin changed in /whip Config),
+--- for a tool that shows them: its name, holdMs (the sweet spot and pins), mouseSpeed, and its difficulties with
+--- their numbers. nil for a game that is not whip's own. A copy. The server has the same export.
+---@param game? WhipSkillGame Default 'sweetspot'
+---@return { game: WhipSkillGame, label: string, holdMs: number|nil, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }|nil
+function whip_core:GetSkillCheckSettings(game) end
 
 --- Show an alert dialog with a single OK button (blocking).
 ---

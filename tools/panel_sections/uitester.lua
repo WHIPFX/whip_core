@@ -79,9 +79,11 @@ end)
 RegisterNUICallback('uitTestSkillCheck', function(data, cb)
     WhipPanelSuspend()
     CreateThread(function()
-        -- The three difficulties in config.lua (Config.SkillCheckDifficulty); anything else plays easy.
+        -- whip's own games at the three difficulties in config.lua; anything else plays the sweet spot, easy.
         local known = { easy = true, medium = true, hard = true }
-        local ok = UI.SkillCheck(known[data.difficulty] and data.difficulty or 'easy')
+        local game = type(data) == 'table' and SkillCheckBuiltIn.labels[data.game] and data.game or 'sweetspot'
+        local difficulty = type(data) == 'table' and known[data.difficulty] and data.difficulty or 'easy'
+        local ok = UI.SkillCheck({ difficulty = difficulty, game = game })
         WhipPanelResume()
         WhipPanelData('uitester', 'result', { demo = 'skillcheck', result = ok })
     end)

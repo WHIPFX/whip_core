@@ -1,11 +1,11 @@
 // ============================================================
-// TRYING A CARD HERE — Skill Check's sweet spot and Progress's bar, as a player gets them
+// TRYING A CARD HERE — Skill Check's game and Progress's bar, as a player gets them
 // ============================================================
 //
-// The page's own skill check and bar (ui.js), started through the router as client/ui.lua starts them, under
-// an id no Lua call gave out: their answer goes to Lua as ever, which has no one waiting for it and lets it go
-// (client/ui.lua uiResult). Nothing in the game happens. In the game the pick is moved by the hands the game
-// reads; here the editor has the cursor, so the page's own mouse moves it. Esc stops either.
+// The page's own skill check and bar (skillcheck.js, ui.js), started through the router as client/ui.lua starts
+// them, under an id no Lua call gave out: their answer goes to Lua as ever, which has no one waiting for it and
+// lets it go (client/ui.lua uiResult). Nothing in the game happens. In the game the pick, pin or dot is moved by
+// the hands the game reads; here the editor has the cursor, so the page's own mouse moves it. Esc stops either.
 
 import { NuiRouter } from '../router.js';
 
@@ -31,8 +31,8 @@ function escStops(id) {
     return () => document.removeEventListener('keydown', key, true);
 }
 
-/** Play the sweet spot at a difficulty's settings (`level`, as SkillCheckLevel makes them). onDone(true: passed,
- *  false: missed, null: stopped). */
+/** Play one of whip's own skill checks at a difficulty's settings (`level`, as SkillCheckLevel makes them: its game
+ *  is in it). onDone(true: passed, false: missed, null: stopped). */
 export function trySkillCheck(level, onDone) {
     stopTrying();
     const id = 'dr-try-' + (++n);

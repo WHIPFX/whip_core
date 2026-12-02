@@ -164,8 +164,9 @@ function propField(ed, node, f) {
         case 'bool':
             return segField(t, f.key, v, yesNo, { label: lab, fallback: f.default === true });
         case 'select': {
-            const opts = (f.options || []).map((o) => [o, o]);
-            const short = opts.length <= 4 && opts.reduce((n, [o]) => n + String(o).length, 0) <= 26;
+            // A field may name its options (optionLabels: an option to the words shown); otherwise the option shows.
+            const opts = (f.options || []).map((o) => [o, (f.optionLabels && f.optionLabels[o]) || o]);
+            const short = opts.length <= 4 && opts.reduce((n, [, l]) => n + String(l).length, 0) <= 26;
             return short ? segField(t, f.key, v, opts, { label: lab, fallback: f.default }) : selectField(t, f.key, v, opts, { label: lab });
         }
         case 'scope':

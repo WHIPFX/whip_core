@@ -1085,10 +1085,11 @@ RegisterNUICallback('directorBuilderLook', function(d, cb)
     if not FurnishBuilder.lookAt(d.id) then UI.Notify('It is not placed in the world yet', 'error', 3000) end
 end)
 
---- The sweet spot's settings at a difficulty (shared/skillcheck.lua), for the page to play itself.
+--- One of whip's own skill checks at a difficulty (shared/skillcheck.lua), for the page to play itself.
 RegisterNUICallback('directorSkillLevel', function(d, cb)
     if not DirectorEditorOpen then cb({ ok = false, why = 'The Director is not open' }) return end
-    local level, why = SkillCheckLevel(type(d) == 'table' and d.difficulty or nil)
+    if type(d) ~= 'table' then d = {} end
+    local level, why = SkillCheckLevel({ difficulty = d.difficulty, game = d.game })
     if not level then cb({ ok = false, why = why }) return end
     cb({ ok = true, level = level })
 end)

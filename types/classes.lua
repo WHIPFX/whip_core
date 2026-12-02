@@ -512,19 +512,31 @@ function WhipPlayer:removeCash(amount, why, withNext) end
 -- UI Components
 -- ============================================
 
---- A skill check difficulty: a name from Config.SkillCheckDifficulty (a server can add its own).
+--- A skill check difficulty: a name in the game's difficulties in config.lua (a server can add its own).
 ---@alias WhipSkillDifficulty 'easy'|'medium'|'hard'|string
 
---- The sweet spot's own numbers, as one difficulty in Config.SkillCheckDifficulty has them (config.lua section 10 says
---- what each means). holdMs and mouseSpeed are every difficulty's (Config.SkillCheckHoldMs / MouseSpeed) unless given.
+--- whip's own skill check games: the sweet spot, pins, the wire.
+---@alias WhipSkillGame 'sweetspot'|'pins'|'wire'
+
+--- A game's own numbers, as one difficulty in config.lua has them (section 10 says what each means), for
+--- `{ game, level = { ... } }`. The sweet spot's: spots, area, widest, narrowest, msPerSpot. Pins': pins, widest,
+--- narrowest, msPerPin. The wire's: wires, length, width, touchMs, msPerWire. holdMs (the sweet spot, pins) and
+--- mouseSpeed are every difficulty's (Config.SkillCheckHoldMs / MouseSpeed) unless given.
 ---@class WhipSkillLevel
----@field spots integer How many spots to find (1 to 20)
----@field area number How wide the blue each spot hides in is, in percent of the bar (5 to 60)
----@field widest number The first spot's width, in percent of the bar
----@field narrowest number The last spot's width, in percent of the bar
----@field msPerSpot number The time for each spot (the clock is this times the spots)
----@field holdMs number|nil How long the pick must stay on a spot to fill it
----@field mouseSpeed number|nil How fast the mouse moves the pick
+---@field spots integer|nil The sweet spot: how many spots to find (1 to 20)
+---@field area number|nil The sweet spot: how wide the blue each spot hides in is, in percent of the bar (5 to 60)
+---@field widest number|nil The first spot's width (percent of the bar), or the first pin's band (percent of its rise)
+---@field narrowest number|nil The last spot's width, or the last pin's band
+---@field msPerSpot number|nil The sweet spot: the time for each spot (the clock is this times the spots)
+---@field pins integer|nil Pins: how many (1 to 8)
+---@field msPerPin number|nil Pins: the time for each pin
+---@field wires integer|nil The wire: how many wires (1 to 6)
+---@field length number|nil The wire: each wire's length, in pixels at 1440p (230 to 800)
+---@field width number|nil The wire: each wire's width, in pixels at 1440p (14 to 50)
+---@field touchMs number|nil The wire: how long the dot may rub the edges before the wire shorts
+---@field msPerWire number|nil The wire: the time for each wire
+---@field holdMs number|nil How long a spot or a pin must be held to fill
+---@field mouseSpeed number|nil How fast the mouse moves the pick, a pin or the dot
 
 ---@class WhipInputField
 ---@field label string Field label

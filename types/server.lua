@@ -3472,11 +3472,12 @@ function whip_core:IsCharacterBeingInspected(charId) end
 --- a cheater who waits the honest time can still lie, so do not gate anything
 --- that must be uncheatable on a minigame.
 ---
---- `opts.game`: another resource's game instead of the sweet spot (GetSkillCheckGames names them; `difficulty` is then one
---- of that game's levels). One the player cannot start (whip_phone's: no phone) shows nothing, tells them why
---- (`opts.quiet`: not told), and returns false, 'not started': never a fail.
+--- `opts.game`: whip's own 'sweetspot' (the default), 'pins' or 'wire', or another resource's game
+--- (GetSkillCheckGames names them; `difficulty` is then one of that game's levels). One the player cannot start
+--- (whip_phone's: no phone) shows nothing, tells them why (`opts.quiet`: not told), and returns false, 'not started':
+--- never a fail.
 ---@param source number Player server ID
----@param difficulty? WhipSkillDifficulty|string|{ difficulty?: WhipSkillDifficulty|string, game?: string, level?: WhipSkillLevel } Default 'medium'; `{ level }`: the sweet spot with your own numbers, timed from them
+---@param difficulty? WhipSkillDifficulty|string|{ difficulty?: WhipSkillDifficulty|string, game?: WhipSkillGame|string, level?: WhipSkillLevel } Default 'medium'; `{ level }`: the game with your own numbers, timed from them
 ---@param opts? { timeoutMs?: number, minMs?: number, tag?: string, game?: string, quiet?: boolean }  timeout default: the check's clock + 2 s (run medium/hard from an event, not a callback); minMs must be shorter than the timeout, or the call is refused; `tag` (your run tag): ReleaseTag(tag) ends the check at once ('cancelled') and takes it off their screen, and a released tag is refused ('run ended')
 ---@return boolean passed
 ---@return string|nil why  only with false: 'failed' | 'busy' | 'cancelled' | 'timeout' | 'too fast' | 'dead' (down: not shown one, or passed from the floor) | 'run ended' | 'Player not loaded' | 'not started' (a game they could not start: told why) | 'unavailable' (their game does not have that game), or a sentence naming a bad argument
@@ -3484,15 +3485,17 @@ function whip_core:IsCharacterBeingInspected(charId) end
 function whip_core:SkillCheck(source, difficulty, opts) end
 
 --- The skill check games other resources add (Whip.skillCheckGame): what SkillCheck's `opts.game` and the Director's
---- Skill Check card can name. `levels` is the game's level NAMES (its timings stay its own); `needs`: it has a
---- canStart (something to have before it starts).
+--- Skill Check card can name besides whip's own three. `levels` is the game's level NAMES (its timings stay its own);
+--- `needs`: it has a canStart (something to have before it starts).
 ---@return { id: string, label: string, desc: string|nil, levels: string[], needs: boolean|nil, owner: string }[]
 function whip_core:GetSkillCheckGames() end
 
---- The sweet spot's settings as they are now (config.lua's, or what an admin changed in /whip Config), for a tool that
---- shows them. A copy. The client has the same export.
----@return { holdMs: number, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }
-function whip_core:GetSkillCheckSettings() end
+--- One of whip's own skill checks' settings as they are now (config.lua's, or what an admin changed in /whip Config),
+--- for a tool that shows them: its name, holdMs (the sweet spot and pins), mouseSpeed, and its difficulties with
+--- their numbers. nil for a game that is not whip's own. A copy. The client has the same export.
+---@param game? WhipSkillGame Default 'sweetspot'
+---@return { game: WhipSkillGame, label: string, holdMs: number|nil, mouseSpeed: number, difficulties: table<string, WhipSkillLevel> }|nil
+function whip_core:GetSkillCheckSettings(game) end
 
 -- ============================================
 -- Timed Actions (server-timed progress bars)

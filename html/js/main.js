@@ -46,6 +46,7 @@ import './interact.js';
 import './label-measure.js';   // how wide a 3D prompt's words are, for a prompt centred on its point
 import './aim-dot.js';      // the aim dot, whip's crosshair for any weapon (client/aim_dot.lua)
 import './ui.js';
+import './skillcheck.js';   // the skill checks: the sweet spot, pins, the wire (ui.js asks it whether one is up)
 import './nui-caps.js';    // what the browser can do (js/caps.js), handed to Lua; /nuicaps gameview
 import './screen-probe.js'; // ReadScreen / PressScreen: this page read and pressed by its words (client/screen_probe.lua)
 import './screenshot.js';   // TakeScreenshot: the game's picture, read once when asked (client/screenshot.lua)

@@ -28,7 +28,8 @@ local _nextToken = 0
 -- Skill check games from other resources
 -- ============================================
 --
--- The sweet spot ('sweetspot') is whip_core's own skill check. A resource may add GAMES of its own (whip_phone's, played on the
+-- whip_core's own skill checks are the sweet spot ('sweetspot', the one played when none is named), pins ('pins')
+-- and the wire ('wire'): shared/skillcheck.lua. A resource may add GAMES of its own (whip_phone's, played on the
 -- phone), and anything that runs a skill check asks for one by its id: SkillCheck(source, 'hard', { game =
 -- 'phone.reroute' }), or the Director's Skill Check card's Game field. Everything else is the same check: the
 -- token, the floor, the timeout, the run's tag, the answer.
@@ -131,7 +132,7 @@ local function gameOf(id, spec, entry)
     }
 end
 
---- The skill check games on this server: whip_core's other games (never the sweet spot).
+--- The skill check games on this server that other resources add (never whip's own: SkillCheckBuiltIn).
 SkillGames = {}
 
 --- One game, or nil.
@@ -189,17 +190,30 @@ exports('__RemoveSkillCheckGame', function(id)
     return Games:remove(owner, id)
 end)
 
---- GetSkillCheckGames() -> { { id, label, desc, levels, needs, owner }, ... }: every game but the sweet spot.
+--- GetSkillCheckGames() -> { { id, label, desc, levels, needs, owner }, ... }: every game other resources add (whip's
+--- own three are not in it).
 exports('GetSkillCheckGames', function() return SkillGames.list() end)
 
 --- How fast can this check honestly be answered?
 ---
---- Every spot has to fill under the pick, and filling takes holdMs whatever the hand does — so the
---- spots times holdMs is a floor no honest player can beat. Deliberately just that, with nothing
---- added for finding each spot: this is a floor, not an estimate. Setting it too high rejects honest
---- players on a bad frame, which is a far worse failure than letting a patient cheat land.
+--- Every spot (or pin) has to fill, and filling takes holdMs whatever the hand does — so the rounds
+--- times holdMs is a floor no honest player can beat. The wire holds nothing: each wire is a quarter
+--- of a second, quicker than any hand can steer one. Deliberately just that, with nothing added for
+--- finding a spot or the way along: this is a floor, not an estimate. Setting it too high rejects
+--- honest players on a bad frame, which is a far worse failure than letting a patient cheat land.
+local WIRE_FLOOR_MS = 250
 local function minimumMs(level)
-    return math.max(300, math.floor(#level.spots * level.holdMs))
+    if level.game == 'wire' then return math.max(300, level.rounds * WIRE_FLOOR_MS) end
+    return math.max(300, math.floor(level.rounds * level.holdMs))
+end
+
+--- The difficulty as SkillCheckLevel reads it, with whip's own game `game` named in it.
+local function withGame(difficulty, game)
+    if type(difficulty) ~= 'table' then return { difficulty = difficulty, game = game } end
+    local out = {}
+    for k, v in pairs(difficulty) do out[k] = v end
+    out.game = game
+    return out
 end
 
 --- Run a skill check on a player's screen and get a result the server can act on.
@@ -207,9 +221,9 @@ end
 --- Blocks the calling coroutine until the client answers, the answer is rejected, or the check
 --- times out. Safe to call from inside a SecureEvent/SecureCallback handler.
 ---
---- `difficulty` is a name from Config.SkillCheckDifficulty ('easy', 'medium' or 'hard'), as the
---- client export takes it, or `{ level = { ... } }`: the sweet spot with the caller's own numbers
---- (shared/skillcheck.lua), timed from them.
+--- `difficulty` is a difficulty's name ('easy', 'medium' or 'hard'), as the client export takes it,
+--- or `{ level = { ... } }`: the game with the caller's own numbers (shared/skillcheck.lua), timed
+--- from them.
 ---
 --- Answers `true`, or `false, why` in the client export's words: 'failed', 'busy' (another bar or
 --- dialog was up), 'cancelled', 'timeout', plus 'too fast' (answered quicker than it can be played),
@@ -220,7 +234,8 @@ end
 --- answering 'cancelled' and taking it off their screen (the Director's Reset, a run's end). A tag
 --- already released is refused ('run ended'). A player who is down is not shown one ('dead').
 ---
---- `opts.game` plays another resource's game instead of the sweet spot (see "Skill check games" above): the
+--- `opts.game` picks the game: whip's own 'sweetspot' (when it is left out), 'pins' or 'wire', each
+--- with its difficulties in config.lua, or another resource's (see "Skill check games" above): the
 --- difficulty is then one of that game's levels, and its minMs and timeoutMs are the defaults. A player
 --- the game cannot start for (whip_phone's: no phone) is told why, and the answer is false, 'not
 --- started', with nothing shown (`opts.quiet`: not told). 'unavailable': their game has no such game.
@@ -247,12 +262,12 @@ function Skill.run(source, difficulty, opts, owner)
     if opts ~= nil and type(opts) ~= 'table' then return false, 'opts must be a table' end
     opts = opts or {}
 
-    -- Another resource's game, or the sweet spot. A difficulty the check (or the game) cannot be played at is
-    -- refused here, with the reason, so the caller never hears 'failed' for the developer's mistake: the
-    -- sweet spot by the same reading the client draws from (shared/skillcheck.lua).
+    -- Another resource's game, or one of whip's own. A difficulty the check (or the game) cannot be played at
+    -- is refused here, with the reason, so the caller never hears 'failed' for the developer's mistake: whip's
+    -- own by the same reading the client draws from (shared/skillcheck.lua).
     local game = nil
     local level, bad
-    if opts.game ~= nil and opts.game ~= 'sweetspot' then
+    if opts.game ~= nil and not SkillCheckBuiltIn.labels[opts.game] then
         game = SkillGames.get(opts.game)
         if not game then
             return false, ("no skill check game called '%s' (is the resource that adds it running?)"):format(tostring(opts.game))
@@ -265,7 +280,7 @@ function Skill.run(source, difficulty, opts, owner)
         end
         level = { name = name, minMs = lv.minMs, timeLimitMs = lv.timeoutMs }
     else
-        level, bad = SkillCheckLevel(difficulty)
+        level, bad = SkillCheckLevel(opts.game ~= nil and withGame(difficulty, opts.game) or difficulty)
         if not level then return false, bad end
     end
 
@@ -300,13 +315,13 @@ function Skill.run(source, difficulty, opts, owner)
     local minMs = tonumber(opts.minMs)
     if not minMs or not (minMs >= 0) or minMs == math.huge then minMs = level.minMs or minimumMs(level) end
 
-    -- The default follows the check's own clock: the sweet spot fails itself when its clock runs out
-    -- (msPerSpot times the spots, per difficulty: shared/skillcheck.lua), so the server waits that
-    -- long plus two seconds (the miss shown before the answer, and the round trip).
+    -- The default follows the check's own clock: whip's own games fail themselves when their clock runs
+    -- out (the time per round times the rounds, per difficulty: shared/skillcheck.lua), so the server
+    -- waits that long plus two seconds (the miss shown before the answer, and the round trip).
     --
     -- Run checks from a SecureEvent, not a SecureCallback: whip_core's client-side Callback gives up
-    -- after CALLBACK_TIMEOUT, 10 seconds (client/callback.lua), and a clock plus those two seconds
-    -- leaves little room (hard: 8.8 s). The player would see the action fail while the server commits it.
+    -- after CALLBACK_TIMEOUT, 10 seconds (client/callback.lua), and a clock plus those two seconds can
+    -- pass it (the hard wire: 11.2 s). The player would see the action fail while the server commits it.
     --
     -- The floor above is what stops cheating; the timeout is only about not stranding a caller. A
     -- caller's own timeout is held to 1-60 seconds (NaN or infinity would never come due).
@@ -343,10 +358,10 @@ function Skill.run(source, difficulty, opts, owner)
     }
 
     -- The NAME goes, not the level: the client reads the same config (shared/skillcheck.lua). A caller's
-    -- own numbers go as they are, read again there the same way. A game's id goes with it: the player's
-    -- game plays it (the owner's client half).
+    -- own numbers go as they are, read again there the same way. The game's id goes with it: one of
+    -- whip's own, or another resource's, which the player's game plays (the owner's client half).
     TriggerClientEvent('whip_core:client:serverSkillCheck', source, token, level.own and { level = level.own } or level.name,
-        game and game.id or nil)
+        game and game.id or level.game)
 
     -- The timeout is what makes this safe to await. Without it, a client that closes the game
     -- mid-check leaves the calling handler suspended and, if that handler took a lock, holding it.
@@ -495,14 +510,15 @@ end)
 ---     -- safe to hand over the reward here
 --- end
 --- ```
---- Another resource's game instead of the sweet spot (GetSkillCheckGames names them):
+--- Pins or the wire instead of the sweet spot, or another resource's game (GetSkillCheckGames names them):
 ---
 --- ```lua
+--- local passed, why = exports.whip_core:SkillCheck(source, 'hard', { game = 'pins' })
 --- local passed, why = exports.whip_core:SkillCheck(source, 'hard', { game = 'phone.reroute' })
 --- if why == 'not started' then return end   -- they had no phone: told so, and nothing happened
 --- ```
 ---@param source number
----@param difficulty string|table|nil  'easy' | 'medium' | 'hard' (Config.SkillCheckDifficulty, or the game's levels; default 'medium')
+---@param difficulty string|table|nil  'easy' | 'medium' | 'hard' (the game's difficulties in config.lua, or another resource's game's levels; default 'medium')
 ---@param opts table|nil { timeoutMs?, minMs?, tag?, game?, quiet? }
 ---@return boolean passed
 ---@return string|nil why  'failed' | 'busy' | 'cancelled' | 'timeout' | 'too fast' | 'dead' | 'run ended' | 'Player not loaded'
@@ -518,11 +534,11 @@ end)
 -- `_ENV.`, not `Skill =` (the local above would assign itself), as timed_action.lua.
 _ENV.Skill = Skill
 
---- The skill check whip's own lockpicks (cars, doors) and ignition hack play: Config.LockpickGame, 'sweetspot'
---- (whip's) or a game another resource adds (Whip.skillCheckGame). One that is not running when a lock is picked is
---- said once in the console, and the sweet spot is played: a stopped resource must not leave every lock
---- unpickable. Judged like any check, with a one-second floor (under the 1.2 s that filling a medium's four spots
---- takes alone).
+--- The skill check whip's own lockpicks (cars, doors) and ignition hack play: Config.LockpickGame, one of whip's
+--- own ('sweetspot', 'pins', 'wire') or a game another resource adds (Whip.skillCheckGame). One that is not running
+--- when a lock is picked is said once in the console, and the sweet spot is played: a stopped resource must not
+--- leave every lock unpickable. Judged like any check, with a one-second floor (under the 1.2 s that filling a
+--- medium's four spots or four pins takes alone).
 local lockpickGameMissingSaid = nil
 ---@param source number
 ---@param difficulty 'medium'|'hard'
@@ -531,7 +547,9 @@ local lockpickGameMissingSaid = nil
 function LockpickSkill(source, difficulty)
     local opts = { minMs = 1000 }
     local game = Config.LockpickGame
-    if type(game) == 'string' and game ~= '' and game ~= 'sweetspot' then
+    if type(game) == 'string' and SkillCheckBuiltIn.labels[game] then
+        opts.game = game
+    elseif type(game) == 'string' and game ~= '' then
         if SkillGames.get(game) then
             opts.game = game
         elseif lockpickGameMissingSaid ~= game then

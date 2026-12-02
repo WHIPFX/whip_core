@@ -462,8 +462,9 @@ const PAGES = {
     loot: (ed, node) => lootEditor(ed, node),
     skillTry: (ed, node, p, id) => {
         // Another resource's game (the phone's) plays where it lives, on the player's phone: Test runs it there.
-        // (Just the button: no Try it heading or explaining.)
-        if (typeof p.game === 'string' && p.game && p.game !== 'sweetspot') {
+        // (Just the button: no Try it heading or explaining.) Its id is "<resource>.<name>"; whip's own three
+        // (sweetspot, pins, wire) never have a dot, and play here.
+        if (typeof p.game === 'string' && p.game.includes('.')) {
             return '<div class="dr-hint">Plays on the phone: run a Test to try it.</div>';
         }
         return '<div class="dr-try">'

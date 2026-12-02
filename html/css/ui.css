@@ -456,15 +456,19 @@ input[type="color"].ui-input-el {
 }
 
 /* ========================================
-   6. SKILL CHECK — the sweet spot
+   6. SKILL CHECKS — the sweet spot, pins and the wire
    ========================================
 
-   A bar with a scale above it, a stretch of it lit in glowing blue, and the pick: a white bar
-   standing across it. A glow gathers round the pick as it nears the hidden spot. The spot shows,
-   pale blue turning white, as it fills, and the pick fills from the bottom with it (--sk-fill, 0-1,
-   and --sk-fill-colour, both written by ui.js each frame it changes); a found spot flashes pale with
-   a glow and fades. A pick going too fast in the blue edges amber, then red, and a snap turns it red
-   with a crack and shakes. How it plays is in ui.js §4. */
+   Three drawings in one box, each with the clock under it and (the sweet spot, the wire) a dot over it
+   for each round. What they share: whip's glowing blue for the target, pale blue turning white for a
+   fill (--sk-fill, 0-1, and --sk-fill-colour, written by js/skillcheck.js each frame it changes), pale
+   with a glow when done, amber then red when going wrong, red and a shake for a miss, and a dark edge
+   on every piece so it reads over a white sky. How they play is in js/skillcheck.js.
+
+   The sweet spot: a bar with a scale above it, a stretch of it lit blue, and the pick, a white bar
+   standing across it. A glow gathers round the pick as it nears the hidden spot. The spot shows as it
+   fills, and the pick fills from the bottom with it; a found spot flashes pale and fades. A pick going
+   too fast in the blue edges amber, then red, and a snap turns it red with a crack. */
 
 #ui-skillcheck {
     position: fixed;
@@ -494,10 +498,8 @@ input[type="color"].ui-input-el {
     to   { opacity: 1; transform: scale(1); }
 }
 
-/* SK_VIEW's size in ui.js, so one unit of the drawing is one pixel: change the two together. */
+/* Its size is set on it by js/skillcheck.js, the drawing's own in units, so one unit is one pixel. */
 .ui-skill-svg {
-    width: 294px;
-    height: 92px;
     overflow: visible;
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
 }
@@ -622,7 +624,162 @@ input[type="color"].ui-input-el {
 .sk-snap .sk-pick-tint { opacity: 0; }
 .sk-snap .sk-crack { display: inline; }
 
-/* How to move the pick, for the hand in use. */
+/* ---- Pins ----
+   A row of chambers, each a dark slot with a white pin on a spring. The live pin's band glows blue and
+   fills pale from the middle out while the pin is held in it, the pin turning white with it; a set pin's
+   band flashes pale and stays. The pins still to come are dimmed, their bands hidden. A pin lifted past
+   its band turns red, with red from the band up to it (sk-pn-overset). */
+.sk-pn-rim {
+    fill: none;
+    stroke: var(--ui-skill-edge);
+    stroke-opacity: 0.4;
+    stroke-width: 3;
+}
+.sk-pn-body {
+    fill: var(--ui-skill-track);
+    stroke: var(--ui-skill-outline);
+    stroke-width: 1.25;
+}
+.sk-pn-wait { opacity: 0.5; }
+
+.sk-pn-spring {
+    fill: none;
+    stroke: var(--ui-skill-outline);
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+.sk-pn-band {
+    fill: var(--ui-skill-target);
+    stroke: var(--ui-skill-edge);
+    stroke-width: 1.25;
+    filter: url(#ui-skill-glow);
+}
+.sk-pn-wait .sk-pn-band { display: none; }
+.sk-pn-set .sk-pn-band,
+.sk-done .sk-pn-band {
+    fill: var(--ui-skill-done);
+    animation: skPinSet 0.35s ease-out forwards;
+}
+
+@keyframes skPinSet {
+    from { opacity: 1; }
+    to   { opacity: 0.75; }
+}
+
+.sk-pn-fill {
+    display: none;
+    fill: var(--sk-fill-colour, var(--ui-skill-fill));
+}
+.sk-filling .sk-pn-live .sk-pn-fill { display: inline; }
+
+.sk-pn-head {
+    fill: var(--ui-pill);
+    stroke: var(--ui-skill-edge);
+    stroke-width: 1.5;
+}
+.sk-pn-tint {
+    fill: var(--sk-fill-colour, var(--ui-skill-fill));
+    opacity: 0;
+}
+.sk-filling .sk-pn-live .sk-pn-tint { opacity: calc(var(--sk-fill, 0) * 0.85); }
+.sk-pn-set .sk-pn-tint {
+    fill: var(--ui-skill-done);
+    opacity: 0.9;
+}
+.sk-pn-groove {
+    fill: none;
+    stroke: var(--ui-skill-edge);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+}
+
+.sk-pn-over {
+    display: none;
+    fill: var(--ui-error);
+    filter: url(#ui-skill-glow);
+}
+.sk-pn-overset .sk-pn-over { display: inline; }
+.sk-pn-overset .sk-pn-head { fill: var(--ui-error); }
+
+/* ---- The wire ----
+   A channel glowing blue on a dark rim, a grey pad where it starts and a blue one, pulsing, where it
+   ends. How far along the dot has got fills its middle, pale turning white. Rubbing an edge sparks there,
+   and the wire turns amber, then red, as it heats (sk-heat, sk-heat-hard); shorted (sk-short), the dot
+   turns red. */
+.sk-wr-rim {
+    fill: none;
+    stroke: var(--ui-skill-edge);
+    stroke-opacity: 0.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sk-wr-lit {
+    fill: none;
+    stroke: var(--ui-skill-target);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+    filter: url(#ui-skill-glow);
+}
+.sk-wr-trace {
+    fill: none;
+    stroke: var(--sk-fill-colour, var(--ui-skill-fill));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sk-wr-start {
+    fill: var(--ui-skill-track);
+    stroke: var(--ui-skill-outline);
+    stroke-width: 1.5;
+}
+.sk-wr-end {
+    fill: var(--ui-skill-target);
+    stroke: var(--ui-skill-edge);
+    stroke-width: 1.5;
+    filter: url(#ui-skill-glow);
+}
+.sk-wr-end-pulse {
+    fill: none;
+    stroke: var(--ui-skill-target);
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: skWirePulse 1.1s ease-out infinite;
+}
+
+@keyframes skWirePulse {
+    from { transform: scale(1);   opacity: 0.9; }
+    to   { transform: scale(1.7); opacity: 0; }
+}
+
+.sk-wr-dot {
+    fill: var(--ui-pill);
+    stroke: var(--ui-skill-edge);
+    stroke-width: 1.5;
+}
+.sk-wr-spark {
+    display: none;
+    fill: none;
+    stroke: var(--ui-skill-full);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    filter: url(#ui-skill-glow);
+}
+
+.sk-heat .sk-wr-lit { stroke: var(--ui-warning); }
+.sk-heat .sk-wr-dot { stroke: var(--ui-warning); stroke-width: 2; }
+.sk-heat-hard .sk-wr-lit,
+.sk-short .sk-wr-lit { stroke: var(--ui-error); }
+.sk-heat-hard .sk-wr-dot { stroke: var(--ui-error); stroke-width: 2.5; }
+.sk-short .sk-wr-dot { fill: var(--ui-error); }
+
+/* The last wire done: the channel and its fill pale and glowing. */
+.sk-done .sk-wr-lit,
+.sk-done .sk-wr-trace { stroke: var(--ui-skill-done); }
+.sk-done .sk-wr-end-pulse { animation: none; opacity: 0; }
+
+/* How to play it, for the hand in use. */
 .ui-skill-hint {
     display: flex;
     align-items: center;

@@ -1506,23 +1506,30 @@ Config.Conversations = {
     noAnswerText     = "I don't talk to mutes, get lost.",
 }
 
--- Skill checks (lockpicks, hotwiring, anything a script asks for): the sweet spot. Part of a bar is lit blue, and a
--- spot somewhere inside the blue is hidden. The mouse (or a controller's right stick) slides the pick along the bar;
--- it glows brighter and ticks faster the closer it gets. Holding it on the spot fills it, then the next spot is
--- hidden in blue somewhere else. Moving the pick too fast inside the blue snaps it, and running out of time (the
--- line under the bar is the clock) fails the check.
+-- Skill checks (lockpicks, hotwiring, anything a script asks for). whip has three, each played with the mouse or a
+-- controller's right stick, each with a clock (the line under it): running out of time fails the check.
+--   The sweet spot  Part of a bar is lit blue, and a spot somewhere inside the blue is hidden. The pick glows
+--                   brighter and ticks faster the closer it gets. Holding it on the spot fills it, then the next
+--                   spot is hidden in blue somewhere else. Moving the pick too fast inside the blue snaps it: a fail.
+--   Pins            A row of lock pins. Lift each pin into its blue band and hold it there while it fills, then
+--                   the next. A pin lifted past its band is a fail.
+--   The wire        Steer a dot along a wire from one end to the other, then the next wire. The edges stop the
+--                   dot, but rubbing them heats the wire (amber, then red), and too much shorts it: a fail.
+-- A script picks the game and how hard: exports.whip_core:SkillCheck('hard') plays the sweet spot, and
+-- SkillCheck({ difficulty = 'hard', game = 'pins' }) plays pins. Add your own name to a game's list below and
+-- scripts can use it.
+Config.SkillCheckHoldMs      = 300    -- How long a spot or a pin must be held to fill it (ms)
+Config.SkillCheckMouseSpeed  = 1.0    -- How fast the mouse moves the pick, a pin or the dot: 2.0 is twice as fast.
+                                      -- The player's own GTA mouse sensitivity counts too.
+
+-- The sweet spot.
 --   spots      How many spots the player must find.
 --   area       How wide the blue is, in percent of the bar (5 to 60).
 --   widest     How wide the first spot is, in percent of the bar.
 --   narrowest  How wide the last spot is; the spots between narrow evenly.
 --   msPerSpot  The time allowed for each spot, in milliseconds. The clock is this times the number of spots.
 --              A skilled player needs about 1 s a spot; raise it to make a check kinder.
--- A script picks one by name: exports.whip_core:SkillCheck('hard'). Add your own name here and scripts can use it.
-Config.SkillCheckHoldMs      = 300    -- How long the pick must stay on the spot to fill it (ms)
-Config.SkillCheckMouseSpeed  = 1.0    -- How fast the mouse moves the pick: 2.0 is twice as fast.
-                                      -- The player's own GTA mouse sensitivity counts too.
-
-Config.SkillCheckDifficulty = {
+Config.SweetSpotDifficulty = {
     -- 3 spots, 9% of the bar down to 7%, in a blue 30% wide: 5 s
     easy   = { spots = 3, area = 30, widest = 9,   narrowest = 7,   msPerSpot = 1650 },
     -- 4 spots, 7% down to 5%, in a blue 27% wide: 5.8 s
@@ -1531,8 +1538,39 @@ Config.SkillCheckDifficulty = {
     hard   = { spots = 5, area = 24, widest = 5.5, narrowest = 3.5, msPerSpot = 1350 },
 }
 
+-- Pins.
+--   pins       How many pins (1 to 8).
+--   widest     How tall the first pin's band is, in percent of how far a pin rises (3 to 50).
+--   narrowest  How tall the last pin's band is; the bands between narrow evenly.
+--   msPerPin   The time allowed for each pin, in milliseconds. The clock is this times the number of pins.
+Config.PinsDifficulty = {
+    -- 3 pins, bands 30% of the rise down to 18%: 3.3 s
+    easy   = { pins = 3, widest = 30, narrowest = 18, msPerPin = 1100 },
+    -- 4 pins, 24% down to 12%: 3.8 s
+    medium = { pins = 4, widest = 24, narrowest = 12, msPerPin = 950 },
+    -- 5 pins, 20% down to 8%: 4.1 s
+    hard   = { pins = 5, widest = 20, narrowest = 8,  msPerPin = 820 },
+}
+
+-- The wire.
+--   wires      How many wires (1 to 6).
+--   length     How long each wire is, in pixels on a 1440p screen (230 to 800). The board is 260 wide, so a
+--              longer wire bends more.
+--   width      How wide each wire is, in pixels on a 1440p screen (14 to 50). The dot is 8 across.
+--   touchMs    How long the dot may rub the edges before the wire shorts, in milliseconds. The wire cools
+--              again while the dot keeps clear, and each new touch costs a little extra.
+--   msPerWire  The time allowed for each wire, in milliseconds. The clock is this times the number of wires.
+Config.WireDifficulty = {
+    -- 2 wires, 300 long and 30 wide: 6.4 s
+    easy   = { wires = 2, length = 300, width = 30, touchMs = 1200, msPerWire = 3200 },
+    -- 2 wires, 380 long and 27 wide: 7.6 s
+    medium = { wires = 2, length = 380, width = 27, touchMs = 900,  msPerWire = 3800 },
+    -- 2 wires, 460 long and 24 wide: 9.2 s
+    hard   = { wires = 2, length = 460, width = 24, touchMs = 600,  msPerWire = 4600 },
+}
+
 -- The game whip's own lockpicks play (car and door lockpicks at medium, the ignition hack at hard): 'sweetspot',
--- the check above, or the name of a game another resource adds (Whip.skillCheckGame). If that resource is not
+-- 'pins' or 'wire', or the name of a game another resource adds (Whip.skillCheckGame). If that resource is not
 -- running, the sweet spot is played and the console says so.
 Config.LockpickGame = 'sweetspot'
 

@@ -48,18 +48,24 @@ end
 -- The skill check and the bar (server-timed)
 -- ============================================
 
+--- The difficulties whip's own games have (config.lua), each name once, easiest first.
 local function difficulties()
-    local out = {}
-    for k in pairs(type(Config) == 'table' and Config.SkillCheckDifficulty or {}) do out[#out + 1] = k end
-    table.sort(out)
-    if #out == 0 then out = { 'easy', 'hard', 'medium' } end
+    local out, seen = {}, {}
+    for _, id in ipairs(SkillCheckBuiltIn.ids) do
+        for _, d in ipairs(SkillCheckBuiltIn.levels(id)) do
+            if not seen[d] then seen[d] = true out[#out + 1] = d end
+        end
+    end
+    SortSkillLevels(out)
+    if #out == 0 then out = { 'easy', 'medium', 'hard' } end
     return out
 end
 
 define({
     type = 'screen.skill', category = 'players', kind = 'wait', title = 'Skill Check', api = 'SkillCheck',
-    desc = 'The sweet spot skill check on THIS pulse\'s player\'s screen (a lock, a hack), timed by the server: Passed only if they really played it. No Answer if they were busy with another screen, down, or left.',
-    props = { { key = 'difficulty', kind = 'select', label = 'How hard', options = difficulties(), default = 'medium' } },
+    desc = 'A skill check on THIS pulse\'s player\'s screen (a lock, a hack): the sweet spot, pins or the wire, timed by the server: Passed only if they really played it. No Answer if they were busy with another screen, down, or left.',
+    props = { { key = 'game', kind = 'select', label = 'Game', options = SkillCheckBuiltIn.ids, optionLabels = SkillCheckBuiltIn.labels, default = 'sweetspot' },
+              { key = 'difficulty', kind = 'select', label = 'How hard', options = difficulties(), default = 'medium' } },
     outputs = { 'passed', 'failed', 'noAnswer' },
     labels = { passed = 'Passed', failed = 'Missed', noAnswer = 'No answer' },
     values = { outputs = { { key = 'why', type = 'text', label = 'Why no answer' } } },
@@ -67,10 +73,13 @@ define({
         local who, src = ownOf(ctx)
         if not src then return 'noAnswer', { why = 'not here' } end
         local diff, tag = ctx:prop('difficulty'), ctx:tag()
+        -- (A game saved by a system that is not one of whip's own now plays the sweet spot.)
+        local game = ctx:prop('game')
+        if not SkillCheckBuiltIn.labels[game] then game = 'sweetspot' end
         ctx:call(function()
             if not ctx:source(who) then return 'noAnswer', { why = 'not here' } end
             -- Its own clock is its timeout (60 s at the most); the system's tag takes the check down.
-            local ok, why = Skill.run(src, diff, { tag = tag }, CORE)
+            local ok, why = Skill.run(src, diff, { tag = tag, game = game }, CORE)
             if ok then return 'passed' end
             if why == 'failed' or why == 'too fast' then return 'failed' end
             return 'noAnswer', { why = tostring(why) }
