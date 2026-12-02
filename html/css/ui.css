@@ -124,6 +124,39 @@
     color: rgb(10, 12, 18);
 }
 
+/* The white rim draws itself on, as the garage bay's ring does (interact3d/garagebay.html): two strokes from the
+   top and the bottom, each half the way round, over the disc's faint ring. On each notice and each repeat
+   (.ui-notif-draw, replayed by ui.js). The player capsule's bubble has it too. */
+.ui-notif-ring {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+    overflow: visible;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.ui-notif-ring path {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.93;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 50 150;
+    stroke-dashoffset: 50.5;
+}
+
+.ui-notif-draw .ui-notif-ring path {
+    animation: uiNotifRingDraw 1.3s var(--ui-ease) both;
+}
+
+@keyframes uiNotifRingDraw {
+    from { stroke-dashoffset: 50.5; }
+    to   { stroke-dashoffset: 0; }
+}
+
 .ui-notif-text {
     max-width: 440px;
     margin-left: 12px;
@@ -141,8 +174,8 @@
     margin-left: 10px;
     padding: 1px 7px;
     border-radius: var(--ui-radius-pill);
-    background: var(--ui-text);
-    color: rgb(10, 12, 18);
+    background: var(--ui-pill);
+    color: var(--ui-pill-ink);
     font-size: calc(var(--sh-ring-size) * 0.26);
     font-weight: var(--ui-fw-bold);
     font-variant-numeric: tabular-nums;

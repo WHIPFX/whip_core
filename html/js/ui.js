@@ -134,6 +134,12 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             || '<span class="cap-bubble-glyph">' + (NOTIF_ICONS[type] || NOTIF_ICONS.info) + '</span>';
     }
 
+    /** A notice disc's white rim (css/ui.css .ui-notif-ring): from the top and from the bottom, each half the way
+     *  round. The numbers are the ring's own box, 59 px of the 67 px disc. index.html's bubble has the same. */
+    const NOTIF_RING = '<svg class="ui-notif-ring" viewBox="0 0 59 59" aria-hidden="true">'
+        + '<path pathLength="100" d="M29.5 2A27.5 27.5 0 1 1 29.5 57A27.5 27.5 0 1 1 29.5 2"></path>'
+        + '<path pathLength="100" d="M29.5 57A27.5 27.5 0 1 1 29.5 2A27.5 27.5 0 1 1 29.5 57"></path></svg>';
+
     /* ========================================
        THE STACK: the top-right corner, the newest on top.
 
@@ -147,7 +153,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
        closes up and opens without a layout per frame.
        ======================================== */
 
-    /** The cards on screen, the newest first: { slot, card, countEl, wipes, key, count, h, y, out, timer }. */
+    /** The cards on screen, the newest first: { slot, card, disc, countEl, wipes, key, count, h, y, out, timer }. */
     const stack = [];
     const STACK_GAP = 8;
 
@@ -209,6 +215,7 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
             same.count += 1;
             same.countEl.textContent = '×' + same.count;
             replay(same.countEl, 'ui-notif-bump');
+            replay(same.disc, 'ui-notif-draw');
             if (type === 'error') replay(same.card, 'ui-notif-shake');
             stackArm(same, duration);
             stackLayout();   // the count can wrap the text onto another line
@@ -219,16 +226,17 @@ import { openPadKeyboard } from './pad-keyboard.js';   // whip's keyboard (and, 
         const slot = document.createElement('div');
         slot.className = 'ui-notif-slot';
         slot.innerHTML = '<div class="sh-capsule ui-notif ui-notif-' + type + '">'
-            + '<div class="sh-stat dt-disc ui-notif-icon"><div class="sh-disc"><div class="sh-fill"></div></div>'
+            + '<div class="sh-stat dt-disc ui-notif-icon ui-notif-draw"><div class="sh-disc"><div class="sh-fill"></div></div>'
             + '<div class="sh-icon">' + glyph + '</div>'
-            + '<div class="ui-notif-ink"><div class="sh-icon">' + glyph + '</div></div></div>'
+            + '<div class="ui-notif-ink"><div class="sh-icon">' + glyph + '</div></div>' + NOTIF_RING + '</div>'
             + '<span class="ui-notif-text"></span><span class="ui-notif-count"></span></div>';
         // textContent, not innerHTML: this string can carry an item name a player chose.
         slot.querySelector('.ui-notif-text').textContent = text;
         notifContainer.appendChild(slot);
 
         const n = {
-            slot: slot, card: slot.firstChild, countEl: slot.querySelector('.ui-notif-count'),
+            slot: slot, card: slot.firstChild, disc: slot.querySelector('.ui-notif-icon'),
+            countEl: slot.querySelector('.ui-notif-count'),
             wipes: [slot.querySelector('.sh-fill'), slot.querySelector('.ui-notif-ink')],
             key: key, count: 1, h: slot.offsetHeight, y: 0, out: false, timer: null,
         };
