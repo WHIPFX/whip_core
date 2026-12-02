@@ -2,7 +2,7 @@
 -- games that own them, one of whip's NPCs (its brain's task lists and ride), cars and who sits where. It checks what
 -- each game is sent, what the world settles, and what whoever asked is told: jobs, claims, a new job in place of the
 -- last, time limits, a ped changing hands, pulling someone out, holds (stacked, released, by a stopping resource, the
--- seat followed), getting in beside a held driver, players leaving, the exports.
+-- seat followed), the held drivers every game is told of (they get in beside them), players leaving, the exports.
 --   lua54 seats_test.lua [whip_core path/]   (from dev; default: the whip_core it is in)
 local here = (arg[0] or ''):match('^(.*)[/\\]') or '.'
 local ROOT = arg[1] or (here .. '/../')
@@ -94,6 +94,12 @@ rawset(_G, 'Npcs', {
         if owner ~= NPC.owner or id ~= NPC.id then return false, 'no such NPC of yours' end
         npcRuns[#npcRuns + 1] = { plan = plan, p = opts.resolve(plan.steps[1]), onEnd = opts.onEnd }
         return true
+    end,
+    riders = function()
+        if not NPC.ride or not ents[NPC.ent] then return {} end
+        local foes = {}
+        for s, on in pairs(NPC.foes) do foes[s] = on end
+        return { { npcId = NPC.id, carNet = NPC.ride.net, seat = NPC.ride.seat, foes = foes } }
     end,
     setState = function(owner, id, patch)
         npcStates[#npcStates + 1] = { owner = owner, id = id, patch = patch }
@@ -356,27 +362,46 @@ events = {}
 tick()
 check('16 the ped gone: its hold goes, nothing more sent', count('whip_core:client:seatHold') == 0)
 
--- ---- F at a car someone drives ----
+-- ---- F at a car someone drives: the held drivers every game is told of ----
+
+--- The list every game was last sent, a few looks on: { { net, foes } }.
+local function drivers()
+    tick(5)
+    local e = sent('whip_core:client:seatHeldDrivers')
+    return e and e.args[1] or nil
+end
+local function entryOf(list, net)
+    for _, d in ipairs(list or {}) do if d.net == net then return d end end
+    return nil
+end
 
 fresh() player(1, 11) player(2, 12) car(300)
 sit(12, 300, -1)
-local a = callbacks['whip_core:seats:entry'](1, {}, 5300)
-check('17 a player driving, not held: GTA\'s own (they pull them out)', a.held == false and a.foe == false)
+check('17 a player driving, not held: not in the list (GTA\'s own: they pull them out)', entryOf(drivers(), 5300) == nil)
 Seats.hold(CORE, 2, 'ride')
-a = callbacks['whip_core:seats:entry'](1, {}, 5300)
-check('17 a player driving, held: in beside them', a.held == true and a.foe == false)
+local d = entryOf(drivers(), 5300)
+check('17 a player driving, held: in the list (in beside them), fighting nobody', d ~= nil and #d.foes == 0)
+Seats.hold(CORE, 2, 'ride2', { noJack = false })
+Seats.release(CORE, 2, 'ride')
+check('17 held but not noJack (they could be pulled out): not in it', entryOf(drivers(), 5300) == nil)
 fresh() player(1, 11) ped(90) car(300)
 sit(90, 300, -1)
-a = callbacks['whip_core:seats:entry'](1, {}, 5300)
-check('17 one of whip\'s NPCs driving, not riding: GTA\'s own', a.held == false)
+check('17 one of whip\'s NPCs driving, not riding: not in it', entryOf(drivers(), 5300) == nil)
 NPC.ride = { net = 5300, seat = -1 }
-a = callbacks['whip_core:seats:entry'](1, {}, 5300)
-check('17 riding (a Director rider): in beside them', a.held == true and a.foe == false)
+d = entryOf(drivers(), 5300)
+check('17 riding at the wheel (a Director rider): in it', d ~= nil and #d.foes == 0)
 NPC.foes[1] = true
-a = callbacks['whip_core:seats:entry'](1, {}, 5300)
-check('17 riding, and fighting this player: not in at all', a.held == true and a.foe == true)
-a = callbacks['whip_core:seats:entry'](1, {}, 5999)
-check('17 no such car: nothing', a.held == false)
+d = entryOf(drivers(), 5300)
+check('17 riding, and fighting player 1: player 1 is its foe (not in at all)', d ~= nil and d.foes[1] == 1)
+NPC.ride = { net = 5300, seat = 0 }
+check('17 riding in another seat: not a driver', entryOf(drivers(), 5300) == nil)
+NPC.ride, NPC.foes = { net = 5300, seat = -1 }, {}
+drivers()
+events = {}
+tick(8)
+check('17 nothing changed: not sent again on every look', count('whip_core:client:seatHeldDrivers') == 0)
+tick(60)
+check('17 sent again now and then while it has anyone (players who joined since)', count('whip_core:client:seatHeldDrivers') >= 1)
 
 -- ---- leaving, refusals, exports ----
 

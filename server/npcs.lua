@@ -1291,6 +1291,21 @@ SecureEvent('whip_core:server:npcSeatHeld', {
     end
 end)
 
+--- Every NPC riding a car now (its brain's ride), with who it fights: { { npcId, carNet, seat, foes = { [source] = true } } }
+--- (the seat engine's held drivers, whom players get in beside: server/seats.lua).
+---@return table[]
+function Npcs.riders()
+    local out = {}
+    for id, rec in pairs(recs) do
+        if rec.ride and rec.alive and not rec.gone then
+            local foes = Audience.sources(rec.hostileTo)   -- (a table of its own: added to below)
+            for s in pairs(rec.attackers) do foes[s] = true end
+            out[#out + 1] = { npcId = id, carNet = rec.ride.net, seat = rec.ride.seat, foes = foes }
+        end
+    end
+    return out
+end
+
 --- What the seat engine asks of an NPC (server/seats.lua): its ped, who made it, whether it rides (its brain holds it
 --- in its seat), and whether it fights `source` now. nil when there is no such NPC.
 ---@param npcId number

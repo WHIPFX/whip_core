@@ -40,8 +40,11 @@
 -- every hold first. One of whip's NPCs is held by its brain's ride (server/npcs.lua): its hold is its ride.
 --
 -- F AT A CAR SOMEONE DRIVES is GTA's: the player pulls them out. A held driver cannot be pulled out, so GTA would try
--- and fail: the player's game asks here (whip_core:seats:entry), and gets in beside them. A held driver who fights
--- that player will not have them in at all.
+-- and fail, at once. So every game is told which cars a held driver sits in (a hold's noJack at the wheel, or one of
+-- whip's NPCs riding at it), and whom each fights (whip_core:client:seatHeldDrivers: on a change, checked every
+-- DRIVERS_MS, and again every DRIVERS_RESEND_MS for players who joined since). Near one of those on foot, the player's
+-- game watches each frame, and gets them in beside the driver instead (client/seats.lua); one who fights them does
+-- not let them in at all.
 --
 -- THE SERVER CANNOT COUNT SEATS: GetVehicleMaxNumberOfPassengers is a client native. 'any', 'nearest' and a seat past
 -- what the vehicle has are the doing game's to settle. The server knows who sits in each seat (OneSync keeps 32).
@@ -611,27 +614,6 @@ SecureEvent('whip_core:server:seatJob', {
     end
 end)
 
---- A player whose F at a car's driver's seat would pull the driver out: is the driver held (they get in beside them
---- instead), and do they fight that player (then not at all)? Answers { held, foe }.
-SecureCallback('whip_core:seats:entry', {
-    rateLimit = 500,
-    burst     = 4,
-    params    = { { 'netId', 'id', 1, 65535 } },
-}, function(source, _, netId)
-    local veh = NetworkGetEntityFromNetworkId(netId)
-    if not veh or veh == 0 or not DoesEntityExist(veh) or GetEntityType(veh) ~= 2 then return { held = false, foe = false } end
-    local driver = GetPedInVehicleSeat(veh, -1)
-    if not driver or driver == 0 then return { held = false, foe = false } end
-    local occ = Seats.who({ entity = driver })
-    if not occ then return { held = false, foe = false } end
-    local foe = false
-    if occ.npc then
-        local v = Npcs.seatView(occ.npc, source)
-        foe = v ~= nil and v.foe == true
-    end
-    return { held = Seats.held(occ), foe = foe }
-end)
-
 --- A player asking to move to another seat of the vehicle they are in (the Seats page). True means move now.
 SecureCallback('whip_core:seats:claim', {
     rateLimit = 250,
@@ -663,11 +645,61 @@ SecureCallback('whip_core:seats:claim', {
 end)
 
 -- ============================================
+-- Held drivers, for every game
+-- ============================================
+
+local DRIVERS_MS        = 1000    -- the list is worked out this often
+local DRIVERS_RESEND_MS = 15000   -- and sent again this often while it has anyone in it (players who joined since)
+local driversKey, driversAt, driversSentAt = '', 0, 0
+
+--- The cars a held driver sits in, and whom each fights: { { net, foes = { server ids } } }, by netId.
+local function heldDrivers()
+    local byNet = {}
+    for key in pairs(heldBy) do
+        local eff = heldOf(key)
+        if eff and eff.noJack and eff.seat == -1 and DoesEntityExist(eff.veh) then
+            local net = NetworkGetNetworkIdFromEntity(eff.veh)
+            byNet[net] = byNet[net] or {}
+        end
+    end
+    for _, r in ipairs(Npcs.riders()) do
+        if r.seat == -1 then
+            local foes = byNet[r.carNet] or {}
+            for s in pairs(r.foes) do foes[s] = true end
+            byNet[r.carNet] = foes
+        end
+    end
+    local list = {}
+    for net, foes in pairs(byNet) do
+        local f = {}
+        for s in pairs(foes) do f[#f + 1] = s end
+        table.sort(f)
+        list[#list + 1] = { net = net, foes = f }
+    end
+    table.sort(list, function(a, b) return a.net < b.net end)
+    return list
+end
+
+--- Every game told the list when it changed (and again now and then while it has anyone in it).
+local function sendDrivers(now)
+    if now - driversAt < DRIVERS_MS then return end
+    driversAt = now
+    local list = heldDrivers()
+    local parts = {}
+    for i, d in ipairs(list) do parts[i] = d.net .. ':' .. table.concat(d.foes, ',') end
+    local key = table.concat(parts, ';')
+    if key == driversKey and (key == '' or now - driversSentAt < DRIVERS_RESEND_MS) then return end
+    driversKey, driversSentAt = key, now
+    TriggerClientEvent('whip_core:client:seatHeldDrivers', -1, list)
+end
+
+-- ============================================
 -- The tick, and players leaving
 -- ============================================
 
 Every('seats', function() return (next(jobs) or next(sentHold) or next(heldBy)) and TICK_MS or IDLE_MS end, function()
     local now = GetGameTimer()
+    sendDrivers(now)
     for _, job in pairs(jobs) do
         -- (One of whip's NPCs: its brain's list says when it is over.)
         if not job.occ.npc then
