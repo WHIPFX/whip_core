@@ -371,6 +371,11 @@ local looping = false
 local exitHeld = false   -- the 'seatHold' control block is held
 local saidAt  = 0
 
+--- Does the seat engine hold this player in their seat (a script's or a scene's word: what would take them out of it
+--- leaves them be)?
+---@return boolean
+function Seats.holdsMe() return holds.me ~= nil end
+
 --- (Every report carries a code and a seat, as the server's event takes them: placeholders where it has none.)
 local function report(id, how, code, seat)
     TriggerServerEvent('whip_core:server:seatJob', id, how, code or 'slow', seat or -1)
