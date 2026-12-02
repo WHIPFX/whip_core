@@ -198,6 +198,14 @@ check('3 seated a moment after its list ended: done', e.calls == 1 and e.ok == t
 out(90)
 local refused, why = Seats.put('another_resource', { npc = 9 }, { entity = 300 }, -1)
 check('3 another resource\'s ask about it: refused', refused == false and why == 'no such NPC of yours')
+NPC.owner = 'another_resource'
+sit(90, 300, -1)
+local n0 = #npcRuns
+ok = Seats.out(CORE, { npc = 9 }, { how = 'now', force = true })
+check('3 whip_core asks about another resource\'s NPC: its brain does it, as its owner', ok == true and #npcRuns == n0 + 1
+    and npcRuns[#npcRuns].plan.steps[1].t == 'getOut')
+NPC.owner = 'whip_core'
+out(90)
 
 -- ---- taken seats and claims ----
 

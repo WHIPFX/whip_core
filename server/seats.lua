@@ -15,7 +15,7 @@
 -- WHO DOES IT. A player's own game moves them; a ped's owning game moves it, and when another game takes it over (a
 -- player came nearer) the job goes to that one, which carries it on. One of whip's NPCs is moved by its own brain: the
 -- job is a one-step task list (its Get In, Sit In or Get Out step: client/npcs.lua), which takes the place of the tasks
--- it had, so nothing else it does fights it.
+-- it had, so nothing else it does fights it. whip_core moves any of them; another resource only its own.
 --
 -- JOBS. Seats.put and Seats.out answer at once: true and the job's id, or false and why. `opts.onEnd(ok, why)` is
 -- called once when it is over: done when the server sees them in that seat (out: in none), failed when their game
@@ -446,6 +446,11 @@ end
 --- One of whip's NPCs does it as a one-step task list of its own (its brain's step, client/npcs.lua): over when the
 --- list is, the world read for how it went.
 local function byBrain(owner, job, step, p)
+    -- (whip_core moves any NPC, as its owner: an admin's eject, a run's Everyone Out. Another resource, its own.)
+    if owner == CORE then
+        local v = Npcs.seatView(job.occ.npc)
+        owner = v and v.owner or owner
+    end
     local ok, err = Npcs.runTasks(owner, job.occ.npc, { steps = { step }, after = 'stop', fight = false }, {
         resolve = function()
             local c = {}
@@ -575,12 +580,7 @@ function Seats.putOutFor(occ, veh, seat)
     local hocc = Seats.who({ entity = holder })
     if not hocc then return false, SAY.nobody end
     if heldBy[hocc.key] or Seats.held(hocc) then return false, SAY.held end
-    local owner = CORE
-    if hocc.npc then
-        local v = Npcs.seatView(hocc.npc)
-        owner = v and v.owner or CORE
-    end
-    local ok, err = Seats.out(owner, hocc.src or (hocc.npc and { npc = hocc.npc }) or { entity = holder }, { how = 'now' })
+    local ok, err = Seats.out(CORE, hocc.src or (hocc.npc and { npc = hocc.npc }) or { entity = holder }, { how = 'now' })
     if not ok then return false, tostring(err) end
     return true
 end
