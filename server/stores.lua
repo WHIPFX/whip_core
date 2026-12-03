@@ -4941,7 +4941,7 @@ Stores._held = {}
 --- The player's own game is told each change (client/inventory.lua), so an action's `require = { held = ... }` is
 --- checked there without crossing into any resource: { item, sub, slot }, or false for an empty hand.
 local function tellHand(source, rec)
-    if not GetPlayerName(source) then return end   -- gone: nobody to tell
+    if not Sanitize.player(source) then return end   -- gone: nobody to tell
     TriggerClientEvent('whip_core:client:heldItem', source,
         type(rec) == 'table' and { item = rec.item, sub = rec.sub, slot = rec.slot } or false)
 end

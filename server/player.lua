@@ -1008,8 +1008,8 @@ local NOTIFY_KINDS = { 'info', 'success', 'warning', 'error' }
 --- handler's `return false, 'why'` is shown through it (server/secure.lua).
 function NotifyPlayer(source, text, kind, duration)
     if source ~= -1 then
-        local id = Sanitize.id(source)
-        if not id or not GetPlayerName(id) then return false, 'They are not on the server' end
+        local id = Sanitize.player(source)
+        if not id then return false, 'They are not on the server' end
         source = id
     end
     text = Sanitize.string(text, 300)
