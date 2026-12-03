@@ -73,14 +73,30 @@ function A.modelOf(id)
     return e and e.model or nil
 end
 
---- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops) } }.
+--- Is an entry ambient: only its actor moves (a seat, an ATM, a doorbell), nothing of the prop's or brought to it? Else it
+--- is an animated prop (a container's doors, gold taken, a bag filled). The world builder's list shows them apart.
+function A.ambient(id)
+    local e = A.get(id)
+    if not e then return false end
+    if type(e.scenario) == 'string' then return true end
+    if type(e.lid) == 'table' or type(e.bag) == 'table' then return false end
+    if type(e.parts) == 'table' and #e.parts > 0 then return false end
+    if type(e.items) == 'table' and #e.items > 0 then return false end
+    for _, c in ipairs(type(e.clips) == 'table' and e.clips or {}) do
+        if type(c) == 'table' and type(c.props) == 'table' and next(c.props) ~= nil then return false end
+    end
+    return true
+end
+
+--- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops), ambient (A.ambient) } }.
 function A.list()
     local out = {}
     for id in pairs(DATA) do
         local e = A.get(id)
         if e then
             local group = type(e.group) == 'string' and e.group ~= '' and e.group or 'Other'
-            out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id) }
+            out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id),
+                              ambient = A.ambient(id) }
         end
     end
     table.sort(out, function(a, b) return a.label < b.label end)

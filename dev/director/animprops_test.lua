@@ -155,6 +155,15 @@ for id in pairs(DirectorAnimPropsData) do
     end
 end
 check('ten scenes have a loop (a drill, a shower, a slot machine spinning...)', loopsReal == 10)
+
+-- ---- ambient or animated ----
+check('a seat is ambient', A.ambient('t_scenario'))
+check('a scene whose prop or items play is an animated prop', not A.ambient('t_scene') and not A.ambient('dumpster_bag')
+    and not A.ambient('hei_cash_trolley') and not A.ambient('tr_container_cut') and not A.ambient('h4_table_gold'))
+check('a scene where only the actor moves is ambient', A.ambient('home_doorbell') and A.ambient('t_loop'))
+local listed = {}
+for _, row in ipairs(A.list()) do listed[row.id] = row end
+check('the list says which', listed.t_scenario.ambient == true and listed.hei_cash_trolley.ambient == false)
 check('the shower loops; the cash trolley does not (its loop takes the cash)', A.loopClip('home_shower') ~= nil and A.loopClip('hei_cash_trolley') == nil)
 
 print(('%d passed, %d failed'):format(pass, fail))
