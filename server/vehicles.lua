@@ -1063,7 +1063,7 @@ function Vehicles.create(data)
             plate,
             data.state or 'garaged',
             garage,
-            json.encode(stats),
+            next(stats) and json.encode(stats) or '{}',   -- an empty table encodes as '[]'
             propsJson,
             data.x or nil,
             data.y or nil,
