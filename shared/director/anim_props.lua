@@ -40,6 +40,8 @@
 --   A SCENARIO (an ATM, a bench): GTA's own use of a prop it marks for use, played by the game itself:
 --     scenario     its name; the actor plays it from `stand` for `length` seconds, its own way in and its loop, then
 --                  its own way out.  sit  a seat: the actor comes to it from in front and sits into it
+--     own, variants  other ways GTA uses the same seat ({ { scenario, label } }: with a coffee, a beer, food), offered
+--                  on the prop's page as its Animation (def.animVariant), `own` naming the entry's own scenario
 --
 -- THE LOOP. A scene's clip with `loop` (between its way in and its way out, its last frame where its first is for the
 -- actor and everything in it: a drill's idle, a shower's wash) can play round and round; a scenario loops itself (GTA's
@@ -88,7 +90,34 @@ function A.ambient(id)
     return true
 end
 
---- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops), ambient (A.ambient) } }.
+--- A scenario entry's Animations for its page: { { key = '' (its own) | a variant's scenario, label } }, its own first;
+--- nil for one with none.
+function A.variants(id)
+    local e = A.get(id)
+    if not e or type(e.scenario) ~= 'string' or type(e.variants) ~= 'table' or #e.variants == 0 then return nil end
+    local out = { { key = '', label = type(e.own) == 'string' and e.own or 'Standard' } }
+    for _, v in ipairs(e.variants) do
+        if type(v) == 'table' and type(v.scenario) == 'string' and type(v.label) == 'string' then
+            out[#out + 1] = { key = v.scenario, label = v.label }
+        end
+    end
+    return out
+end
+
+--- The scenario a scenario entry plays for its page's Animation `variant` (one of its variants' scenarios; else its own).
+function A.scenarioOf(id, variant)
+    local e = A.get(id)
+    if not e or type(e.scenario) ~= 'string' then return nil end
+    if type(variant) == 'string' and variant ~= '' then
+        for _, v in ipairs(type(e.variants) == 'table' and e.variants or {}) do
+            if type(v) == 'table' and v.scenario == variant then return variant end
+        end
+    end
+    return e.scenario
+end
+
+--- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops), ambient (A.ambient),
+--- variants (A.variants) } }.
 function A.list()
     local out = {}
     for id in pairs(DATA) do
@@ -96,7 +125,7 @@ function A.list()
         if e then
             local group = type(e.group) == 'string' and e.group ~= '' and e.group or 'Other'
             out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id),
-                              ambient = A.ambient(id) }
+                              ambient = A.ambient(id), variants = A.variants(id) }
         end
     end
     table.sort(out, function(a, b) return a.label < b.label end)

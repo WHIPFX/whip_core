@@ -138,7 +138,9 @@ local function playScenario(ped, e, p, startAt, endAt, still)
     ped = still()
     if not ped or Clock.now() >= endAt() then return end
     local at = p.at
-    TaskStartScenarioAtPosition(ped, e.scenario, at.x + 0.0, at.y + 0.0, at.z + 0.0, (at.heading or 0.0) + 0.0, -1,
+    -- (A seat's Animation on its page, p.scenario: one of the ways GTA uses it; else the entry's own.)
+    local scenario = DirectorAnimProps.scenarioOf(p.anim, p.scenario) or e.scenario
+    TaskStartScenarioAtPosition(ped, scenario, at.x + 0.0, at.y + 0.0, at.z + 0.0, (at.heading or 0.0) + 0.0, -1,
         e.sit == true, false)
     while Clock.now() < endAt() do
         if not still() then return end
@@ -173,7 +175,7 @@ end
 
 --- Play the beat (the header's play).
 ---@param ped number
----@param p table      { anim, at, scene, startAt, loop }
+---@param p table      { anim, at, scene, startAt, loop, scenario (a seat's Animation) }
 ---@param still function
 function AnimPropActor.play(ped, p, still)
     local e = DirectorAnimProps.get(p.anim)

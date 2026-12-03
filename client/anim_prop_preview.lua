@@ -77,7 +77,7 @@ local function playRun(run)
     run.beat = AnimProps.start(run.anim, startAt, {
         obj = run.obj, piece = run.pose, parts = FurnishBuilder.animPartsOf(run.obj), noCollide = true })
     local function still() return current == run and DoesEntityExist(ped) and ped or nil end
-    local look = AnimPropActor.play(ped, { anim = run.anim, at = at, startAt = startAt,
+    local look = AnimPropActor.play(ped, { anim = run.anim, at = at, startAt = startAt, scenario = run.variant,
                                           scene = spot(DirectorAnimProps.sceneAt(run.anim, coords)) }, still)
     if look.failed then return end
     while still() and look.check() ~= 'done' do
@@ -93,16 +93,18 @@ end
 
 --- Play animated prop entry `anim` on the builder's copy `obj`, there and then; `done` (never waits) is called once it
 --- is over, however it ends, and `placed()` (never waits) says where the copy is placed then ({ x, y, z, rx, ry, rz }:
---- it goes back there; none, where it was as it started). `startAt`: the server's moment it starts (a co-op room's
---- builders all play it from one: server/director/room.lua); none, LEAD_MS from now. true, or false and why.
-function AnimPropPreview.play(obj, anim, done, placed, startAt)
+--- it goes back there; none, where it was as it started). `opts`: { startAt = the server's moment it starts (a co-op
+--- room's builders all play it from one: server/director/room.lua; none, LEAD_MS from now), variant = a seat's
+--- Animation (shared/director/anim_props.lua A.variants) }. true, or false and why.
+function AnimPropPreview.play(obj, anim, done, placed, opts)
+    opts = type(opts) == 'table' and opts or {}
     if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
     if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
     finish(current)
     local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
     local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z },
                   done = type(done) == 'function' and done or nil, placed = type(placed) == 'function' and placed or nil,
-                  startAt = tonumber(startAt) }
+                  startAt = tonumber(opts.startAt), variant = type(opts.variant) == 'string' and opts.variant or nil }
     current = run
     CreateThread(function()
         local ok, err = pcall(playRun, run)

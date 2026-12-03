@@ -661,6 +661,7 @@ define({
             mine = ctx.run.propActs and ctx.run.propActs[wid]
             TriggerClientEvent('whip_core:client:animPropPlay', src, token,
                 { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt, loop = plan.loop,
+                  scenario = plan.play.scenario,
                   camera = ctx:prop('camera') ~= false })
             -- Finished as the beat ends: its loop as its page says; told to stop looping (a Stop Animated Prop Loop
             -- card: loopTold), after its way out from then.

@@ -156,6 +156,28 @@ for id in pairs(DirectorAnimPropsData) do
 end
 check('ten scenes have a loop (a drill, a shower, a slot machine spinning...)', loopsReal == 10)
 
+-- ---- a seat's Animations ----
+check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
+    and A.variants('prop_bench_10_seat_bench')[1].key == '' and A.variants('prop_bench_10_seat_bench')[1].label == 'Sit')
+check('its variant plays; anything else plays its own', A.scenarioOf('prop_bench_10_seat_bench', 'PROP_HUMAN_SEAT_BENCH_FOOD')
+    == 'PROP_HUMAN_SEAT_BENCH_FOOD' and A.scenarioOf('prop_bench_10_seat_bench', 'PROP_HUMAN_ATM') == 'PROP_HUMAN_SEAT_BENCH'
+    and A.scenarioOf('prop_bench_10_seat_bench', nil) == 'PROP_HUMAN_SEAT_BENCH')
+check('an ATM has none; a scene has none', A.variants('t_scenario') == nil and A.variants('hei_cash_trolley') == nil
+    and A.scenarioOf('hei_cash_trolley', 'X') == nil)
+local nVar = 0
+for id, e in pairs(DirectorAnimPropsData) do
+    if not id:match('^t_') and e.variants then
+        nVar = nVar + 1
+        local seen = { [e.scenario] = true }
+        for _, v in ipairs(e.variants) do
+            check('a variant is another scenario, once: ' .. id, type(v.scenario) == 'string' and v.scenario:match('^PROP_HUMAN_') ~= nil
+                and not seen[v.scenario] and type(v.label) == 'string' and v.label ~= '')
+            seen[v.scenario] = true
+        end
+    end
+end
+check('seventy-odd seats have Animations', nVar >= 60)
+
 -- ---- ambient or animated ----
 check('a seat is ambient', A.ambient('t_scenario'))
 check('a scene whose prop or items play is an animated prop', not A.ambient('t_scene') and not A.ambient('dumpster_bag')

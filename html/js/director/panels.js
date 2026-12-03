@@ -2525,7 +2525,12 @@ function generalFields(ed, w, i) {
                     + (loopMode === 'time' ? numberField(d, 'animLoopS', w.def.animLoopS, { label: 'Seconds', min: 1, max: 3600,
                         placeholder: '10' }) : '')
                 : '';
-            html += (w.def.anim ? picked('Animation', animText(ed, w.def.anim), 'none')
+            // (A seat GTA uses several ways, its Animation a choice: anim_props.lua A.variants.)
+            const variants = animRow && Array.isArray(animRow.variants) && animRow.variants.length > 1 ? animRow.variants : null;
+            const variantNow = variants && variants.some((v) => v.key === w.def.animVariant) ? w.def.animVariant : '';
+            html += (w.def.anim ? (variants
+                    ? selectField(d, 'animVariant', variantNow, variants.map((v) => [v.key, v.label]), { label: 'Animation', noEmpty: true })
+                    : picked('Animation', animText(ed, w.def.anim), 'none'))
                     + `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="anim-preview" data-id="${e(w.id)}">${previewing ? 'Stop animation' : 'Preview animation'}</button></div>`
                     + loopFields
                     + switchField(d, 'animReset', w.def.animReset, { label: 'Reset after animation completes', fallback: false,

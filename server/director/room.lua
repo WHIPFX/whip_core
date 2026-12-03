@@ -682,13 +682,15 @@ SecureEvent('whip_core:server:directorAnimPreview', {
     whileDead = true,
     rateLimit = 250,
     burst = 4,
-    params = { { 'id', 'string', 160 }, { 'play', 'bool', false } },
-}, function(source, _, id, play)
+    params = { { 'id', 'string', 160 }, { 'play', 'bool', false }, { 'variant', 'string', 64, '' } },
+}, function(source, _, id, play, variant)
     local key = roomOf[source]
     local room = key and rooms[key]
     if not (room and room.members[source]) or not id:match(REF) then return end
     local at = play and GetGameTimer() + PREVIEW_LEAD_MS or false
+    -- (A seat's Animation: a scenario's name, checked by each game against its entry: anim_props.lua scenarioOf.)
+    variant = variant:match('^[%u%d_]+$') and variant or ''
     for src in pairs(room.members) do
-        if hears(src) then TriggerClientEvent('whip_core:client:directorAnimPreview', src, id, at) end
+        if hears(src) then TriggerClientEvent('whip_core:client:directorAnimPreview', src, id, at, variant) end
     end
 end)

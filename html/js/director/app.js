@@ -2578,7 +2578,7 @@ async function onAct(act, el) {
             if (!w) return;
             commitField();
             if (ed.inBuilder && ed.animPreview === w.id) return nuiCallback('directorAnimPreviewStop', { id: w.id });
-            if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id });
+            if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id, variant: typeof w.def.animVariant === 'string' ? w.def.animVariant : '' });
             return openBuilder(w.id);
         }
         // Progress's Simulate: its bar, for its length (try.js).

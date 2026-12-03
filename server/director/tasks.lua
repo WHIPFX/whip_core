@@ -213,7 +213,9 @@ function DirectorTasks.animPropPlan(world, id, p)
     return {
         anim = anim, lineUpMs = lineUpMs, loop = loop,
         walk = { at = to, pre = DirectorAnimProps.behind(to, USE_BACK_M), pace = p.pace or 'walk', lineUpMs = lineUpMs },
-        play = { at = at, scene = spot(DirectorAnimProps.sceneAt(anim, c)), prop = id, anim = anim, loop = loop },
+        play = { at = at, scene = spot(DirectorAnimProps.sceneAt(anim, c)), prop = id, anim = anim, loop = loop,
+                 -- (A seat's Animation on its page: one of the ways GTA uses it.)
+                 scenario = DirectorAnimProps.scenarioOf(anim, def.animVariant) },
     }
 end
 

@@ -1131,6 +1131,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0001, y = -0.0450, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_mp_sofa_seat_chair_mp_player = {
         label = 'Apartment sofa: sit',
@@ -1141,6 +1147,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0614, y = 1.5942, z = 0.5017, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_corp_bk_chair3_seat_chair = {
         label = 'Bank swivel chair: sit',
@@ -1151,6 +1164,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0050, y = 0.0154, z = 0.4962, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bar_stool_01_seat_bar = {
         label = 'Bar stool 1: sit at the bar',
@@ -1171,6 +1191,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0092, y = 0.0705, z = 0.7999, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_serv_bs_barbchair2_seat_chair = {
         label = 'Barber chair 2: sit',
@@ -1181,6 +1208,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0040, y = 0.0705, z = 0.7999, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_serv_bs_barbchair3_seat_chair = {
         label = 'Barber chair 3: sit',
@@ -1191,6 +1225,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0040, y = 0.0705, z = 0.7999, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_serv_bs_barbchair5_seat_chair = {
         label = 'Barber chair 5: sit',
@@ -1201,6 +1242,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0040, y = 0.0705, z = 0.7999, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_msonbed_seat_chair = {
         label = 'Bedroom single bed: sit',
@@ -1211,6 +1259,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0007, y = -0.0265, z = 0.7300, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_10_seat_bench = {
         label = 'Bench 10: sit',
@@ -1221,6 +1276,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0063, y = -0.0715, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_11_seat_bench = {
         label = 'Bench 11: sit',
@@ -1231,6 +1292,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.4742, y = 0.0565, z = 0.4100, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_04_seat_bench = {
         label = 'Bench 4: sit',
@@ -1241,6 +1308,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.5635, y = 0.0214, z = 0.4796, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_08_seat_bench = {
         label = 'Bench 8: sit',
@@ -1251,6 +1324,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.7375, y = 0.1060, z = 0.4720, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_09_seat_bench = {
         label = 'Bench 9: sit',
@@ -1261,6 +1340,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0364, y = -0.0694, z = 0.2993, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_busstop_02_seat_bus_stop_wait = {
         label = 'Bus stop 2: wait for the bus',
@@ -1271,6 +1356,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0311, y = 0.2179, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Wait for the bus',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_busstop_04_seat_bus_stop_wait = {
         label = 'Bus stop 4: wait for the bus',
@@ -1281,6 +1373,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.5765, y = 0.3898, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Wait for the bus',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chair_02_seat_chair = {
         label = 'Chair 1: sit',
@@ -1291,6 +1390,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0118, y = 0.0115, z = 0.5068, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chair_06_seat_chair = {
         label = 'Chair 5: sit',
@@ -1301,6 +1407,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0158, y = 0.0174, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chair_08_seat_chair = {
         label = 'Chair 7: sit',
@@ -1311,6 +1424,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0053, y = -0.0005, z = -0.0225, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chateau_chair_01_seat_chair = {
         label = 'Chateau chair: sit',
@@ -1321,6 +1441,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0489, y = 0.0206, z = -0.0132, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_club_ch_armchair_seat_armchair = {
         label = 'Club armchair: sit',
@@ -1341,6 +1468,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0004, y = -0.0094, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_club_ch_briefchair_seat_chair = {
         label = 'Club side chair: sit',
@@ -1351,6 +1485,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0125, y = 0.0555, z = -0.0089, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_club_stagechair_seat_armchair = {
         label = 'Club stage armchair: sit',
@@ -1371,6 +1512,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0110, y = 0.0709, z = 0.5185, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     bkr_prop_biker_chairstrip_01_seat_chair_mp_player = {
         label = 'Clubhouse armchair: sit',
@@ -1381,6 +1529,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0104, y = -0.0796, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     hei_heist_stn_sofacorn_05_seat_chair_mp_player = {
         label = 'Corner sofa 8: sit',
@@ -1391,6 +1546,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.4294, y = 1.3940, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_old_deck_chair_seat_deckchair_any = {
         label = 'Deck chair: sit back',
@@ -1401,6 +1563,10 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0096, y = -0.0047, z = -0.1377, h = -180.00 },
         length = 30.000,
+        own = 'Sit back',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_DECKCHAIR_DRINK', label = 'Sit back with a drink' },
+        },
     },
     ex_mp_h_off_easychair_01_seat_chair_mp_player = {
         label = 'Easy chair 4: sit',
@@ -1411,6 +1577,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0000, y = 0.0275, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     hei_heist_stn_chairstrip_01_seat_strip_watch = {
         label = 'Heist apartment armchair: watch the show',
@@ -1431,6 +1604,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0357, y = 0.0553, z = 0.3201, h = -179.50 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_kitchnstool_seat_bar = {
         label = 'Kitchen stool 2: sit at the bar',
@@ -1511,6 +1691,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0050, y = -0.1224, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_mdbed_seat_chair = {
         label = 'Master bed: sit',
@@ -1521,6 +1708,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0090, y = 0.0050, z = 0.7300, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_off_chairstrip_01_seat_chair_mp_player = {
         label = 'Office armchair: sit',
@@ -1531,6 +1725,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0003, y = -0.0450, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_off_chair_01_seat_computer = {
         label = 'Office chair 1: work at the computer',
@@ -1541,6 +1742,10 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0092, y = -0.0029, z = 0.4940, h = -180.00 },
         length = 30.000,
+        own = 'Work at the computer',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_COMPUTER_LOW', label = 'Work at a low desk' },
+        },
     },
     prop_off_chair_03_seat_chair = {
         label = 'Office chair 2: sit',
@@ -1551,6 +1756,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0066, y = 0.0398, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_off_chair_04_seat_computer = {
         label = 'Office chair 3: work at the computer',
@@ -1561,6 +1773,10 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0152, y = -0.0244, z = 0.4477, h = -180.00 },
         length = 30.000,
+        own = 'Work at the computer',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_COMPUTER_LOW', label = 'Work at a low desk' },
+        },
     },
     prop_off_chair_05_seat_chair = {
         label = 'Office chair 4: sit',
@@ -1571,6 +1787,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0141, y = 0.0499, z = 0.4193, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_cs_office_chair_seat_chair = {
         label = 'Office chair 8: sit',
@@ -1581,6 +1804,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0092, y = 0.0646, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_stn_chairstrip_010_seat_chair_mp_player = {
         label = 'Office lounge armchair 10: sit',
@@ -1591,6 +1821,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0044, y = -0.0451, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_stn_chairstrip_011_seat_chair_mp_player = {
         label = 'Office lounge armchair 11: sit',
@@ -1601,6 +1838,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0044, y = -0.0451, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_stn_chairstrip_01_seat_chair_mp_player = {
         label = 'Office lounge armchair 1: sit',
@@ -1611,6 +1855,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0104, y = -0.0796, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_stn_chairstrip_05_seat_chair_mp_player = {
         label = 'Office lounge armchair 5: sit',
@@ -1621,6 +1872,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0003, y = -0.0450, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     ex_mp_h_stn_chairstrip_07_seat_chair_mp_player = {
         label = 'Office lounge armchair 7: sit',
@@ -1631,6 +1889,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0044, y = -0.0673, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_corp_sidechair_seat_chair = {
         label = 'Office side chair: sit',
@@ -1641,6 +1906,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0114, y = 0.0669, z = 0.5043, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_rub_couch01_seat_chair_upright = {
         label = 'Old couch 1: sit up straight',
@@ -1651,6 +1923,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.4847, y = 0.0066, z = 0.4992, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_rub_couch03_seat_armchair = {
         label = 'Old couch 2: sit',
@@ -1671,6 +1950,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0040, y = 0.0337, z = 0.1141, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_01a_seat_bench = {
         label = 'Park bench 1: sit',
@@ -1681,6 +1967,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.5090, y = 0.0167, z = 0.4794, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_05_seat_bench = {
         label = 'Park bench 2: sit',
@@ -1691,6 +1983,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.7163, y = 0.0214, z = 0.4315, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_bench_06_seat_bench = {
         label = 'Park bench 3: sit',
@@ -1701,6 +1999,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.6900, y = 0.0214, z = 0.4977, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     v_serv_ct_chair02_seat_chair = {
         label = 'Plastic chair: sit',
@@ -1711,6 +2015,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0057, y = 0.0695, z = -0.0228, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_ilev_ph_bench_seat_chair = {
         label = 'Police station bench: sit',
@@ -1721,6 +2032,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.6183, y = 0.1023, z = 0.5337, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_ilev_ph_bench_seat_chair_food = {
         label = 'Police station bench: sit and eat',
@@ -1731,6 +2049,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -1.2571, y = 0.1023, z = 0.5337, h = -180.00 },
         length = 30.000,
+        own = 'Sit and eat',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+        },
     },
     v_ilev_ph_bench_seat_chair_upright = {
         label = 'Police station bench: sit up straight',
@@ -1741,6 +2066,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0037, y = 0.1023, z = 0.5337, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_rock_chair_01_seat_chair = {
         label = 'Rocking chair: sit',
@@ -1751,6 +2083,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0024, y = -0.0070, z = 0.1089, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_skid_chair_01_seat_chair_any = {
         label = 'Skid chair 1: sit',
@@ -1761,6 +2100,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.0045, y = -0.0658, z = 0.1001, h = -179.50 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_skid_chair_02_seat_chair_and_beer = {
         label = 'Skid chair 2: sit with a beer',
@@ -1771,6 +2117,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0074, y = 0.0143, z = 0.1001, h = -179.50 },
         length = 30.000,
+        own = 'Sit with a beer',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_skid_chair_03_seat_chair_any = {
         label = 'Skid chair 3: sit',
@@ -1781,6 +2134,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0177, y = 0.0143, z = 0.1001, h = -179.50 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     hei_prop_hei_skid_chair_seat_chair_any = {
         label = 'Skid chair: sit',
@@ -1791,6 +2151,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0177, y = 0.0143, z = 0.1001, h = -179.50 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     mp_b_stn_chairstrip_01_seat_strip_watch = {
         label = 'Small apartment armchair: watch the show',
@@ -1811,6 +2178,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.4294, y = 1.3940, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     mp_b_stn_sofa3seat_01_seat_chair_mp_player = {
         label = 'Small apartment sofa: sit',
@@ -1821,6 +2195,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.1176, y = -0.1937, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_tre_stool_seat_bench = {
         label = 'Stool: sit',
@@ -1831,6 +2212,12 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0102, y = 0.0590, z = 0.0974, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_BENCH_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_patio_lounger1_seat_sunlounger = {
         label = 'Sun lounger 1: lie back',
@@ -1851,6 +2238,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0000, y = -0.2255, z = 0.3751, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_patio_lounger_3_seat_sunlounger = {
         label = 'Sun lounger 3: lie back',
@@ -1871,6 +2265,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0032, y = 0.0262, z = 0.2899, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_ind_ss_chair2_seat_sewing = {
         label = 'Sweatshop sewing chair: sew',
@@ -1891,6 +2292,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.3996, y = -0.0608, z = 0.2960, h = -3.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_table_01_chr_a_seat_chair_drink = {
         label = 'Table chair 1: sit and drink',
@@ -1901,6 +2309,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0167, y = 0.0350, z = 0.0080, h = -180.00 },
         length = 30.000,
+        own = 'Sit with a coffee',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_table_02_chr_seat_chair_upright = {
         label = 'Table chair 2: sit up straight',
@@ -1911,6 +2326,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0056, y = 0.0038, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_table_03_chr_seat_chair_upright = {
         label = 'Table chair 3: sit up straight',
@@ -1921,6 +2343,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0000, y = 0.0520, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_table_03b_chr_seat_chair_upright = {
         label = 'Table chair 4: sit up straight',
@@ -1931,6 +2360,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0083, y = 0.0304, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_table_05_chr_seat_chair = {
         label = 'Table chair 5: sit',
@@ -1941,6 +2377,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0038, y = -0.0329, z = 0.4742, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     hei_heist_stn_sofa3seat_01_seat_chair_mp_player = {
         label = 'Three-seat sofa 1: sit',
@@ -1951,6 +2394,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = -0.1176, y = -0.1937, z = 0.5000, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_ilev_m_sofa_seat_chair = {
         label = 'Villa sofa: sit',
@@ -1961,6 +2411,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0092, y = 0.0646, z = 0.4995, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_ilev_chair02_ped_seat_chair = {
         label = 'Waiting-room chair: sit',
@@ -1971,6 +2428,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0057, y = 0.0695, z = -0.0228, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chair_01a_seat_chair_upright = {
         label = 'Wooden chair 1: sit up straight',
@@ -1981,6 +2445,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0047, y = -0.0143, z = 0.5021, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     prop_chair_01b_seat_chair_upright = {
         label = 'Wooden chair 2: sit up straight',
@@ -1991,6 +2462,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0068, y = -0.0143, z = 0.4991, h = -180.00 },
         length = 30.000,
+        own = 'Sit up straight',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     v_res_tt_sofa_seat_chair = {
         label = 'Worn sofa: sit',
@@ -2001,6 +2479,13 @@ DirectorAnimPropsData = {
         sit = true,
         stand = { x = 0.0237, y = -0.0448, z = -0.0883, h = -180.00 },
         length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
     },
     h4_mp_h_yacht_strip_chair_01_seat_strip_watch = {
         label = 'Yacht armchair (Cayo Perico): watch the show',
