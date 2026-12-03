@@ -1023,7 +1023,10 @@ function NotifyPlayer(source, text, kind, duration)
     return true
 end
 
-exports('NotifyPlayer', NotifyPlayer)
+exports('NotifyPlayer', function(source, text, kind, duration)
+    if kind == false then kind = nil end   -- false = not given
+    return NotifyPlayer(source, text, kind, duration)
+end)
 
 --- whip_core's own red and green toasts: NotifyPlayer with the kind filled in, one toast path.
 --- `(target, text, duration?)`. A non-string text is shown as text rather than dropped.

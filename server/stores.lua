@@ -4782,7 +4782,11 @@ function Stores.giveAt(addr, item, amount, metadata, opts)
     Log.gained(owner and owner.charId or nil, item, amount, why .. ' · into ' .. Log.storeLabel(store))
     return slots[1]
 end
-exports('StoreGive', Stores.giveAt)
+exports('StoreGive', function(addr, item, amount, metadata, opts)
+    if amount == false then amount = nil end       -- false = not given: one
+    if metadata == false then metadata = nil end   -- false = not given: none
+    return Stores.giveAt(addr, item, amount, metadata, opts)
+end)
 
 --- Take items out of any store, destroying them (to put them somewhere, use StoreMove).
 ---     local taken, err = exports.whip_core:StoreTake({ kind = 'container', id = 12, slot = 3 }, 2)
@@ -4893,6 +4897,7 @@ end
 
 exports('StoreTake', function(addr, amount, opts)
     local askedBy = Log.byCaller()   -- the caller first, before anything can yield
+    if amount == false then amount = nil end   -- false = not given: the whole stack
     -- Not out of a store a bank payment holds still (Stores.freeze: the ATM, a Sell card).
     local store = Stores.fromAddr(addr, { slotOptional = true })
     if store and store.unit and Stores.isFrozen(store.unit) then return false, 'Paying — wait a moment' end
@@ -5015,7 +5020,7 @@ end)
 
 --- Change the metadata of the item at an address (any store).
 ---     exports.whip_core:SetItemMetadata(addr, { ammo = 30 })                  -- only ammo changes
----     exports.whip_core:SetItemMetadata(addr, nil, { remove = { 'label' } })   -- take a key away
+---     exports.whip_core:SetItemMetadata(addr, false, { remove = { 'label' } })   -- take a key away
 --- It merges: only the keys you pass change.
 ---   replace = true   the table you pass becomes the whole metadata (nil with it clears it all)
 ---   remove = {...}   keys to take away
@@ -5024,11 +5029,12 @@ end)
 --- The item's `uid` is kept (pass `uid = false` to clear it), and anything that can't be saved is refused before
 --- anything changes. True once the slot has changed, even if the save must be retried: memory is the truth.
 ---@param addr table  an address WITH a slot
----@param metadata table|nil  the keys to change (nil only with replace or remove)
+---@param metadata table|false|nil  the keys to change (false or nil only with replace or remove)
 ---@param opts table|nil  { replace = boolean, remove = string[], quiet = boolean }
 ---@return boolean ok
 ---@return string|nil err
 exports('SetItemMetadata', function(addr, metadata, opts)
+    if metadata == false then metadata = nil end   -- false = not given
     local store, slot, err = slotOf(addr)
     if not store then return false, err end
     opts = type(opts) == 'table' and opts or {}

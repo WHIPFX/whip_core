@@ -322,7 +322,7 @@ end
 --- the same call with the export's types). Returns what the export returns, or (false, reason) when whip_core is not
 --- running or the call threw — never an error in your code.
 ---
----     local ok, err = Whip.call(exportName, source, 'lemonade', 1, nil, { reason = 'bought at the stand' })
+---     local ok, err = Whip.call(exportName, source, 'lemonade', 1, false, { reason = 'bought at the stand' })
 ---
 --- INSIDE A Whip.register FUNCTION, A DECLARING CALL'S REFUSAL IS PRINTED in your console, naming the export:
 --- Register..., Ensure..., Add..., On..., Watch..., SecureEvent and SecureCallback. Nobody else reads it there. A
