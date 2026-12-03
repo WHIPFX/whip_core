@@ -20,11 +20,21 @@
 -- made while a clip of the beat names it and goes when none does, and at the beat's end. An item the game's own
 -- script puts in the hand (a drill: it has no clip) is held on the actor's hand bone for its stretch of the beat.
 --
+-- THE PROP HELD: one its own clips never move (`pinned`: they turn its bones only, a desk's drawer, a shower's door)
+-- stays exactly where it was placed. It plays in a scene of its own, and a moment after it joins one, where GTA put it
+-- is measured: off where it was placed, that scene is made again moved by just what it was off by (kept for the entry,
+-- so its next beat starts right; said once in the console), so it is back there with its bones still playing. Until
+-- the first measure of an entry it is not shown. Still off after a few goes, it is taken out of the scene, still, where
+-- it was placed.
+--
 -- Every frame while a beat is under way here; four times a second else (a prop or an NPC that comes into range, a bag to
 -- hang again on an NPC that came back).
 
 local LATE_S  = 3.0    -- an NPC here not playing its clips this long after the beat should have ended: it is over
 local GRACE_S = 1.0    -- a beat counts as under way from this before its start to this after its end
+local PIN_M, PIN_DEG = 0.03, 2.0   -- THE PROP HELD: this far off where it was placed, it is put back
+local PIN_FRAMES = 2               -- measured this many frames after it joins a scene (GTA places it on its next update)
+local PIN_TRIES = 3                -- its scene moved this many times at most
 
 local acts = {}        -- [wireId] = { [index] = { a, at, net } }, as the server sent them
 local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO,
@@ -32,6 +42,9 @@ local state = {}       -- ['wireId:index'] = { act, t (the furthest into the bea
 --   held = { [key] = { ent, ped } }, dict }
 local loadingModel = {}
 local loadingDict = {}
+local pinFix = {}      -- [entry id] = { x, y, z, h }: where GTA put that entry's pinned prop in its own scene's space
+local pinSaid = {}     -- [entry id] = true once its offset is said in the console
+local pinSeen = {}     -- [entry id] = true once its prop has been measured (not hidden for it again)
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
 
@@ -64,7 +77,8 @@ end
 --- How far into the beat it is, in seconds (WHERE IN THE BEAT, above).
 local function beatTime(act, e, ped)
     local clock = (Clock.now() - act.at) / 1000.0
-    if ped then
+    -- (A scenario has no clips of its own to follow: GTA plays it.)
+    if ped and type(e.clips) == 'table' then
         for i = #e.clips, 1, -1 do
             local c = e.clips[i]
             if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then
@@ -150,6 +164,83 @@ local function itemModel(e, key)
     return nil
 end
 
+local function yawOff(a, b) return (a - b + 540.0) % 360.0 - 180.0 end
+
+--- THE PROP HELD (the header): where a pinned prop's own scene goes for its place `piece`, given where GTA was seen to
+--- put it in such a scene's space (`fix`); none seen yet, the beat's own scene (`at`, as the clip has it).
+local function pinSceneAt(piece, at, fix)
+    if not fix then return at.x, at.y, at.z, at.h end
+    local h = (tonumber(piece.rz) or 0.0) - fix.h
+    local c, s = math.cos(math.rad(h)), math.sin(math.rad(h))
+    return piece.x - (fix.x * c - fix.y * s), piece.y - (fix.x * s + fix.y * c), piece.z - fix.z, h
+end
+
+local function showPinned(st, obj)
+    if st.pinHidden then SetEntityVisible(obj, true, false) end
+    st.pinHidden = nil
+end
+
+--- A pinned prop into a scene of its own for clip `clip` of its beat, at `phase`: measured PIN_FRAMES on (pinCheck).
+local function pinJoin(st, sc, obj, piece, clip, dict, phase)
+    local fix = pinFix[st.act.a]
+    local x, y, z, h = pinSceneAt(piece, sc.at, fix)
+    local id = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2)
+    SetSynchronizedSceneHoldLastFrame(id, true)
+    SetSynchronizedSceneRate(id, 0.0)
+    PlaySynchronizedEntityAnim(obj, id, clip, dict, 1000.0, -1000.0, 0, 1000.0)
+    SetSynchronizedScenePhase(id, phase + 0.0)
+    local old = sc.pin
+    sc.pin = { id = id, at = { x = x, y = y, z = z, h = h }, clip = clip, check = GetFrameCount() + PIN_FRAMES,
+               tries = old and old.tries or 0 }
+    if old then DisposeSynchronizedScene(old.id) end
+    if not pinSeen[st.act.a] and not st.pinHidden then
+        SetEntityVisible(obj, false, false)   -- (not seen where GTA may put it first: shown once it is measured)
+        st.pinHidden = true
+    end
+end
+
+--- A pinned prop measured once GTA has placed it: where it was placed, shown; else its scene made again moved by what
+--- it was off by (kept for the entry); still off after PIN_TRIES, out of the scene, still, where it was placed.
+local function pinCheck(st, e, sc, obj, piece, phase)
+    local p = sc.pin
+    if not p or not p.check or GetFrameCount() < p.check then return end
+    p.check = nil
+    local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
+    local dx, dy, dz = c.x - piece.x, c.y - piece.y, c.z - piece.z
+    local off, turn = math.sqrt(dx * dx + dy * dy + dz * dz), yawOff(r.z, tonumber(piece.rz) or 0.0)
+    local anim = st.act.a
+    pinSeen[anim] = true
+    if off <= PIN_M and math.abs(turn) <= PIN_DEG then
+        showPinned(st, obj)
+        return
+    end
+    if p.tries >= PIN_TRIES then
+        print(('[whip_core:animProps] %s: GTA kept its prop %.2f m and %.0f deg off where it was placed: played still')
+            :format(anim, off, turn))
+        StopSynchronizedEntityAnim(obj, -1000.0, true)
+        DisposeSynchronizedScene(p.id)
+        sc.pin, st.pinOff = nil, true
+        SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
+        SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
+        FreezeEntityPosition(obj, true)
+        showPinned(st, obj)
+        return
+    end
+    -- Where GTA put it, in the space of the scene it plays in.
+    local a = math.rad(-p.at.h)
+    local rx, ry = c.x - p.at.x, c.y - p.at.y
+    local fix = { x = rx * math.cos(a) - ry * math.sin(a), y = rx * math.sin(a) + ry * math.cos(a), z = c.z - p.at.z,
+                  h = yawOff(r.z, p.at.h) }
+    if not pinSaid[anim] then
+        pinSaid[anim] = true
+        print(('[whip_core:animProps] %s: GTA put its prop %.2f m and %.0f deg off where it was placed (in its scene x %.3f, '
+            .. 'y %.3f, z %.3f, h %.1f): held there'):format(anim, off, turn, fix.x, fix.y, fix.z, fix.h))
+    end
+    pinFix[anim] = fix
+    pinJoin(st, sc, obj, piece, p.clip, e.dict, phase)
+    sc.pin.tries = p.tries + 1
+end
+
 --- A game scene where the beat is at `t` (the header's A GAME SCENE): the clip's own scene made once, at the scene's
 --- place on this game's copy of the prop, every participant it names put in it, its phase set. Its items: made while
 --- named, gone at the beat's end (`over`).
@@ -168,7 +259,8 @@ local function putScene(tg, e, st, t, over)
     if not sc then
         local x, y, z, h = DirectorAnimProps.sceneAt(st.act.a, { x = piece.x, y = piece.y, z = piece.z, heading = piece.rz })
         if not x then return end
-        sc = { id = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2), joined = {} }
+        sc = { id = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2), joined = {},
+               at = { x = x, y = y, z = z, h = h } }
         SetSynchronizedSceneHoldLastFrame(sc.id, true)
         SetSynchronizedSceneRate(sc.id, 0.0)   -- (where it is, the beat says: set below)
         st.scenes[i] = sc
@@ -177,7 +269,9 @@ local function putScene(tg, e, st, t, over)
         for j, prev in pairs(st.scenes) do
             local cj = e.clips[j]
             if j < i and cj and cj.len > 0 then
-                SetSynchronizedScenePhase(prev.id, math.min(1.0, (tonumber(cj.play) or cj.len) / cj.len) + 0.0)
+                local endPh = math.min(1.0, (tonumber(cj.play) or cj.len) / cj.len) + 0.0
+                SetSynchronizedScenePhase(prev.id, endPh)
+                if prev.pin then SetSynchronizedScenePhase(prev.pin.id, endPh) end
             end
         end
     end
@@ -186,7 +280,7 @@ local function putScene(tg, e, st, t, over)
         local ent = nil
         local part = key ~= 'self' and partOf(tg, key) or nil
         if key == 'self' then
-            ent = obj
+            ent = not st.pinOff and obj or nil   -- (one GTA would not hold where it was placed stays out: pinCheck)
         elseif part then
             ent = part   -- (one of the prop's own parts, a safe's door: off its attach while it plays: resetScene)
         elseif not over then
@@ -207,11 +301,19 @@ local function putScene(tg, e, st, t, over)
                 st.partsPlayed = st.partsPlayed or {}
                 st.partsPlayed[key] = true
             end
-            PlaySynchronizedEntityAnim(ent, sc.id, clip, e.dict, 1000.0, -1000.0, 0, 1000.0)
+            if key == 'self' and e.pinned then
+                pinJoin(st, sc, obj, piece, clip, e.dict, phase)   -- (THE PROP HELD: a scene of its own)
+            else
+                PlaySynchronizedEntityAnim(ent, sc.id, clip, e.dict, 1000.0, -1000.0, 0, 1000.0)
+            end
             sc.joined[key] = ent
         end
     end
     SetSynchronizedScenePhase(sc.id, phase + 0.0)
+    if sc.pin then
+        SetSynchronizedScenePhase(sc.pin.id, phase + 0.0)
+        pinCheck(st, e, sc, obj, piece, phase)
+    end
     for key, it in pairs(st.items) do
         if not named[key] then dropEntity(it); st.items[key] = nil end
     end
@@ -263,6 +365,7 @@ local function resetScene(tg, st)
         SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
         FreezeEntityPosition(obj, true)
     end
+    if obj then showPinned(st, obj) end
     -- Its parts that played, back on it where they were made (client/prop_sets.lua makeParts).
     for key in pairs(st.partsPlayed or {}) do
         local ent, q = partOf(tg, key)
@@ -273,9 +376,12 @@ local function resetScene(tg, st)
                 false, false, not (piece and piece.nocol) and not tg.noCollide, false, 2, true)
         end
     end
-    for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
+    for _, sc in pairs(st.scenes or {}) do
+        DisposeSynchronizedScene(sc.id)
+        if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
+    end
     if st.dict then RemoveAnimDict(st.dict) end
-    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict = nil, nil, nil, nil, nil
+    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff = nil, nil, nil, nil, nil, nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and
@@ -337,23 +443,28 @@ local function loop()
     if running then return end
     running = true
     CreateThread(function()
-        while next(acts) do
-            local busy = false
-            for wireId, list in pairs(acts) do
-                for index, act in pairs(list) do
-                    local k = keyOf(wireId, index)
-                    local st = state[k]
-                    if not st or st.act ~= act then
-                        if st then reset(st) end   -- (another beat: from its own start)
-                        st = { act = act, t = -1e9, tg = { wireId = wireId, index = index } }
-                        state[k] = st
+        -- (Under pcall: a fault stops this pass, not every prop's beats for the rest of the session. The next beats
+        -- sent start it again.)
+        local ok, err = pcall(function()
+            while next(acts) do
+                local busy = false
+                for wireId, list in pairs(acts) do
+                    for index, act in pairs(list) do
+                        local k = keyOf(wireId, index)
+                        local st = state[k]
+                        if not st or st.act ~= act then
+                            if st then reset(st) end   -- (another beat: from its own start)
+                            st = { act = act, t = -1e9, tg = { wireId = wireId, index = index } }
+                            state[k] = st
+                        end
+                        if step(st, actorOf(act)) then busy = true end
                     end
-                    if step(st, actorOf(act)) then busy = true end
                 end
+                Wait(busy and 0 or 250)
             end
-            Wait(busy and 0 or 250)
-        end
+        end)
         running = false
+        if not ok then print(('[whip_core:animProps] the beats stopped: %s'):format(tostring(err))) end
     end)
 end
 
@@ -434,6 +545,9 @@ AddEventHandler('onResourceStop', function(res)
         dropBag(st)
         for _, it in pairs(st.items or {}) do dropEntity(it) end
         for _, h in pairs(st.held or {}) do dropEntity(h.ent) end
-        for _, sc in pairs(st.scenes or {}) do DisposeSynchronizedScene(sc.id) end
+        for _, sc in pairs(st.scenes or {}) do
+            DisposeSynchronizedScene(sc.id)
+            if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
+        end
     end
 end)

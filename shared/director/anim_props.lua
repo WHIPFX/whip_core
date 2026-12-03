@@ -35,6 +35,8 @@
 --                  at that offset (rotation order 2) from `from` to `to` seconds into the beat
 --     back         its own clips leave the prop elsewhere (a laptop packed back into the bag): as the beat ends it goes
 --                  back where it was placed; without, it stays as its last clip left it (a trolley with its cash gone)
+--     pinned       its own clips never move it, only its bones (a desk's drawer, a shower's door): every game holds it
+--                  exactly where it was placed while they play (client/anim_props.lua THE PROP HELD)
 --   A SCENARIO (an ATM, a bench): GTA's own use of a prop it marks for use, played by the game itself:
 --     scenario     its name; the actor plays it from `stand` for `length` seconds, its own way in and its loop, then
 --                  its own way out.  sit  a seat: the actor comes to it from in front and sits into it

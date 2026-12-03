@@ -107,6 +107,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 20.500,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_card_swipe = {
         label = 'Card reader: swipe a keycard',
@@ -140,6 +141,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 7.233,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_push_button = {
         label = 'Casino button: push it',
@@ -154,6 +156,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 3.967,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_keypad_hack = {
         label = 'Casino keypad: hack it with a phone',
@@ -190,6 +193,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 16.367,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'drill', model = 'ch_prop_vault_drill_01a' },
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
@@ -217,6 +221,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 24.200,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'knife', model = 'w_me_switchblade' },
@@ -239,6 +244,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 24.267,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'drill', model = 'ch_prop_vault_drill_01a' },
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
@@ -276,6 +282,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 1.000,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     h4_table_cash = {
         label = 'Cash on a table: grab it into a bag',
@@ -292,6 +299,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 16.700,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
         },
@@ -311,6 +319,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 19.367,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
             { key = 'cutter', model = 'h4_prop_h4_cutter_01a' },
@@ -331,6 +340,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 16.767,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'card', model = 'h4_prop_h4_card_hack_01a' },
             { key = 'phone', model = 'prop_phone_ing' },
@@ -349,6 +359,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 3.000,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'keys', model = 'h4_prop_h4_keys_jail_01a' },
         },
@@ -368,6 +379,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 13.900,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
         },
@@ -385,6 +397,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 11.600,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'cleaner', model = 'h4_prop_h4_powdercleaner_01a' },
         },
@@ -404,6 +417,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 6.367,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     h4_golden_gun = {
         label = 'Office desk: take the golden gun',
@@ -418,6 +432,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 6.633,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'key', model = 'h4_prop_h4_key_desk_01' },
         },
@@ -686,6 +701,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 54.100,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
         },
@@ -707,6 +723,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 26.433,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'drill', model = 'hei_prop_heist_drill', bone = 28422, x = 0.0000, y = 0.0000, z = 0.0000, rx = 0.00, ry = 0.00, rz = 0.00, from = 3.950, to = 19.433 },
         },
@@ -760,6 +777,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 16.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     hei_laptop_hack = {
         label = 'Security panel: hack it with a laptop',
@@ -811,6 +829,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 27.367,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     home_tv_remote = {
         label = 'Sofa: sit, flick the TV channels, get up',
@@ -859,6 +878,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 7.433,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'can', model = 'xm3_prop_xm3_can_hl_01a' },
             { key = 'crowbar', model = 'prop_ing_crowbar' },
@@ -877,6 +897,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 6.500,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'crowbar', model = 'prop_ing_crowbar' },
         },
@@ -894,6 +915,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 6.833,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     gang_fuse_box = {
         label = 'Fuse box: switch the power on',
@@ -908,6 +930,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 4.533,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     tun_keypad_hack = {
         label = 'Keypad: hack it with a phone and a drive',
@@ -942,6 +965,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 8.833,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     tun_server_drive = {
         label = 'Server rack: take out a hard drive',
@@ -974,6 +998,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 11.400,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'lock', model = 'tr_prop_tr_lock_01a' },
             { key = 'grinder', model = 'tr_prop_tr_grinder_01a' },
@@ -993,6 +1018,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 5.733,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     hunt_chest_hatchet = {
         label = 'Treasure chest: open it, take the hatchet',
@@ -1007,6 +1033,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 10.967,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'hatchet', model = 'w_me_hatchet' },
         },
@@ -1024,6 +1051,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 13.533,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'gun', model = 'w_pi_wep1_gun' },
         },

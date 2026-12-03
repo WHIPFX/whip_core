@@ -65,9 +65,16 @@ for id, e in pairs(DirectorAnimPropsData) do
             end
             check('a held item is on a bone for a stretch of the beat' .. where, heldOk)
             check('its prop clips name the prop, one of its parts or items' .. where, named)
+            local hasSelf = false
+            for _, c in ipairs(e.clips) do if c.props and c.props.self then hasSelf = true end end
+            check('held where it was placed only if a clip of its own plays' .. where, e.pinned == nil or (e.pinned == true and hasSelf))
         end
     end
 end
+-- (Their own clips only open a drawer and a door: neither is carried off where it was placed.)
+check('the golden gun desk is held where it was placed', DirectorAnimPropsData.h4_golden_gun.pinned == true)
+check('the shower is held where it was placed', DirectorAnimPropsData.home_shower.pinned == true)
+check('a bottle drunk from is not', DirectorAnimPropsData.home_beer.pinned == nil)
 check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
 print(('  %d real entries: %d scenario, %d scene, %d of their own'):format(real, kinds.scenario or 0, kinds.scene or 0,
     kinds.clips or 0))
