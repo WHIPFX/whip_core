@@ -483,6 +483,7 @@ function whip_core:TestDirectorCard(cardType, props, opts) end
 ---@param opts { player: number, seconds?: number, vars?: table, steer?: table[], wait?: boolean }  seconds: 1-600 (60)
 ---@return table|false result  { runId, status, reason, faultNode, late, vars, steps, fired, entered, waiting, things, made, players, steered, left, done }
 ---@return string|nil reason
+---@return number|nil runId  refused because the player already has a scripted test going, and it is yours: its id, to end with SteerDirectorTest
 ---@async
 function whip_core:TestDirectorScenario(doc, opts) end
 
