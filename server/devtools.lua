@@ -1017,7 +1017,7 @@ function DevTools.goToPlayer(source, target)
         return false, 'They are in another world (routing bucket)'
     end
     local c = GetEntityCoords(ped)
-    TriggerClientEvent('whip_core:client:fadeTeleport', source, c.x, c.y, c.z, nil, true)
+    TriggerClientEvent('whip_core:client:fadeTeleport', source, c.x, c.y, c.z, false, true)
     local who = ('%s [%d]'):format(them.fullName or GetPlayerName(target) or '?', target)
     DevTools.logTeleport(source, 'to ' .. who)
     return true, 'Going to ' .. who
