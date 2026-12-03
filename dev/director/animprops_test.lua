@@ -39,10 +39,13 @@ for id, e in pairs(DirectorAnimPropsData) do
         local where = ' (' .. id .. ')'
         check('a label, a group and a model' .. where, type(e.label) == 'string' and e.label ~= '' and type(e.group) == 'string'
             and type(e.model) == 'string' and e.model ~= '')
-        check('it plays' .. where, A.plays(id))
-        check('a stand on it' .. where, type(e.stand) == 'table' and tonumber(e.stand.x) and tonumber(e.stand.y)
-            and tonumber(e.stand.z) and tonumber(e.stand.h))
-        check('a length' .. where, tonumber(e.length) and e.length > 0)
+        -- (One that moves by itself has no one at it: no stand, no beat. Below.)
+        if kind ~= 'idle' then
+            check('it plays' .. where, A.plays(id))
+            check('a stand on it' .. where, type(e.stand) == 'table' and tonumber(e.stand.x) and tonumber(e.stand.y)
+                and tonumber(e.stand.z) and tonumber(e.stand.h))
+            check('a length' .. where, tonumber(e.length) and e.length > 0)
+        end
         if kind == 'scenario' then
             check('a scenario by its name' .. where, e.scenario:match('^PROP_HUMAN_[A-Z_]+$') ~= nil)
             check('sit only on a seat' .. where, (e.sit == true) == (e.scenario:find('_SEAT_', 1, true) ~= nil))
@@ -82,8 +85,8 @@ check('the golden gun desk is held where it was placed', DirectorAnimPropsData.h
 check('the shower is held where it was placed', DirectorAnimPropsData.home_shower.pinned == true)
 check('a bottle drunk from is not', DirectorAnimPropsData.home_beer.pinned == nil)
 check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
-print(('  %d real entries: %d scenario, %d scene, %d of their own'):format(real, kinds.scenario or 0, kinds.scene or 0,
-    kinds.clips or 0))
+print(('  %d real entries: %d scenario, %d scene, %d of their own, %d moving by themselves'):format(real,
+    kinds.scenario or 0, kinds.scene or 0, kinds.clips or 0, kinds.idle or 0))
 
 -- ---- kinds ----
 check('kind: scenario', A.kind('t_scenario') == 'scenario')
@@ -177,6 +180,22 @@ for id, e in pairs(DirectorAnimPropsData) do
     end
 end
 check('seventy-odd seats have Animations', nVar >= 60)
+
+-- ---- ones that move by themselves ----
+local idleN = 0
+for id, e in pairs(DirectorAnimPropsData) do
+    if not id:match('^t_') and e.idle then
+        idleN = idleN + 1
+        local d, c = A.idle(id)
+        check('moves by itself: its own clip, nothing else: ' .. id, d ~= nil and c == e.model and A.kind(id) == 'idle'
+            and not A.plays(id) and not A.ambient(id) and not A.loops(id) and e.stand == nil and e.clips == nil)
+    end
+end
+check('ninety-odd props move by themselves (fans, windmills, pumpjacks)', idleN >= 80)
+check('a windmill moves by itself', A.kind('prop_windmill_01_moves') == 'idle')
+local rowsIdle = 0
+for _, row in ipairs(A.list()) do if row.idle then rowsIdle = rowsIdle + 1 end end
+check('the list says which', rowsIdle == idleN)
 
 -- ---- ambient or animated ----
 check('a seat is ambient', A.ambient('t_scenario'))

@@ -607,6 +607,7 @@ define({
             if type(x) == 'table' and x.id == props.prop then w = x break end
         end
         local def = w and type(w.def) == 'table' and w.def or nil
+        if def and DirectorAnimProps.kind(def.anim) == 'idle' then return 'Animated prop: it moves by itself, nobody uses it' end
         if w and not (def and DirectorAnimProps.plays(def.anim)) then
             return 'Animated prop: that prop has no animation (place one from the world builder\'s More, Animated props)'
         end

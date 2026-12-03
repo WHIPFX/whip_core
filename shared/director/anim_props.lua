@@ -14,7 +14,10 @@
 --           its feet; a seat's mark is the seat) and its heading from the prop's
 --   length  when the beat ends, in seconds from its start
 --
--- THREE KINDS, by what an entry has:
+-- FOUR KINDS, by what an entry has (the fourth needs nobody):
+--   ONE THAT MOVES BY ITSELF (a fan, a windmill, an oil pumpjack):
+--     idle         { dict, clip }: its model's own clip, played round and round by every game wherever it stands
+--                  (server/prop_sets.lua `loop`), and by the world builder's copy
 --   A BEAT OF ITS OWN (the dumpster), made from generic clips:
 --     dict, clips  the actor's clips, each { clip, at (when it starts), len (its own length), play? (how long it plays,
 --                  when that is less) }, one after another;  blendIn  GTA's blend-in speed for each after the first
@@ -79,7 +82,7 @@ end
 --- is an animated prop (a container's doors, gold taken, a bag filled). The world builder's list shows them apart.
 function A.ambient(id)
     local e = A.get(id)
-    if not e then return false end
+    if not e or type(e.idle) == 'table' then return false end
     if type(e.scenario) == 'string' then return true end
     if type(e.lid) == 'table' or type(e.bag) == 'table' then return false end
     if type(e.parts) == 'table' and #e.parts > 0 then return false end
@@ -117,7 +120,7 @@ function A.scenarioOf(id, variant)
 end
 
 --- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops), ambient (A.ambient),
---- variants (A.variants) } }.
+--- variants (A.variants), idle (it moves by itself: A.idle) } }.
 function A.list()
     local out = {}
     for id in pairs(DATA) do
@@ -125,7 +128,7 @@ function A.list()
         if e then
             local group = type(e.group) == 'string' and e.group ~= '' and e.group or 'Other'
             out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id),
-                              ambient = A.ambient(id), variants = A.variants(id) }
+                              ambient = A.ambient(id), variants = A.variants(id), idle = A.idle(id) ~= nil }
         end
     end
     table.sort(out, function(a, b) return a.label < b.label end)
@@ -156,10 +159,11 @@ function A.part(id, key)
     return nil
 end
 
---- An entry's kind (the header's KINDS): 'scenario', 'scene' or 'clips'; nil for no entry.
+--- An entry's kind (the header's KINDS): 'idle', 'scenario', 'scene' or 'clips'; nil for no entry.
 function A.kind(id)
     local e = A.get(id)
     if not e then return nil end
+    if type(e.idle) == 'table' then return 'idle' end
     if type(e.scenario) == 'string' then return 'scenario' end
     if type(e.scene) == 'table' then return 'scene' end
     return 'clips'
@@ -171,6 +175,14 @@ function A.plays(id)
     if not e or not tonumber(e.length) or tonumber(e.length) <= 0 then return false end
     if type(e.scenario) == 'string' then return e.scenario ~= '' end
     return type(e.dict) == 'string' and type(e.clips) == 'table' and #e.clips > 0
+end
+
+--- The clip one that moves by itself plays round and round: dict, clip; nil for any other.
+function A.idle(id)
+    local e = A.get(id)
+    local i = e and type(e.idle) == 'table' and e.idle or nil
+    if not i or type(i.dict) ~= 'string' or type(i.clip) ~= 'string' then return nil end
+    return i.dict, i.clip
 end
 
 --- Does the actor sit into it (a seat's scenario)?

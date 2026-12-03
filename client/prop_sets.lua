@@ -172,6 +172,35 @@ local function partsOf(list)
     return out, table.concat(sig, ';')
 end
 
+-- PLAYING ITS OWN CLIP (a piece's `lp` = { d, c }: server/prop_sets.lua): round and round while it is made. Its
+-- dictionary is held while any prop plays from it (here or the world builder's copies: PropSets.playLoop).
+local loopOf = {}      -- [object] = the dictionary it plays from
+local loopUsers = {}   -- [dictionary] = how many objects play from it
+
+--- `obj` plays clip `clip` of `dict` round and round (the dictionary loads in a thread of its own first).
+function PropSets.playLoop(obj, dict, clip)
+    if not obj or loopOf[obj] or type(dict) ~= 'string' or type(clip) ~= 'string' then return end
+    loopOf[obj] = dict
+    loopUsers[dict] = (loopUsers[dict] or 0) + 1
+    CreateThread(function()
+        if not LoadAnimDict(dict, 5000) then return end
+        if loopOf[obj] ~= dict or not DoesEntityExist(obj) then return end
+        PlayEntityAnim(obj, clip, dict, 1000.0, true, true, false, 0.0, 0)
+    end)
+end
+
+--- `obj` stops its own clip (it is gone, or going); the dictionary is let go of once nothing plays from it.
+function PropSets.stopLoop(obj)
+    local dict = obj and loopOf[obj]
+    if not dict then return end
+    loopOf[obj] = nil
+    loopUsers[dict] = (loopUsers[dict] or 1) - 1
+    if loopUsers[dict] <= 0 then
+        loopUsers[dict] = nil
+        RemoveAnimDict(dict)
+    end
+end
+
 --- Make a just-made prop's parts on it. Loading waits: one whose prop went meanwhile is not made.
 local function makeParts(obj, p)
     if not p.parts then return end
@@ -253,11 +282,13 @@ local function spawn(p)
         startWatch()
     end
     handedOver(key)
+    if p.lp then PropSets.playLoop(obj, p.lp.d, p.lp.c) end
     -- Last: its parts' models may have to load.
     makeParts(obj, p)
 end
 
 local function deleteObj(obj)
+    PropSets.stopLoop(obj)
     local list = obj and partEnts[obj]
     if list then
         partEnts[obj] = nil

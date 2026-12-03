@@ -66,6 +66,20 @@ DirectorAnimPropsData = {
             { 1.0000, 0.2167, -0.1164, 0.0274, -29.17, 255.88, 319.87 },
         } },
     },
+    ch_prop_arcade_claw_01a_c_d_moves = {
+        label = 'Arcade claw',
+        group = 'Arcade',
+        model = 'ch_prop_arcade_claw_01a_c_d',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_claw', clip = 'ch_prop_arcade_claw_01a_c_d' },
+    },
+    ch_prop_arcade_gun_bird_01a_moves = {
+        label = 'Arcade gun bird',
+        group = 'Arcade',
+        model = 'ch_prop_arcade_gun_bird_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_gun', clip = 'ch_prop_arcade_gun_bird_01a' },
+    },
     prop_cs_bin_02_bum_bin = {
         label = 'Bin 2: dig through it',
         group = 'Bins',
@@ -89,6 +103,20 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 1.567,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+    },
+    m24_2_prop_m42_cctv_01a_moves = {
+        label = 'CCTV camera',
+        group = 'Cameras',
+        model = 'm24_2_prop_m42_cctv_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm24_2_prop_m24_2_basement_01', clip = 'm24_2_prop_m42_cctv_01a' },
+    },
+    tr_prop_tr_camhedz_cctv_01a_moves = {
+        label = 'CCTV camera 2',
+        group = 'Cameras',
+        model = 'tr_prop_tr_camhedz_cctv_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'tr_prop_tr_arcade_camhedz', clip = 'tr_prop_tr_camhedz_cctv_01a' },
     },
     casino_slot = {
         label = 'Slot machine: sit, pull the lever, get up',
@@ -437,6 +465,293 @@ DirectorAnimPropsData = {
             { key = 'key', model = 'h4_prop_h4_key_desk_01' },
         },
     },
+    m25_1_prop_m51_dj_set_moves = {
+        label = 'DJ set',
+        group = 'DJ',
+        model = 'm25_1_prop_m51_dj_set',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm25_1_prop_m25_1_accs_01', clip = 'm25_1_prop_m51_dj_set' },
+    },
+    ba_prop_battle_dj_stand_moves = {
+        label = 'DJ stand',
+        group = 'DJ',
+        model = 'ba_prop_battle_dj_stand',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ba_prop_battle_dj', clip = 'ba_prop_battle_dj_stand' },
+    },
+    h4_prop_battle_dj_stand_moves = {
+        label = 'DJ stand (Cayo Perico)',
+        group = 'DJ',
+        model = 'h4_prop_battle_dj_stand',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'h4_prop_h4_dj', clip = 'h4_prop_battle_dj_stand' },
+    },
+    ch_prop_arcade_drone_01a_moves = {
+        label = 'Arcade drone A',
+        group = 'Drones',
+        model = 'ch_prop_arcade_drone_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_drones', clip = 'ch_prop_arcade_drone_01a' },
+    },
+    ch_prop_arcade_drone_01b_moves = {
+        label = 'Arcade drone B',
+        group = 'Drones',
+        model = 'ch_prop_arcade_drone_01b',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_drones', clip = 'ch_prop_arcade_drone_01b' },
+    },
+    ch_prop_arcade_drone_01c_moves = {
+        label = 'Arcade drone C',
+        group = 'Drones',
+        model = 'ch_prop_arcade_drone_01c',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_drones', clip = 'ch_prop_arcade_drone_01c' },
+    },
+    ch_prop_arcade_drone_01d_moves = {
+        label = 'Arcade drone D',
+        group = 'Drones',
+        model = 'ch_prop_arcade_drone_01d',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_drones', clip = 'ch_prop_arcade_drone_01d' },
+    },
+    ch_prop_arcade_drone_01e_moves = {
+        label = 'Arcade drone E',
+        group = 'Drones',
+        model = 'ch_prop_arcade_drone_01e',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_arcade_drones', clip = 'ch_prop_arcade_drone_01e' },
+    },
+    xs_prop_arena_drone_01_moves = {
+        label = 'Arena drone 1',
+        group = 'Drones',
+        model = 'xs_prop_arena_drone_01',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xs_prop_arena_drones', clip = 'xs_prop_arena_drone_01' },
+    },
+    xs_prop_arena_drone_02_moves = {
+        label = 'Arena drone 2',
+        group = 'Drones',
+        model = 'xs_prop_arena_drone_02',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xs_prop_arena_drones', clip = 'xs_prop_arena_drone_02' },
+    },
+    ch_prop_casino_drone_01a_moves = {
+        label = 'Casino drone 1',
+        group = 'Drones',
+        model = 'ch_prop_casino_drone_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_casino_drones', clip = 'ch_prop_casino_drone_01a' },
+    },
+    ch_prop_casino_drone_02a_moves = {
+        label = 'Casino drone 2',
+        group = 'Drones',
+        model = 'ch_prop_casino_drone_02a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_casino_drones', clip = 'ch_prop_casino_drone_02a' },
+    },
+    m24_2_prop_m42_drone_01a_moves = {
+        label = 'Drone',
+        group = 'Drones',
+        model = 'm24_2_prop_m42_drone_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm24_2_prop_m24_2_dronecabin_01', clip = 'm24_2_prop_m42_drone_01a' },
+    },
+    reh_prop_reh_drone_02a_moves = {
+        label = 'Drone 2',
+        group = 'Drones',
+        model = 'reh_prop_reh_drone_02a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'reh_prop_reh_drones', clip = 'reh_prop_reh_drone_02a' },
+    },
+    ba_prop_battle_drone_quad_moves = {
+        label = 'Quad drone',
+        group = 'Drones',
+        model = 'ba_prop_battle_drone_quad',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ba_prop_battle_drones', clip = 'ba_prop_battle_drone_quad' },
+    },
+    m23_2_prop_m32_aircon_01a_moves = {
+        label = 'Air con unit',
+        group = 'Fans',
+        model = 'm23_2_prop_m32_aircon_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm23_2_prop_m23_2_machinery', clip = 'm23_2_prop_m32_aircon_01a' },
+    },
+    ch_prop_ch_arcade_fan_axis_moves = {
+        label = 'Arcade fan',
+        group = 'Fans',
+        model = 'ch_prop_ch_arcade_fan_axis',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_casino_backarea', clip = 'ch_prop_ch_arcade_fan_axis' },
+    },
+    gr_prop_bunker_deskfan_01a_moves = {
+        label = 'Bunker desk fan',
+        group = 'Fans',
+        model = 'gr_prop_bunker_deskfan_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'gr_dlc_grinterior_props', clip = 'gr_prop_bunker_deskfan_01a' },
+    },
+    m23_1_prop_fan_light_moves = {
+        label = 'Ceiling fan light',
+        group = 'Fans',
+        model = 'm23_1_prop_fan_light',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm23_1_prop_m23_1_facility', clip = 'm23_1_prop_fan_light' },
+    },
+    v_res_tre_lightfan_moves = {
+        label = 'Ceiling fan with light',
+        group = 'Fans',
+        model = 'v_res_tre_lightfan',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_residential', clip = 'v_res_tre_lightfan' },
+    },
+    bkr_prop_biker_ceiling_fan_base_moves = {
+        label = 'Clubhouse ceiling fan',
+        group = 'Fans',
+        model = 'bkr_prop_biker_ceiling_fan_base',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_biker_dlc_int_props', clip = 'bkr_prop_biker_ceiling_fan_base' },
+    },
+    v_ind_ss_deskfan_moves = {
+        label = 'Desk fan',
+        group = 'Fans',
+        model = 'v_ind_ss_deskfan',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_industrial', clip = 'v_ind_ss_deskfan' },
+    },
+    v_ind_ss_deskfan2_moves = {
+        label = 'Desk fan 2',
+        group = 'Fans',
+        model = 'v_ind_ss_deskfan2',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_industrial', clip = 'v_ind_ss_deskfan2' },
+    },
+    bkr_prop_fakeid_deskfan_01a_moves = {
+        label = 'Document forgery desk fan',
+        group = 'Fans',
+        model = 'bkr_prop_fakeid_deskfan_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_fakeid', clip = 'bkr_prop_fakeid_deskfan_01a' },
+    },
+    v_med_p_fanlight_moves = {
+        label = 'Fan light',
+        group = 'Fans',
+        model = 'v_med_p_fanlight',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_medical', clip = 'v_med_p_fanlight' },
+    },
+    v_ret_gc_fan_moves = {
+        label = 'Gun shop fan',
+        group = 'Fans',
+        model = 'v_ret_gc_fan',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_retail', clip = 'v_ret_gc_fan' },
+    },
+    v_res_fa_fan_moves = {
+        label = 'House floor fan',
+        group = 'Fans',
+        model = 'v_res_fa_fan',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_residential', clip = 'v_res_fa_fan' },
+    },
+    v_ind_rc_fans_moves = {
+        label = 'Industrial fans',
+        group = 'Fans',
+        model = 'v_ind_rc_fans',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_industrial', clip = 'v_ind_rc_fans' },
+    },
+    v_med_bl_fan_base_moves = {
+        label = 'Medical ceiling fan',
+        group = 'Fans',
+        model = 'v_med_bl_fan_base',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_medical', clip = 'v_med_bl_fan_base' },
+    },
+    prop_roofvent_06a_moves = {
+        label = 'Roof vent',
+        group = 'Fans',
+        model = 'prop_roofvent_06a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_roofvent_06a' },
+    },
+    prop_roofvent_14a_moves = {
+        label = 'Roof vent 2',
+        group = 'Fans',
+        model = 'prop_roofvent_14a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_roofvent_14a' },
+    },
+    prop_aircon_l_01_moves = {
+        label = 'Rooftop air con 1',
+        group = 'Fans',
+        model = 'prop_aircon_l_01',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_aircon_l_01' },
+    },
+    prop_aircon_l_02_moves = {
+        label = 'Rooftop air con 2',
+        group = 'Fans',
+        model = 'prop_aircon_l_02',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_aircon_l_02' },
+    },
+    prop_aircon_l_03_moves = {
+        label = 'Rooftop air con 3',
+        group = 'Fans',
+        model = 'prop_aircon_l_03',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_aircon_l_03' },
+    },
+    prop_aircon_l_04_moves = {
+        label = 'Rooftop air con 4',
+        group = 'Fans',
+        model = 'prop_aircon_l_04',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_aircon_l_04' },
+    },
+    prop_aircon_t_03_moves = {
+        label = 'Rooftop air con 5',
+        group = 'Fans',
+        model = 'prop_aircon_t_03',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_rooftop', clip = 'prop_aircon_t_03' },
+    },
+    v_ret_fh_fanltonbas_moves = {
+        label = 'Store ceiling fan',
+        group = 'Fans',
+        model = 'v_ret_fh_fanltonbas',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_retail', clip = 'v_ret_fh_fanltonbas' },
+    },
+    xm_prop_tunnel_fan_01_moves = {
+        label = 'Tunnel fan',
+        group = 'Fans',
+        model = 'xm_prop_tunnel_fan_01',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xm_x17dlc_props_base', clip = 'xm_prop_tunnel_fan_01' },
+    },
+    xm_prop_tunnel_fan_02_moves = {
+        label = 'Tunnel fan 2',
+        group = 'Fans',
+        model = 'xm_prop_tunnel_fan_02',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xm_x17dlc_props_base', clip = 'xm_prop_tunnel_fan_02' },
+    },
+    bkr_prop_weed_fan_ceiling_01a_moves = {
+        label = 'Weed farm ceiling fan',
+        group = 'Fans',
+        model = 'bkr_prop_weed_fan_ceiling_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_weed', clip = 'bkr_prop_weed_fan_ceiling_01a' },
+    },
+    bkr_prop_weed_fan_floor_01a_moves = {
+        label = 'Weed farm floor fan',
+        group = 'Fans',
+        model = 'bkr_prop_weed_fan_floor_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_weed', clip = 'bkr_prop_weed_fan_floor_01a' },
+    },
     m24_1_prop_m41_dolly_01a_movie_bulb = {
         label = 'Film dolly 2: work it',
         group = 'Film set',
@@ -614,6 +929,20 @@ DirectorAnimPropsData = {
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
         stand = { x = -0.0139, y = 0.8004, z = -0.0317, h = -180.00 },
         length = 20.000,
+    },
+    apa_p_apdlc_crosstrainer_s_moves = {
+        label = 'Cross-trainer',
+        group = 'Gym',
+        model = 'apa_p_apdlc_crosstrainer_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'apa_props_skinned', clip = 'apa_p_apdlc_crosstrainer_s' },
+    },
+    p_mpdlc_crosstrainer_s_moves = {
+        label = 'Cross-trainer 2',
+        group = 'Gym',
+        model = 'p_mpdlc_crosstrainer_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'mp_residential', clip = 'p_mpdlc_crosstrainer_s' },
     },
     prop_pris_bars_01_muscle_chin_ups_prison = {
         label = 'Prison chin-up bars: do chin-ups',
@@ -849,6 +1178,181 @@ DirectorAnimPropsData = {
         items = {
             { key = 'remote', model = 'prop_cs_remote_01' },
         },
+    },
+    v_ilev_cd_lampal_moves = {
+        label = 'Alarm lamp',
+        group = 'Lights',
+        model = 'v_ilev_cd_lampal',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_lev_des', clip = 'v_ilev_cd_lampal' },
+    },
+    xs_arenalights_atlantis_spin_moves = {
+        label = 'Arena spinning lights',
+        group = 'Lights',
+        model = 'xs_arenalights_atlantis_spin',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xs_prop_arena_track_lights_01', clip = 'xs_arenalights_atlantis_spin' },
+    },
+    prop_spot_clamp_02_moves = {
+        label = 'Clamp spotlight',
+        group = 'Lights',
+        model = 'prop_spot_clamp_02',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'lev_des', clip = 'prop_spot_clamp_02' },
+    },
+    ba_rig_dj_01_lights_04_a_moves = {
+        label = 'Club lights 1',
+        group = 'Lights',
+        model = 'ba_rig_dj_01_lights_04_a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ba_prop_battle_lights_05', clip = 'ba_rig_dj_01_lights_04_a' },
+    },
+    ba_rig_dj_01_lights_04_b_moves = {
+        label = 'Club lights 2',
+        group = 'Lights',
+        model = 'ba_rig_dj_01_lights_04_b',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ba_prop_battle_lights_05', clip = 'ba_rig_dj_01_lights_04_b' },
+    },
+    ba_rig_dj_01_lights_04_c_moves = {
+        label = 'Club lights 3',
+        group = 'Lights',
+        model = 'ba_rig_dj_01_lights_04_c',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ba_prop_battle_lights_05', clip = 'ba_rig_dj_01_lights_04_c' },
+    },
+    v_med_cor_alarmlight_moves = {
+        label = 'Corridor alarm light',
+        group = 'Lights',
+        model = 'v_med_cor_alarmlight',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_medical', clip = 'v_med_cor_alarmlight' },
+    },
+    xm_prop_x17_hatch_lights_moves = {
+        label = 'Hatch lights',
+        group = 'Lights',
+        model = 'xm_prop_x17_hatch_lights',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xm_x17dlc_props_osphatch', clip = 'xm_prop_x17_hatch_lights' },
+    },
+    prop_wall_light_10a_moves = {
+        label = 'Rotating wall light',
+        group = 'Lights',
+        model = 'prop_wall_light_10a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_traffic_lights', clip = 'prop_wall_light_10a' },
+    },
+    prop_wall_light_10b_moves = {
+        label = 'Rotating wall light 2',
+        group = 'Lights',
+        model = 'prop_wall_light_10b',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_traffic_lights', clip = 'prop_wall_light_10b' },
+    },
+    prop_wall_light_10c_moves = {
+        label = 'Rotating wall light 3',
+        group = 'Lights',
+        model = 'prop_wall_light_10c',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_traffic_lights', clip = 'prop_wall_light_10c' },
+    },
+    h4_prop_x17_sub_al_lamp_on_moves = {
+        label = 'Submarine alarm lamp',
+        group = 'Lights',
+        model = 'h4_prop_x17_sub_al_lamp_on',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'h4_props_sub_int_h4', clip = 'h4_prop_x17_sub_al_lamp_on' },
+    },
+    h4_prop_x17_sub_alarm_lamp_moves = {
+        label = 'Submarine alarm lamp 2',
+        group = 'Lights',
+        model = 'h4_prop_x17_sub_alarm_lamp',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'h4_props_sub_int_h4', clip = 'h4_prop_x17_sub_alarm_lamp' },
+    },
+    hei_prop_wall_alarm_on_moves = {
+        label = 'Wall alarm',
+        group = 'Lights',
+        model = 'hei_prop_wall_alarm_on',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'hei_lev_des_mp_dlc', clip = 'hei_prop_wall_alarm_on' },
+    },
+    bkr_prop_cashmove_moves = {
+        label = 'Cash conveyor',
+        group = 'Machines',
+        model = 'bkr_prop_cashmove',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_cashmove' },
+    },
+    v_ind_chickensx3_moves = {
+        label = 'Chicken line',
+        group = 'Machines',
+        model = 'v_ind_chickensx3',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_industrial', clip = 'v_ind_chickensx3' },
+    },
+    m25_2_prop_m52_conveyorbelt_01a_moves = {
+        label = 'Conveyor belt',
+        group = 'Machines',
+        model = 'm25_2_prop_m52_conveyorbelt_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm25_2_prop_m25_2_crates_01', clip = 'm25_2_prop_m52_conveyorbelt_01a' },
+    },
+    prop_juice_dispenser_moves = {
+        label = 'Juice dispenser',
+        group = 'Machines',
+        model = 'prop_juice_dispenser',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_fastfood', clip = 'prop_juice_dispenser' },
+    },
+    v_ilev_abmincer_moves = {
+        label = 'Meat mincer',
+        group = 'Machines',
+        model = 'v_ilev_abmincer',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'int_lev_des', clip = 'v_ilev_abmincer' },
+    },
+    bkr_prop_printmachine_cutter_moves = {
+        label = 'Money cutter',
+        group = 'Machines',
+        model = 'bkr_prop_printmachine_cutter',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_printmachine_cutter' },
+    },
+    bkr_prop_prtmachine_dryer_spin_moves = {
+        label = 'Money dryer',
+        group = 'Machines',
+        model = 'bkr_prop_prtmachine_dryer_spin',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_prtmachine_dryer_spin' },
+    },
+    bkr_prop_printmachine_4puller_moves = {
+        label = 'Money printer, four rollers',
+        group = 'Machines',
+        model = 'bkr_prop_printmachine_4puller',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_printmachine_4puller' },
+    },
+    bkr_prop_printmachine_6puller_moves = {
+        label = 'Money printer, six rollers',
+        group = 'Machines',
+        model = 'bkr_prop_printmachine_6puller',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_printmachine_6puller' },
+    },
+    bkr_prop_prtmachine_moneypage_anim_moves = {
+        label = 'Printed money sheet',
+        group = 'Machines',
+        model = 'bkr_prop_prtmachine_moneypage_anim',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'bkr_mp_biker_printingmachines', clip = 'bkr_prop_prtmachine_moneypage_anim' },
+    },
+    p_sub_crane_s_moves = {
+        label = 'Submarine crane',
+        group = 'Machines',
+        model = 'p_sub_crane_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'p_v_lev_des_skin', clip = 'p_sub_crane_s' },
     },
     hei_box_lift = {
         label = 'Box: lift it',
@@ -1091,6 +1595,90 @@ DirectorAnimPropsData = {
         scenario = 'PROP_HUMAN_ATM',
         stand = { x = -0.0022, y = -0.5905, z = 1.0010, h = 0.00 },
         length = 15.000,
+    },
+    xs_prop_arena_oil_jack_01a_moves = {
+        label = 'Arena oil pumpjack',
+        group = 'Oil',
+        model = 'xs_prop_arena_oil_jack_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xs_prop_arena_des_skin', clip = 'xs_prop_arena_oil_jack_01a' },
+    },
+    xs_prop_arena_oil_jack_02a_moves = {
+        label = 'Arena oil pumpjack 2',
+        group = 'Oil',
+        model = 'xs_prop_arena_oil_jack_02a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'xs_prop_arena_des_skin', clip = 'xs_prop_arena_oil_jack_02a' },
+    },
+    p_oil_pjack_01_s_moves = {
+        label = 'Oil pumpjack',
+        group = 'Oil',
+        model = 'p_oil_pjack_01_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'p_v_lev_des_skin', clip = 'p_oil_pjack_01_s' },
+    },
+    p_oil_pjack_02_s_moves = {
+        label = 'Oil pumpjack 2',
+        group = 'Oil',
+        model = 'p_oil_pjack_02_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'p_v_lev_des_skin', clip = 'p_oil_pjack_02_s' },
+    },
+    p_oil_pjack_03_s_moves = {
+        label = 'Oil pumpjack 3',
+        group = 'Oil',
+        model = 'p_oil_pjack_03_s',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'p_v_lev_des_skin', clip = 'p_oil_pjack_03_s' },
+    },
+    ch_prop_tree_01a_moves = {
+        label = 'Swaying tree',
+        group = 'Other',
+        model = 'ch_prop_tree_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'ch_prop_ch_penthouse', clip = 'ch_prop_tree_01a' },
+    },
+    sum_prop_dufocore_01a_moves = {
+        label = 'UFO core',
+        group = 'Other',
+        model = 'sum_prop_dufocore_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'sum_prop_sum_ufo', clip = 'sum_prop_dufocore_01a' },
+    },
+    hei_prop_carrier_radar_1_moves = {
+        label = 'Aircraft carrier radar',
+        group = 'Radar',
+        model = 'hei_prop_carrier_radar_1',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'hei_v_heist1', clip = 'hei_prop_carrier_radar_1' },
+    },
+    m24_1_prop_m24_1_carrier_radar_1_moves = {
+        label = 'Aircraft carrier radar 2',
+        group = 'Radar',
+        model = 'm24_1_prop_m24_1_carrier_radar_1',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'm24_1_prop_m24_1_carrier', clip = 'm24_1_prop_m24_1_carrier_radar_1' },
+    },
+    prop_air_bigradar_moves = {
+        label = 'Airport radar',
+        group = 'Radar',
+        model = 'prop_air_bigradar',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_airport', clip = 'prop_air_bigradar' },
+    },
+    h4_prop_h4_air_bigradar_moves = {
+        label = 'Big radar (Cayo Perico)',
+        group = 'Radar',
+        model = 'h4_prop_h4_air_bigradar',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'h4_prop_h4_island_01', clip = 'h4_prop_h4_air_bigradar' },
+    },
+    apa_mp_apa_yacht_radar_01a_moves = {
+        label = 'Yacht radar',
+        group = 'Radar',
+        model = 'apa_mp_apa_yacht_radar_01a',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'apa_mp_apa_yacht', clip = 'apa_mp_apa_yacht_radar_01a' },
     },
     apa_mp_h_stn_chairstrip_02_seat_strip_watch = {
         label = 'Apartment armchair 2: watch the show',
@@ -2553,5 +3141,75 @@ DirectorAnimPropsData = {
         scenario = 'PROP_HUMAN_BUM_SHOPPING_CART',
         stand = { x = 0.0026, y = 1.0327, z = 0.5012, h = -179.50 },
         length = 20.000,
+    },
+    stt_prop_track_stop_sign_moves = {
+        label = 'Stunt stop sign',
+        group = 'Stunt',
+        model = 'stt_prop_track_stop_sign',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_course', clip = 'stt_prop_track_stop_sign' },
+    },
+    stt_prop_stunt_tube_fn_01_moves = {
+        label = 'Stunt tube fan 1',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_fn_01',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_fn_01' },
+    },
+    stt_prop_stunt_tube_fn_02_moves = {
+        label = 'Stunt tube fan 2',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_fn_02',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_fn_02' },
+    },
+    stt_prop_stunt_tube_fn_03_moves = {
+        label = 'Stunt tube fan 3',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_fn_03',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_fn_03' },
+    },
+    stt_prop_stunt_tube_fn_04_moves = {
+        label = 'Stunt tube fan 4',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_fn_04',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_fn_04' },
+    },
+    stt_prop_stunt_tube_fn_05_moves = {
+        label = 'Stunt tube fan 5',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_fn_05',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_fn_05' },
+    },
+    stt_prop_stunt_tube_jmp2_moves = {
+        label = 'Stunt tube jump',
+        group = 'Stunt',
+        model = 'stt_prop_stunt_tube_jmp2',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'stt_mp_stunt_tubes', clip = 'stt_prop_stunt_tube_jmp2' },
+    },
+    sr_mp_spec_races_take_flight_sign_moves = {
+        label = 'Take Flight sign',
+        group = 'Stunt',
+        model = 'sr_mp_spec_races_take_flight_sign',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'sr_mp_specraces_signs', clip = 'sr_mp_spec_races_take_flight_sign' },
+    },
+    prop_rural_windmill_moves = {
+        label = 'Farm windmill',
+        group = 'Wind',
+        model = 'prop_rural_windmill',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_farm', clip = 'prop_rural_windmill' },
+    },
+    prop_windmill_01_moves = {
+        label = 'Wind turbine',
+        group = 'Wind',
+        model = 'prop_windmill_01',
+        -- It moves by itself: its own clip, round and round.
+        idle = { dict = 'v_industrial', clip = 'prop_windmill_01' },
     },
 }

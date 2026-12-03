@@ -200,6 +200,7 @@ function DirectorTasks.animPropPlan(world, id, p)
     local w = world and world[id]
     local def = type(w) == 'table' and type(w.def) == 'table' and w.def or nil
     local anim = def and def.anim
+    if def and DirectorAnimProps.kind(anim) == 'idle' then return nil, 'Animated prop: it moves by itself, nobody uses it' end
     if not (def and w.kind == 'prop' and DirectorAnimProps.plays(anim)) then
         return nil, 'Animated prop: that prop has no animation (place one from the world builder\'s More, Animated props)'
     end

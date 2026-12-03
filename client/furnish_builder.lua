@@ -258,7 +258,7 @@ end
 -- AN ANIMATED PROP'S COPY (its extra.anim: shared/director/anim_props.lua) is made with its parts, as a run makes it
 -- (client/prop_sets.lua): a dumpster's lids on their hinges, attached to the copy, so they follow it as it is dragged
 -- and turned. Kept by the copy: those of a copy that has gone are deleted on the next frame (FurnishBuilder.frame),
--- and every one as the builder closes.
+-- and every one as the builder closes. One that moves by itself (a fan) plays its own clip on the copy meanwhile.
 local animParts = {}   -- [copy entity] = { part entity, ... }
 
 local function dropAnimParts(parent)
@@ -266,6 +266,7 @@ local function dropAnimParts(parent)
         if DoesEntityExist(e) then DeleteEntity(e) end
     end
     animParts[parent] = nil
+    PropSets.stopLoop(parent)   -- (one that moves by itself: dressAnim)
 end
 
 --- The parts of copies that have gone (deleted, or made again as another model), every frame.
@@ -280,6 +281,9 @@ local function dressAnim(it, ent)
     if type(x) ~= 'table' or ed.kindOf(it) ~= 'prop' or not DirectorAnimProps.get(x.anim) or animParts[ent] then return end
     local list = { byKey = {} }   -- (byKey: [its key] = { ent, q }, for its Preview animation: client/anim_prop_preview.lua)
     animParts[ent] = list
+    -- One that moves by itself moves here too, as a run has it (client/prop_sets.lua).
+    local idleDict, idleClip = DirectorAnimProps.idle(x.anim)
+    if idleDict then PropSets.playLoop(ent, idleDict, idleClip) end
     local parts = DirectorAnimProps.parts(x.anim)
     CreateThread(function()
         for _, q in ipairs(parts) do
