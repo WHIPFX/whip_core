@@ -532,10 +532,9 @@ define({
     latent = true, yields = true,
     props = {
         { key = 'prop', kind = 'world', worldKind = 'prop', animOnly = true, label = 'Animated prop', required = true },
-        { key = 'lineUp', kind = 'number', label = 'Lines up within', hint = 'seconds; then they are put on its spot',
+        { key = 'lineUp', kind = 'number', label = 'Lines up within', hint = 'seconds',
           min = 2, max = 120, default = 15 },
-        { key = 'camera', kind = 'bool', label = 'Scene camera', default = true,
-          hint = 'the camera move GTA made for it (a vault drill, a painting cut), where it has one' },
+        { key = 'camera', kind = 'bool', label = 'Scene camera', default = true },
     },
     check = function(props, doc)
         local w = nil
@@ -629,7 +628,7 @@ local STOP_LEAD_MS = 300   -- told this far ahead, so every game has the moment
 
 define({
     type = 'prop.animLoopEnd', v = 1, category = 'world', title = 'Stop Animated Prop Loop',
-    desc = 'An animated prop playing its loop (a drill, a shower, a slot machine spinning) goes on to its way out as the round under way ends. For a prop whose Loop is Until a Stop Animated Prop Loop card, or to cut a timed loop short.',
+    desc = 'Ends an animated prop\'s loop: it finishes the round, then plays its way out.',
     outputs = { 'out', 'failed' },
     labels = { out = 'Stopping', failed = 'Not looping' },
     props = {
