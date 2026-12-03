@@ -340,7 +340,9 @@ end
 ---@param index number|nil  the prop's place in the set's list (1, 2, ...)
 ---@param act table|false   { a = its animated prop's entry (shared/director/anim_props.lua), at = server ms, net = the
 ---                         network id of the NPC playing it (nil: none, its parts alone), reset = true to put it back on
----                         its first frame once the beat is over (else it stays as the beat left it) } | false (as placed)
+---                         its first frame once the beat is over (else it stays as the beat left it), loop = how long its
+---                         loop plays (seconds, -1 until told), exitAt = server ms it was told to stop looping
+---                         (shared/director/anim_props.lua THE LOOP) } | false (as placed)
 ---@return boolean ok
 ---@return string|nil why
 function PropSets.act(owner, id, index, act)
@@ -354,8 +356,11 @@ function PropSets.act(owner, id, index, act)
             return false, 'an act is { a = an animated prop\'s entry, at = server ms, net }'
         end
         local net = math.tointeger(tonumber(act.net))
+        local loop, exitAt = tonumber(act.loop), tonumber(act.exitAt)
         a = { a = act.a, at = math.floor(tonumber(act.at) --[[@as number]]), net = net and net > 0 and net or nil,
-              reset = act.reset == true or nil }
+              reset = act.reset == true or nil,
+              loop = loop and (loop == -1 or (loop > 0 and loop <= 3600)) and loop or nil,
+              exitAt = exitAt and num(exitAt) and math.floor(exitAt) or nil }
     end
     rec.acts = rec.acts or {}
     rec.acts[index] = a

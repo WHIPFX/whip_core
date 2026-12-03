@@ -101,7 +101,7 @@ DirectorAnimPropsData = {
         clips = {
             { clip = 'enter_left', at = 0.000, len = 5.567 },
             { clip = 'pull_spin_a', at = 5.567, len = 3.167, props = { self = 'pull_spin_a_slotmachine' } },
-            { clip = 'spinning_a', at = 8.733, len = 5.000 },
+            { clip = 'spinning_a', at = 8.733, len = 5.000, loop = true },
             { clip = 'win_a', at = 13.733, len = 2.833 },
             { clip = 'exit_left', at = 16.567, len = 3.933 },
         },
@@ -136,7 +136,7 @@ DirectorAnimPropsData = {
         dict = 'anim_heist@hs3f@ig1_daily_storage@male@',
         clips = {
             { clip = 'enter', at = 0.000, len = 1.500, props = { self = 'enter_ch_prop_ch_casino_button_01a' }, cam = 'enter_camera' },
-            { clip = 'loop', at = 1.500, len = 3.333, props = { self = 'loop_ch_prop_ch_casino_button_01a' }, cam = 'loop_camera' },
+            { clip = 'loop', at = 1.500, len = 3.333, props = { self = 'loop_ch_prop_ch_casino_button_01a' }, cam = 'loop_camera', loop = true },
             { clip = 'exit', at = 4.833, len = 2.400, props = { self = 'exit_ch_prop_ch_casino_button_01a' }, cam = 'exit_camera' },
         },
         blendIn = 8.0,
@@ -188,7 +188,7 @@ DirectorAnimPropsData = {
         dict = 'anim_heist@hs3f@ig10_lockbox_drill@pattern_01@lockbox_01@male@',
         clips = {
             { clip = 'enter', at = 0.000, len = 3.800, props = { bag = 'enter_p_m_bag_var22_arm_s', drill = 'enter_ch_prop_vault_drill_01a', self = 'enter_ch_prop_ch_sec_cabinet_01abc' }, cam = 'enter_cam' },
-            { clip = 'action', at = 3.800, len = 8.000, props = { bag = 'action_p_m_bag_var22_arm_s', drill = 'action_ch_prop_vault_drill_01a', self = 'action_ch_prop_ch_sec_cabinet_01abc' }, cam = 'action_cam' },
+            { clip = 'action', at = 3.800, len = 8.000, props = { bag = 'action_p_m_bag_var22_arm_s', drill = 'action_ch_prop_vault_drill_01a', self = 'action_ch_prop_ch_sec_cabinet_01abc' }, cam = 'action_cam', loop = true },
             { clip = 'reward', at = 11.800, len = 4.567, props = { bag = 'reward_p_m_bag_var22_arm_s', drill = 'reward_ch_prop_vault_drill_01a', loot = 'reward_ch_prop_ch_moneybag_01a', self = 'reward_ch_prop_ch_sec_cabinet_01abc' }, cam = 'reward_cam' },
         },
         blendIn = 8.0,
@@ -238,7 +238,7 @@ DirectorAnimPropsData = {
         clips = {
             { clip = 'intro', at = 0.000, len = 7.900, props = { bag = 'bag_intro', drill = 'intro_drill_bit', self = 'intro_ch_prop_ch_vaultdoor01x' }, cam = 'intro_cam' },
             { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { bag = 'bag_drill_straight_start', drill = 'drill_straight_start_drill_bit', self = 'drill_straight_start_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_start_cam' },
-            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit', self = 'drill_straight_idle_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_idle_cam' },
+            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit', self = 'drill_straight_idle_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_idle_cam', loop = true },
             { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { bag = 'bag_drill_straight_end', drill = 'drill_straight_end_drill_bit', self = 'drill_straight_end_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_end_cam' },
             { clip = 'exit', at = 19.433, len = 4.833, props = { bag = 'bag_exit', drill = 'exit_drill_bit', self = 'exit_ch_prop_ch_vaultdoor01x' }, cam = 'exit_cam' },
         },
@@ -314,7 +314,7 @@ DirectorAnimPropsData = {
         dict = 'anim@scripted@heist@ig16_glass_cut@male@',
         clips = {
             { clip = 'enter', at = 0.000, len = 3.933, props = { bag = 'enter_bag', cutter = 'enter_cutter', self = 'enter_glass_display' }, cam = 'enter_cam' },
-            { clip = 'cutting_loop', at = 3.933, len = 13.100, props = { bag = 'cutting_loop_bag', cutter = 'cutting_loop_cutter', self = 'cutting_loop_glass_display' }, cam = 'cutting_loop_cam' },
+            { clip = 'cutting_loop', at = 3.933, len = 13.100, props = { bag = 'cutting_loop_bag', cutter = 'cutting_loop_cutter', self = 'cutting_loop_glass_display' }, cam = 'cutting_loop_cam', loop = true },
             { clip = 'exit', at = 17.033, len = 2.333, props = { bag = 'exit_bag', cutter = 'exit_cutter', self = 'exit_glass_display' }, cam = 'exit_cam' },
         },
         blendIn = 8.0,
@@ -717,7 +717,7 @@ DirectorAnimPropsData = {
         clips = {
             { clip = 'intro', at = 0.000, len = 7.900, props = { self = 'intro_door' }, cam = 'intro_cam' },
             { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { self = 'drill_straight_start_door' } },
-            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { self = 'drill_straight_idle_door' } },
+            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { self = 'drill_straight_idle_door' }, loop = true },
             { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { self = 'drill_straight_end_door' } },
             { clip = 'outro', at = 19.433, len = 7.000, cam = 'outro_cam' },
         },
@@ -738,7 +738,7 @@ DirectorAnimPropsData = {
         dict = 'anim@heists@ornate_bank@ig_4_grab_gold',
         clips = {
             { clip = 'enter', at = 0.000, len = 1.933, props = { bag = 'enter_bag_full' } },
-            { clip = 'idle_a', at = 1.933, len = 5.833, props = { bag = 'idle_a_bag_full' } },
+            { clip = 'idle_a', at = 1.933, len = 5.833, props = { bag = 'idle_a_bag_full' }, loop = true },
             { clip = 'exit', at = 7.767, len = 3.200, props = { bag = 'exit_bag_full' } },
         },
         blendIn = 8.0,
@@ -771,7 +771,7 @@ DirectorAnimPropsData = {
         dict = 'mini@safe_cracking',
         clips = {
             { clip = 'step_into', at = 0.000, len = 1.333 },
-            { clip = 'dial_turn_clock_normal', at = 1.333, len = 6.733 },
+            { clip = 'dial_turn_clock_normal', at = 1.333, len = 6.733, loop = true },
             { clip = 'dial_turn_succeed_1', at = 8.067, len = 2.367 },
             { clip = 'door_open_succeed_stand', at = 10.433, len = 5.900, props = { self = 'door_open_succeed_stand_safe' } },
         },
@@ -789,7 +789,7 @@ DirectorAnimPropsData = {
         dict = 'anim@heists@ornate_bank@hack',
         clips = {
             { clip = 'hack_enter', at = 0.000, len = 8.333, props = { bag = 'hack_enter_bag', card = 'hack_enter_card', laptop = 'hack_enter_laptop' } },
-            { clip = 'hack_loop', at = 8.333, len = 8.867, props = { bag = 'hack_loop_bag', card = 'hack_loop_card', laptop = 'hack_loop_laptop' } },
+            { clip = 'hack_loop', at = 8.333, len = 8.867, props = { bag = 'hack_loop_bag', card = 'hack_loop_card', laptop = 'hack_loop_laptop' }, loop = true },
             { clip = 'hack_exit', at = 17.200, len = 6.200, props = { bag = 'hack_exit_bag', card = 'hack_exit_card', laptop = 'hack_exit_laptop' } },
         },
         blendIn = 8.0,
@@ -824,7 +824,7 @@ DirectorAnimPropsData = {
         dict = 'mp_safehouseshower@male@',
         clips = {
             { clip = 'male_shower_enter_into_idle', at = 0.000, len = 8.900, props = { self = 'male_shower_enter_into_idle_door' }, cam = 'male_shower_enter_into_idle_cam' },
-            { clip = 'male_shower_idle_a', at = 8.900, len = 9.367, props = { self = 'male_shower_idle_a_door' }, cam = 'male_shower_idle_a_cam' },
+            { clip = 'male_shower_idle_a', at = 8.900, len = 9.367, props = { self = 'male_shower_idle_a_door' }, cam = 'male_shower_idle_a_cam', loop = true },
             { clip = 'male_shower_exit_to_idle', at = 18.267, len = 9.100, props = { self = 'male_shower_exit_to_idle_door' }, cam = 'male_shower_exit_to_idle_cam' },
         },
         blendIn = 8.0,

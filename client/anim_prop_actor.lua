@@ -19,6 +19,9 @@
 --     scenario  GTA's own use of the prop (TaskStartScenarioAtPosition at its spot: its own way in and its loop; a seat
 --               is sat into), and its own way out once its time is up
 --   A game that takes the ped over part-way starts what plays then, where it is.
+--   THE LOOP (shared/director/anim_props.lua): a scene's loop clip plays round and round as long as its act's `loop`
+--   says (p.loop); one told to stop looping (a Stop Animated Prop Loop card) goes on to its way out as the round under
+--   way ends: its game reads when from the prop's act here (AnimProps.exitAt). A scenario's time is its loop's.
 
 AnimPropActor = {}
 
@@ -29,8 +32,11 @@ local EXIT_MS = 2500                    -- a scenario's own way out, once its ti
 local RELEASE_MAX_MS = 60000            -- a scene's dictionary is let go of by this long after its beat, held or not
 local GAIT = { walk = 1.0, run = 2.0, sprint = 3.0 }
 -- A scene's clip: held at its end, the ped where the clip has it rather than where physics would push it, from the
--- clip's own start in the scene (AF_HOLD_LAST_FRAME | AF_OVERRIDE_PHYSICS | AF_EXTRACT_INITIAL_OFFSET).
+-- clip's own start in the scene (AF_HOLD_LAST_FRAME | AF_OVERRIDE_PHYSICS | AF_EXTRACT_INITIAL_OFFSET); its loop
+-- round and round instead (AF_LOOPING for AF_HOLD_LAST_FRAME).
 local SCENE_FLAGS = 2 | 1024 | 4096
+local SCENE_LOOP_FLAGS = 1 | 1024 | 4096
+local FAR_WAIT_MS = 250                 -- waiting for a moment further off than a second, looked at this often
 
 --- Put a ped on a spot, faded out and in (every game sees the fade). Waits.
 local function fadeOnto(ped, at)
@@ -123,18 +129,18 @@ local function onSpot(ped, at)
     end
 end
 
---- A scenario's beat: GTA's own use of the prop for its time, then its own way out.
+--- A scenario's beat: GTA's own use of the prop for its time (`endAt()`: THE LOOP may move it), then its own way out.
 local function playScenario(ped, e, p, startAt, endAt, still)
     while Clock.now() < startAt do
         if not still() then return end
         Wait(0)
     end
     ped = still()
-    if not ped or Clock.now() >= endAt then return end
+    if not ped or Clock.now() >= endAt() then return end
     local at = p.at
     TaskStartScenarioAtPosition(ped, e.scenario, at.x + 0.0, at.y + 0.0, at.z + 0.0, (at.heading or 0.0) + 0.0, -1,
         e.sit == true, false)
-    while Clock.now() < endAt do
+    while Clock.now() < endAt() do
         if not still() then return end
         Wait(100)
     end
@@ -143,20 +149,31 @@ local function playScenario(ped, e, p, startAt, endAt, still)
 end
 
 --- One clip of a beat, from `ph` (0..1) of it: in the scene's place for a scene, where the ped stands for the rest.
-local function playClip(ped, e, i, c, ph, scene)
+--- `looping`: THE LOOP's clip, round and round.
+local function playClip(ped, e, i, c, ph, scene, looping)
     local blend = i == 1 and 8.0 or (tonumber(e.blendIn) or 4.0)
     if scene then
         TaskPlayAnimAdvanced(ped, e.dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
-            (scene.heading or 0.0) + 0.0, blend, -4.0, -1, SCENE_FLAGS, ph, 2, 0)
+            (scene.heading or 0.0) + 0.0, blend, -4.0, -1, looping and SCENE_LOOP_FLAGS or SCENE_FLAGS, ph, 2, 0)
     else
         -- (Held at its end, AF_HOLD_LAST_FRAME: the next clip takes over from there, the last stays till the next step.)
-        TaskPlayAnim(ped, e.dict, c.clip, blend, -4.0, -1, 2, ph, false, false, false)
+        TaskPlayAnim(ped, e.dict, c.clip, blend, -4.0, -1, looping and 1 or 2, ph, false, false, false)
+    end
+end
+
+--- Wait until the server's moment `at()` (it may move: THE LOOP), or the actor is let go of: true when it came.
+local function waitFor(at, still)
+    while true do
+        local left = at() - Clock.now()
+        if left <= 0 then return true end
+        if not still() then return false end
+        Wait(left > 1000 and FAR_WAIT_MS or 0)
     end
 end
 
 --- Play the beat (the header's play).
 ---@param ped number
----@param p table      { anim, at, scene, startAt }
+---@param p table      { anim, at, scene, startAt, loop }
 ---@param still function
 function AnimPropActor.play(ped, p, still)
     local e = DirectorAnimProps.get(p.anim)
@@ -167,34 +184,47 @@ function AnimPropActor.play(ped, p, still)
     end
     if not Clock.synced() then Clock.sync() end   -- (the beat is timed by the server's clock)
     local startAt = tonumber(p.startAt) or Clock.now()
-    local endAt = startAt + DirectorAnimProps.lengthMs(p.anim)
+    -- THE LOOP: as long as p.loop says, or until the prop's act here says it was told to stop.
+    local net = tonumber(p.loop) and NetworkGetEntityIsNetworked(ped) and NetworkGetNetworkIdFromEntity(ped) or nil
+    local function span()
+        return DirectorAnimProps.loopSpan(p.anim, p.loop, startAt, net and AnimProps.exitAt(p.anim, net) or nil)
+    end
+    --- When the beat ends (math.huge while its loop waits to be told).
+    local function endAt()
+        local ms = DirectorAnimProps.lengthMs(p.anim, span())
+        return ms == math.huge and math.huge or startAt + ms
+    end
     local kind = DirectorAnimProps.kind(p.anim)
     if kind == 'scenario' then
-        look.check = function() return Clock.now() >= endAt + EXIT_MS and 'done' or nil end
+        look.check = function() return Clock.now() >= endAt() + EXIT_MS and 'done' or nil end
         CreateThread(function() playScenario(ped, e, p, startAt, endAt, still) end)
         return look
     end
     local scene = kind == 'scene' and type(p.scene) == 'table' and p.scene or nil
-    look.check = function() return Clock.now() >= endAt and 'done' or nil end
-    --- Each clip from its moment; returns as soon as the actor is let go of.
+    local loopK = DirectorAnimProps.loopClip(p.anim)
+    look.check = function() return Clock.now() >= endAt() and 'done' or nil end
+    --- Each clip from its moment (each read again as it is waited for: a loop told to stop moves the ones after it);
+    --- returns as soon as the actor is let go of.
     local function clips()
         ped = still()
         if not ped then return end
         if Clock.now() < startAt then onSpot(ped, p.at) end
         for i, c in ipairs(e.clips) do
-            local from = startAt + math.floor((tonumber(c.at) or 0) * 1000)
+            local function from() return startAt + math.floor(DirectorAnimProps.realOf(p.anim, tonumber(c.at) or 0, span()) * 1000) end
             local nxt = e.clips[i + 1]
-            local to = nxt and startAt + math.floor((tonumber(nxt.at) or 0) * 1000) or endAt
-            if Clock.now() < to then
-                while Clock.now() < from do
-                    if not still() then return end
-                    Wait(0)
-                end
+            local function to()
+                if not nxt then return endAt() end
+                local t = DirectorAnimProps.realOf(p.anim, tonumber(nxt.at) or 0, span())
+                return t == math.huge and math.huge or startAt + math.floor(t * 1000)
+            end
+            if Clock.now() < to() then
+                if not waitFor(from, still) then return end
                 ped = still()
                 if not ped then return end
                 local len = math.max(1, (tonumber(c.len) or 1) * 1000)
-                local ph = math.max(0.0, math.min(0.99, (Clock.now() - from) / len))
-                playClip(ped, e, i, c, ph, scene)
+                local ph = (Clock.now() - from()) / len
+                ph = i == loopK and ph % 1.0 or math.max(0.0, math.min(0.99, ph))
+                playClip(ped, e, i, c, ph, scene, i == loopK)
                 if ph > 0.02 then
                     Wait(0)
                     if still() then SetEntityAnimCurrentTime(ped, e.dict, c.clip, ph) end
@@ -207,7 +237,7 @@ function AnimPropActor.play(ped, p, still)
         clips()
         -- Its dictionary let go of once the ped plays none of its clips (it holds the last one until its next task),
         -- or it is let go of.
-        local giveUpAt = endAt + RELEASE_MAX_MS
+        local giveUpAt = endAt() + RELEASE_MAX_MS
         while Clock.now() < giveUpAt do
             ped = still()
             if not ped or not DoesEntityExist(ped) then break end
@@ -215,7 +245,7 @@ function AnimPropActor.play(ped, p, still)
             for _, c in ipairs(e.clips) do
                 if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then playing = true break end
             end
-            if not playing and Clock.now() >= endAt then break end
+            if not playing and Clock.now() >= endAt() then break end
             Wait(500)
         end
         RemoveAnimDict(e.dict)

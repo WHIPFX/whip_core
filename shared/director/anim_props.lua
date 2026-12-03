@@ -41,6 +41,14 @@
 --     scenario     its name; the actor plays it from `stand` for `length` seconds, its own way in and its loop, then
 --                  its own way out.  sit  a seat: the actor comes to it from in front and sits into it
 --
+-- THE LOOP. A scene's clip with `loop` (between its way in and its way out, its last frame where its first is for the
+-- actor and everything in it: a drill's idle, a shower's wash) can play round and round; a scenario loops itself (GTA's
+-- own loop). How long, the prop's page says, and its act carries (`loop`): nil as GTA made it (once round; a scenario
+-- for its `length`), seconds (a scene: the whole rounds nearest them), or -1 until a Stop Animated Prop Loop card says
+-- (the act's `exitAt`, server ms; it cuts a timed loop short too). The way out then starts as the round under way ends,
+-- so nothing snaps. Every time in a beat (`t`) is real; the entry's own (each clip's `at`, a held item's from and to)
+-- are as GTA made it, one round of the loop: A.authored and A.realOf go between them.
+--
 -- THE BEAT IS PLAYED BY TIME OR BY PHASE. The actor's own game plays it from a moment the server names
 -- (client/anim_prop_actor.lua); every game puts the prop's moving parts and items where the beat has them
 -- (client/anim_props.lua): by the actor's own clip as that game sees it play, so they never drift from the hand, else
@@ -65,14 +73,14 @@ function A.modelOf(id)
     return e and e.model or nil
 end
 
---- Every entry, by name: { { id, label, model, group } }.
+--- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops) } }.
 function A.list()
     local out = {}
     for id in pairs(DATA) do
         local e = A.get(id)
         if e then
             local group = type(e.group) == 'string' and e.group ~= '' and e.group or 'Other'
-            out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group }
+            out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id) }
         end
     end
     table.sort(out, function(a, b) return a.label < b.label end)
@@ -146,10 +154,112 @@ function A.hasCamera(id)
     return false
 end
 
---- How long an entry's beat lasts, in ms (0 for one with none).
-function A.lengthMs(id)
+--- THE LOOP's clip number (a scene's clip with `loop`), and that clip; nil for none (a scenario loops itself).
+function A.loopClip(id)
     local e = A.get(id)
-    return e and math.floor((tonumber(e.length) or 0) * 1000 + 0.5) or 0
+    if not e or type(e.scenario) == 'string' or type(e.clips) ~= 'table' then return nil end
+    for i, c in ipairs(e.clips) do
+        if type(c) == 'table' and c.loop == true and (tonumber(c.len) or 0) > 0 then return i, c end
+    end
+    return nil
+end
+
+--- Can an entry's loop be timed (THE LOOP): a scenario, or a scene with a loop clip?
+function A.loops(id)
+    local e = A.get(id)
+    if not e then return false end
+    return type(e.scenario) == 'string' or A.loopClip(id) ~= nil
+end
+
+local UNTIL_MAX_S = 3600   -- a loop timed by its page is at most this long
+
+--- An act's loop as the prop's page says it (def.animLoop, def.animLoopS): seconds, -1 (until told), or nil (as GTA
+--- made it, and for an entry whose loop cannot be timed).
+function A.loopOf(id, def)
+    if not A.loops(id) or type(def) ~= 'table' then return nil end
+    if def.animLoop == 'until' then return -1 end
+    if def.animLoop == 'time' then
+        local s = tonumber(def.animLoopS)
+        return s and math.max(1, math.min(UNTIL_MAX_S, s)) or nil
+    end
+    return nil
+end
+
+--- How long THE LOOP plays in a beat, in seconds: its act's `loop` and `exitAt` (server ms; `startAt` the beat's start,
+--- server ms). math.huge while it waits to be told; nil for an entry with no loop to time.
+function A.loopSpan(id, loop, startAt, exitAt)
+    local e = A.get(id)
+    if not e or not A.loops(id) then return nil end
+    loop, exitAt, startAt = tonumber(loop), tonumber(exitAt), tonumber(startAt) or 0
+    if type(e.scenario) == 'string' then
+        local span = (loop and loop > 0) and loop or (loop ~= -1 and (tonumber(e.length) or 0)) or math.huge
+        if exitAt then span = math.min(span, math.max(0.0, (exitAt - startAt) / 1000.0)) end
+        return span
+    end
+    local _, c = A.loopClip(id)
+    if not c then return nil end
+    local len = tonumber(c.len) or 1
+    local span = len
+    if loop and loop > 0 then
+        span = math.max(1, math.floor(loop / len + 0.5)) * len
+    elseif loop == -1 then
+        span = math.huge
+    end
+    if exitAt then
+        -- (The way out as the round under way when it is told ends: at least one round.)
+        local told = (exitAt - startAt) / 1000.0 - (tonumber(c.at) or 0)
+        span = math.min(span, math.max(1, math.ceil(told / len - 1e-6)) * len)
+    end
+    return span
+end
+
+--- When THE LOOP ends in a beat, in real seconds from its start (its way out after), its loop playing `span`; nil for
+--- an entry with no loop.
+function A.loopEnd(id, span)
+    local e = A.get(id)
+    if not e or not span then return nil end
+    if type(e.scenario) == 'string' then return span end
+    local _, c = A.loopClip(id)
+    return c and (tonumber(c.at) or 0) + span or nil
+end
+
+--- How long a beat lasts, in seconds, its loop playing `span` (nil: as GTA made it).
+function A.lengthOf(id, span)
+    local e = A.get(id)
+    if not e then return 0 end
+    local length = tonumber(e.length) or 0
+    if not span then return length end
+    if type(e.scenario) == 'string' then return span end
+    local _, c = A.loopClip(id)
+    return c and length - (tonumber(c.len) or 0) + span or length
+end
+
+--- How long an entry's beat lasts, in ms (0 for one with none), its loop playing `span` (nil: as GTA made it).
+--- math.huge while its loop waits to be told.
+function A.lengthMs(id, span)
+    local s = A.lengthOf(id, span)
+    if s == math.huge then return math.huge end
+    return math.floor(s * 1000 + 0.5)
+end
+
+--- THE LOOP: real time `t` into a beat whose loop plays `span` as the entry's own time (one round of its loop).
+function A.authored(id, t, span)
+    local _, c = A.loopClip(id)
+    if not c or not span then return t end
+    local at, len = tonumber(c.at) or 0, tonumber(c.len) or 1
+    if t < at then return t end
+    if t < at + span then return at + (t - at) % len end
+    return t - span + len
+end
+
+--- THE LOOP: the entry's own time `ta` (before its loop, in its first round, or after it) as real time in a beat whose
+--- loop plays `span`.
+function A.realOf(id, ta, span)
+    local _, c = A.loopClip(id)
+    if not c or not span then return ta end
+    local at, len = tonumber(c.at) or 0, tonumber(c.len) or 1
+    if ta < at + len then return ta end
+    return ta - len + span
 end
 
 --- The clip playing at `t` seconds into the beat: its number, and its phase there (0..1 of the whole clip; one that

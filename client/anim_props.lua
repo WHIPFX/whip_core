@@ -82,18 +82,28 @@ local function actorOf(act)
     return e ~= 0 and DoesEntityExist(e) and IsEntityAPed(e) and e or nil
 end
 
---- How far into the beat it is, in seconds (WHERE IN THE BEAT, above).
-local function beatTime(act, e, ped)
+--- How far into the beat it is, in real seconds (WHERE IN THE BEAT, above), its loop playing `span` and the beat
+--- lasting `length` (shared/director/anim_props.lua THE LOOP).
+local function beatTime(act, e, ped, span, length)
     local clock = (Clock.now() - act.at) / 1000.0
     -- (A scenario has no clips of its own to follow: GTA plays it.)
     if ped and type(e.clips) == 'table' then
+        local k, lc = DirectorAnimProps.loopClip(act.a)
         for i = #e.clips, 1, -1 do
             local c = e.clips[i]
             if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then
-                return DirectorAnimProps.timeOf(act.a, i, GetEntityAnimCurrentTime(ped, e.dict, c.clip))
+                local ph = GetEntityAnimCurrentTime(ped, e.dict, c.clip)
+                if i ~= k or not span then
+                    return DirectorAnimProps.realOf(act.a, DirectorAnimProps.timeOf(act.a, i, ph), span)
+                end
+                -- (Its loop, round and round: which round it is on, by the clock.)
+                local at, len = tonumber(lc.at) or 0, math.max(0.001, tonumber(lc.len) or 1)
+                local t = at + math.max(0, math.floor((clock - at) / len)) * len + ph * len
+                if t - clock > len / 2 and t - len >= at then t = t - len elseif clock - t > len / 2 then t = t + len end
+                return math.min(t, at + span - 0.001)
             end
         end
-        if clock < (tonumber(e.length) or 0) + LATE_S then return math.min(clock, 0.0) end
+        if clock < length + LATE_S then return math.min(clock, 0.0) end
     end
     return clock
 end
@@ -497,9 +507,12 @@ local function step(st, ped)
     local act = st.act
     local e = DirectorAnimProps.get(act.a)
     if not e then return false end
-    local t = beatTime(act, e, ped)
+    -- (Its loop as long as its act says; the entry's own times read through it: shared/director/anim_props.lua THE LOOP.)
+    local span = DirectorAnimProps.loopSpan(act.a, act.loop, act.at, act.exitAt)
+    local length = DirectorAnimProps.lengthOf(act.a, span)
+    local t = beatTime(act, e, ped, span, length)
     if t > st.t then st.t = t end
-    local length = tonumber(e.length) or 0
+    local ta = DirectorAnimProps.authored(act.a, st.t, span)
     -- Reset after animation completes (REWOUND): over, back on its first frame once; the actor keeps its item.
     if act.reset and st.t >= length then
         if not st.rewound then
@@ -507,15 +520,15 @@ local function step(st, ped)
             putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, 0.0), true)
             resetScene(st.tg, st)
         end
-        putBag(e, st, st.t, ped)
+        putBag(e, st, ta, ped)
         return st.t < length + GRACE_S
     end
     local still = st.t <= 0 or st.t >= length
-    putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
-    putBag(e, st, st.t, ped)
+    putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, ta), still)
+    putBag(e, st, ta, ped)
     if type(e.scene) == 'table' then
-        putScene(st.tg, e, st, st.t, st.t >= length)
-        putHeld(e, st, st.t, ped, st.t >= length)
+        putScene(st.tg, e, st, ta, st.t >= length)
+        putHeld(e, st, ta, ped, st.t >= length)
     end
     return st.t > -GRACE_S and st.t < length + GRACE_S
 end
@@ -584,20 +597,34 @@ function AnimProps.step(beat, ped) return step(beat, ped) end
 --- Taken back: the prop where it was placed, its parts back on it, its items gone, its dictionary let go of.
 function AnimProps.stop(beat) reset(beat) end
 
+--- When the beat of entry `anim` that the ped with network id `net` plays here was told to stop looping (server ms),
+--- or nil (not told, or no such beat here). Its actor's game reads it (client/anim_prop_actor.lua).
+function AnimProps.exitAt(anim, net)
+    if not net then return nil end
+    for _, list in pairs(acts) do
+        for _, act in pairs(list) do
+            if act.net == net and act.a == anim then return act.exitAt end
+        end
+    end
+    return nil
+end
+
 RegisterNetEvent('whip_core:client:propActs', function(wireId, list)
     if type(wireId) ~= 'number' then return end
     local got = {}
     for i, a in pairs(type(list) == 'table' and list or {}) do
         local n = math.tointeger(tonumber(i))
         if n and type(a) == 'table' and type(a.a) == 'string' and tonumber(a.at) then
-            got[n] = { a = a.a, at = tonumber(a.at), net = tonumber(a.net), reset = a.reset == true }
+            got[n] = { a = a.a, at = tonumber(a.at), net = tonumber(a.net), reset = a.reset == true,
+                       loop = tonumber(a.loop), exitAt = tonumber(a.exitAt) }
         end
     end
     local old = acts[wireId] or {}
     for i, o in pairs(old) do
         local a = got[i]
-        if a and a.a == o.a and a.at == o.at and a.net == o.net and a.reset == o.reset then
-            got[i] = o   -- (the same beat again: it goes on as it was)
+        if a and a.a == o.a and a.at == o.at and a.net == o.net and a.reset == o.reset and a.loop == o.loop then
+            o.exitAt = a.exitAt   -- (told to stop looping: the same beat, going on to its way out)
+            got[i] = o            -- (the same beat again: it goes on as it was)
         elseif not a then
             local k = keyOf(wireId, i)
             if state[k] then reset(state[k]) end

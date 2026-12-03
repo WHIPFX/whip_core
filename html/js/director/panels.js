@@ -2516,8 +2516,21 @@ function generalFields(ed, w, i) {
             // (An animated prop, from the world builder's More: its animation, its model and parts that animation's.)
             // (Its button is Stop animation while its preview plays: ed.animPreview, app.js.)
             const previewing = ed.inBuilder && ed.animPreview === w.id;
+            // Its Loop, for one whose loop can be timed (shared/director/anim_props.lua THE LOOP): as GTA made it, for a
+            // time, or until a Stop Animated Prop Loop card says.
+            const animRow = w.def.anim ? (ed.anims || []).find((x) => x.id === w.def.anim) : null;
+            const loopMode = w.def.animLoop === 'time' || w.def.animLoop === 'until' ? w.def.animLoop : '';
+            const loopFields = animRow && animRow.loops
+                ? selectField(d, 'animLoop', loopMode, [['', 'As GTA made it'], ['time', 'For a time'],
+                    ['until', 'Until a Stop Animated Prop Loop card']],
+                    { label: 'Loop', noEmpty: true, hint: 'how long its loop plays between its way in and its way out' })
+                    + (loopMode === 'time' ? numberField(d, 'animLoopS', w.def.animLoopS, { label: 'Loops for', min: 1, max: 3600,
+                        placeholder: '10', hint: 'seconds; whole rounds of its loop, the nearest to that' }) : '')
+                    + (loopMode === 'until' ? '<div class="dr-hint">It loops until a Stop Animated Prop Loop card names it, then plays its way out.</div>' : '')
+                : '';
             html += (w.def.anim ? picked('Animation', animText(ed, w.def.anim), 'none')
                     + `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="anim-preview" data-id="${e(w.id)}">${previewing ? 'Stop animation' : 'Preview animation'}</button></div>`
+                    + loopFields
                     + switchField(d, 'animReset', w.def.animReset, { label: 'Reset after animation completes', fallback: false,
                         hint: w.def.animReset === true
                             ? 'In a run, once its animation is done it goes back to its first frame: doors shut, cash back'

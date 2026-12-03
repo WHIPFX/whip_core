@@ -14,6 +14,12 @@ DirectorAnimPropsData.t_scene = { label = 'T: scene', group = 'T', model = 'prop
               { clip = 'b', at = 2.0, len = 10.0, play = 4.0, props = { self = 'b_self', item = 'b_item' } } },
     length = 6.0, items = { { key = 'item', model = 'prop_item' } } }
 DirectorAnimPropsData.t_broken = { label = 'T: none', model = 'prop_t' }
+-- (A way in of 2 s, a loop of 3 s, a way out of 4 s.)
+DirectorAnimPropsData.t_loop = { label = 'T: loop', group = 'T', model = 'prop_t', scene = { x = 0.0, y = 0.0, z = 0.0, h = 0.0 },
+    stand = { x = 0.0, y = -1.0, z = 1.0, h = 0.0 }, dict = 'd',
+    clips = { { clip = 'in', at = 0.0, len = 2.0 }, { clip = 'loop', at = 2.0, len = 3.0, loop = true },
+              { clip = 'out', at = 5.0, len = 4.0 } },
+    length = 9.0 }
 dofile(CORE .. 'shared/director/anim_props.lua')
 local A = DirectorAnimProps
 
@@ -110,6 +116,46 @@ check('the second, one second in: a tenth of the whole clip', i == 2 and near(ph
 i, ph = A.clipAt('t_scene', 99.0)
 check('past the end: the second, where it stops playing (4 s of 10)', i == 2 and near(ph, 0.4))
 check('time of a phase', near(A.timeOf('t_scene', 2, 0.4), 6.0))
+
+-- ---- the loop ----
+check('a scene with a loop clip loops; a scenario loops; one with neither does not',
+    A.loops('t_loop') and A.loops('t_scenario') and not A.loops('t_scene') and not A.loops('dumpster_bag'))
+check('its loop clip', A.loopClip('t_loop') == 2 and A.loopClip('t_scene') == nil)
+check('Loop from its page', A.loopOf('t_loop', { animLoop = 'until' }) == -1 and A.loopOf('t_loop', { animLoop = 'time', animLoopS = 10 }) == 10
+    and A.loopOf('t_loop', {}) == nil and A.loopOf('t_scene', { animLoop = 'until' }) == nil
+    and A.loopOf('t_loop', { animLoop = 'time', animLoopS = 99999 }) == 3600)
+check('as GTA made it: one round', near(A.loopSpan('t_loop', nil, 0, nil), 3.0) and A.lengthMs('t_loop', A.loopSpan('t_loop', nil, 0, nil)) == 9000)
+check('for a time: the whole rounds nearest it (10 s: 3 rounds)', near(A.loopSpan('t_loop', 10, 0, nil), 9.0))
+check('for a time: at least one round', near(A.loopSpan('t_loop', 1, 0, nil), 3.0))
+check('until told: no end yet', A.loopSpan('t_loop', -1, 0, nil) == math.huge and A.lengthMs('t_loop', math.huge) == math.huge)
+-- (Started at 1000 ms; told at 9500 ms: 8.5 s in, 6.5 s into the loop: its third round ends 9 s into the loop.)
+check('told: the round under way ends', near(A.loopSpan('t_loop', -1, 1000, 9500), 9.0))
+check('told before its first round ends: one round', near(A.loopSpan('t_loop', -1, 1000, 1500), 3.0))
+check('told cuts a timed loop short', near(A.loopSpan('t_loop', 30, 0, 4000), 3.0))
+check('the beat with its loop', near(A.lengthOf('t_loop', 9.0), 15.0) and near(A.loopEnd('t_loop', 9.0), 11.0))
+check('authored: before the loop', near(A.authored('t_loop', 1.0, 9.0), 1.0))
+check('authored: the loop round and round', near(A.authored('t_loop', 2.5, 9.0), 2.5) and near(A.authored('t_loop', 6.5, 9.0), 3.5)
+    and near(A.authored('t_loop', 10.9, 9.0), 4.9))
+check('authored: the way out after it', near(A.authored('t_loop', 11.0, 9.0), 5.0) and near(A.authored('t_loop', 14.0, 9.0), 8.0))
+check('real: the way out moved by the loop', near(A.realOf('t_loop', 5.0, 9.0), 11.0) and near(A.realOf('t_loop', 1.0, 9.0), 1.0)
+    and A.realOf('t_loop', 5.0, math.huge) == math.huge)
+i = A.clipAt('t_loop', A.authored('t_loop', 12.0, 9.0))
+check('the way out plays after the loop', i == 3)
+check('a scenario: its time is its loop', near(A.loopSpan('t_scenario', nil, 0, nil), 30.0) and near(A.loopSpan('t_scenario', 12, 0, nil), 12.0)
+    and A.loopSpan('t_scenario', -1, 0, nil) == math.huge and near(A.loopSpan('t_scenario', -1, 1000, 6000), 5.0)
+    and near(A.lengthOf('t_scenario', 12.0), 12.0))
+check('none: as before', A.loopSpan('t_scene', -1, 0, 5000) == nil and A.lengthMs('t_scene', nil) == 6000
+    and near(A.authored('t_scene', 3.0, nil), 3.0))
+local loopsReal = 0
+for id in pairs(DirectorAnimPropsData) do
+    if not id:match('^t_') and A.loopClip(id) then
+        loopsReal = loopsReal + 1
+        local i2 = A.loopClip(id)
+        check('a loop is between a way in and a way out: ' .. id, i2 > 1 and i2 < #DirectorAnimPropsData[id].clips)
+    end
+end
+check('ten scenes have a loop (a drill, a shower, a slot machine spinning...)', loopsReal == 10)
+check('the shower loops; the cash trolley does not (its loop takes the cash)', A.loopClip('home_shower') ~= nil and A.loopClip('hei_cash_trolley') == nil)
 
 print(('%d passed, %d failed'):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)

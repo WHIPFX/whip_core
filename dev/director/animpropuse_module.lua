@@ -13,6 +13,12 @@ DirectorAnimPropsData.tu_trolley = { label = 'T: trolley', group = 'T', model = 
     clips = { { clip = 'intro', at = 0.0, len = 2.0, props = { bag = 'bag_intro' } },
               { clip = 'grab', at = 2.0, len = 3.0, props = { self = 'cart', bag = 'bag_grab' } } },
     length = 5.0, items = { { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' } } }
+-- (A way in of 2 s, a loop of 3 s, a way out of 4 s.)
+DirectorAnimPropsData.tu_drill = { label = 'T: drill', group = 'T', model = 'prop_t', scene = { x = 0.0, y = 0.0, z = 0.0, h = 0.0 },
+    stand = { x = 0.0, y = -1.0, z = 1.0, h = 0.0 }, dict = 'd',
+    clips = { { clip = 'in', at = 0.0, len = 2.0 }, { clip = 'loop', at = 2.0, len = 3.0, loop = true },
+              { clip = 'out', at = 5.0, len = 4.0 } },
+    length = 9.0 }
 
 rawset(_G, 'NetworkGetNetworkIdFromEntity', function(ent) return ent + 10000 end)
 rawset(Players, 1, Players[1] or { charId = 1 })
@@ -22,17 +28,23 @@ rawset(_G, 'TriggerClientEvent', function(name, src, ...)
     local short = name:match('^whip_core:client:(animProp%a+)$')
     if short then told[#told + 1] = { name = short, src = src, args = { ... } } end
 end)
-rawset(DirectorNodes, 'playAnimProp', function(_, wid, act)
-    acts[#acts + 1] = { wid = wid, act = act }
+local loopNow = nil   -- (the Loop the stand-in playAnimProp gives an act, as the real one reads it off the prop's page)
+rawset(DirectorNodes, 'playAnimProp', function(ctx, wid, act)
+    local c = {}
+    for k, v in pairs(act) do c[k] = v end
+    c.loop = loopNow
+    acts[#acts + 1] = { wid = wid, act = c }
+    ctx.run.propActs = ctx.run.propActs or {}
+    ctx.run.propActs[wid] = c
     return true
 end)
 
 local function reset() told, acts = {}, {} end
 local function n(id, t, props) return { id = id, type = t, v = 1, x = 0, y = 0, props = props or {} } end
 local function l(id, a, ap, b) return { id = id, from = { node = a, pin = ap }, to = { node = b, pin = 'in' } } end
-local function doc(anim, camera)
+local function doc(anim, camera, loop)
     local world = { { id = 'thing', kind = 'prop', layer = 'standing', label = 'Thing', def = { model = 'prop_atm_01', anim = anim,
-        coords = { x = 10.0, y = 20.0, z = 30.0, heading = 0.0 } } } }
+        coords = { x = 10.0, y = 20.0, z = 30.0, heading = 0.0 }, animLoop = loop } } }
     local nodes = { n('s', 'scenario.started'), n('u', 'prop.useAnim', { prop = 'thing', lineUp = 5, camera = camera }),
                     n('w', 'scenario.succeed'), n('f', 'scenario.fail') }
     local links = { l('a', 's', 'out', 'u'), l('b', 'u', 'done', 'w'), l('c', 'u', 'failed', 'f') }
@@ -141,6 +153,38 @@ RegisterTestModule({
             local plain = doc(nil)
             assertTrue(def.check({ prop = 'thing' }, plain) ~= nil, 'a plain prop: refused')
             assertTrue(def.check({ prop = 'thing' }, doc('tu_atm')) == nil, 'an animated one: fine')
+        end },
+        { name = 'Loop until told: it plays on until Stop Animated Prop Loop, then its way out, then Finished', fn = function()
+            reset()
+            loopNow = -1
+            local r = start('au_h', doc('tu_drill', nil, 'until'))
+            answer('there')
+            local p = last('animPropPlay').args[2]
+            assertEqual(p.loop, -1, 'their game is told it loops until told')
+            ticks(20000)
+            assertTrue(last('animPropOver') == nil, 'still looping 20 s on')
+            local stop = DirectorNodes.get('prop.animLoopEnd') --[[@as table]]
+            local logs = {}
+            local ctx = { run = r, prop = function() return 'thing' end, log = function(_, f, ...) logs[#logs + 1] = f:format(...) end }
+            assertEqual(stop.run(ctx), 'out', 'stopped')
+            local a = acts[#acts].act
+            assertTrue(type(a.exitAt) == 'number' and a.at == acts[1].act.at, 'the same beat sent again, with when it was told')
+            -- (Told about 19.4 s into the beat: the round under way, its sixth, ends 20 s in; its way out takes 4 s more.)
+            ticks(3000)
+            assertTrue(last('animPropOver') == nil, 'still in its last round')
+            ticks(4000 + 3000 + 500)
+            assertTrue(last('animPropOver') ~= nil, 'Finished after its way out')
+            assertEqual(stop.run(ctx), 'failed', 'told again once its loop is over: not looping')
+            Director.deactivate('au_h', 'switched off')
+            loopNow = nil
+        end },
+        { name = 'Stop Animated Prop Loop: nothing playing is Not looping; Check wants a prop with a loop', fn = function()
+            local stop = DirectorNodes.get('prop.animLoopEnd') --[[@as table]]
+            local ctx = { run = {}, prop = function() return 'thing' end, log = function() end }
+            assertEqual(stop.run(ctx), 'failed', 'nothing playing')
+            assertTrue(stop.check({ prop = 'thing' }, doc('tu_trolley')) ~= nil, 'no loop: refused')
+            assertTrue(stop.check({ prop = 'thing' }, doc('tu_drill')) == nil and stop.check({ prop = 'thing' }, doc('tu_atm')) == nil,
+                'a loop clip, or a scenario: fine')
         end },
         { name = 'The NPC task\'s plan is the same plan', fn = function()
             local world = { thing = { id = 'thing', kind = 'prop', def = { anim = 'tu_bench', coords = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 } } } }
