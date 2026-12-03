@@ -2572,10 +2572,12 @@ async function onAct(act, el) {
         }
         // An animated prop's Preview animation: in the world builder, a man plays it there with the prop
         // (client/anim_prop_preview.lua); from the editor, the builder opened with it selected, to press it there.
+        // Pressed while it plays (Stop animation), it is stopped and put back at once.
         case 'anim-preview': {
             const w = findWorld(ed.doc, el.dataset.id);
             if (!w) return;
             commitField();
+            if (ed.inBuilder && ed.animPreview === w.id) return nuiCallback('directorAnimPreviewStop');
             if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id });
             return openBuilder(w.id);
         }
@@ -4002,6 +4004,7 @@ function builderGone() {
     ed.inBuilder = false;
     ed.modelPick = null;   // (a random vehicle's model picked from the builder's Vehicles: not without it)
     ed.preview = null;   // (its copies go with the builder: client/director_preview.lua stops with it)
+    ed.animPreview = null;   // (and an animated prop's Preview animation: client/director.lua stops it)
     builder.uncanvas();
     unpage();
     hoverCard = null;
@@ -5292,6 +5295,14 @@ export function message(d) {
             const prev = ed.preview || {};
             if (d.state === 'note') ed.preview = { ...prev, note: d.note || null };
             else ed.preview = { state: d.state, ids: listOf(d.ids), note: d.note || (d.state === 'playing' ? prev.note : null) };
+            if (building) redrawWhenFree();
+            break;
+        }
+        // An animated prop's Preview animation playing (the prop's id), or none (null): its button says Stop meanwhile.
+        case 'directorAnimPreviewState': {
+            const id = typeof d.id === 'string' ? d.id : null;
+            if (ed.animPreview === id) break;
+            ed.animPreview = id;
             if (building) redrawWhenFree();
             break;
         }

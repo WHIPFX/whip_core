@@ -8,8 +8,9 @@
 -- client/anim_prop_actor.lua, the prop, its parts and its items by AnimProps (client/anim_props.lua). When it is done
 -- everything is put back: the ped gone, the copy exactly where it is placed with its parts on it.
 --
--- One at a time: pressed again, it starts again. It stops with the builder (client/director.lua) and with the
--- resource.
+-- One at a time: pressed again, it starts again. It stops with its Stop animation, with the builder
+-- (client/director.lua) and with the resource. The builder's copy is always put back on its first frame (a container's
+-- doors shut again), whatever its Reset after animation completes says: that is for runs.
 
 AnimPropPreview = {}
 
@@ -17,13 +18,17 @@ local PED_MODEL = 'a_m_y_business_01'
 local LEAD_MS   = 500     -- the beat starts this long after the ped is made (its clips loading meanwhile)
 local REST_MS   = 1500    -- after the beat, held on its last frame this long before it is all put back
 
-local current = nil       -- { obj, pose, anim, ped, beat, over }
+local current = nil       -- { obj, pose, anim, ped, beat, over, done }
 
 --- Everything put back as it was. Safe twice; never waits.
 local function finish(run)
     if not run or run.over then return end
     run.over = true
     if current == run then current = nil end
+    if run.done then
+        local ok, err = pcall(run.done)
+        if not ok then print(('[whip_core:animPropPreview] its end could not be told: %s'):format(tostring(err))) end
+    end
     if run.beat then AnimProps.stop(run.beat) end
     if run.ped and DoesEntityExist(run.ped) then
         SetEntityAsMissionEntity(run.ped, true, true)
@@ -74,13 +79,15 @@ local function playRun(run)
     end
 end
 
---- Play animated prop entry `anim` on the builder's copy `obj`, there and then. true, or false and why.
-function AnimPropPreview.play(obj, anim)
+--- Play animated prop entry `anim` on the builder's copy `obj`, there and then; `done` (never waits) is called once it
+--- is over, however it ends. true, or false and why.
+function AnimPropPreview.play(obj, anim, done)
     if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
     if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
     finish(current)
     local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
-    local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z } }
+    local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z },
+                  done = type(done) == 'function' and done or nil }
     current = run
     CreateThread(function()
         local ok, err = pcall(playRun, run)

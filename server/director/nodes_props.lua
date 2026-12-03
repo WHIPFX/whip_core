@@ -239,12 +239,19 @@ end
 -- prop is the run's (Show Prop), or the scenario's Always present one; the beat is kept with the run (run.propActs), so
 -- a set sent again carries it, and an Always present prop goes back as it was placed when the run ends (runEnded).
 
---- Play an animated prop's beat: `act` = { a = its animation, at = server ms, net = the NPC's network id }. Answers
---- true, or false and why (it is not in the world).
+--- Play an animated prop's beat: `act` = { a = its animation, at = server ms, net = the NPC's network id }. Its page's
+--- Reset after animation completes (def.animReset) goes with it. Answers true, or false and why (it is not in the world).
 ---@return boolean ok
 ---@return string|nil why
 function DirectorNodes.playAnimProp(ctx, wid, act)
     local run = ctx.run
+    local w = ctx:place(wid)
+    if type(w) == 'table' and type(w.def) == 'table' and w.def.animReset == true then
+        local c = {}
+        for k, v in pairs(act) do c[k] = v end
+        c.reset = true
+        act = c
+    end
     local setId, index = DirectorTasks.propSlot(run, wid)
     local standing = false
     if not setId then

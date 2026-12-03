@@ -27,6 +27,12 @@
 -- the first measure of an entry it is not shown. Still off after a few goes, it is taken out of the scene, still, where
 -- it was placed.
 --
+-- REWOUND: GTA leaves a stopped clip's pose on a prop's bones (a container's doors stay open), so a prop and parts that
+-- played are first put on the first frame of the first clip that names them for a moment, then let go of, where they
+-- were placed. As a beat is taken back; and as soon as it is over when the prop's page says Reset after animation
+-- completes (the act's `reset`): else it stays as the beat left it until it is taken back or the prop is cleared. A
+-- game that comes to a reset prop after its beat ended never plays it.
+--
 -- Every frame while a beat is under way here; four times a second else (a prop or an NPC that comes into range, a bag to
 -- hang again on an NPC that came back).
 
@@ -35,8 +41,9 @@ local GRACE_S = 1.0    -- a beat counts as under way from this before its start 
 local PIN_M, PIN_DEG = 0.03, 2.0   -- THE PROP HELD: this far off where it was placed, it is put back
 local PIN_FRAMES = 2               -- measured this many frames after it joins a scene (GTA places it on its next update)
 local PIN_TRIES = 3                -- its scene moved this many times at most
+local REWIND_FRAMES = 2            -- REWOUND: on its first frame this many frames before it is let go of
 
-local acts = {}        -- [wireId] = { [index] = { a, at, net } }, as the server sent them
+local acts = {}        -- [wireId] = { [index] = { a, at, net, reset } }, as the server sent them
 local state = {}       -- ['wireId:index'] = { act, t (the furthest into the beat seen), lidEnt, lidDeg, bag, bagPed, bagO,
                        --   scenes = { [clip number] = { id, joined = { [key] = entity } } }, items = { [key] = entity },
 --   held = { [key] = { ent, ped } }, dict }
@@ -45,6 +52,7 @@ local loadingDict = {}
 local pinFix = {}      -- [entry id] = { x, y, z, h }: where GTA put that entry's pinned prop in its own scene's space
 local pinSaid = {}     -- [entry id] = true once its offset is said in the console
 local pinSeen = {}     -- [entry id] = true once its prop has been measured (not hidden for it again)
+local rewinding = {}   -- [prop or part entity] = the rewind that has it (a beat that takes it again lets it go: putScene)
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
 
@@ -293,6 +301,7 @@ local function putScene(tg, e, st, t, over)
             end
         end
         if ent and sc.joined[key] ~= ent then
+            rewinding[ent] = nil   -- (one still being rewound from a beat before is this one's now: REWOUND)
             if key == 'self' then
                 FreezeEntityPosition(obj, false)   -- (put back frozen as it is taken back: resetScene)
                 st.selfPlayed = true
@@ -354,33 +363,96 @@ local function putHeld(e, st, t, ped, over)
     end
 end
 
---- A game scene taken back: its items gone, the prop out of its clips and back where it was placed, its scenes let go.
+--- The clip of an entry's beat that first names `key` (the prop: 'self', or one of its parts), or nil.
+local function firstClipOf(e, key)
+    for _, c in ipairs(type(e.clips) == 'table' and e.clips or {}) do
+        if type(c.props) == 'table' and type(c.props[key]) == 'string' then return c.props[key] end
+    end
+    return nil
+end
+
+--- One that played out of its clip and where it was placed: the prop on its spot, still; a part back on it where it
+--- was made (client/prop_sets.lua makeParts).
+local function putBack(tg, j, obj, piece)
+    StopSynchronizedEntityAnim(j.ent, -1000.0, true)
+    if j.key == 'self' then
+        SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
+        SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
+        FreezeEntityPosition(obj, true)
+        return
+    end
+    local q = j.q
+    AttachEntityToEntity(j.ent, obj, 0, (tonumber(q.x) or 0) + 0.0, (tonumber(q.y) or 0) + 0.0, (tonumber(q.z) or 0) + 0.0,
+        (tonumber(q.rx) or 0) + 0.0, (tonumber(q.ry) or 0) + 0.0, (tonumber(q.rz) or 0) + 0.0,
+        false, false, not piece.nocol and not tg.noCollide, false, 2, true)
+end
+
+--- REWOUND (the header): `joins` ({ { key, ent, q? } }: the prop and parts that played) on their first frame for
+--- REWIND_FRAMES, then put back; the dictionary let go of after. In a thread of its own: its caller never waits.
+local function rewind(tg, e, anim, joins, obj, piece, dict)
+    local token = {}
+    for _, j in ipairs(joins) do rewinding[j.ent] = token end
+    CreateThread(function()
+        local ok, err = pcall(function()
+            local x, y, z, h = DirectorAnimProps.sceneAt(anim, { x = piece.x, y = piece.y, z = piece.z, heading = piece.rz })
+            local scenes, hidden = {}, false
+            if x and HasAnimDictLoaded(dict) then
+                for _, j in ipairs(joins) do
+                    local clip = firstClipOf(e, j.key)
+                    if clip and rewinding[j.ent] == token and DoesEntityExist(j.ent) then
+                        local sx, sy, sz, sh = x, y, z, h
+                        if j.key == 'self' and e.pinned then
+                            sx, sy, sz, sh = pinSceneAt(piece, { x = x, y = y, z = z, h = h }, pinFix[anim])
+                            -- (Never measured: where GTA puts it is not known, so it is not seen meanwhile.)
+                            if not pinSeen[anim] then SetEntityVisible(j.ent, false, false); hidden = true end
+                        end
+                        local id = CreateSynchronizedScene(sx + 0.0, sy + 0.0, sz + 0.0, 0.0, 0.0, sh + 0.0, 2)
+                        SetSynchronizedSceneHoldLastFrame(id, true)
+                        SetSynchronizedSceneRate(id, 0.0)
+                        PlaySynchronizedEntityAnim(j.ent, id, clip, dict, 1000.0, -1000.0, 0, 1000.0)
+                        SetSynchronizedScenePhase(id, 0.0)
+                        scenes[#scenes + 1] = id
+                    end
+                end
+                for _ = 1, REWIND_FRAMES do Wait(0) end
+            end
+            for _, j in ipairs(joins) do
+                if rewinding[j.ent] == token then
+                    rewinding[j.ent] = nil
+                    if DoesEntityExist(j.ent) and DoesEntityExist(obj) then putBack(tg, j, obj, piece) end
+                end
+            end
+            if hidden and DoesEntityExist(obj) then SetEntityVisible(obj, true, false) end
+            for _, id in ipairs(scenes) do DisposeSynchronizedScene(id) end
+        end)
+        if not ok then print(('[whip_core:animProps] %s: its prop could not be rewound: %s'):format(anim, tostring(err))) end
+        RemoveAnimDict(dict)
+    end)
+end
+
+--- A game scene taken back: its items gone, the prop and its parts that played REWOUND and back where they were
+--- placed, its scenes let go.
 local function resetScene(tg, st)
     for key, it in pairs(st.items or {}) do dropEntity(it); st.items[key] = nil end
     for key, h in pairs(st.held or {}) do dropEntity(h.ent); st.held[key] = nil end
     local obj, piece = pieceOf(tg)
-    if st.selfPlayed and obj and piece then
-        StopSynchronizedEntityAnim(obj, -1000.0, true)
-        SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
-        SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
-        FreezeEntityPosition(obj, true)
-    end
     if obj then showPinned(st, obj) end
-    -- Its parts that played, back on it where they were made (client/prop_sets.lua makeParts).
+    local joins = {}
+    if st.selfPlayed and obj and piece then joins[#joins + 1] = { key = 'self', ent = obj } end
     for key in pairs(st.partsPlayed or {}) do
         local ent, q = partOf(tg, key)
-        if ent and q and obj then
-            StopSynchronizedEntityAnim(ent, -1000.0, true)
-            AttachEntityToEntity(ent, obj, 0, (tonumber(q.x) or 0) + 0.0, (tonumber(q.y) or 0) + 0.0, (tonumber(q.z) or 0) + 0.0,
-                (tonumber(q.rx) or 0) + 0.0, (tonumber(q.ry) or 0) + 0.0, (tonumber(q.rz) or 0) + 0.0,
-                false, false, not (piece and piece.nocol) and not tg.noCollide, false, 2, true)
-        end
+        if ent and q and obj and piece then joins[#joins + 1] = { key = key, ent = ent, q = q } end
     end
     for _, sc in pairs(st.scenes or {}) do
         DisposeSynchronizedScene(sc.id)
         if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
     end
-    if st.dict then RemoveAnimDict(st.dict) end
+    local e = DirectorAnimProps.get(st.act.a)
+    if #joins > 0 and e and st.dict and obj and piece then
+        rewind(tg, e, st.act.a, joins, obj, piece, st.dict)   -- (it lets go of the dictionary)
+    elseif st.dict then
+        RemoveAnimDict(st.dict)
+    end
     st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff = nil, nil, nil, nil, nil, nil
 end
 
@@ -428,6 +500,16 @@ local function step(st, ped)
     local t = beatTime(act, e, ped)
     if t > st.t then st.t = t end
     local length = tonumber(e.length) or 0
+    -- Reset after animation completes (REWOUND): over, back on its first frame once; the actor keeps its item.
+    if act.reset and st.t >= length then
+        if not st.rewound then
+            st.rewound = true
+            putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, 0.0), true)
+            resetScene(st.tg, st)
+        end
+        putBag(e, st, st.t, ped)
+        return st.t < length + GRACE_S
+    end
     local still = st.t <= 0 or st.t >= length
     putLid(st.tg, e, st, DirectorAnimProps.lidAt(act.a, st.t), still)
     putBag(e, st, st.t, ped)
@@ -508,13 +590,13 @@ RegisterNetEvent('whip_core:client:propActs', function(wireId, list)
     for i, a in pairs(type(list) == 'table' and list or {}) do
         local n = math.tointeger(tonumber(i))
         if n and type(a) == 'table' and type(a.a) == 'string' and tonumber(a.at) then
-            got[n] = { a = a.a, at = tonumber(a.at), net = tonumber(a.net) }
+            got[n] = { a = a.a, at = tonumber(a.at), net = tonumber(a.net), reset = a.reset == true }
         end
     end
     local old = acts[wireId] or {}
     for i, o in pairs(old) do
         local a = got[i]
-        if a and a.a == o.a and a.at == o.at and a.net == o.net then
+        if a and a.a == o.a and a.at == o.at and a.net == o.net and a.reset == o.reset then
             got[i] = o   -- (the same beat again: it goes on as it was)
         elseif not a then
             local k = keyOf(wireId, i)
