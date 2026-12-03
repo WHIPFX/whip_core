@@ -29,6 +29,14 @@ local function finish(run)
         local ok, err = pcall(run.done)
         if not ok then print(('[whip_core:animPropPreview] its end could not be told: %s'):format(tostring(err))) end
     end
+    -- (Where it is placed now: another builder in the room may have moved it meanwhile. The same table the beat
+    -- rewinds it to.)
+    local okP, now = pcall(run.placed or function() return nil end)
+    if okP and type(now) == 'table' and tonumber(now.x) and tonumber(now.y) and tonumber(now.z) then
+        local p = run.pose
+        p.x, p.y, p.z = now.x + 0.0, now.y + 0.0, now.z + 0.0
+        p.rx, p.ry, p.rz = (tonumber(now.rx) or 0) + 0.0, (tonumber(now.ry) or 0) + 0.0, (tonumber(now.rz) or 0) + 0.0
+    end
     if run.beat then AnimProps.stop(run.beat) end
     if run.ped and DoesEntityExist(run.ped) then
         SetEntityAsMissionEntity(run.ped, true, true)
@@ -80,14 +88,15 @@ local function playRun(run)
 end
 
 --- Play animated prop entry `anim` on the builder's copy `obj`, there and then; `done` (never waits) is called once it
---- is over, however it ends. true, or false and why.
-function AnimPropPreview.play(obj, anim, done)
+--- is over, however it ends, and `placed()` (never waits) says where the copy is placed then ({ x, y, z, rx, ry, rz }:
+--- it goes back there; none, where it was as it started). true, or false and why.
+function AnimPropPreview.play(obj, anim, done, placed)
     if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
     if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
     finish(current)
     local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
     local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z },
-                  done = type(done) == 'function' and done or nil }
+                  done = type(done) == 'function' and done or nil, placed = type(placed) == 'function' and placed or nil }
     current = run
     CreateThread(function()
         local ok, err = pcall(playRun, run)

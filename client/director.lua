@@ -1094,11 +1094,22 @@ RegisterNUICallback('directorAnimPreview', function(d, cb)
     if not building or type(d) ~= 'table' or type(d.id) ~= 'string' or #d.id > 140 then return end
     local it = FurnishBuilder and FurnishBuilder.itemOf(d.id)
     if not it or not it.obj then UI.Notify('Place it in the world first', 'error', 3000) return end
+    -- (Another builder in the room moving it: theirs until they let go. Playing, it is not moved here either, as a
+    -- Play here's copy (it.playing), and it goes back where it is placed by then.)
+    if FurnishBuilder.lockedOut(it) then return end
     local id = d.id
+    it.playing = true
     local ok, why = AnimPropPreview.play(it.obj, type(it.extra) == 'table' and it.extra.anim or nil, function()
+        it.playing = nil
         SendNUIMessage({ action = 'directorAnimPreviewState', id = false })
+    end, function()
+        return { x = it.x, y = it.y, z = it.z, rx = it.rx or 0.0, ry = it.ry or 0.0, rz = it.rz or 0.0 }
     end)
-    if not ok then UI.Notify(why or 'It could not be previewed', 'error', 3000) return end
+    if not ok then
+        it.playing = nil
+        UI.Notify(why or 'It could not be previewed', 'error', 3000)
+        return
+    end
     SendNUIMessage({ action = 'directorAnimPreviewState', id = id })
 end)
 

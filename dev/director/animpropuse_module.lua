@@ -164,11 +164,17 @@ RegisterTestModule({
             ticks(20000)
             assertTrue(last('animPropOver') == nil, 'still looping 20 s on')
             local stop = DirectorNodes.get('prop.animLoopEnd') --[[@as table]]
-            local logs = {}
+            local logs, sent = {}, {}
             local ctx = { run = r, prop = function() return 'thing' end, log = function(_, f, ...) logs[#logs + 1] = f:format(...) end }
-            assertEqual(stop.run(ctx), 'out', 'stopped')
-            local a = acts[#acts].act
-            assertTrue(type(a.exitAt) == 'number' and a.at == acts[1].act.at, 'the same beat sent again, with when it was told')
+            local act = PropSets.act
+            rawset(PropSets, 'act', function(_, _, _, a) sent[#sent + 1] = a return true end)
+            local okS, out = pcall(stop.run, ctx)
+            rawset(PropSets, 'act', act)
+            assertTrue(okS, tostring(out))
+            assertEqual(out, 'out', 'stopped (' .. table.concat(logs, '; ') .. ')')
+            local a = r.propActs.thing
+            assertTrue(type(a.exitAt) == 'number' and a.at == acts[1].act.at, 'the same beat, with when it was told')
+            assertTrue(sent[1] == a, 'sent to every game')
             -- (Told about 19.4 s into the beat: the round under way, its sixth, ends 20 s in; its way out takes 4 s more.)
             ticks(3000)
             assertTrue(last('animPropOver') == nil, 'still in its last round')
@@ -177,6 +183,34 @@ RegisterTestModule({
             assertEqual(stop.run(ctx), 'failed', 'told again once its loop is over: not looping')
             Director.deactivate('au_h', 'switched off')
             loopNow = nil
+        end },
+        { name = 'One prop, one at a time: someone else at it is Could not, before the walk and after it', fn = function()
+            local actOf = PropSets.actOf
+            local busy = nil
+            rawset(PropSets, 'actOf', function() return busy end)
+            local ok, err = pcall(function()
+                reset()
+                busy = { a = 'tu_atm', at = GetGameTimer(), net = 555 }
+                start('au_i', doc('tu_atm'))
+                assertTrue(last('animPropUse') == nil, 'not walked up: someone is at it')
+                Director.deactivate('au_i', 'switched off')
+                reset()
+                busy = nil
+                start('au_j', doc('tu_atm'))
+                busy = { a = 'tu_atm', at = GetGameTimer(), net = 555 }
+                answer('there')
+                assertEqual(#acts, 0, 'taken while they walked: nothing plays')
+                assertTrue(last('animPropOver') ~= nil, 'let go')
+                Director.deactivate('au_j', 'switched off')
+                reset()
+                busy = { a = 'tu_atm', at = GetGameTimer() - 60000, net = 555 }
+                start('au_k', doc('tu_atm'))
+                answer('there')
+                assertEqual(#acts, 1, 'a beat long over: free again')
+                Director.deactivate('au_k', 'switched off')
+            end)
+            rawset(PropSets, 'actOf', actOf)
+            if not ok then error(err, 0) end
         end },
         { name = 'Stop Animated Prop Loop: nothing playing is Not looping; Check wants a prop with a loop', fn = function()
             local stop = DirectorNodes.get('prop.animLoopEnd') --[[@as table]]

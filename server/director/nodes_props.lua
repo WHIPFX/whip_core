@@ -238,6 +238,35 @@ end
 -- played on every game from one moment, by the NPC whose clips they follow (server/prop_sets.lua PropSets.act). The
 -- prop is the run's (Show Prop), or the scenario's Always present one; the beat is kept with the run (run.propActs), so
 -- a set sent again carries it, and an Always present prop goes back as it was placed when the run ends (runEnded).
+--
+-- SEVERAL AT ONCE: a prop plays one beat at a time. Another's beat on it not over yet (this run's, or another run's
+-- on an Always present one) and it is in use: the Player Uses Animated Prop card says Could not, an NPC's Use Animated
+-- Prop skips its beat. A run that ends leaves an Always present prop to another run playing it since. A loop until told
+-- whose player or NPC is gone or dead is told by itself (LOOPS LEFT, below), so it never loops on with nobody at it.
+
+local EXIT_SPARE_MS = 2500   -- a scenario's own way out, after its time
+local TELL_LEAD_MS  = 300    -- a loop is told this far ahead, so every game has the moment
+local untilLoops = {}        -- [act] = { run, wid }: beats looping until told, not told yet (LOOPS LEFT)
+
+--- Where a run's animated prop is: its set, its place in it, and whether it is an Always present one's own set (one
+--- prop: main.lua makeStanding); nil when it is not in the world.
+local function animSlot(run, wid)
+    local sid, index = DirectorTasks.propSlot(run, wid)
+    if sid then return sid, index, false end
+    local h = Director.handleOf(run, wid)
+    if type(h) == 'table' and h.propSet then return h.propSet, 1, true end
+    return nil
+end
+
+--- Is a run's animated prop in use (SEVERAL AT ONCE) by another than the ped with network id `net`?
+function DirectorNodes.animPropInUse(run, wid, net)
+    local sid, index = animSlot(run, wid)
+    local act = sid and PropSets.actOf(CORE, sid, index) or nil
+    if type(act) ~= 'table' or (net ~= nil and act.net == net) then return false end
+    local ms = DirectorAnimProps.lengthMs(act.a, DirectorAnimProps.loopSpan(act.a, act.loop, act.at, act.exitAt))
+    if ms == math.huge then return true end
+    return GetGameTimer() < act.at + ms + (DirectorAnimProps.kind(act.a) == 'scenario' and EXIT_SPARE_MS or 0)
+end
 
 --- Play an animated prop's beat: `act` = { a = its animation, at = server ms, net = the NPC's network id, exitAt = when
 --- its loop was told to stop (Stop Animated Prop Loop) }. Its page's Reset after animation completes (def.animReset)
@@ -254,29 +283,65 @@ function DirectorNodes.playAnimProp(ctx, wid, act)
     c.reset = def and def.animReset == true or nil
     c.loop = DirectorAnimProps.loopOf(act.a, def)
     act = c
-    local setId, index = DirectorTasks.propSlot(run, wid)
-    local standing = false
-    if not setId then
-        -- An Always present one: its own set, one prop (main.lua makeStanding).
-        local h = Director.handleOf(run, wid)
-        if type(h) == 'table' and h.propSet then setId, index, standing = h.propSet, 1, true end
-    end
-    if not setId then return false, 'it is not in the world (Show Prop shows it, or make it Always present)' end
-    local ok, why = PropSets.act(CORE, setId, index, act)
+    local sid, index, standing = animSlot(run, wid)
+    if not sid then return false, 'it is not in the world (Show Prop shows it, or make it Always present)' end
+    local ok, why = PropSets.act(CORE, sid, index, act)
     if not ok then return false, why end
     run.propActs = run.propActs or {}
     run.propActs[wid] = act
+    if act.loop == -1 and not act.exitAt then untilLoops[act] = { run = run, wid = wid } end
     if standing then
         run.standingActs = run.standingActs or {}
-        run.standingActs[setId] = true
+        run.standingActs[sid] = act.at   -- (which beat is this run's: runEnded)
     end
     return true
 end
 
+--- A run's animated prop's loop told to stop at `exitAt` (server ms), on every game: its beat sent again with when
+--- (THE LOOP: the way out as the round under way ends). The Player Uses Animated Prop card playing it hears it
+--- (run.loopTold). true, or false and why (its beat is not playing, or it is not in the world).
+local function tellLoopEnd(run, wid, exitAt)
+    local act = run.propActs and run.propActs[wid]
+    if type(act) ~= 'table' then return false, 'its animation is not playing' end
+    local sid, index = animSlot(run, wid)
+    if not sid then return false, 'it is not in the world' end
+    local c = {}
+    for k, v in pairs(act) do c[k] = v end
+    c.exitAt = math.min(tonumber(act.exitAt) or math.huge, exitAt)
+    local ok, why = PropSets.act(CORE, sid, index, c)
+    if not ok then return false, why end
+    run.propActs[wid] = c
+    untilLoops[act] = nil
+    local told = run.loopTold and run.loopTold[wid]
+    if told then told(c.exitAt) end
+    return true
+end
+
+-- LOOPS LEFT: once a second while any loops until told, one whose player or NPC is gone (left, deleted) or dead is told.
+Every('director anim prop loops', 1000, function()
+    if not next(untilLoops) then return nil end
+    for act, u in pairs(untilLoops) do
+        local run = u.run
+        if run.status ~= 'running' or not run.propActs or run.propActs[u.wid] ~= act or act.exitAt then
+            untilLoops[act] = nil
+        elseif act.net then
+            local ent = NetworkGetEntityFromNetworkId(act.net)
+            if not ent or ent == 0 or not DoesEntityExist(ent) or GetEntityHealth(ent) <= 0 then
+                tellLoopEnd(run, u.wid, GetGameTimer() + TELL_LEAD_MS)
+                untilLoops[act] = nil
+            end
+        end
+    end
+    return nil
+end)
+
 --- A run is over: the Always present animated props it played go back as they were placed (the run's own props go with
---- their sets). From Director.runEnded.
+--- their sets); one another run has played since is that run's.
 function DirectorNodes.animPropsRunEnded(run)
-    for setId in pairs(run.standingActs or {}) do PropSets.act(CORE, setId, 1, false) end
+    for sid, at in pairs(run.standingActs or {}) do
+        local cur = PropSets.actOf(CORE, sid, 1)
+        if not cur or cur.at == at then PropSets.act(CORE, sid, 1, false) end
+    end
     run.standingActs, run.propActs = nil, nil
 end
 
@@ -505,7 +570,7 @@ define({
 -- die or leave on the way.
 
 local USE_LEAD_MS  = 600     -- the beat starts this far ahead, so every game has the moment
-local USE_EXIT_MS  = 2500    -- a scenario's own way out, after its time
+local USE_EXIT_MS  = EXIT_SPARE_MS
 local USE_SPARE_MS = 5000    -- the walk's give-up past its line-up time; and their game lets go this long after the end
 local uses, lastUse = {}, 0  -- [token] = { src, walk (a promise: 'there' or 'failed'), play (one: true) }
 
@@ -552,17 +617,24 @@ define({
         if not plan then ctx:log('%s', tostring(why)) return 'failed' end
         local src = Director.playerOf(ctx)
         if not src then ctx:log('there is no player to use it') return 'failed' end
+        if DirectorNodes.animPropInUse(ctx.run, wid, nil) then ctx:log('%s: someone else is using it', tostring(wid)) return 'failed' end
         ctx:call(function()
             lastUse = lastUse + 1
             local token = lastUse
             local u = { src = src, walk = promise.new(), play = promise.new() }
             uses[token] = u
+            local mine = nil   -- (the beat it played, once it plays)
             local function letGo()
                 if u.walk.state == 0 then u.walk:resolve('failed') end
                 if u.play.state == 0 then u.play:resolve(true) end
                 if uses[token] == u then
                     uses[token] = nil
                     if GetPlayerName(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
+                    -- (Stopped part-way while it loops until told: the prop goes on to its way out with nobody at it.)
+                    local act = ctx.run.propActs and ctx.run.propActs[wid]
+                    if mine and act == mine and act.loop == -1 and not act.exitAt and ctx.run.status == 'running' then
+                        tellLoopEnd(ctx.run, wid, GetGameTimer() + TELL_LEAD_MS)
+                    end
                 end
             end
             ctx:onEnd(letGo)
@@ -576,10 +648,17 @@ define({
                 letGo()
                 return 'failed'
             end
+            local net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src))
+            -- (Taken while they walked to it: SEVERAL AT ONCE.)
+            if DirectorNodes.animPropInUse(ctx.run, wid, net) then
+                ctx:log('%s: someone else is using it', tostring(wid))
+                letGo()
+                return 'failed'
+            end
             local startAt = GetGameTimer() + USE_LEAD_MS
-            local ok, w = DirectorNodes.playAnimProp(ctx, wid, { a = plan.anim, at = startAt,
-                                                                 net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src)) })
+            local ok, w = DirectorNodes.playAnimProp(ctx, wid, { a = plan.anim, at = startAt, net = net })
             if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(wid), tostring(w)) end
+            mine = ctx.run.propActs and ctx.run.propActs[wid]
             TriggerClientEvent('whip_core:client:animPropPlay', src, token,
                 { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt, loop = plan.loop,
                   camera = ctx:prop('camera') ~= false })
@@ -624,8 +703,6 @@ define({
 -- Player Uses Animated Prop card playing it finishes after the way out (run.loopTold). Not looping: its beat is not
 -- playing, its loop is over, or it has none to stop.
 
-local STOP_LEAD_MS = 300   -- told this far ahead, so every game has the moment
-
 define({
     type = 'prop.animLoopEnd', v = 1, category = 'world', title = 'Stop Animated Prop Loop',
     desc = 'Ends an animated prop\'s loop: it finishes the round, then plays its way out.',
@@ -659,13 +736,8 @@ define({
             ctx:log('%s: its loop is over already', tostring(wid))
             return 'failed'
         end
-        local c = {}
-        for k, v in pairs(act) do c[k] = v end
-        c.exitAt = math.min(tonumber(act.exitAt) or math.huge, now + STOP_LEAD_MS)
-        local ok, why = DirectorNodes.playAnimProp(ctx, wid, c)
+        local ok, why = tellLoopEnd(ctx.run, wid, now + TELL_LEAD_MS)
         if not ok then ctx:log('%s: %s', tostring(wid), tostring(why)) return 'failed' end
-        local told = ctx.run.loopTold and ctx.run.loopTold[wid]
-        if told then told(c.exitAt) end
         return 'out'
     end,
 })

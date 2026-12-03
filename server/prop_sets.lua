@@ -368,6 +368,13 @@ function PropSets.act(owner, id, index, act)
     return true
 end
 
+--- The beat an animated prop of a set is playing (PropSets.act, as kept: { a, at, net, reset, loop, exitAt }), or nil.
+function PropSets.actOf(owner, id, index)
+    local rec = reg:get(reg:keyOf(owner, id))
+    if not rec or rec.gone or not rec.acts then return nil end
+    return rec.acts[math.tointeger(tonumber(index)) or 0]
+end
+
 --- Every game a set went to has its latest motions? (Sent again each second until each says so.)
 Every('prop motions', 1000, function()
     local now = GetGameTimer()
