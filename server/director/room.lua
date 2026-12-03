@@ -666,3 +666,29 @@ SecureEvent('whip_core:server:directorPresence', {
         end
     end
 end)
+
+-- ============================================
+-- An animated prop's Preview animation, for the whole room
+-- ============================================
+--
+-- One member presses Preview animation on an animated prop: every member in the world builder plays it on their own
+-- copy from the same moment (client/anim_prop_preview.lua); any member's Stop animation stops it for all. Nothing is
+-- made but on each of their screens.
+
+local PREVIEW_LEAD_MS = 500   -- it starts this far ahead, so every member has the moment
+
+SecureEvent('whip_core:server:directorAnimPreview', {
+    permission = BUILD,
+    whileDead = true,
+    rateLimit = 250,
+    burst = 4,
+    params = { { 'id', 'string', 160 }, { 'play', 'bool', false } },
+}, function(source, _, id, play)
+    local key = roomOf[source]
+    local room = key and rooms[key]
+    if not (room and room.members[source]) or not id:match(REF) then return end
+    local at = play and GetGameTimer() + PREVIEW_LEAD_MS or false
+    for src in pairs(room.members) do
+        if hears(src) then TriggerClientEvent('whip_core:client:directorAnimPreview', src, id, at) end
+    end
+end)

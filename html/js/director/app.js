@@ -2577,7 +2577,7 @@ async function onAct(act, el) {
             const w = findWorld(ed.doc, el.dataset.id);
             if (!w) return;
             commitField();
-            if (ed.inBuilder && ed.animPreview === w.id) return nuiCallback('directorAnimPreviewStop');
+            if (ed.inBuilder && ed.animPreview === w.id) return nuiCallback('directorAnimPreviewStop', { id: w.id });
             if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id });
             return openBuilder(w.id);
         }
