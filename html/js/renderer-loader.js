@@ -45,6 +45,7 @@ import { NuiRouter } from './router.js';
 import * as core from './core/inventory.js';
 import { closeInventory } from './core/inv-wire.js';
 import { inv } from './core/inv-state.js';
+import { nuiCallback } from './utils.js';
 
 // A RESOURCE NAME, NOTHING ELSE. The name is concatenated into the URL below, and a value such
 // as `x.evil.com/p.js#` turned `https://cfx-nui-<name>/renderer.js` into a URL on somebody else's
@@ -69,6 +70,14 @@ let attempt = 0;            // the newest load; an older one that finishes late 
 let configAnswered = false; // the configured UI is chosen once; a swap counts as the answer
 
 const mountEl = () => document.getElementById('inv-custom-root');
+
+/** What whip_core draws behind the inventory (client/inventory.lua): the blur, the dim and the menu ped, unless the
+ *  seated renderer says `backdrop: false`. Its `drawsShop` goes too: a shop whip draws keeps the backdrop. Told once
+ *  per seat change, after it; `own` null is whip's own renderer. */
+const tellBackdrop = (own) => nuiCallback('inventoryRendererBackdrop', {
+    backdrop: !own || own.backdrop !== false,
+    drawsShop: !!own && own.drawsShop === true,
+});
 
 /** Print a renderer's error, three times per method at most (a render that throws would flood F8). */
 function reporter(resource) {
@@ -196,6 +205,7 @@ async function load(resource, version) {
     } catch (err) {
         if (my !== attempt) return;
         unseat();
+        tellBackdrop(null);
         console.error(`${TAG} could not load renderer from "${resource}" — using whip's own inventory. `
             + `Is the resource started, and renderer.js in its files{}? (${err.message})`);
         return;
@@ -233,12 +243,14 @@ async function load(resource, version) {
         const renderer = complete(own, el, resource);
         seat = { resource, renderer, abort, links, own };
         core.registerRenderer(renderer, viewHooks);
+        tellBackdrop(own);
         console.log(`${TAG} custom inventory renderer active: ${resource}${version ? ' (reloaded)' : ''}`);
     } catch (err) {
         try { abort.abort(); } catch (_) { /* a listener threw */ }
         for (const link of links) link.remove();
         el.replaceChildren();
         el.hidden = true;
+        tellBackdrop(null);
         console.error(`${TAG} could not start the renderer from "${resource}" — using whip's own inventory. `
             + `(${err.message})`);
     }
@@ -268,6 +280,7 @@ NuiRouter.register('swapInventoryRenderer', (d) => {
         attempt++;   // a load still on the wire must not land after this
         if (inv.open && seat) closeInventory();
         unseat();
+        tellBackdrop(null);
         return;
     }
     if (!nameOk(d.resource)) return;
