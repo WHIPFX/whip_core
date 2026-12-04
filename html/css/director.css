@@ -1451,7 +1451,7 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 .dr-page-head > .dr-world-art.dr-world-glyph { width: 58px; }
 .dr-page-head > .dr-world-art svg, .dr-page-head > .dr-world-art .dr-world-glyph svg { width: 34px; height: 34px; }
 /* UNDER THE NAME AND PICTURE, never beside them (they had the name squeezed to a few letters): its pills (Always
-   present, Not placed, Needs work). Change model is the General tab's last row (director/panels.js worldPage). */
+   present, Not placed, Needs work). Change model is in the page's toolbar (director/panels.js toolbar). */
 .dr-page-sub { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-sp-4); margin-top: var(--ui-sp-4); }
 
 /* A PLACED THING'S TABS (General, Eye sight, Tasks...): the editor's own tab chips (.dr-tabs.chips) one step smaller,
@@ -1864,15 +1864,9 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 .dr-carmodel-pick span { flex: 1; min-width: 0; font-size: var(--ui-fs-caption); line-height: 1.45; color: var(--ui-text-mid); }
 .dr-carmodel-add { display: flex; align-items: center; gap: var(--ui-sp-4); }
 .dr-carmodel-add .dr-field { flex: 1; min-width: 0; margin: 0; }
-/* (Adding one stays over the list, which grows down under it.) */
-.dr-carmodels { margin-top: 10px; border-top: 1px solid var(--ui-border); }
+/* (Adding one is under the list, as a list's add is.) */
+.dr-carmodels { margin: 4px 0 10px; border-bottom: 1px solid var(--ui-border); }
 .dr-carmodels > .dr-none { padding: 10px 0; }
-
-/* A VEHICLE POOL'S CARS at the top of its page (panels.js poolArt): side by side over its name, then how many more. */
-.dr-pool-row { margin-top: 8px; }
-.dr-pool-art { display: flex; align-items: center; gap: 6px; }
-.dr-pool-art .dr-world-art { width: 72px; height: 54px; margin-top: 0; }
-.dr-pool-more { padding: 0 4px; font-size: var(--ui-fs-caption); font-weight: var(--ui-fw-bold); color: var(--ui-text-mid); }
 
 /* ANOTHER RESOURCE'S LIST ON ITS CARD (panels.js entriesField): a row each, a line between, as the World list's: its
    number, its own words (two lines at most), Change and x. */
@@ -2720,3 +2714,100 @@ button.inv-slot.dr-loot-slot:disabled { cursor: default; }
 .dr-tw-say { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-accent); }
 .dr-tw-k { flex: none; display: inline-flex; align-items: center; }
 .dr-tw-k svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ====================================================================================================================
+   A PLACED THING'S PAGE (director/panels.js worldPage): the World tab's page and the world builder's Configure, one
+   layout for every kind. Its head (picture, the name typed in place, what it is, its Hints switch), its tabs (an
+   underline, never a choice's look), ONE toolbar of the page's buttons, then its groups, each folding to its head and a
+   one-line summary. A control that needs width sits under its label; a switch on its label's line. A hint is one short
+   line under its control (.dr-line, a switch's .dr-sw-hint): the Hints switch hides them (.hints-off). Why a control
+   is off or empty (.dr-why) always shows.
+   ==================================================================================================================== */
+.dr-thing-head { align-items: flex-start; }
+.dr-thing-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* The name: as wide as it is (its hidden twin, .dr-name-sz, sizes the box), the pen right after it. */
+.dr-thing .dr-name { display: flex; align-items: center; gap: var(--ui-sp-3); align-self: flex-start; max-width: 100%;
+    box-sizing: border-box; margin: 0 0 0 -7px; padding: 0 7px; border: 1px solid transparent; border-radius: var(--ui-radius-slot); }
+.dr-thing .dr-name:hover, .dr-thing .dr-name:focus-within { border-color: var(--ui-border-hover); background: rgba(255, 255, 255, 0.03); }
+.dr-thing .dr-name > .dr-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+.dr-name-box { display: grid; min-width: 0; }
+.dr-name-sz, .dr-name-in { grid-area: 1 / 1; font-family: var(--ui-font-display); font-size: 18px; font-weight: var(--ui-fw-bold); white-space: pre; }
+.dr-name-sz { height: 0; overflow: hidden; visibility: hidden; padding-right: 2px; }
+.dr-name-in { width: 100%; min-width: 0; height: 30px; padding: 0; border: 0; outline: none; background: transparent; color: var(--ui-pill);
+    text-overflow: ellipsis; }
+.dr-name-in::placeholder { color: var(--ui-text-mid); }
+.dr-thing .dr-name > svg { flex: none; width: 13px; height: 13px; color: var(--ui-text-mid); }
+.dr-thing-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-fs-caption); color: var(--ui-text-mid); }
+/* The line under the name: what it is, then Hints at its end (so the name has the head's whole width). */
+.dr-thing-line { display: flex; align-items: center; gap: var(--ui-sp-3); min-width: 0; }
+.dr-thing-line .dr-thing-sub { flex: 1 1 auto; min-width: 0; }
+/* Hints: its word and a small switch (whip's own, smaller). */
+.dr-hints-btn { flex: none; display: inline-flex; align-items: center; gap: var(--ui-sp-3); height: 26px; padding: 0 4px 0 8px;
+    border: 0; border-radius: var(--ui-radius-slot); background: transparent; color: var(--ui-text-mid); cursor: pointer;
+    font-family: var(--ui-font); font-size: var(--ui-fs-caption); font-weight: var(--ui-fw-semibold); }
+.dr-hints-btn:hover { background: var(--ui-surface-hover); color: var(--ui-text); }
+.dr-hints-btn .dr-switch { width: 30px; height: 18px; }
+.dr-hints-btn .dr-switch::after { left: 2px; top: 2px; width: 12px; height: 12px; }
+.dr-hints-btn .dr-switch.on::after { left: 14px; }
+/* Its tabs: an underline across the page, the open one white. */
+.dr-thing .dr-ptabs { flex-wrap: nowrap; gap: 0; margin: 14px 0 0; border-bottom: 1px solid var(--ui-border); }
+.dr-thing .dr-ptab { flex: 1 1 auto; justify-content: center; height: 38px; padding: 0 4px; border-radius: 0; background: transparent;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: var(--ui-fs-md); }
+.dr-thing .dr-ptab:hover { background: transparent; color: var(--ui-text); }
+.dr-thing .dr-ptab.on { background: transparent; color: var(--ui-text); border-bottom-color: var(--ui-pill); }
+.dr-thing .dr-ptab.on em { color: var(--ui-text); background: var(--ui-surface-medium); }
+/* ONE toolbar: the tab's own buttons, then the thing's own (Remove last), wrapping. */
+.dr-tools { display: flex; flex-wrap: wrap; gap: var(--ui-sp-3); padding: 12px 0; border-bottom: 1px solid var(--ui-border); }
+.dr-tools .dr-btn { padding: 6px 11px; font-size: var(--ui-fs-caption); }
+/* Its groups. */
+.dr-fold { border-bottom: 1px solid var(--ui-border); }
+.dr-thing > .dr-ptabs + .dr-fold, .dr-thing > .dr-page-head + .dr-fold, .dr-thing > .dr-page-sub + .dr-fold { margin-top: 6px; }
+.dr-fold-h { display: flex; align-items: center; gap: var(--ui-sp-5); }
+.dr-fold-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--ui-sp-5); height: 46px; padding: 0; border: 0;
+    background: transparent; color: var(--ui-text); font-family: var(--ui-font); text-align: left; cursor: pointer; }
+.dr-fold-t b { flex: none; font-size: 15px; font-weight: var(--ui-fw-bold); }
+.dr-fold-chev { flex: none; width: 14px; height: 14px; color: var(--ui-text-mid); transition: transform 0.16s var(--ui-ease); }
+.dr-fold.open .dr-fold-chev { transform: rotate(90deg); }
+.dr-fold-sum { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right;
+    font-size: var(--ui-fs-caption); color: var(--ui-text-mid); }
+.dr-fold.open .dr-fold-sum { visibility: hidden; }
+.dr-fold-b { display: none; padding: 0 0 12px; }
+.dr-fold.open > .dr-fold-b { display: block; }
+.dr-fold-b > .dr-row:first-child { margin-top: 0; }
+/* A group's own switch, in its head (Sees players, NPC rides in it): the switch alone, its name the group's. */
+.dr-sw.dr-sw-lead { flex: none; width: auto; margin: 0; padding: 0; }
+.dr-sw.dr-sw-lead + .dr-sw { border-top: 0; }
+.dr-solo { padding-top: 10px; }
+/* A control that needs width goes under its label (a two-way choice too). */
+.dr-thing .dr-row.inline { display: block; }
+.dr-thing .dr-row.inline .dr-label { margin-bottom: 5px; }
+.dr-thing .dr-row.inline .dr-seg { width: auto; }
+/* A number with its unit after it. */
+.dr-num { display: flex; align-items: center; gap: var(--ui-sp-4); }
+.dr-num .dr-field { flex: 1 1 auto; min-width: 0; }
+.dr-num em { flex: none; min-width: 16px; font-style: normal; font-size: var(--ui-fs-caption); color: var(--ui-text-mid); }
+/* A hint: one short line under its control. Why a control is off or empty, or what makes a thing (.dr-why), looks the
+   same and never hides. */
+.dr-line, .dr-why { margin-top: 5px; font-size: var(--ui-fs-caption); line-height: 1.4; color: var(--ui-text-mid); }
+.dr-fold-b > .dr-line, .dr-solo > .dr-line, .dr-world-edit > .dr-line,
+.dr-fold-b > .dr-why, .dr-solo > .dr-why, .dr-world-edit > .dr-why { margin: 6px 0 8px; }
+.dr-thing.hints-off .dr-line, .dr-thing.hints-off .dr-sw-hint { display: none; }
+/* A value picked in the world builder, not typed (Placed, Picked in the world, an animation): plain words, never a
+   field's box. Yellow only when it is missing. */
+.dr-thing .dr-where { padding: 2px 0; border: 0; background: none; font-size: var(--ui-fs-md); font-weight: var(--ui-fw-semibold); }
+/* A list item's head: its own button opens it (the keyboard reaches it), its tools beside it. The button is the row's
+   whole height (.dr-item-bar): no strip above or below it looks pressable and is not. */
+.dr-item-head.dr-item-bar { padding: 0; cursor: default; }
+.dr-item-open { flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: var(--ui-sp-4); padding: 12px 0; border: 0;
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Its name: the page's body type, a step under a group's head; white and underlined once open, as before. */
+.dr-item-open .dr-item-main b { font-family: var(--ui-font); font-size: 15px; font-weight: var(--ui-fw-semibold); letter-spacing: 0;
+    color: var(--ui-text); }
+/* An open item's fields: in from its number, a thread down from it, so the list's own settings after it stand apart. */
+.dr-thing .dr-item.open > .dr-world-edit { margin-left: 16px; padding-left: 14px; border-left: 1px solid var(--ui-border); }
+/* An open item's Move up / Move down / Remove, at the right of its own line (panels.js itemTools). */
+.dr-item-tools { flex: none; display: flex; align-items: center; margin: 6px -6px 0 auto; }
+.dr-item-tools .dr-ibtn { width: 30px; height: 30px; }
+.dr-item-tools .dr-ibtn svg { width: 15px; height: 15px; }
+.dr-item-tools .dr-ibtn.danger { color: var(--ui-error); }
+.dr-item-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--ui-border); }

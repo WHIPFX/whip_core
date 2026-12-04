@@ -25,7 +25,8 @@ import { groupName, expandThings } from './refs.js';
 import { TABS, isTab, ICON, renderTab, writeField, writeSeg, writeValue, refreshMenuUnder, growRows,
          tasksOf, pointNumbers, taskPoints, sliderPct, sliderText, renderCards, takesOf, rollLoot, worldsOf,
          dhmsChoices, carModels, MAX_CAR_MODELS, problemsFor, outfitRandom, defaultLore, FREEMODE, lookOf, repeatShown,
-         MANY, multiThings, sharedOf, lootContainer, thingTabText, isStage, taskCount, FIRST_STAGE } from './panels.js';
+         MANY, multiThings, sharedOf, lootContainer, thingTabText, isStage, taskCount, FIRST_STAGE,
+         setFold, hintsHidden, setHintsHidden } from './panels.js';
 import { initTutorial, tutorialOpened, tutorialKey, tutorialMenu, tutorialRunning } from './tutorial.js';
 import { initPad, padAnalog, padNav, padHints, padHide } from './pad.js';
 import { trySkillCheck, tryProgress } from './try.js';
@@ -2262,6 +2263,35 @@ async function onAct(act, el) {
         }
         // ---- a placed thing's page: its tabs (panels.js thingTabs) ----
         case 'thing-tab': commitField(); ed.thingTab = el.dataset.tab; ed.taskPick = null; ed.taskCopy = null; ed.voicePick = null; return drawColumn();
+        // A group of its page folded or opened (panels.js groupsHtml): in place, so the page keeps where it is scrolled to;
+        // remembered per kind on this PC.
+        case 'fold': {
+            const sec = el.closest('.dr-fold');
+            if (!sec) return;
+            const open = !sec.classList.contains('open');
+            sec.classList.toggle('open', open);
+            el.setAttribute('aria-expanded', String(open));
+            setFold(ed, el.dataset.fold, open);
+            // (Folded with one of its items open, a route's point or a start point: that item shuts too, else the next
+            // draw opens the group again to show it: panels.js groupsHtml's `force`.)
+            if (!open && sec.dataset.held === '1' && ed.taskOpen) {
+                commitField();
+                ed.taskOpen = null;
+                return drawColumn();
+            }
+            return;
+        }
+        // Its head's Hints switch: every thing's hints shown or hidden, on this PC (why a control is off still shows).
+        case 'hints': {
+            const off = !hintsHidden(ed);
+            setHintsHidden(ed, off);
+            const page = el.closest('.dr-thing');
+            if (page) page.classList.toggle('hints-off', off);
+            el.setAttribute('aria-checked', String(!off));
+            const sw = el.querySelector('.dr-switch');
+            if (sw) sw.classList.toggle('on', !off);
+            return;
+        }
         // ---- another resource's button on a thing's page (panels.js thingButtons) ----
         case 'thing-button': {
             const w = findWorld(ed.doc, el.dataset.id);
@@ -4165,6 +4195,8 @@ export const builder = {
         if (w.kind === 'vehicle' && w.def.random) return 'A vehicle pool\'s models are on its page';
         // (Its model and parts are its animation's: shared/director/anim_props.lua.)
         if (w.kind === 'prop' && w.def.anim) return 'An animated prop is its animation\'s model: place another from More';
+        // (Its model follows its Gun: panels.js generalGroups, writeField.)
+        if (w.kind === 'prop' && w.def.weapon) return 'A Remote Control Firearm is its gun\'s model: change its Gun';
         const model = pick && typeof pick.model === 'string' ? pick.model : '';
         const lore = w.kind === 'npc' && pick && typeof pick.lore === 'string' && pick.lore ? pick.lore : null;
         if (!model) return 'Pick a model';
@@ -4524,6 +4556,9 @@ function bindPanel(pane, bodyOf, render = () => renderTab(ed)) {
     });
     pane.addEventListener('input', (ev) => {
         const el = ev.target;
+        // A thing's name, typed in its head: its hidden twin follows, so the box (and the pen after it) is as wide as the
+        // name. (Then written as any field is, below.)
+        if (el.classList.contains('dr-name-in') && el.previousElementSibling) el.previousElementSibling.textContent = el.value || el.placeholder;
         // A random vehicle's chance (its Models): every slider of the list follows.
         if (el.classList.contains('dr-chance')) { chanceInput(el); return; }
         if (el.classList.contains('dr-pal-search')) {
