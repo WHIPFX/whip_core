@@ -630,7 +630,7 @@ define({
                 if u.play.state == 0 then u.play:resolve(true) end
                 if uses[token] == u then
                     uses[token] = nil
-                    if GetPlayerName(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
+                    if Sanitize.player(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
                     -- (Stopped part-way while it loops until told: the prop goes on to its way out with nobody at it.)
                     local act = ctx.run.propActs and ctx.run.propActs[wid]
                     if mine and act == mine and act.loop == -1 and not act.exitAt and ctx.run.status == 'running' then
@@ -644,7 +644,7 @@ define({
             SetTimeout(plan.lineUpMs + USE_SPARE_MS, function() if u.walk.state == 0 then u.walk:resolve('failed') end end)
             TriggerClientEvent('whip_core:client:animPropUse', src, token, plan.walk,
                 plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS + DirectorTasks.animPropGiveUpMs(plan, extraMs) + USE_SPARE_MS)
-            if Citizen.Await(u.walk) ~= 'there' or not ctx:alive() or not GetPlayerName(src) then
+            if Citizen.Await(u.walk) ~= 'there' or not ctx:alive() or not Sanitize.player(src) then
                 ctx:log('the player could not get to it')
                 letGo()
                 return 'failed'
@@ -681,7 +681,7 @@ define({
             if told[wid] == endsAt then told[wid] = nil end
             local failed = u.failed
             letGo()
-            if failed or not ctx:alive() or not GetPlayerName(src) then
+            if failed or not ctx:alive() or not Sanitize.player(src) then
                 ctx:log('the player stopped using it')
                 return 'failed'
             end
