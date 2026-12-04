@@ -1223,12 +1223,69 @@ function ApplyLoadedAppearance(data)
     return nil
 end
 
+-- Config.Creator.resource: another resource that makes new characters. It has the character from
+-- whip_core:appearance:creatorHandoff until it calls FinishNewCharacter; the server still holds them in the
+-- creator's bucket (`_inCreator`) and keeps the look through saveAppearance, as this creator's Save does.
+local handedTo = nil     -- that resource's name, while it has the character
+local handedLook = nil   -- the look it was handed: this creator opens on it if that resource stops first
+
+--- The resource new characters go to, when one is set and started.
+local function creatorResource()
+    local name = (Config.Creator or {}).resource
+    if type(name) ~= 'string' or name == '' or GetResourceState(name) ~= 'started' then return nil end
+    return name
+end
+
 --- Open the creator for a character that has just been made (OpenCreator is local to this file).
 ---@param appearance table
 function OpenCreatorForNewCharacter(appearance)
     if not appearance then return end
-    OpenCreator(appearance, true)
+    local other = creatorResource()
+    if not other then
+        OpenCreator(appearance, true)
+        return
+    end
+    handedTo = other
+    handedLook = json.decode(json.encode(appearance))
+    TriggerEvent('whip_core:appearance:creatorHandoff', {
+        resource = other,
+        appearance = appearance,
+        gender = PlayerData and PlayerData.gender or 'male',
+    })
 end
+
+--- The character Config.Creator.resource was making is done: keep the look and send them into the world, as Save
+--- does in this creator. Only that resource, and only while it has the character. Its screen and camera must be shut
+--- first: creatorFinished moves the ped as soon as this creator's own camera is home.
+---@param appearance table  the finished look
+---@return boolean ok
+---@return string|nil why
+local function FinishNewCharacter(appearance)
+    if not handedTo then return false, 'No character is being made by another resource' end
+    if GetInvokingResource() ~= handedTo then return false, 'Only ' .. handedTo .. ' can finish this character' end
+    if type(appearance) ~= 'table' or type(appearance.model) ~= 'string' then
+        return false, 'The look needs a model'
+    end
+    handedTo, handedLook = nil, nil
+
+    TriggerServerEvent('whip_core:server:saveAppearance', appearance)
+    if PlayerData.metadata then PlayerData.metadata.appearance = appearance end
+
+    CreateThread(function()
+        Curtain.GiveToGame((Config.Creator or {}).fadeOut or 800)
+        TriggerServerEvent('whip_core:server:creatorDone')
+    end)
+    return true
+end
+exports('FinishNewCharacter', FinishNewCharacter)
+
+-- The resource making the character stopped before it was done: this creator takes over, on the look it was handed.
+AddEventHandler('onClientResourceStop', function(resourceName)
+    if resourceName ~= handedTo then return end
+    local look = handedLook
+    handedTo, handedLook = nil, nil
+    if look and PlayerLoaded then OpenCreator(look, true) end
+end)
 
 -- NUI callbacks
 
@@ -1883,6 +1940,7 @@ end)
 -- A logout closes it too, before the character screen is built (its Save would write onto the next character). Nothing is saved.
 AddEventHandler('whip_core:player:logout', function()
     lookFor = nil   -- someone else's look is dropped with it: the character screen makes a new ped anyway
+    handedTo, handedLook = nil, nil   -- the next load hands the character over again (creatorPending)
     dropStore()
     local waiting = reopenOnRevive ~= nil
     reopenOnRevive = nil
