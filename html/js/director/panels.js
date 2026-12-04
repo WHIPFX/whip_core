@@ -71,6 +71,11 @@ function label(text, hint) {
     return `<div class="dr-label">${e(text)}${hint ? `<span>${e(hint)}</span>` : ''}</div>`;
 }
 
+/** A field's one short line under its control: `o.note`, a hint (a placed thing's page's Hints switch hides them all),
+ *  then `o.why`, why it is off or empty (always said). */
+const noteHtml = (o) => (o && o.note ? `<div class="dr-line">${e(o.note)}</div>` : '')
+    + (o && o.why ? `<div class="dr-why">${e(o.why)}</div>` : '');
+
 /** How many lines a big text box needs for `text`: at least `least` (its own rows), at most eight, so what is
  *  written shows whole and no line is cut in half by the box's edge (app.js grows it as it is typed into). */
 export function growRows(text, least) {
@@ -87,14 +92,16 @@ function textField(t, k, value, o = {}) {
     const box = o.big
         ? `<textarea class="dr-field" rows="${growRows(v, least)}" data-grow="${least}" ${attrs}>${e(v)}</textarea>`
         : `<input class="dr-field" type="text" value="${e(v)}" ${attrs}>`;
-    return `<div class="dr-row">${label(o.label || k, o.hint)}${box}</div>`;
+    return `<div class="dr-row">${label(o.label || k, o.hint)}${box}${noteHtml(o)}</div>`;
 }
 
+/** A number box. `unit`: said after the box ("s", "kg"). */
 function numberField(t, k, value, o = {}) {
     const v = typeof value === 'number' ? String(value) : '';
-    return `<div class="dr-row">${label(o.label || k, o.hint)}<input class="dr-field" type="number" value="${e(v)}"`
+    const box = `<input class="dr-field" type="number" value="${e(v)}"`
         + ` data-t="${e(t)}" data-k="${e(k)}" data-f="number"${o.min !== undefined ? ` min="${o.min}"` : ''}`
-        + `${o.max !== undefined ? ` max="${o.max}"` : ''} placeholder="${e(o.placeholder || '')}"></div>`;
+        + `${o.max !== undefined ? ` max="${o.max}"` : ''} placeholder="${e(o.placeholder || '')}">`;
+    return `<div class="dr-row">${label(o.label || k, o.hint)}${o.unit ? `<div class="dr-num">${box}<em>${e(o.unit)}</em></div>` : box}${noteHtml(o)}</div>`;
 }
 
 /** A length of time, saved in seconds: a box a unit, its number and its letter ("8h", "42m", "5s"), typed, or picked
@@ -116,7 +123,7 @@ function timeField(t, k, value, o = {}) {
         + ` aria-label="${word}" spellcheck="false"><span class="dr-dhms-u">${p}</span>`
         + `<button class="dr-dhms-dd" type="button" data-act="dhms-pick" data-part="${p}" aria-label="Pick ${word}">`
         + '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON_PATH.down + '</svg></button></div>').join('');
-    return `<div class="dr-row">${label(o.label || k, o.hint)}<div class="dr-dhms${o.units === 'hms' ? ' hms' : ''}">${boxes}</div></div>`;
+    return `<div class="dr-row">${label(o.label || k, o.hint)}<div class="dr-dhms${o.units === 'hms' ? ' hms' : ''}">${boxes}</div>${noteHtml(o)}</div>`;
 }
 
 /** A time box's list (dhms-pick): its unit's usual values, the one in it among them. */
@@ -135,7 +142,7 @@ function segField(t, k, value, options, o = {}) {
         const on = v === value || (value === undefined && v === o.fallback);
         return `<button class="dr-seg-key${on ? ' on' : ''}" data-t="${e(t)}" data-k="${e(k)}" data-v="${e(JSON.stringify(v))}">${e(text)}</button>`;
     }).join('');
-    return `<div class="dr-row${o.inline && !o.hint ? ' inline' : ''}">${label(o.label || k, o.hint)}<div class="dr-seg">${keys}</div></div>`;
+    return `<div class="dr-row${o.inline && !o.hint ? ' inline' : ''}">${label(o.label || k, o.hint)}<div class="dr-seg">${keys}</div>${noteHtml(o)}</div>`;
 }
 
 /** A yes or no: /w's switch on its label's line, the whole row pressed to flip it. It carries the value a
@@ -143,7 +150,7 @@ function segField(t, k, value, options, o = {}) {
 function switchField(t, k, value, o = {}) {
     const on = value === true || (value === undefined && o.fallback === true);
     return `<button class="dr-sw" role="switch" aria-checked="${on}" data-t="${e(t)}" data-k="${e(k)}" data-v="${on ? 'false' : 'true'}">`
-        + `<span class="dr-sw-name">${e(o.label || k)}${o.hint ? `<small>${e(o.hint)}</small>` : ''}</span>`
+        + `<span class="dr-sw-name">${e(o.label || k)}${o.hint ? `<small class="dr-sw-hint">${e(o.hint)}</small>` : ''}</span>`
         + `<span class="dr-switch${on ? ' on' : ''}"></span></button>`;
 }
 
@@ -154,7 +161,7 @@ function selectField(t, k, value, options, o = {}) {
     const opts = (o.noEmpty ? [] : [`<option value="">${e(o.none || '— pick one —')}</option>`])
         .concat(options.map(([v, text, x]) => `<option value="${e(v)}"${v === value ? ' selected' : ''}${extra(x)}>${e(text)}</option>`));
     if (value && !options.some(([v]) => v === value)) opts.push(`<option value="${e(value)}" selected>${e(value)} (missing)</option>`);
-    return `<div class="dr-row">${label(o.label || k, o.hint)}<select class="dr-field" data-t="${e(t)}" data-k="${e(k)}" data-f="select">${opts.join('')}</select></div>`;
+    return `<div class="dr-row">${label(o.label || k, o.hint)}<select class="dr-field" data-t="${e(t)}" data-k="${e(k)}" data-f="select">${opts.join('')}</select>${noteHtml(o)}</div>`;
 }
 
 // ---- icons: one of whip's glyphs (js/glyphs.js), the prompts' and the objective card's ----
@@ -1403,7 +1410,7 @@ function taskFields(ed, w, def, s, i, count, n) {
         const v = s[f.key];
         if (f.kind === 'point') html += pointField(ed, w, s, f.key, f.label, n);
         else if (f.kind === 'number' && f.slider) {
-            html += sliderField(t, f.key, v, { label: f.label, hint: f.hint, min: f.min, max: f.max, step: f.step || 1,
+            html += sliderField(t, f.key, v, { label: f.label, note: f.hint, min: f.min, max: f.max, step: f.step || 1,
                 fallback: f.default, unit: f.unit || '' });
         }
         // A Wait for a card: which card (Pick a card, then a click on it on the grid: app.js task-card-pick), and which
@@ -1443,7 +1450,7 @@ function taskFields(ed, w, def, s, i, count, n) {
                 const opts = lines.map((n) => [n, lineLabel(n)]);
                 if (v && !lines.includes(v)) opts.unshift([v, `${lineLabel(v)} (not in this voice)`]);
                 html += selectField(t, f.key, v, opts, { label: f.label, none: '— pick a line —',
-                    hint: s.voice ? `${lines.length} lines in this voice` : 'the lines most voices have' });
+                    note: s.voice ? `${lines.length} lines in this voice` : 'The lines most voices have' });
             }
             html += `<div class="dr-btns"><button class="dr-btn" data-act="speech-hear" data-id="${e(w.id)}" data-k="${e(s.k)}"${v ? '' : ' disabled'}>Preview</button></div>`;
         }
@@ -1465,11 +1472,11 @@ function taskFields(ed, w, def, s, i, count, n) {
             // (`animOnly`: Use Animated Prop's prop, one of the animated props placed from the world builder's More.)
             const opts = worldOptions(ed, f.worldKind, false, f.animOnly === true);
             html += selectField(t, f.key, v, opts, { label: f.label, none: '— pick a placed thing —',
-                hint: f.animOnly && !opts.length ? 'place one from the world builder\'s More, Animated props' : '' });
+                why: f.animOnly && !opts.length ? 'Place one from the world builder\'s More, Animated props' : '' });
         } else if (f.kind === 'take') {
             const takes = takesOf(w);
             html += selectField(t, f.key, v == null ? '' : String(v), takes.map((k) => [String(k.id), takeText(k)]),
-                { label: f.label, none: '— pick a driving event —', hint: takes.length ? '' : 'record one: Scripted Driving Events, above' });
+                { label: f.label, none: '— pick a driving event —', why: takes.length ? '' : 'Record one on its Scripted Driving Events tab' });
         } else if (f.kind === 'target') {
             const cur = v === undefined ? f.default : v;
             html += selectField(t, f.key, cur, f.options.map((o) => [o, TARGET_TEXT[o] || o]), { label: f.label, none: '— pick one —' });
@@ -1480,9 +1487,9 @@ function taskFields(ed, w, def, s, i, count, n) {
     // Its time: hours, minutes and seconds, each typed or picked from its list, 0 for no end. Shown as it plays, never
     // greyed (a greyed 3 looked like nothing set, and the step stopped after 3 seconds).
     const secField = () => timeField(t, 'sec', stepTime(s, 'sec', def.sec), { label: def.secLabel || 'For', units: 'hms',
-        hint: def.length ? '0: at once' : '0: no end, it goes on' });
+        note: def.length ? '0: at once' : '0: no end, it goes on' });
     const giveField = () => timeField(t, 'giveUp', stepTime(s, 'giveUp', def.giveUp), { label: 'Gives up after', units: 'hms',
-        hint: 'then the next one; 0: never' });
+        note: 'Then the next one starts. 0: never' });
     if (stepTiming(def, s) === 'until' && def.timing === 'timed') html += giveField();   // (a Wait for a card)
     else if (def.timing === 'timed') html += secField();
     else if (def.timing === 'until') html += giveField();
@@ -1491,39 +1498,60 @@ function taskFields(ed, w, def, s, i, count, n) {
         html += segField(t, 'next', s.next, [['done', def.doneText || 'When it is done'], ['time', 'After a time']], { label: 'The next one starts', fallback: def.next });
         html += next === 'time' ? secField() : giveField();
     }
-    html += '<div class="dr-btns">'
-        + `<button class="dr-btn" data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}" data-by="-1"${i === 0 ? ' disabled' : ''}>Move up</button>`
-        + `<button class="dr-btn" data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}" data-by="1"${i === count - 1 ? ' disabled' : ''}>Move down</button>`
-        + `<button class="dr-btn danger" data-act="task-remove" data-id="${e(w.id)}" data-k="${e(s.k)}">Remove</button></div>`;
+    // (Its Move up, Move down and Remove are on its own line: itemTools, tasksGroup and stageRow.)
     return html;
+}
+
+/** A list item's head (a task, a stage, a route's point, a driving event): its own button opens it, so the keyboard and
+ *  the pad reach it (`act`: its open action and data); its tools (itemTools) beside it, never inside it. The button is
+ *  the whole row's height (.dr-item-bar): no strip of the row looks pressable and is not. */
+function itemHead(act, open, inner, tools) {
+    return `<div class="dr-item-head dr-item-bar"><button type="button" class="dr-item-open" ${act} aria-expanded="${open}">${inner}</button>${tools || ''}</div>`;
+}
+
+/** An open list item's tools at the right of its own line, the same on every list (tasks, a route's points, driving
+ *  events): up and down (`move`: the act and data the press sends, or '' for none), then Remove. */
+function itemTools(move, remove, i, count) {
+    const ib = (attrs, word, icon, cls) => `<button class="dr-ibtn${cls || ''}" type="button" ${attrs} aria-label="${word}" title="${word}">${icon}</button>`;
+    return '<div class="dr-item-tools">'
+        + (move ? ib(`${move} data-by="-1"${i === 0 ? ' disabled' : ''}`, 'Move up', svg(ICON_PATH.up, 2.4))
+            + ib(`${move} data-by="1"${i === count - 1 ? ' disabled' : ''}`, 'Move down', svg(ICON_PATH.down, 2.4)) + '<span class="dr-item-gap"></span>' : '')
+        + ib(remove, 'Remove', ICON.bin, ' danger') + '</div>';
 }
 
 /** In the world builder, over a thing's Tasks: Play Tasks (its tasks on its copy there, only on this screen:
  *  client/director_preview.lua), Stop Tasks, and the things that play with it, from the same moment (kept with its
  *  tasks, as playWith: only the preview reads it). Played to its end, it goes back by itself a moment after; a line
  *  between this and the list. ed.preview: { state: 'playing' | 'done' | 'idle', ids, note }. */
-function previewBlock(ed, w, list) {
-    if (!ed.inBuilder) return '';
+function playButton(ed, w) {
+    if (!ed.inBuilder || !ed.tasks || !thingIs(w.kind, 'tasks')) return '';
+    const pv = ed.preview || {};
+    const playing = Array.isArray(pv.ids) && pv.ids.includes(w.id) && pv.state === 'playing';
+    return playing ? '<button class="dr-btn danger" data-act="preview-stop">Stop Tasks</button>'
+        : `<button class="dr-btn primary" data-act="preview-play" data-id="${e(w.id)}"${tasksOf(w).list.length ? '' : ' disabled'}>Play Tasks</button>`;
+}
+
+/** What the preview said of this thing's last play (it could not start, say), over its list. */
+function previewNote(ed, w) {
     const pv = ed.preview || {};
     const mine = Array.isArray(pv.ids) && pv.ids.includes(w.id);
-    const playing = mine && pv.state === 'playing';
+    return ed.inBuilder && pv.note && (mine || pv.state === 'idle') ? `<div class="dr-hint warn">${e(pv.note)}</div>` : '';
+}
+
+/** The things whose tasks start with this one's when Play Tasks is pressed (only the preview reads playWith): a group. */
+function playTogether(ed, w) {
+    if (!ed.inBuilder) return null;
     const withIds = w.def.tasks && Array.isArray(w.def.tasks.playWith) ? w.def.tasks.playWith : [];
     const others = ed.doc.world.filter((x) => x.id !== w.id && thingIs(x.kind, 'tasks') && tasksOf(x).list.length);
-    let html = '<div class="dr-btns">'
-        + (playing ? '<button class="dr-btn danger" data-act="preview-stop">Stop Tasks</button>'
-            : `<button class="dr-btn primary" data-act="preview-play" data-id="${e(w.id)}"${list.length ? '' : ' disabled'}>Play Tasks</button>`)
-        + '</div>';
-    if (pv.note && (mine || pv.state === 'idle')) html += `<div class="dr-hint warn">${e(pv.note)}</div>`;
-    if (others.length) {
-        html += '<div class="dr-row"><div class="dr-label">Play with<span>their tasks start at the same moment</span></div></div>'
-            + others.map((x) => {
-                const on = withIds.includes(x.id);
-                return `<button class="dr-sw" role="switch" aria-checked="${on}" data-act="preview-with" data-id="${e(w.id)}" data-with="${e(x.id)}">`
-                    + `<span class="dr-sw-name">${e(x.label || x.id)}<small>${e(worldInfo(ed, x).kindText)} · ${plural(taskCount(ed, x), 'task')}</small></span>`
-                    + `<span class="dr-switch${on ? ' on' : ''}"></span></button>`;
-            }).join('');
-    }
-    return html + '<div class="dr-sep"></div>';
+    if (!others.length) return null;
+    const on = others.filter((x) => withIds.includes(x.id)).length;
+    const body = others.map((x) => {
+        const sw = withIds.includes(x.id);
+        return `<button class="dr-sw" role="switch" aria-checked="${sw}" data-act="preview-with" data-id="${e(w.id)}" data-with="${e(x.id)}">`
+            + `<span class="dr-sw-name">${e(x.label || x.id)}<small>${e(worldInfo(ed, x).kindText)} · ${plural(taskCount(ed, x), 'task')}</small></span>`
+            + `<span class="dr-switch${sw ? ' on' : ''}"></span></button>`;
+    }).join('') + '<div class="dr-line">Their tasks start at the same moment</div>';
+    return { key: 'play', title: 'Play together', sum: on ? `${on} with it` : 'Off', body };
 }
 
 /** "NPC" / "car" / "prop": what a thing is called in a sentence (its noun, things-data.js). */
@@ -1560,32 +1588,33 @@ function stageAdd(w, k, room) {
 function stageRow(ed, w, def, s, i, count, bad, room) {
     const open = ed.taskOpen === w.id + '~' + s.k;
     return `<div class="dr-item dr-stage${open ? ' open' : ''}">`
-        + `<div class="dr-item-head" data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}">`
-        + `<div class="dr-item-main"><b>${e(String(s.name || '').trim() || 'A stage with no name')}</b></div>`
-        + (bad ? '<div class="dr-pills"><span class="dr-pill err">Needs work</span></div>' : '')
-        + '</div>'
+        + itemHead(`data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}"`, open,
+            `<span class="dr-item-main"><b>${e(String(s.name || '').trim() || 'A stage with no name')}</b></span>`
+            + (bad ? '<span class="dr-pills"><span class="dr-pill err">Needs work</span></span>' : ''),
+            open ? itemTools(`data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}"`,
+                `data-act="task-remove" data-id="${e(w.id)}" data-k="${e(s.k)}"`, i, count) : '')
         + (open ? `<div class="dr-world-edit">${stageAdd(w, s.k, room)}${taskFields(ed, w, def, s, i, count, null)}`
-            + '<div class="dr-hint">A Start Tasks card that picks this stage starts the tasks under it, up to the next stage.</div></div>' : '')
+            + '<div class="dr-line">A Start Tasks card naming it starts the tasks under it</div></div>' : '')
         + '</div>';
 }
 
-/** A placed thing's Tasks (its page's Tasks tab: `inTab`, no head over it). Its stages (a Stage row over the tasks it
- *  starts) are numbered from 2: the tasks above the first are stage 1. Its tasks are numbered on through them, as
- *  Check says them. */
-function tasksGroup(ed, w, inTab) {
-    if (!ed.tasks || !thingIs(w.kind, 'tasks')) return '';
+/** A placed thing's Tasks tab, as groups: its list, then (in the world builder) Play together. Its stages (a Stage row
+ *  over the tasks it starts) are numbered from 2: the tasks above the first are stage 1. Its tasks are numbered on
+ *  through them, as Check says them. An open task's Move up / Move down / Remove are on its own line (itemTools). */
+function taskGroups(ed, w) {
+    if (!ed.tasks || !thingIs(w.kind, 'tasks')) return [];
     const tasks = tasksOf(w);
     const list = tasks.list;
     const numbers = pointNumbers(ed, list);
     const mine = ed.problemList.filter((p) => p.world === w.id && /, (task \d+ \(|stage \d+:)/.test(p.message || ''));
     const staged = list.some((s) => isStage(ed, s));
     const room = list.length < (ed.tasks.max || 40);
-    let html = previewBlock(ed, w, list) + (inTab ? '' : groupHead('Tasks'));
+    let html = previewNote(ed, w);
     if (staged) {
         // Stage 1 (the tasks above the first Stage) has no step of its own: open, it has only its + Task.
         const open = ed.taskOpen === w.id + '~' + FIRST_STAGE;
         html += `<div class="dr-item dr-stage${open ? ' open' : ''}">`
-            + `<div class="dr-item-head" data-act="task-open" data-id="${e(w.id)}" data-k="${FIRST_STAGE}"><div class="dr-item-main"><b>Stage 1</b></div></div>`
+            + itemHead(`data-act="task-open" data-id="${e(w.id)}" data-k="${FIRST_STAGE}"`, open, '<span class="dr-item-main"><b>Stage 1</b></span>')
             + (open ? `<div class="dr-world-edit">${stageAdd(w, FIRST_STAGE, room)}</div>` : '')
             + '</div>';
     }
@@ -1603,15 +1632,16 @@ function tasksGroup(ed, w, inTab) {
         const open = ed.taskOpen === key;
         const bad = !def || mine.some((p) => (p.message || '').includes(`, task ${n} (`));
         html += `<div class="dr-item${open ? ' open' : ''}">`
-            + `<div class="dr-item-head" data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}">`
-            + `<span class="dr-task-n${open ? ' on' : ''}">${n}</span>`
-            + `<div class="dr-item-main"><b>${e(def ? def.label : s.t)}</b><span>${e(def ? taskSummary(ed, w, def, s, numbers[s.k]) : 'not a task this server has')}</span></div>`
-            + (bad ? '<div class="dr-pills"><span class="dr-pill err">Needs work</span></div>' : '')
-            + '</div>'
+            + itemHead(`data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}"`, open,
+                `<span class="dr-task-n${open ? ' on' : ''}">${n}</span>`
+                + `<span class="dr-item-main"><b>${e(def ? def.label : s.t)}</b><span>${e(def ? taskSummary(ed, w, def, s, numbers[s.k]) : 'not a task this server has')}</span></span>`
+                + (bad ? '<span class="dr-pills"><span class="dr-pill err">Needs work</span></span>' : ''),
+                open ? itemTools(`data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}"`,
+                    `data-act="task-remove" data-id="${e(w.id)}" data-k="${e(s.k)}"`, i, list.length) : '')
             + (open && def ? `<div class="dr-world-edit">${taskFields(ed, w, def, s, i, list.length, numbers[s.k])}</div>` : '')
             + '</div>';
     });
-    if (!list.length) html += `<div class="dr-none">There are no tasks for this ${e(nounOf(w.kind))}</div>`;
+    if (!list.length) html += `<div class="dr-none">No tasks yet</div>`;
     const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
     html += '<div class="dr-btns">'
         + (room ? `<button class="dr-btn" data-act="task-add" data-id="${e(w.id)}">+ Task</button>` : '')
@@ -1619,15 +1649,23 @@ function tasksGroup(ed, w, inTab) {
         + (room && stageDef && list.length ? `<button class="dr-btn" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">+ Stage</button>` : '')
         + `<button class="dr-btn" data-act="task-copy" data-id="${e(w.id)}" title="Another ${e(nounOf(w.kind))}'s tasks, copied onto this one">Copy existing</button>`
         + '</div>';
+    // How they end: a group of its own under the list, so the list's last open task never runs into it.
+    let end = '';
     if (list.length) {
         const t = 'tasks:' + w.id;
-        html += segField(t, 'after', tasks.after, [['stop', 'It stops'], ['loop', 'It starts again']], { label: staged ? 'When stage 1 ends' : 'When the last one ends', fallback: 'stop' });
+        end += segField(t, 'after', tasks.after, [['stop', 'It stops'], ['loop', 'It starts again']], { label: staged ? 'When stage 1 ends' : 'When the last one ends', fallback: 'stop' });
         if (w.kind === 'npc') {
-            html += switchField(t, 'fight', tasks.fight, { label: 'Stops to fight', fallback: true,
-                hint: 'Attacked, or someone to fight: it fights, and its tasks end' });
+            end += switchField(t, 'fight', tasks.fight, { label: 'Stops to fight', fallback: true, hint: 'Its tasks end when it fights' });
         }
     }
-    return html;
+    const count = list.filter((s) => !isStage(ed, s)).length;
+    const fights = w.kind === 'npc' && tasks.fight !== false;
+    // (The list is the tab: no head over it, the tab names it.)
+    return [{ key: 'tasks', title: 'Tasks', bare: true, body: html,
+        sum: count ? plural(count, 'task') + (tasks.after === 'loop' ? ' · loops' : '') : 'None yet' },
+        { key: 'end', title: 'How they end', body: end,
+            sum: (tasks.after === 'loop' ? 'Starts again' : 'Stops') + (fights ? ' · a fight ends them' : '') },
+        playTogether(ed, w)];
 }
 
 // ---- GTA Speech: the game's voices and their lines (html/js/director/speech-voices.js, ed.speech once it is read) ----
@@ -1778,15 +1816,18 @@ function ridersGroup(ed, w) {
     const riders = Array.isArray(w.def.riders) ? w.def.riders : [];
     const npcs = worldOptions(ed, 'npc');
     const on = riders.length > 0;
-    let html = `<button class="dr-sw" role="switch" aria-checked="${on}" data-act="riders-toggle" data-id="${e(w.id)}"${npcs.length || on ? '' : ' disabled'}>`
-        + '<span class="dr-sw-name">NPC rides in this vehicle?</span>'
+    // (Its switch is the group's own, in its head: a sibling of the fold's button, never inside it.)
+    const lead = `<button class="dr-sw dr-sw-lead" role="switch" aria-checked="${on}" aria-label="NPC rides in this vehicle" data-act="riders-toggle" data-id="${e(w.id)}"${npcs.length || on ? '' : ' disabled'}>`
         + `<span class="dr-switch${on ? ' on' : ''}"></span></button>`;
+    let html = '';
     riders.forEach((r, i) => {
         html += selectField(`rider:${w.id}:${i}`, 'npc', r.npc, npcs,
             { label: i === 0 ? 'NPC' : `Also in it (${SEATS.includes(r.seat) ? r.seat : 'a seat'})`, none: '— pick an NPC —' });
     });
-    if (!npcs.length) html += '<div class="dr-hint">Place an NPC in the world builder first.</div>';
-    return html;
+    if (!npcs.length) html += '<div class="dr-why">Place an NPC in the world builder first</div>';
+    if (!html) html = '<div class="dr-none">Nobody rides in it</div>';
+    const who = riders.map((r) => { const x = findWorld(ed.doc, r.npc); return x ? x.label || x.id : ''; }).filter(Boolean);
+    return { key: 'riders', title: 'NPC rides in it', lead, body: html, sum: who.length ? who.join(', ') : 'Nobody' };
 }
 
 /** Tows (w.def.tow): another of the scenario's cars, a trailer, hitched behind this one: Spawn Car makes both and the
@@ -1796,8 +1837,8 @@ function towField(ed, w, d) {
     const others = ed.doc.world.filter((x) => x.kind === 'vehicle' && x.id !== w.id && x.def && !x.def.random)
         .map((x) => [x.id, `${x.label || x.id}${x.def.model ? ` (${x.def.model})` : ''}`]);
     if (!others.length && !w.def.tow) return '';
-    return selectField(d, 'tow', typeof w.def.tow === 'string' ? w.def.tow : '', others, { label: 'Tows', none: 'nothing',
-        hint: 'a trailer, placed just behind: made and hitched with it, and on it when you record' });
+    return selectField(d, 'tow', typeof w.def.tow === 'string' ? w.def.tow : '', others, { label: 'Tows', none: 'Nothing',
+        note: 'A trailer placed just behind it' });
 }
 
 /** "with Box trailer" for a take that hitched one (its tow: client/director_takes.lua), or ''. */
@@ -1807,38 +1848,45 @@ function towText(ed, k) {
     return ' · with ' + tracks.map((wid) => { const x = findWorld(ed.doc, wid); return x ? (x.label || x.id) : `${wid} (gone)`; }).join(', ');
 }
 
-function takesGroup(ed, w) {
+/** A vehicle's Scripted Driving Events tab, as groups: its recordings (Record a new one last, as a list's add is),
+ *  where they start from, then who rides in it. An open one's Remove is on its own line (itemTools). */
+function takesGroups(ed, w) {
     const takes = takesOf(w);
-    let html = groupHead('Scripted Driving Events');
+    let html = '';
     takes.forEach((k, i) => {
         const key = `${w.id}#${k.id}`;
         const open = ed.takeOpen === key;
         html += `<div class="dr-item${open ? ' open' : ''}">`
-            + `<div class="dr-item-head" data-act="take-open" data-id="${e(w.id)}" data-take="${e(String(k.id))}">`
-            + `<span class="dr-task-n${open ? ' on' : ''}">${i + 1}</span>`
-            + `<div class="dr-item-main"><b>${e(k.label || 'Driving event ' + (i + 1))}</b><span>${e(takeText(k).split(' · ')[1])}${k.made ? ' · recorded ' + e(dateTime(k.made, '')) : ''}${e(towText(ed, k))}</span></div>`
-            + (usedTake(ed, k.id) ? '<div class="dr-pills"><span class="dr-pill ok">Used</span></div>' : '')
-            + '</div>'
+            + itemHead(`data-act="take-open" data-id="${e(w.id)}" data-take="${e(String(k.id))}"`, open,
+                `<span class="dr-task-n${open ? ' on' : ''}">${i + 1}</span>`
+                + `<span class="dr-item-main"><b>${e(k.label || 'Driving event ' + (i + 1))}</b><span>${e(takeText(k).split(' · ')[1])}${k.made ? ' · recorded ' + e(dateTime(k.made, '')) : ''}${e(towText(ed, k))}</span></span>`
+                + (usedTake(ed, k.id) ? '<span class="dr-pills"><span class="dr-pill ok">Used</span></span>' : ''),
+                open ? itemTools('', `data-act="take-remove" data-id="${e(w.id)}" data-take="${e(String(k.id))}"`, i, takes.length) : '')
             + (open ? '<div class="dr-world-edit">'
                 + textField(`take:${w.id}:${k.id}`, 'label', k.label, { label: 'Name', max: 40, placeholder: 'Driving event ' + (i + 1) })
-                // (In the world builder: played on the car's copy there, its riders in their seats, its line drawn: you
-                // stay in the free camera. In the Director: you ride along in a copy of the car.)
+                // (In the world builder: played on the vehicle's copy there, its riders in their seats, its line drawn:
+                // you stay in the free camera. In the Director: you ride along in a copy of the vehicle.)
                 + (ed.inBuilder
                     ? (ed.preview && ed.preview.state === 'playing' && (ed.preview.ids || []).includes(w.id)
-                        ? '<div class="dr-btns"><button class="dr-btn danger" data-act="preview-stop">Stop</button>'
-                        : `<div class="dr-btns"><button class="dr-btn primary" data-act="take-preview" data-id="${e(w.id)}" data-take="${e(String(k.id))}">Play here</button>`)
-                    : `<div class="dr-btns"><button class="dr-btn primary" data-act="take-watch" data-id="${e(w.id)}" data-take="${e(String(k.id))}">Watch it</button>`)
-                + `<button class="dr-btn danger" data-act="take-remove" data-id="${e(w.id)}" data-take="${e(String(k.id))}">Remove</button></div>`
+                        ? '<div class="dr-btns"><button class="dr-btn danger" data-act="preview-stop">Stop</button></div>'
+                        : `<div class="dr-btns"><button class="dr-btn primary" data-act="take-preview" data-id="${e(w.id)}" data-take="${e(String(k.id))}">Play here</button></div>`)
+                    : `<div class="dr-btns"><button class="dr-btn primary" data-act="take-watch" data-id="${e(w.id)}" data-take="${e(String(k.id))}">Watch it</button></div>`)
                 + '</div>' : '')
             + '</div>';
     });
+    if (!takes.length) html += '<div class="dr-none">None recorded yet</div>';
     const placed = w.def.coords && typeof w.def.coords.x === 'number';
-    html += startPointRow(ed, w);
-    // (How recording goes is said while it is under way: client/director_takes.lua. Only why the button is off is said here.)
-    html += `<div class="dr-btns"><button class="dr-btn primary" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>Record a Scripted Driving Event</button></div>`
-        + (placed ? '' : '<div class="dr-hint">Place the vehicle first: you drive from where it is placed, or from its start point.</div>')
-        + (placed ? '<div class="dr-hint">While you record, the scenario\'s other vehicles with no take stand where they are placed: back into a trailer to hook it. A trailer you hook is saved as it went, and plays that way with the vehicle. Vehicles with a take drive it beside you, with their trailers.</div>' : '');
-    return html;
+    // (How recording goes is said while it is under way: client/director_takes.lua. Only why the button is off is said
+    // here. With none yet, recording one is the tab's one main step.)
+    html += `<div class="dr-btns"><button class="dr-btn${takes.length ? '' : ' primary'}" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>+ Record a Scripted Driving Event</button></div>`
+        + (placed ? '' : '<div class="dr-why">Place the vehicle first</div>');
+    const start = w.def.driveStart && w.def.driveStart.at && typeof w.def.driveStart.at.x === 'number';
+    return [{ key: 'drives', title: 'Scripted Driving Events', bare: true, body: html,
+        sum: takes.length ? `${takes.length} recorded` : 'None yet' },
+        // (Configure on its start point opens this tab with the point open: kept open then, folded or not.)
+        { key: 'start', title: 'Start point', body: startPointRow(ed, w), force: ed.taskOpen === w.id + '~drive',
+            sum: start ? 'Its own start point' : 'Where it spawns' },
+        ridersGroup(ed, w)];
 }
 
 /** Where its recordings start: its Scripted drive start point (w.def.driveStart: a copy of the car in the world builder,
@@ -1847,14 +1895,16 @@ function startPointRow(ed, w) {
     const at = w.def.driveStart && w.def.driveStart.at;
     const set = !!(at && typeof at.x === 'number');
     const pt = `data-act="task-point" data-id="${e(w.id)}" data-k="drive"`;
+    // (Never the page's main button: starting where it spawns is the default, a start point of its own a choice.)
     const buttons = ed.inBuilder
-        ? `<button class="dr-btn${set ? '' : ' primary'}" ${pt} data-carry="1">${set ? 'Move start point' : 'Place start point'}</button>`
+        ? `<button class="dr-btn" ${pt} data-carry="1">${set ? 'Move start point' : 'Place start point'}</button>`
             + (set ? `<button class="dr-btn" ${pt}>Select it</button>` : '')
-        : `<button class="dr-btn${set ? '' : ' primary'}" ${pt}>${set ? 'Show in the world' : 'Place a start point'}</button>`;
-    return `<div class="dr-row">${label('Recordings start from')}<div class="dr-where${set ? '' : ' none'}">${set ? 'Its scripted drive start point' : 'Where it spawns'}</div></div>`
+        : `<button class="dr-btn" ${pt}>${set ? 'Show in the world' : 'Place a start point'}</button>`;
+    // (Where it spawns is the default, not a thing missing: never the warning colour.)
+    return `<div class="dr-row">${label('Recordings start from')}<div class="dr-where">${set ? 'Its scripted drive start point' : 'Where it spawns'}</div></div>`
         + `<div class="dr-btns">${buttons}`
         + (set ? `<button class="dr-btn ghost" data-act="drive-start-clear" data-id="${e(w.id)}">Start where it spawns</button>` : '') + '</div>'
-        + '<div class="dr-hint">A driving event plays from wherever the vehicle is when it starts, sliding onto its line over the first 2 seconds, if it is within 50 m of where it was recorded from. Further away, it does not play. Record from a start point when it will be somewhere else by then: a bay it is parked in.</div>';
+        + '<div class="dr-line">A recording plays only within 50 m of where it was recorded from</div>';
 }
 
 /** Does a card play this take? */
@@ -1891,69 +1941,75 @@ function pointText(p) {
     return `waits ${wait} s${act}`;
 }
 
-/** A numbered row that opens (a route's point): `act` names the open action. */
-function placeRow(ed, w, p, i, act, name, text, body) {
+/** A numbered row that opens (a route's point): `act` names the open action, `list` the list its tools move in. */
+function placeRow(ed, w, p, i, count, list, act, name, text, body) {
     const key = `${w.id}~${p.k}`;
     const open = ed.taskOpen === key;
+    const at = `data-list="${list}" data-id="${e(w.id)}" data-k="${e(p.k)}"`;
     return `<div class="dr-item${open ? ' open' : ''}">`
-        + `<div class="dr-item-head" data-act="${act}" data-id="${e(w.id)}" data-k="${e(p.k)}">`
-        + `<span class="dr-task-n${open ? ' on' : ''}">${i + 1}</span>`
-        + `<div class="dr-item-main"><b>${e(name)}</b><span>${e(text)}</span></div>`
-        + (placedAt(p) ? '' : '<div class="dr-pills"><span class="dr-pill warn">Not placed</span></div>')
-        + '</div>'
+        + itemHead(`data-act="${act}" data-id="${e(w.id)}" data-k="${e(p.k)}"`, open,
+            `<span class="dr-task-n${open ? ' on' : ''}">${i + 1}</span>`
+            + `<span class="dr-item-main"><b>${e(name)}</b><span>${e(text)}</span></span>`
+            + (placedAt(p) ? '' : '<span class="dr-pills"><span class="dr-pill warn">Not placed</span></span>'),
+            open ? itemTools(`data-act="place-move" ${at}`, `data-act="place-remove" ${at}`, i, count) : '')
         + (open ? `<div class="dr-world-edit">${body()}</div>` : '')
         + '</div>';
 }
 
 /** Whether a point is placed, and its buttons (Place marker, Select it: pointButtons). */
-function placeButtons(ed, w, p, i, count, list) {
+function placeButtons(ed, w, p) {
     const placed = placedText(p.at);
     return `<div class="dr-row">${labelHtml('Where')}<div class="dr-where${placed ? '' : ' none'}">${e(placed ? 'Placed' : 'Not placed yet')}</div></div>`
-        + '<div class="dr-btns">'
-        + pointButtons(ed, w, p.k, !!placed)
-        + `<button class="dr-btn" data-act="place-move" data-list="${list}" data-id="${e(w.id)}" data-k="${e(p.k)}" data-by="-1"${i === 0 ? ' disabled' : ''}>Move up</button>`
-        + `<button class="dr-btn" data-act="place-move" data-list="${list}" data-id="${e(w.id)}" data-k="${e(p.k)}" data-by="1"${i === count - 1 ? ' disabled' : ''}>Move down</button>`
-        + `<button class="dr-btn danger" data-act="place-remove" data-list="${list}" data-id="${e(w.id)}" data-k="${e(p.k)}">Remove</button></div>`;
+        + `<div class="dr-btns">${pointButtons(ed, w, p.k, !!placed)}</div>`;
 }
 
-/** A route's page: its points, and how they are walked. */
+/** The NPCs whose tasks walk a route, as its head's line under its name ('' for none). */
+function routeWalkers(ed, w) {
+    const walkers = ed.doc.world.filter((x) => x.kind === 'npc' && routesWalked(x).includes(w.id));
+    return walkers.length ? 'Walked by ' + walkers.map((x) => x.label || x.id).join(', ') : 'No NPC walks it yet';
+}
+
+/** A route's page, as groups: its points, and how they are walked. */
 function routeGroups(ed, w) {
     const pts = routePoints(w);
     const order = w.def.order || 'loop';
-    const walkers = ed.doc.world.filter((x) => x.kind === 'npc' && routesWalked(x).includes(w.id));
-    let html = groupHead('Points')
-        + `<div class="dr-hint">${e((ed.inBuilder ? 'Point 1 is where the route was put down. + Point puts the next one in front of the camera: move it like anything placed.'
-            : 'Point 1 is where the route was put down. + Point opens the world builder with the next one in front of the camera.')
-            + ' Turn a point to set where the NPC faces while it waits there. Remove one and the rest are numbered again.')}</div>`;
+    let html = '';
     pts.forEach((p, i) => {
         const t = `rpoint:${w.id}:${p.k}`;
-        html += placeRow(ed, w, p, i, 'place-open', `Point ${i + 1}`, pointText(p), () => {
-            let body = numberField(t, 'wait', p.wait, { label: 'Waits there', hint: 'seconds (empty: walks straight on)', min: 0, max: 600, placeholder: '0' });
+        html += placeRow(ed, w, p, i, pts.length, 'points', 'place-open', `Point ${i + 1}`, pointText(p), () => {
+            let body = placeButtons(ed, w, p)
+                + numberField(t, 'wait', p.wait, { label: 'Waits there', unit: 's', note: 'Empty: walks straight on', min: 0, max: 600, placeholder: '0' });
             if ((Number(p.wait) || 0) > 0) {
                 body += segField(t, 'act', p.act, ACTS, { label: 'While it waits', fallback: 'stand' });
-                if (p.act === 'emote') body += textField(t, 'emote', p.emote, { label: 'Emote', max: 40, placeholder: 'smoke', hint: '/e name' });
+                if (p.act === 'emote') body += textField(t, 'emote', p.emote, { label: 'Emote', max: 40, placeholder: 'smoke', note: 'An /e name' });
                 if (p.act === 'scenario') body += textField(t, 'scenario', p.scenario, { label: 'Scenario', max: 64, placeholder: 'WORLD_HUMAN_SMOKING' });
             }
-            return body + placeButtons(ed, w, p, i, pts.length, 'points');
+            return body;
         });
     });
     if (!pts.length) html += '<div class="dr-none">No points yet</div>';
     if (pts.length < 24) html += `<div class="dr-btns"><button class="dr-btn" data-act="place-add" data-list="points" data-id="${e(w.id)}">+ Point</button></div>`;
+    html += '<div class="dr-line">Turn a point to set where the NPC faces while it waits</div>';
     const d = 'def:' + w.id;
-    html += groupHead('How it is walked')
-        + segField(d, 'order', order === 'once' ? 'loop' : order, ORDERS, { label: 'Order', fallback: 'loop',
-            hint: order === 'random' ? 'any point next, never the same one twice' : order === 'pingpong' ? 'to the last, then back the way it came' : '' });
+    let walk = segField(d, 'order', order === 'once' ? 'loop' : order, ORDERS, { label: 'Order', fallback: 'loop',
+        note: order === 'random' ? 'Never the same point twice' : order === 'pingpong' ? 'To the last, then back' : '' });
     if (order === 'loop' || order === 'once') {
-        html += segField(d, 'order', order, [['loop', 'Back to the first'], ['once', 'Stops there']], { label: 'At the last point', fallback: 'loop' });
+        walk += segField(d, 'order', order, [['loop', 'Back to the first'], ['once', 'Stops there']], { label: 'At the last point', fallback: 'loop' });
     }
-    html += segField(d, 'pace', w.def.pace, [['walk', 'Walk'], ['run', 'Run']], { label: 'Pace', fallback: 'walk', inline: true });
+    walk += segField(d, 'pace', w.def.pace, [['walk', 'Walk'], ['run', 'Run']], { label: 'Pace', fallback: 'walk' });
     // (At random the lines between points were never drawn: it always finds its own way. server/director/routes.lua)
     if (order !== 'random') {
-        html += switchField(d, 'findWay', w.def.findWay, { label: 'Finds its own way', fallback: false,
-            hint: w.def.findWay === true ? 'Its own path between points, round anything in the way' : 'The straight line from point to point' });
+        walk += switchField(d, 'findWay', w.def.findWay, { label: 'Finds its own way', fallback: false,
+            hint: w.def.findWay === true ? 'Round anything in the way' : 'Off: straight lines' });
     }
-    html += `<div class="dr-hint">${e(walkers.length ? 'Walked by ' + walkers.map((x) => x.label || x.id).join(', ') + '.' : 'No NPC walks it yet: add Walk a Route to an NPC\'s Tasks.')}</div>`;
-    return html;
+    const orderText = (ORDERS.find(([v]) => v === (order === 'once' ? 'loop' : order)) || ORDERS[0])[1];
+    return [
+        // (Configure on one of its points opens the page with that point open: kept open then, folded or not.)
+        { key: 'points', title: 'Points', open: true, body: html, sum: plural(pts.length, 'point'),
+            force: pts.some((p) => ed.taskOpen === `${w.id}~${p.k}`) },
+        { key: 'walk', title: 'Walking', body: walk,
+            sum: `${orderText}${order === 'once' ? ' · stops' : ''} · ${w.def.pace === 'run' ? 'run' : 'walk'}` },
+    ];
 }
 
 /** The routes an NPC's tasks walk (Walk a Route), by id. */
@@ -2040,39 +2096,49 @@ export function lookOf(w) {
  *  taking it off. With one, its clothes are part of it, so the Outfit's own parts are not shown. */
 function lookGroup(ed, w) {
     const has = lookOf(w);
-    return groupHead('Character editor')
-        + `<div class="dr-hint">${has ? 'Its face, hair, make-up, tattoos and clothes, made in the character editor: what it wears every time.'
-            : 'A freemode ped: give it a face, hair, make-up, tattoos and clothes, as a player makes their character.'}`
-        + ' You wear it while the editor is open; Save there puts it on this NPC.</div>'
-        + '<div class="dr-btns">'
-        + `<button class="dr-btn primary" data-act="npc-look" data-id="${e(w.id)}">${has ? 'Edit its look' : 'Open the character editor'}</button>`
-        + (has ? `<button class="dr-btn" data-act="npc-look-off" data-id="${e(w.id)}">Take its look off</button>` : '')
-        + '</div>';
+    return { key: 'look', title: 'Character editor', open: true, sum: has ? 'Its own look' : 'None yet',
+        body: `<div class="dr-why">${has ? 'Its face, hair and clothes, made in the character editor'
+            : 'A freemode ped: give it a face, hair and clothes as a player makes one'}</div>` };
 }
 
-function outfitGroup(ed, w) {
-    if (w.def.lore) return '<div class="dr-none">They wear their lore character\'s look (Director, Lore characters)</div>';
+/** The Outfit tab's page buttons (its toolbar's): the character editor for a freemode ped, else Random and As the game
+ *  makes it. */
+function outfitButtons(ed, w) {
     const model = typeof w.def.model === 'string' ? w.def.model : '';
-    if (!model) return '<div class="dr-none">Pick its ped first</div>';
-    const free = FREEMODE.has(model) ? lookGroup(ed, w) : '';
+    if (w.def.lore || !model) return '';
+    let html = '';
+    if (FREEMODE.has(model)) {
+        const has = lookOf(w);
+        html += `<button class="dr-btn primary" data-act="npc-look" data-id="${e(w.id)}">${has ? 'Edit its look' : 'Open the character editor'}</button>`
+            + (has ? `<button class="dr-btn" data-act="npc-look-off" data-id="${e(w.id)}">Take its look off</button>` : '');
+        if (has) return html;
+    }
+    const opts = ed.pedOpts && ed.pedOpts[model];
+    if (!opts || opts.failed || (!opts.c.length && !opts.p.length)) return html;
+    const set = Object.keys(outfitOf(w)).length > 0;
+    return html + `<button class="dr-btn" data-act="outfit-random" data-id="${e(w.id)}">Random</button>`
+        + `<button class="dr-btn" data-act="outfit-reset" data-id="${e(w.id)}"${set ? '' : ' disabled'}>As the game makes it</button>`;
+}
+
+/** The Outfit tab, as groups: a freemode ped's character editor, then its clothes and its accessories (the part
+ *  sliders), or one line when there is nothing to set. */
+function outfitGroups(ed, w) {
+    const one = (text) => [{ key: 'outfit', title: 'Outfit', body: `<div class="dr-none">${e(text)}</div>` }];
+    if (w.def.lore) return one('They wear their lore character\'s look (Director, Lore characters)');
+    const model = typeof w.def.model === 'string' ? w.def.model : '';
+    if (!model) return one('Pick its ped first');
+    const free = FREEMODE.has(model) ? [lookGroup(ed, w)] : [];
     if (lookOf(w)) return free;
     const opts = ed.pedOpts && ed.pedOpts[model];
     if (!opts) {
         if (ed.askPedOpts) ed.askPedOpts(model);
-        return free + '<div class="dr-none">Reading what this ped can wear…</div>';
+        return free.concat(one('Reading what this ped can wear…'));
     }
-    if (opts.failed) return free + `<div class="dr-none">${e(opts.failed)}</div>`;
-    if (!opts.c.length && !opts.p.length) return free + '<div class="dr-none">This ped comes in one look only</div>';
+    if (opts.failed) return free.concat(one(opts.failed));
+    if (!opts.c.length && !opts.p.length) return free.concat(one('This ped comes in one look only'));
     const o = outfitOf(w);
     const set = Object.keys(o).length > 0;
     const t = 'outfit:' + w.id;
-    let html = free + (free ? groupHead('Or only its clothes') : '')
-        + `<div class="dr-hint">${set ? 'What it wears every time.' :'As the game makes it, until you change something here.'}`
-        + `${ed.inBuilder ? ' Its copy here wears it as you change it.' : ''}</div>`
-        + '<div class="dr-btns">'
-        + `<button class="dr-btn" data-act="outfit-random" data-id="${e(w.id)}">Random</button>`
-        + (set ? `<button class="dr-btn" data-act="outfit-reset" data-id="${e(w.id)}">As the game makes it</button>` : '')
-        + '</div>';
     const part = (kind, x, names) => {
         const prop = kind === 'p';
         const kd = kind + x.i + 'd', kt = kind + x.i + 't';
@@ -2084,9 +2150,17 @@ function outfitGroup(ed, w) {
         if (colours > 1) rows += outfitSlider(t, kt, typeof o[kt] === 'number' ? o[kt] : 0, { label: 'Colour', n: colours, part: name });
         return rows ? `<div class="dr-look-part"><div class="dr-label">${e(name)}</div>${rows}</div>` : '';
     };
-    if (opts.c.length) html += groupHead('Clothes') + opts.c.map((x) => part('c', x, OUTFIT_PARTS)).join('');
-    if (opts.p.length) html += groupHead('Accessories') + opts.p.map((x) => part('p', x, OUTFIT_PROPS)).join('');
-    return html;
+    // (How many of a group's parts are set, for its summary.)
+    const changed = (kind, list) => list.filter((x) => typeof o[kind + x.i + 'd'] === 'number').length;
+    const sumOf = (kind, list) => { const n = changed(kind, list); return n ? `${n} changed` : set ? 'As saved' : 'As the game makes it'; };
+    const groups = free.slice();
+    if (opts.c.length) {
+        groups.push({ key: 'clothes', title: free.length ? 'Or only its clothes' : 'Clothes', sum: sumOf('c', opts.c),
+            body: opts.c.map((x) => part('c', x, OUTFIT_PARTS)).join('')
+                + (ed.inBuilder ? '<div class="dr-line">Its copy here wears it as you change it</div>' : '') });
+    }
+    if (opts.p.length) groups.push({ key: 'props', title: 'Accessories', sum: sumOf('p', opts.p), body: opts.p.map((x) => part('p', x, OUTFIT_PROPS)).join('') });
+    return groups;
 }
 
 /** A slider with its value beside it, written as it moves (app.js: its value and its fill follow the thumb). */
@@ -2097,50 +2171,59 @@ function sliderField(t, k, value, o) {
     return `<div class="dr-row">${label(o.label, o.hint)}<div class="dr-slide">`
         + `<input class="dr-slider" type="range" min="${o.min}" max="${o.max}" step="${o.step || 1}" value="${v}" style="--p:${pct}%"`
         + ` data-t="${e(t)}" data-k="${e(k)}" data-f="number" data-unit="${e(unit)}" aria-label="${e(o.label)}">`
-        + `<output class="dr-slider-val">${e(String(v) + unit)}</output></div></div>`;
+        + `<output class="dr-slider-val">${e(String(v) + unit)}</output></div>${noteHtml(o)}</div>`;
 }
 
 /** Who a guard's spot alerts, as its page shows it ('all', every guard of the run, is now the NPCs near it). */
 const alertOf = (v) => (v.alert === 'self' || v.alert === 'group' ? v.alert : v.alert === 'near' || v.alert === 'all' ? 'near' : 'group');
 
-/** Under who it alerts: who its group is, or how near is nearby. */
+/** Under who it alerts: how near is nearby, or who its group is (one short line). */
 function alertHint(w, v) {
     const t = 'vision:' + w.id;
     const a = alertOf(v);
     if (a === 'near') {
-        return sliderField(t, 'alertRange', v.alertRange, { label: 'Nearby is within', min: 5, max: 100, step: 5, fallback: 30, unit: ' m' })
-            + '<div class="dr-hint">The scenario\'s NPCs that close to this guard, with Reacts to danger on (their General tab).</div>';
+        return sliderField(t, 'alertRange', v.alertRange, { label: 'Nearby is within', min: 5, max: 100, step: 5, fallback: 30, unit: ' m',
+            note: 'NPCs that close with Reacts to danger on' });
     }
     if (a === 'group') {
         const g = typeof w.def.group === 'string' ? w.def.group.trim() : '';
-        return `<div class="dr-hint">${e(g ? `Every NPC in the group "${g}", and any copies of this one.`
-            : 'It has no group yet: give it one on its General tab (Group). NPCs with the same group are alerted together.')}</div>`;
+        return `<div class="dr-why">${e(g ? `Group "${g}", and copies of this one` : 'It has no group yet: set its Group under General, Behaviour')}</div>`;
     }
     return '';
 }
 
-/** A guard's Eye sight (server/director/guards.lua, server/vision.lua): its cone, its range, how long it takes to spot
- *  someone, and what a spotted player sets off. Its cone in the world builder follows the sliders as they move. */
-function visionGroup(ed, w) {
+/** A guard's Eye sight (server/director/guards.lua, server/vision.lua), as groups: Sees players (its switch in the
+ *  group's head) with its cone, range and how long it takes to spot someone; then what a spotted player sets off. Its
+ *  cone in the world builder follows the sliders as they move. `flat`: no head switch (several selected: its row). */
+function visionGroups(ed, w, flat) {
     const v = w.def.vision && typeof w.def.vision === 'object' ? w.def.vision : {};
     const t = 'vision:' + w.id;
-    let html = switchField(t, 'on', v.on, { label: 'Sees players', fallback: false, hint: 'It notices the scenario\'s players in its cone, with nothing in between' });
-    if (v.on !== true) return html + '<div class="dr-none">It sees nobody: it fights only when its Spawn card says so, or when it is hurt</div>';
-    html += '<div class="dr-hint">Its Spawn card\'s Fights the scenario\'s players stays off: it fights once it spots someone. Select it in the world builder to see its cone change as you set it.</div>';
-    return html
-        + sliderField(t, 'range', v.range, { label: 'Sees within', min: 3, max: 80, step: 1, fallback: 20, unit: ' m' })
+    const on = v.on === true;
+    const lead = `<button class="dr-sw dr-sw-lead" role="switch" aria-checked="${on}" aria-label="Sees players" data-t="${e(t)}" data-k="on" data-v="${on ? 'false' : 'true'}">`
+        + `<span class="dr-switch${on ? ' on' : ''}"></span></button>`;
+    let body = flat ? switchField(t, 'on', v.on, { label: 'Sees players', fallback: false }) : '';
+    if (!on) {
+        return [{ key: 'sight', title: 'Sees players', lead: flat ? '' : lead, open: true, sum: 'Sees nobody',
+            body: body + '<div class="dr-none">It sees nobody: it fights only when told to or hurt</div>' }];
+    }
+    body += sliderField(t, 'range', v.range, { label: 'Sees within', min: 3, max: 80, step: 1, fallback: 20, unit: ' m' })
         + sliderField(t, 'cone', v.cone, { label: 'Cone', min: 20, max: 360, step: 5, fallback: 100, unit: '°' })
         + '<div class="dr-pair">'
-        + numberField(t, 'spotS', v.spotS, { label: 'Spots you up close in', hint: 'seconds', min: 1, max: 10, placeholder: '2' })
-        + numberField(t, 'farS', v.farS, { label: 'At its full distance', hint: 'seconds', min: 1, max: 30, placeholder: '8' })
+        + numberField(t, 'spotS', v.spotS, { label: 'Spots you up close in', unit: 's', min: 1, max: 10, placeholder: '2' })
+        + numberField(t, 'farS', v.farS, { label: 'At its full range', unit: 's', min: 1, max: 30, placeholder: '8' })
         + '</div>'
-        + '<div class="dr-hint">Seen the whole time, that is how long it takes: a second at least. In between, the further away you are, the longer.</div>'
-        + switchField(t, 'sneak', v.sneak, { label: 'Sneaking hides you better', fallback: true, hint: 'Half the distance while you sneak (GTA\'s Ctrl walk)' })
-        + selectField(t, 'alert', alertOf(v), ALERTS, { label: 'A spotted player alerts', noEmpty: true })
+        + switchField(t, 'sneak', v.sneak, { label: 'Sneaking hides you better', fallback: true, hint: 'Half the range while sneaking' });
+    const alert = selectField(t, 'alert', alertOf(v), ALERTS, { label: 'A spotted player alerts', noEmpty: true })
         + alertHint(w, v)
-        + segField(t, 'react', v.react, REACTS, { label: 'Alerted, they', fallback: 'attack' })
-        + (v.react === 'look' ? '<div class="dr-hint">Come to look: they go where the player was seen, look round, then go back.</div>'
-            : v.react === 'card' ? '<div class="dr-hint">Only the card: nothing by themselves. A Guard Spots You card says what happens.</div>' : '');
+        + segField(t, 'react', v.react, REACTS, { label: 'Alerted, they', fallback: 'attack',
+            note: v.react === 'look' ? 'They look where you were seen, then go back' : v.react === 'card' ? 'A Guard Spots You card says what happens' : '' });
+    const who = (ALERTS.find(([k]) => k === alertOf(v)) || ALERTS[1])[1];
+    const what = (REACTS.find(([k]) => k === (v.react || 'attack')) || REACTS[0])[1];
+    return [
+        { key: 'sight', title: 'Sees players', lead: flat ? '' : lead, open: true, body,
+            sum: `${typeof v.range === 'number' ? v.range : 20} m · ${typeof v.cone === 'number' ? v.cone : 100}°` },
+        { key: 'alert', title: 'When it spots someone', body: alert, sum: `${who} · ${what.toLowerCase()}` },
+    ];
 }
 
 // (The fields of what a placed thing is, by kind, under their group's head: its group, things-data.js.)
@@ -2163,24 +2246,25 @@ export function carModels(w) {
 function carModelsGroup(ed, w) {
     const list = carModels(w);
     const tools = (ed.buttons || []).filter((b) => b.kinds.includes('vehicle'));
-    let html = '<div class="dr-hint">Each time the scenario makes it, one of these, by its chance. The world builder shows each in turn.</div>';
+    // Adding one, last as a list's add is: picked in the world builder's Vehicles (app.js builder.modelPick), or typed.
+    let add = '';
     if (list.length >= MAX_CAR_MODELS) {
-        html += `<div class="dr-hint">${MAX_CAR_MODELS} at most.</div>`;
+        add = `<div class="dr-why">${MAX_CAR_MODELS} at most</div>`;
     } else {
-        // Picking one in the world builder's Vehicles (app.js builder.modelPick), or typing its name.
         if (ed.modelPick && ed.modelPick === w.id) {
-            html += '<div class="dr-carmodel-pick"><b>Pick a vehicle in Vehicles</b><span>It joins the list instead of being placed.</span>'
+            add += '<div class="dr-carmodel-pick"><b>Pick a vehicle in Vehicles</b><span>It joins the list instead of being placed.</span>'
                 + `<button class="dr-btn" data-act="car-model-pick-end">Done</button></div>`;
         } else if (ed.inBuilder) {
-            html += `<button class="dr-add" data-act="car-model-pick" data-id="${e(w.id)}">${ICON.plus}Add a model from Vehicles</button>`;
+            add += `<button class="dr-add" data-act="car-model-pick" data-id="${e(w.id)}">${ICON.plus}Add a model from Vehicles</button>`;
         }
-        html += '<div class="dr-row dr-carmodel-add">'
-            + `<input class="dr-field dr-carmodel-input" type="text" maxlength="64" spellcheck="false" placeholder="or type its name: adder"`
-            + ` data-id="${e(w.id)}" aria-label="A model, by its name">`
+        add += '<div class="dr-row dr-carmodel-add">'
+            + `<input class="dr-field dr-carmodel-input" type="text" maxlength="64" spellcheck="false" placeholder="or its spawn name: adder"`
+            + ` data-id="${e(w.id)}" aria-label="A model, by its spawn name">`
             + `<button class="dr-btn" data-act="car-model-add" data-id="${e(w.id)}">Add</button></div>`;
     }
-    if (!list.length) return html + '<div class="dr-carmodels"><div class="dr-none">No models yet: add two or more</div></div>';
-    return html + '<div class="dr-carmodels">' + list.map((m, i) => {
+    add += '<div class="dr-line">One is picked each time, by its chance</div>';
+    if (!list.length) return '<div class="dr-carmodels"><div class="dr-none">No models yet: add two or more</div></div>' + add;
+    return '<div class="dr-carmodels">' + list.map((m, i) => {
         const pct = list.length === 1 ? 100 : m.chance;
         return `<div class="dr-carmodel">`
             + `<div class="dr-carmodel-head">${carArt(m.model)}`
@@ -2194,7 +2278,7 @@ function carModelsGroup(ed, w) {
                 + ` data-id="${e(w.id)}" data-button="${e(b.id)}" data-model="${e(m.model)}" title="${e(b.hint || `From ${b.owner}`)}">`
                 + `${toolIcon(b.icon)}${e(b.label)}</button>`).join('') + '</div>' : '')
             + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + add;
 }
 
 // ---- a placed thing's page in tabs (as the /whip panel's sections are) ----
@@ -2249,11 +2333,11 @@ const KEY_WHERE = [['world', 'Placed in the world'], ['ignition', 'In the igniti
 function carKeyGroup(ed, w) {
     const k = w.def.key && typeof w.def.key === 'object' ? w.def.key : {};
     const t = 'carkey:' + w.id, d = 'def:' + w.id;
-    let html = groupHead('Key settings') + switchField(t, 'exists', k.exists === true, { label: 'Key exists', fallback: false });
+    let html = switchField(t, 'exists', k.exists === true, { label: 'Key exists', fallback: false });
     const inside = k.exists === true && (k.where === 'ignition' || k.where === 'glovebox' || k.where === 'trunk');
     if (k.exists === true) {
-        html += selectField(t, 'where', k.where, KEY_WHERE, { label: 'Where the key is', none: '— pick where —' });
-        if (k.where === 'card') html += '<div class="dr-hint">Spawn Vehicle makes it without its key: a Give Vehicle Key card gives it, when and to whom the card says.</div>';
+        html += selectField(t, 'where', k.where, KEY_WHERE, { label: 'Where the key is', none: '— pick where —',
+            note: k.where === 'card' ? 'A Give Vehicle Key card gives it' : '' });
         if (k.where === 'world') {
             const spot = typeof k.spot === 'string' ? findWorld(ed.doc, k.spot) : null;
             const placed = spot && spot.def && spot.def.coords;
@@ -2269,7 +2353,7 @@ function carKeyGroup(ed, w) {
         ? switchField(d, 'lockedIn', w.def.lockedIn, { label: 'Locked', fallback: false })
         : switchField(d, 'locked', w.def.locked, { label: 'Locked', fallback: true });
     html += switchField(d, 'secure', w.def.secure, { label: 'Only its key opens it', fallback: false, hint: 'No lockpicking, no hotwiring' });
-    if (inside && w.def.lockedIn === true && w.def.secure === true) html += '<div class="dr-hint">Its key is inside it and only its key opens it: nobody can get in.</div>';
+    if (inside && w.def.lockedIn === true && w.def.secure === true) html += '<div class="dr-hint warn">Its key is inside it and only its key opens it: nobody can get in.</div>';
     return html;
 }
 
@@ -2279,12 +2363,6 @@ function carKeyGroup(ed, w) {
  *  by each card's own Within and Who until a look is picked for it. */
 const MARKER_LOOKS = [['circle', 'Circle'], ['square', 'Square'], ['garage', 'Garage bay']];
 const MARKER_ACTIVATE = [['one', 'Any player'], ['all', 'All players'], ['vehicle', 'A vehicle'], ['thing', 'A placed thing']];
-const MARKER_SAYS = {
-    one: 'Goes on when one of the scenario\'s players stands in it.',
-    all: 'Goes on when every one of the scenario\'s players is in it.',
-    vehicle: 'Goes on when one of the scenario\'s players drives a vehicle into it.',
-    thing: 'Goes on when that NPC or vehicle is in it.',
-};
 
 /** The spot a field's placed thing is, when it has a marker (a look whip draws); else null. Several (a list, a group as
  *  its members): the first, and only when every one is a marked spot; with any other the card's own field counts (for
@@ -2307,79 +2385,93 @@ function bySpotRow(lab, spot) {
     return `<div class="dr-row">${label(lab)}<div class="dr-where">Set by ${by}</div></div>`;
 }
 
-function markerGroup(ed, w) {
+/** A spot's page, as groups: its marker (look, size, symbol), what sets it off, and who sees it. */
+function markerGroups(ed, w) {
     const m = w.def.marker && typeof w.def.marker === 'object' ? w.def.marker : {};
     const t = 'marker:' + w.id;
     const look = MARKER_LOOKS.some(([v]) => v === m.look) ? m.look : null;
-    let html = groupHead('Marker') + segField(t, 'look', m.look, MARKER_LOOKS, { label: 'Looks like' });
+    let html = segField(t, 'look', m.look, MARKER_LOOKS, { label: 'Looks like' });
     // (A spot saved before every new spot was a circle: none lit, and it works as it did until a look is picked.)
-    if (!look) return html + '<div class="dr-hint">No marker yet: each card that waits here says how near, and who. Pick a look to give it one.</div>';
+    if (!look) {
+        return [{ key: 'marker', title: 'Marker', open: true, sum: 'None yet',
+            body: html + '<div class="dr-why">No marker yet: each card that waits here says how near, and who</div>' }];
+    }
     // A circle's or a square's symbol in its middle, as a garage bay has: none unless one is picked.
     const symbol = () => glyphField(ed, t, 'icon', m.icon, { label: 'Symbol', noneText: 'None', open: ed.glyphOpen === t + '|icon' });
+    const size = typeof m.w === 'number' ? m.w : 4;
     if (look === 'circle') {
         html += sliderField(t, 'w', m.w, { label: 'Across', min: 1, max: 30, step: 0.5, fallback: 4, unit: ' m' }) + symbol();
     } else if (look === 'square') {
         html += sliderField(t, 'w', m.w, { label: 'Width', min: 1, max: 30, step: 0.5, fallback: 4, unit: ' m' })
-            + sliderField(t, 'l', m.l, { label: 'Length', hint: 'along the way the spot faces', min: 1, max: 30, step: 0.5,
-                fallback: typeof m.w === 'number' ? m.w : 4, unit: ' m' })
+            + sliderField(t, 'l', m.l, { label: 'Length', note: 'Along the way the spot faces', min: 1, max: 30, step: 0.5,
+                fallback: size, unit: ' m' })
             + symbol();
     } else {
-        html += '<div class="dr-hint">The garages\' own bay, turned with the spot. A vehicle must stand square to it, either way round.</div>'
-            // The symbol in its middle: the garage unless another is picked (client/director_spots.lua draws it).
-            + glyphField(ed, t, 'icon', m.icon, { label: 'Symbol', fallback: 'garage', open: ed.glyphOpen === t + '|icon' });
+        // The symbol in its middle: the garage unless another is picked (client/director_spots.lua draws it).
+        html += glyphField(ed, t, 'icon', m.icon, { label: 'Symbol', fallback: 'garage', open: ed.glyphOpen === t + '|icon' })
+            + '<div class="dr-line">A vehicle must stand square to it, either way round</div>';
     }
     const fallback = look === 'garage' ? 'vehicle' : 'one';
     const act = MARKER_ACTIVATE.some(([v]) => v === m.activate) ? m.activate : fallback;
-    // Drawn in the world builder while you build (app.js builderExtras), and seen by the run's players: each its own.
-    html += switchField(t, 'editor', m.editor, { label: 'Shown in the world builder', fallback: true, hint: 'Off: hidden while you build. It still works' })
-        + switchField(t, 'shown', m.shown, { label: 'Shown to the scenario\'s players', fallback: true, hint: 'While a card waits here. Off: it works unseen' })
-        + segField(t, 'activate', m.activate, MARKER_ACTIVATE, { label: 'Set off by', fallback });
+    let off = segField(t, 'activate', m.activate, MARKER_ACTIVATE, { label: 'Set off by', fallback });
     if (act === 'thing') {
         const things = worldOptions(ed).filter(([id]) => { const o = findWorld(ed.doc, id); return o && (o.kind === 'npc' || o.kind === 'vehicle'); });
-        html += selectField(t, 'thing', m.thing, things, { label: 'Which', none: '— an NPC or a vehicle —' });
+        off += selectField(t, 'thing', m.thing, things, { label: 'Which', none: '— an NPC or a vehicle —' });
     }
     if (act === 'vehicle' || act === 'thing') {
-        html += switchField(t, 'still', m.still, { label: 'Stopped in it', fallback: true, hint: 'A vehicle must stand still: parked' });
+        off += switchField(t, 'still', m.still, { label: 'Stopped in it', fallback: true, hint: 'Parked, not passing through' });
     }
-    return html + `<div class="dr-hint">${e(MARKER_SAYS[act])} Deliver the Vehicle, Vehicle Delivered and Bring Item To take only its shape.</div>`;
+    // Drawn in the world builder while you build (app.js builderExtras), and seen by the run's players: each its own.
+    const seen = switchField(t, 'editor', m.editor, { label: 'Shown in the world builder', fallback: true, hint: 'Off: hidden while you build, still works' })
+        + switchField(t, 'shown', m.shown, { label: 'Shown to the scenario\'s players', fallback: true, hint: 'While a card waits here' });
+    const lookText = (MARKER_LOOKS.find(([v]) => v === look) || MARKER_LOOKS[0])[1];
+    const actText = (MARKER_ACTIVATE.find(([v]) => v === act) || MARKER_ACTIVATE[0])[1];
+    const still = (act === 'vehicle' || act === 'thing') && m.still !== false;
+    return [
+        { key: 'marker', title: 'Marker', sum: look === 'garage' ? lookText : `${lookText} · ${size} m`, body: html },
+        { key: 'activate', title: 'When it goes on', sum: actText + (still ? ', stopped' : ''), body: off },
+        { key: 'seen', title: 'Who sees it',
+            sum: [m.editor !== false ? 'builder' : '', m.shown !== false ? 'players' : ''].filter(Boolean).join(' · ') || 'Hidden', body: seen },
+    ];
 }
 
 /** AN INTERACTION POINT'S PROMPT (Wait for Press puts it up: server/director/nodes_heist.lua promptSpec), under its name
  *  in General Setup: how it looks when it is the one E acts on, its Interaction Text and icon. Then its look and range: its size,
  *  how far it is seen and pressed from, facing the player or locked as placed (leaning back), gone once pressed. Its
  *  defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
-function promptGroup(ed, w) {
+function promptGroups(ed, w) {
     const p = w.def;
     const t = 'def:' + w.id;
     const all = glyphTable();
     const disc = typeof p.icon === 'string' && all[p.icon] ? all[p.icon] : '<b>E</b>';
     const text = typeof p.text === 'string' && p.text.trim() ? p.text : 'Use';
     const flat = p.billboard === false;
-    return '<div class="dr-preview dr-preview-prompt">'
-        + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
-        + textField(t, 'text', p.text, { label: 'Interaction Text', max: 40, placeholder: 'Use' })
-        + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' })
-        + groupHead('Look and Range')
-        + sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
-        + sliderField(t, 'see', p.see, { label: 'Seen from', min: 1, max: 100, step: 1, fallback: 5, unit: ' m' })
-        + sliderField(t, 'reach', p.reach, { label: 'Pressed from', min: 0.5, max: 10, step: 0.5, fallback: 2, unit: ' m' })
-        + switchField(t, 'billboard', p.billboard, { label: 'Faces the player', fallback: true,
-            hint: 'If enabled, the interaction prompt will always attempt to face the player. If disabled, the prompt stays locked in position, giving a 3D effect. It is recommended to leave it disabled if placed on an object or vehicle.' })
-        + (flat ? sliderField(t, 'tilt', p.tilt, { label: 'Leans back', hint: '90: lying face up', min: -90, max: 90, step: 5, fallback: 0, unit: '°' }) : '')
-        + switchField(t, 'once', p.once, { label: 'Gone once pressed', fallback: false,
-            hint: 'Once activated, the prompt is removed from the world until the next scenario run.' });
+    const num = (v, d) => (typeof v === 'number' ? v : d);
+    return [
+        { key: 'prompt', title: 'Prompt', sum: text, body: '<div class="dr-preview dr-preview-prompt">'
+            + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
+            + textField(t, 'text', p.text, { label: 'Interaction Text', max: 40, placeholder: 'Use' })
+            + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' }) },
+        { key: 'range', title: 'Look and Range', sum: `${num(p.size, 1)}× · seen ${num(p.see, 5)} m · pressed ${num(p.reach, 2)} m`,
+            body: sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
+                + sliderField(t, 'see', p.see, { label: 'Seen from', min: 1, max: 100, step: 1, fallback: 5, unit: ' m' })
+                + sliderField(t, 'reach', p.reach, { label: 'Pressed from', min: 0.5, max: 10, step: 0.5, fallback: 2, unit: ' m' }) },
+        { key: 'facing', title: 'Facing', sum: (flat ? 'Fixed' : 'Faces the player') + (p.once === true ? ' · gone once pressed' : ''),
+            body: switchField(t, 'billboard', p.billboard, { label: 'Faces the player', fallback: true, hint: 'Off: fixed in place, like a sign' })
+                + (flat ? sliderField(t, 'tilt', p.tilt, { label: 'Leans back', note: '90: lying face up', min: -90, max: 90, step: 5, fallback: 0, unit: '°' }) : '')
+                + switchField(t, 'once', p.once, { label: 'Gone once pressed', fallback: false, hint: 'Until the next run' }) },
+    ];
 }
 
 // (What Spawn Logic's Always present calls a thing of each kind: its spawn, things-data.js.)
 
-/** Other resources' buttons for this kind of thing (client/director_buttons.lua), under their head: each runs that
- *  resource's own code on the thing, and may keep data of its own on it. */
+/** Other resources' buttons for this kind of thing (client/director_buttons.lua), for its General tab's toolbar: each
+ *  runs that resource's own code on the thing, and may keep data of its own on it. */
 function thingButtons(ed, w) {
     const list = (ed.buttons || []).filter((b) => b.kinds.includes(w.kind) && b.where !== 'bubble');
-    if (!list.length) return '';
-    return groupHead('Tools') + '<div class="dr-btns">' + list.map((b) => `<button class="dr-btn dr-btn-tool" data-act="thing-button"`
-        + ` data-id="${e(w.id)}" data-button="${e(b.id)}" title="${e(b.hint || `From ${b.owner}`)}">`
-        + `${toolIcon(b.icon)}${e(b.label)}</button>`).join('') + '</div>';
+    return list.map((b) => `<button class="dr-btn dr-btn-tool" data-act="thing-button"`
+        + ` data-id="${e(w.id)}" data-button="${e(b.id)}" aria-label="${e(b.label + (b.hint ? ': ' + b.hint : ''))}">`
+        + `${toolIcon(b.icon)}${e(b.label)}</button>`).join('');
 }
 
 /** A button's icon by its key: whip's interaction icons (js/glyphs.js, as AddAction's), else the furnisher's. */
@@ -2389,151 +2481,283 @@ function toolIcon(key) {
     return (whip && whip[key]) || GLYPHS[key] || '';
 }
 
-/** A placed thing's page (over the World list): who or what it is, how it behaves, where it is; for an NPC, a car
- *  and a prop, in tabs. */
-function worldPage(ed, w) {
-    const i = worldInfo(ed, w);
-    const uses = usesOfWorld(ed.doc, ed.cards, w.id).length;
-    // Its name and picture, with nothing beside them to squeeze the name; its pills (Always present, Not placed, Needs
-    // work) under them.
-    // In the world builder, Change model is the General tab's last row, under its own fields (furnisher.js startRemodel:
-    // Place opens on its list, the tile pressed is its model). Not a Vehicle pool's: its models are its page's.
-    const remodel = ed.inBuilder && (w.kind === 'npc' || w.kind === 'prop' || (w.kind === 'vehicle' && !w.def.random))
-        ? `<div class="dr-btns"><button class="dr-btn" data-act="thing-remodel" data-id="${e(w.id)}" title="Another model for it, picked from Place; everything else it has stays">Change model</button></div>`
-        : '';
-    // (A Vehicle pool's cars, side by side, in a row of their own over its name.)
-    const pool = w.kind === 'vehicle' && w.def.random && carModels(w).length > 0;
-    let html = backRow(ed, 'world-back', 'world')
-        + (pool ? `<div class="dr-pool-row">${poolArt(w)}</div>` : '')
-        + `<div class="dr-page-head">${pool ? '' : worldArt(w)}<div class="dr-item-main"><b>${e(w.label || w.id)}</b></div></div>`
-        + (i.hasPills ? `<div class="dr-page-sub">${i.pills}</div>` : '')
-        + problemsHtml(i.mine, 'world:' + w.id);
-    const tabs = tabsOf(ed, w);
-    const cur = tabs && tabs.some(([k]) => k === ed.thingTab) ? ed.thingTab : 'general';
-    if (tabs) html += thingTabs(ed, w, tabs, cur, i.mine);
-    if (cur === 'look') return html + outfitGroup(ed, w);
-    if (cur === 'sight') return html + visionGroup(ed, w);
-    if (cur === 'takes') return html + takesGroup(ed, w) + ridersGroup(ed, w);
-    if (cur === 'tasks') return html + tasksGroup(ed, w, true);
-    html += generalFields(ed, w, i);
-    // Change model, last of the General tab's own rows (Tools, below, is other resources').
-    html += remodel;
-    // (Takes and tasks are tabs of their own: tabsOf. A page with no tabs has neither.)
-    html += thingButtons(ed, w);
-    // (In the world builder it is placed where it stands, and removed with the selection's Remove.)
-    if (ed.inBuilder) return html;
-    return html + groupHead('Place')
-        + `<div class="dr-row"><div class="dr-where${i.placed ? '' : ' none'}">${e(i.placed || 'Not placed yet')}</div></div>`
-        // In the world builder, selected there (or put down, if it is not placed yet; a door is picked).
-        + `<div class="dr-btns"><button class="dr-btn primary" data-act="build" data-id="${e(w.id)}" title="The world builder, with this one selected">${i.placed ? 'Show in the world' : 'Place in the world'}</button>`
-        + `<button class="dr-btn danger" data-act="remove-world" data-id="${e(w.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`;
+// ---- a placed thing's page: one layout for every kind (the World tab's page, and the world builder's Configure) ----
+//
+// Its head: its picture, its name (typed in place: there is no Name field), what it is, and its Hints switch. Then its
+// tabs, ONE toolbar of the page's buttons (the tab's own first: Play Tasks, Random; then the thing's own: Show in the
+// world, Change model, other resources' tools, Remove), then its groups. Each group folds to its head and a one-line
+// summary: the first is open, and a fold is remembered per kind on this PC; a tab's own list (its tasks, its
+// recordings) has no head. A control that needs width sits under its label, a switch on its label's line. A hint is
+// one short line under its control (.dr-line, and a switch's .dr-sw-hint), hidden by the Hints switch; why a control is
+// off or empty (.dr-why) always shows. A list's own add stays at its end, and an open item's Move up / Move down /
+// Remove on its own line (itemTools); the item opens with its head's own button (itemHead).
+
+const FOLDS_KEY = 'whip_dr_folds';
+const HINTS_KEY = 'whip_dr_hints';
+const PEN = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 2);
+
+/** Which of a thing's groups are open, by kind and group ('npc:combat'), as this PC last left them. */
+function folds(ed) {
+    if (!ed.folds) {
+        try { ed.folds = JSON.parse(localStorage.getItem(FOLDS_KEY) || '{}') || {}; } catch (err) { ed.folds = {}; }
+    }
+    return ed.folds;
 }
 
-/** A placed thing's General tab: its name, Spawn Logic and its kind's own fields. */
-function generalFields(ed, w, i) {
+/** A group folded or opened (app.js fold), remembered on this PC (for this session only when storage is refused). */
+export function setFold(ed, id, open) {
+    folds(ed)[id] = open;
+    try { localStorage.setItem(FOLDS_KEY, JSON.stringify(ed.folds)); } catch (err) { /* (kept in ed.folds) */ }
+}
+
+/** Are the things' hints hidden (their head's Hints switch), on this PC. */
+export function hintsHidden(ed) {
+    if (ed.hintsOff === undefined) {
+        try { ed.hintsOff = localStorage.getItem(HINTS_KEY) === 'off'; } catch (err) { ed.hintsOff = false; }
+    }
+    return ed.hintsOff;
+}
+export function setHintsHidden(ed, off) {
+    ed.hintsOff = off;
+    try { localStorage.setItem(HINTS_KEY, off ? 'off' : 'on'); } catch (err) { /* (kept in ed.hintsOff) */ }
+}
+
+/** A thing's groups ({ key, title, sum, body, lead?, open?, force?, bare? }) as its page draws them, each folding:
+ *  `open` makes a group open until folded (the first always is), `force` keeps it open (an item in it is open), `lead`
+ *  is a switch of its own in its head beside the fold's button (its summary still said). `bare`: a tab's own list (its
+ *  tasks, its recordings), drawn with no head: the tab names it. One group alone has no head. `flat` (several
+ *  selected: mergePages keeps fields only): a plain head over each group's rows. */
+function groupsHtml(ed, w, groups, flat) {
+    const list = groups.filter((g) => g && g.body);
+    if (flat) return list.map((g) => groupHead(g.title) + g.body).join('');
+    if (list.length === 1 && !list[0].lead) return `<div class="dr-solo">${list[0].body}</div>`;
+    return list.map((g, n) => {
+        if (g.bare) return `<div class="dr-solo">${g.body}</div>`;
+        const id = `${w.kind}:${g.key}`;
+        const saved = folds(ed)[id];
+        const open = g.force === true || (saved === undefined ? n === 0 || g.open === true : saved === true);
+        // (Held open for an open item, `data-held`: folding it shuts that item too, app.js 'fold'.)
+        return `<section class="dr-fold${open ? ' open' : ''}"${g.force === true ? ' data-held="1"' : ''}>`
+            + `<div class="dr-fold-h"><button class="dr-fold-t" type="button" data-act="fold" data-fold="${e(id)}" aria-expanded="${open}">`
+            + `<svg class="dr-fold-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATH.forward}</svg>`
+            + `<b>${e(g.title)}</b><span class="dr-fold-sum">${e(g.sum || '')}</span></button>${g.lead || ''}</div>`
+            + `<div class="dr-fold-b">${g.body}</div></section>`;
+    }).join('');
+}
+
+/** What a thing is made from, for its head's line under its name: its model, how many points or models, its item. */
+function thingModel(ed, w) {
+    if (w.kind === 'vehicle' && w.def.random) return plural(carModels(w).length, 'model');
+    if (w.kind === 'route') return plural(routePoints(w).length, 'point');
+    if (w.kind === 'groundItem') {
+        if (typeof w.def.keyOf === 'string') { const v = findWorld(ed.doc, w.def.keyOf); return 'the key of ' + (v ? v.label || v.id : w.def.keyOf); }
+        return typeof w.def.item === 'string' ? w.def.item : '';
+    }
+    if (w.kind === 'prop' && (w.def.anim || w.def.weapon)) return '';
+    // (A door's model is the number the game knows it by: picked off the door, never typed.)
+    if (w.kind === 'door') return typeof w.def.model === 'number' ? 'model ' + w.def.model : '';
+    return typeof w.def.model === 'string' ? w.def.model : '';
+}
+
+/** A thing's head: its picture, its name typed in place across the head's width (its row's label for the pad's
+ *  keyboard, not shown), then what it is with its Hints switch at that line's end (true hints only: the reasons a
+ *  control is off, .dr-why, always show). */
+function thingHead(ed, w, i) {
+    const name = w.label || '';
+    const sub = [i.kindText, thingModel(ed, w)].filter(Boolean).join(' · ');
+    const meta = w.kind === 'route' ? routeWalkers(ed, w) : '';
+    const off = hintsHidden(ed);
+    return `<div class="dr-page-head dr-thing-head">${worldArt(w)}<div class="dr-thing-id">`
+        + '<div class="dr-row dr-name"><div class="dr-label">Name</div>'
+        + `<span class="dr-name-box"><span class="dr-name-sz" aria-hidden="true">${e(name || w.id)}</span>`
+        + `<input class="dr-name-in" type="text" size="1" value="${e(name)}" placeholder="${e(w.id)}" maxlength="60" spellcheck="false"`
+        + ` data-t="world:${e(w.id)}" data-k="label" data-f="text" aria-label="Name"></span>${PEN}</div>`
+        + `<div class="dr-thing-line"><span class="dr-thing-sub">${e(sub)}</span>`
+        + `<button class="dr-hints-btn" type="button" role="switch" data-act="hints" aria-checked="${!off}">`
+        + `Hints<span class="dr-switch${off ? '' : ' on'}"></span></button></div>`
+        + `${meta ? `<span class="dr-thing-sub">${e(meta)}</span>` : ''}</div></div>`;
+}
+
+/** The page's ONE toolbar, under its tabs: the tab's own buttons first, then the thing's own. In the world builder it
+ *  is placed where it stands and removed with the selection's Remove; Change model is there (furnisher.js
+ *  startRemodel: Place opens on its list, the tile pressed is its model; not a Vehicle pool's, whose models are its
+ *  page's, an animated prop's, its animation's, or a Remote Control Firearm's, its Gun's). */
+function toolbar(ed, w, cur, i) {
+    let html = cur === 'tasks' ? playButton(ed, w) : cur === 'look' ? outfitButtons(ed, w) : '';
+    if (!ed.inBuilder) {
+        // (Selected there, or put down if it is not placed yet; a door is picked.)
+        html += `<button class="dr-btn${html ? '' : ' primary'}" data-act="build" data-id="${e(w.id)}">${i.placed ? 'Show in the world' : 'Place in the world'}</button>`;
+    } else if (w.kind === 'npc' || (w.kind === 'prop' && !w.def.anim && !w.def.weapon) || (w.kind === 'vehicle' && !w.def.random)) {
+        html += `<button class="dr-btn" data-act="thing-remodel" data-id="${e(w.id)}" aria-label="Change model: another one picked from Place, everything else kept">Change model</button>`;
+    }
+    html += thingButtons(ed, w);
+    if (!ed.inBuilder) {
+        const uses = usesOfWorld(ed.doc, ed.cards, w.id).length;
+        html += `<button class="dr-btn danger" data-act="remove-world" data-id="${e(w.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button>`;
+    }
+    return html ? `<div class="dr-tools">${html}</div>` : '';
+}
+
+/** A placed thing's page (over the World list, or the world builder's Configure): its head, its tabs (an NPC's, a
+ *  vehicle's and a prop's), its toolbar and its groups. */
+function worldPage(ed, w) {
+    const i = worldInfo(ed, w);
+    const tabs = tabsOf(ed, w);
+    const cur = tabs && tabs.some(([k]) => k === ed.thingTab) ? ed.thingTab : 'general';
+    const groups = cur === 'look' ? outfitGroups(ed, w) : cur === 'sight' ? visionGroups(ed, w) : cur === 'takes' ? takesGroups(ed, w)
+        : cur === 'tasks' ? taskGroups(ed, w) : generalGroups(ed, w, i);
+    return `<div class="dr-thing${hintsHidden(ed) ? ' hints-off' : ''}">`
+        + backRow(ed, 'world-back', 'world') + thingHead(ed, w, i)
+        + (i.hasPills ? `<div class="dr-page-sub">${i.pills}</div>` : '')
+        + problemsHtml(i.mine, 'world:' + w.id)
+        + (tabs ? thingTabs(ed, w, tabs, cur, i.mine) : '')
+        + toolbar(ed, w, cur, i)
+        + groupsHtml(ed, w, groups) + '</div>';
+}
+
+/** A placed thing's General tab, as groups: its kind's own first, Spawning (when it exists, and its group) last. What it
+ *  is and where come from the world builder (the furnisher): picked from its tabs or by name, moved and turned with its
+ *  markers. Nothing about placing is typed here, and its name is its head's. */
+function generalGroups(ed, w, i) {
     const t = 'world:' + w.id, d = 'def:' + w.id, c = 'cond:' + w.id;
     const cond = w.def.conditions || {};
-    // WHAT IT IS AND WHERE come from the world builder (the furnisher): picked from its
-    // tabs or by name, moved and turned with its markers. Nothing about placing is typed here.
-    const picked =(what, v, none) => `<div class="dr-row">${label(what, 'picked in the world builder')}<div class="dr-where${v ? '' : ' none'}">${e(v || none)}</div></div>`;
-    let html = '';
-    // (Its name only: its id is the Director's own, which cards keep it by. No head over it but an NPC's Who: a Name
-    // head over a Name field says it twice.)
-    // (An interaction point's name heads its General Setup: its prompt's look and words follow, promptGroup.)
-    html += (w.kind === 'npc' ? groupHead('Who') : w.kind === 'prompt' ? groupHead('General Setup') : '')
-        + textField(t, 'label', w.label, { label: 'Name', max: 60 })
-        // A spot is only a place (for a blip, a waypoint, a drop-off): nothing exists there to make.
-        // A car, a door and a container are always the run's (see worldInfo).
-        + (i.runOnly ? '' : segField(t, 'layer', w.layer, [['run', 'Only activates via card'], ['standing', 'Always present']],
-            { label: 'Spawn Logic', fallback: 'run' })
-            + (w.layer === 'standing'
-                ? `<div class="dr-hint">This ${thingIs(w.kind, 'spawn') || 'thing'} will exist at all times, regardless of active players.</div>` : ''));
-    if (w.kind === 'spot') html += markerGroup(ed, w);
-    if (w.kind === 'prompt') html += promptGroup(ed, w);
+    const picked = (what, v, none, note, why) => `<div class="dr-row">${label(what)}<div class="dr-where${v ? '' : ' none'}">${e(v || none)}</div>${noteHtml({ note, why })}</div>`;
+    const groupName = typeof w.def.group === 'string' ? w.def.group.trim() : '';
+    // Spawning: when it exists (a spot, a route and the run's own kinds have no choice: worldInfo runOnly), and its group
+    // (an NPC's: a guard's Eye sight alerts its group, server/director/guards.lua; a prop's: Show Prop brings a group in).
+    const spawning = (groupField) => {
+        if (i.runOnly && !groupField) return null;
+        const standing = w.layer === 'standing';
+        const body = (i.runOnly ? '' : segField(t, 'layer', w.layer, [['run', 'Via a card'], ['standing', 'Always present']],
+            { label: 'Spawn Logic', fallback: 'run', note: standing ? 'There at all times, players or not' : '' })) + (groupField || '');
+        return { key: 'spawn', title: 'Spawning', body,
+            sum: (standing ? 'Always present' : 'Via a card') + (groupField && groupName ? ` · group ${groupName}` : '') };
+    };
+    if (w.kind === 'spot') return markerGroups(ed, w);
+    if (w.kind === 'prompt') return promptGroups(ed, w);
+    if (w.kind === 'route') return routeGroups(ed, w);
     if (w.kind === 'npc') {
-        // (Who it is, a lore character, and its ped are picked in the world builder's NPCs: said in the page's head. Its
-        // Group, as a prop's: a guard's Eye sight alerts its group, server/director/guards.lua.)
-        html += textField(d, 'group', w.def.group, { label: 'Group', max: 40, placeholder: 'none',
-                hint: 'NPCs with the same group: a guard\'s Eye sight can alert them together' })
-            + groupHead('Behaviour')
-            + segField(d, 'behaviour', w.def.behaviour, BEHAVIOURS, { label: 'Idle', fallback: 'stand' })
-            + switchField(c, 'invincible', cond.invincible, { label: 'Cannot be hurt', fallback: false })
-            // (One whose tasks walk a route moves, whatever this says: server/director/routes.lua npcDef.)
-            + (walksRoute(w) ? '' : switchField(c, 'canMove', cond.canMove, { label: 'Can move', fallback: true }))
-            // (Off unless set, as server/npcs.lua makes it: an NPC only reacts once this is switched on.)
-            + switchField(c, 'reacts', cond.reacts, { label: 'Reacts to danger', fallback: false })
-            + switchField(d, 'fightBack', w.def.fightBack, { label: 'Fights back', fallback: false })
-            + '<div class="dr-pair narrow">'
-            // A weapon this game has, GTA's or one another resource adds (an NPC carries the gun, never a whip item).
-            + (ed.weapons && ed.weapons.length
-                ? selectField(d, 'weapon', weaponValue(ed, w.def.weapon), ed.weapons.map((x) => [x.name, weaponText(x)]),
-                    { label: 'Weapon', none: '— no weapon —' })
-                : textField(d, 'weapon', weaponValue(ed, w.def.weapon), { label: 'Weapon', max: 64, placeholder: 'none, or WEAPON_PISTOL' }))
-            + numberField(d, 'armour', w.def.armour, { label: 'Armour', min: 0, max: 100, placeholder: '0' })
-            + '</div>';
-    } else if (w.kind === 'route') {
-        html += routeGroups(ed, w);
-    } else if (thingIs(w.kind, 'group')) {
-        // (A car's fields have no head of their own: a Vehicle pool's models first, then its plate, then Key settings.)
-        if (w.kind !== 'vehicle') html += groupHead(thingIs(w.kind, 'group'));
-        if (w.kind === 'groundItem' && typeof w.def.keyOf !== 'string') {
-            html += itemField(d, 'item', w.def.item, { label: 'Item' })
-                + numberField(d, 'amount', w.def.amount, { label: 'How many', min: 1, max: 1000, placeholder: '1' });
-        } else if (w.kind === 'vehicle') {
-            html += (w.def.random ? carModelsGroup(ed, w) : '')
-                + textField(d, 'plate', w.def.plate, { label: 'Plate', max: 8, placeholder: 'random', hint: 'empty: a new one each time' })
-                + towField(ed, w, d)
-                // (Each player's own game, while they stand on it: client/director_standon.lua; an NPC on it, its owner's:
-                // client/npcs.lua ride.)
-                + switchField(d, 'standOn', w.def.standOn, { label: 'Players and NPCs can stand on it while it moves',
-                    hint: 'Most vehicles throw you off once they move (trucks and trailers do not). A very sharp turn can still slide a player off' })
-                + carKeyGroup(ed, w);
-        } else if (w.kind === 'groundItem' && typeof w.def.keyOf === 'string') {
-            // A car's key spot (its Key settings, Placed in the world): the key of that car, made there with it.
-            const car = findWorld(ed.doc, w.def.keyOf);
-            html += `<div class="dr-hint">The key of <b>${e(car ? car.label || car.id : w.def.keyOf)}</b>: Spawn Vehicle puts it here when it makes the vehicle.</div>`;
-        } else if (w.kind === 'door') {
-            // Picked off the door itself (the world builder's More > Door, then a click on it). Any door
-            // works, saved in the Door Editor or not.
-            html += picked('Door', typeof w.def.model === 'number' ? 'model ' + w.def.model : null, 'Not picked yet');
-        } else if (w.kind === 'prop' && w.def.weapon) {
-            // A Remote Control Firearm: a prop that is a gun (the builder's More: a rifle until its Gun is changed here), fired
-            // by Fire Weapon. Its gun (its model follows: writeField), and what it is on: where it sits on it is where it
-            // was placed beside it in the world builder.
-            // (`gun`: a firearm with a world model, client/director.lua weapons(): nothing thrown or melee.)
-            const guns = (ed.weapons || []).filter((x) => x.gun);
-            const onto = (ed.doc.world || []).filter((o) => o.id !== w.id && (o.kind === 'vehicle' || o.kind === 'npc' || o.kind === 'prop'))
-                .map((o) => [o.id, `${o.label || o.id} (${o.kind === 'vehicle' ? 'vehicle' : o.kind === 'npc' ? 'NPC' : 'prop'})`]);
-            const at = w.def.attach && typeof w.def.attach.to === 'string' ? w.def.attach.to : '';
-            html += (guns.length
+        // (Who it is, a lore character, and its ped are picked in the world builder's NPCs: said in the page's head.)
+        const behaviour = (BEHAVIOURS.find(([k]) => k === (w.def.behaviour || 'stand')) || BEHAVIOURS[0])[1];
+        const wv = weaponValue(ed, w.def.weapon);
+        const wdef = (ed.weapons || []).find((x) => x.name === wv);
+        return [
+            // (Its Group is here, with how it acts: a guard's Eye sight alerts its group, server/director/guards.lua.)
+            { key: 'behaviour', title: 'Behaviour',
+                sum: [behaviour, cond.invincible === true ? 'cannot be hurt' : '', w.def.fightBack === true ? 'fights back' : '',
+                    groupName ? `group ${groupName}` : ''].filter(Boolean).join(' · '),
+                body: segField(d, 'behaviour', w.def.behaviour, BEHAVIOURS, { label: 'Idle', fallback: 'stand' })
+                    + switchField(c, 'invincible', cond.invincible, { label: 'Cannot be hurt', fallback: false })
+                    // (One whose tasks walk a route moves, whatever this says: server/director/routes.lua npcDef.)
+                    + (walksRoute(w) ? '' : switchField(c, 'canMove', cond.canMove, { label: 'Can move', fallback: true }))
+                    // (Off unless set, as server/npcs.lua makes it: an NPC only reacts once this is switched on.)
+                    + switchField(c, 'reacts', cond.reacts, { label: 'Reacts to danger', fallback: false })
+                    + switchField(d, 'fightBack', w.def.fightBack, { label: 'Fights back', fallback: false })
+                    + textField(d, 'group', w.def.group, { label: 'Group', max: 40, placeholder: 'None', note: 'Guards in one group alert each other' }) },
+            { key: 'combat', title: 'Combat', sum: `${wdef ? wdef.label : wv || 'No weapon'} · ${typeof w.def.armour === 'number' ? w.def.armour : 0} armour`,
+                body: '<div class="dr-pair narrow">'
+                    // A weapon this game has, GTA's or one another resource adds (an NPC carries the gun, never a whip item).
+                    + (ed.weapons && ed.weapons.length
+                        ? selectField(d, 'weapon', wv, ed.weapons.map((x) => [x.name, weaponText(x)]), { label: 'Weapon', none: '— no weapon —' })
+                        : textField(d, 'weapon', wv, { label: 'Weapon', max: 64, placeholder: 'none, or WEAPON_PISTOL' }))
+                    + numberField(d, 'armour', w.def.armour, { label: 'Armour', min: 0, max: 100, placeholder: '0' })
+                    + '</div>' },
+            spawning(),
+        ];
+    }
+    if (w.kind === 'vehicle') {
+        const k = w.def.key && typeof w.def.key === 'object' ? w.def.key : {};
+        const inside = k.exists === true && (k.where === 'ignition' || k.where === 'glovebox' || k.where === 'trunk');
+        const locked = inside ? w.def.lockedIn === true : w.def.locked !== false;
+        const where = k.exists === true ? ((KEY_WHERE.find(([v]) => v === k.where) || [0, 'Somewhere'])[1]) : 'No key';
+        const models = carModels(w);
+        return [
+            w.def.random ? { key: 'models', title: 'Models', body: carModelsGroup(ed, w),
+                sum: models.length ? models.map((m) => `${m.model} ${models.length === 1 ? 100 : m.chance}%`).join(' · ') : 'None yet' } : null,
+            { key: 'vehicle', title: 'On the road', sum: w.def.plate ? `Plate ${w.def.plate}` : 'Random plate',
+                body: textField(d, 'plate', w.def.plate, { label: 'Plate', max: 8, placeholder: 'Random', note: 'Empty: a new one each time' })
+                    + towField(ed, w, d)
+                    // (Each player's own game, while they stand on it: client/director_standon.lua; an NPC on it, its
+                    // owner's: client/npcs.lua ride.)
+                    + switchField(d, 'standOn', w.def.standOn, { label: 'Can be stood on while it moves',
+                        hint: 'Players and NPCs. Most vehicles throw you off' }) },
+            { key: 'key', title: 'Key settings', sum: where + (locked ? ' · locked' : ''), body: carKeyGroup(ed, w) },
+        ];
+    }
+    if (w.kind === 'groundItem' && typeof w.def.keyOf === 'string') {
+        // A vehicle's key spot (its Key settings, Placed in the world): the key of that vehicle, made there with it.
+        const v = findWorld(ed.doc, w.def.keyOf);
+        // (What makes it, said always: it is what the page is for, not a hint.)
+        return [{ key: 'key', title: 'Key', body: picked('The key of', v ? v.label || v.id : w.def.keyOf, '', '', 'Spawn Vehicle puts it here') }];
+    }
+    if (w.kind === 'groundItem') {
+        return [
+            { key: 'item', title: 'Contents', sum: `${w.def.item || 'None yet'} × ${typeof w.def.amount === 'number' ? w.def.amount : 1}`,
+                body: itemField(d, 'item', w.def.item, { label: 'Item' })
+                    + numberField(d, 'amount', w.def.amount, { label: 'How many', min: 1, max: 1000, placeholder: '1' }) },
+            spawning(),
+        ];
+    }
+    if (w.kind === 'door') {
+        // Picked off the door itself (the world builder's More > Door, then a click on it). Any door works, saved in the
+        // Door Editor or not.
+        const picks = typeof w.def.model === 'number';
+        // (Its model is on its head's line, as every thing's is.)
+        return [{ key: 'door', title: 'Door', body: picked('Door', picks ? 'Picked in the world' : null, 'Not picked yet') }];
+    }
+    if (w.kind === 'container') {
+        return [{ key: 'container', title: 'Container', body: '<div class="dr-pair">'
+            + numberField(d, 'slots', w.def.slots, { label: 'Slots', min: 1, max: 100, placeholder: '10' })
+            + numberField(d, 'maxWeight', w.def.maxWeight, { label: 'Holds', unit: 'kg', min: 1, max: 10000, placeholder: '100' })
+            + '</div>'
+            + textField(d, 'prop', w.def.prop, { label: 'Prop', max: 64, placeholder: 'None: only a prompt', note: 'Empty for a room with its own safe' }) }];
+    }
+    if (w.kind === 'prop' && w.def.weapon) {
+        // A Remote Control Firearm: a prop that is a gun (the builder's More: a rifle until its Gun is changed here), fired
+        // by Fire Weapon. Its gun (its model follows: writeField), and what it is on: where it sits on it is where it was
+        // placed beside it in the world builder.
+        // (`gun`: a firearm with a world model, client/director.lua weapons(): nothing thrown or melee.)
+        const guns = (ed.weapons || []).filter((x) => x.gun);
+        const onto = (ed.doc.world || []).filter((o) => o.id !== w.id && (o.kind === 'vehicle' || o.kind === 'npc' || o.kind === 'prop'))
+            .map((o) => [o.id, `${o.label || o.id} (${o.kind === 'vehicle' ? 'vehicle' : o.kind === 'npc' ? 'NPC' : 'prop'})`]);
+        const at = w.def.attach && typeof w.def.attach.to === 'string' ? w.def.attach.to : '';
+        const gun = guns.find((x) => x.name === weaponValue(ed, w.def.weapon));
+        const on = at && findWorld(ed.doc, at);
+        return [
+            { key: 'gun', title: 'Gun and mount', sum: `${gun ? gun.label : w.def.weapon}${on ? ' · on ' + (on.label || on.id) : ''}`,
+                body: (guns.length
                     ? selectField(d, 'weapon', weaponValue(ed, w.def.weapon), guns.map((x) => [x.name, weaponText(x)]), { label: 'Gun', noEmpty: true })
                     : picked('Gun', w.def.weapon, 'none'))
-                + selectField('attach:' + w.id, 'to', at, onto, { label: 'Attached to', none: 'nothing: it stays where it is placed',
-                    hint: 'a vehicle, an NPC or a prop: it rides on it, sitting where you placed it beside it' })
-                + '<div class="dr-hint">Selected in the world builder, a red line shows where it fires. Fire Weapon fires it.</div>';
-        } else if (w.kind === 'prop') {
-            const still = propStillWhy(w);
-            // (An animated prop, from the world builder's More: its animation, its model and parts that animation's.)
-            html += (w.def.anim ? picked('Animation', animText(ed, w.def.anim), 'none')
-                    + '<div class="dr-hint">Placed with its parts (a dumpster\'s lids). An NPC plays its animation with it: give the NPC a Use Animated Prop task. Its model is its animation\'s: to change it, place another from the world builder\'s More.</div>'
-                : picked('Prop', w.def.model, 'none yet'))
-                + textField(d, 'group', w.def.group, { label: 'Group', max: 40, placeholder: 'none',
-                    hint: w.layer === 'standing' ? '' : 'Show Prop can bring a whole group in' })
-                + switchField(d, 'collision', w.def.collision, { label: 'Solid', fallback: true, hint: 'Players bump into it' })
-                + (still ? `<div class="dr-hint">Static: ${e(still)}.</div>`
-                    : switchField(d, 'physics', w.def.physics, { label: 'Physics', fallback: true,
-                        hint: w.def.physics === false ? 'Static: it stays exactly where it is placed'
-                            : 'It falls, rolls and gets knocked about. The nearest player\'s game moves it, everyone sees it' }))
-                + (w.def.light ? '<div class="dr-hint">A lamp: inside an interior it is filed so its light reaches the room.</div>' : '');
-        } else if (w.kind === 'container') {
-            html += '<div class="dr-pair">'
-                + numberField(d, 'slots', w.def.slots, { label: 'Slots', min: 1, max: 100, placeholder: '10' })
-                + numberField(d, 'maxWeight', w.def.maxWeight, { label: 'Holds (kg)', min: 1, max: 10000, placeholder: '100' })
-                + '</div>'
-                + textField(d, 'prop', w.def.prop, { label: 'Prop', max: 64, placeholder: 'none: only a prompt', hint: 'empty for a room with its own safe' });
-        }
+                    + selectField('attach:' + w.id, 'to', at, onto, { label: 'Attached to', none: 'Nothing: it stays where it is placed',
+                        note: 'It rides where you placed it beside it' })
+                    + '<div class="dr-line">Fire Weapon fires it. Selected, a red line shows its aim</div>' },
+            spawning(),
+        ];
     }
-    return html;
+    if (w.kind === 'prop') {
+        const still = propStillWhy(w);
+        const groupField = textField(d, 'group', w.def.group, { label: 'Group', max: 40, placeholder: 'None',
+            note: w.layer === 'standing' ? '' : 'Show Prop can bring in a whole group' });
+        const solid = switchField(d, 'collision', w.def.collision, { label: 'Solid', fallback: true, hint: 'Players bump into it' });
+        const physics = still ? `<div class="dr-why">Static: ${e(still)}</div>`
+            : switchField(d, 'physics', w.def.physics, { label: 'Physics', fallback: true,
+                hint: w.def.physics === false ? 'Off: it stays exactly where it is placed' : 'It falls, rolls and gets knocked about' });
+        const lamp = w.def.light ? '<div class="dr-line">A lamp: inside an interior its light reaches the room</div>' : '';
+        const moves = still || w.def.physics === false ? 'static' : 'moves';
+        if (w.def.anim) {
+            // (An animated prop, from the world builder's More: its animation, its model and parts that animation's.)
+            return [
+                { key: 'anim', title: 'Animation and physics', sum: animText(ed, w.def.anim),
+                    body: picked('Animation', animText(ed, w.def.anim), 'none', 'An NPC plays it with a Use Animated Prop task') + solid + physics },
+                spawning(groupField),
+            ];
+        }
+        return [
+            { key: 'physics', title: 'In the world', sum: `${w.def.collision === false ? 'Not solid' : 'Solid'} · ${moves}`, body: solid + physics + lamp },
+            spawning(groupField),
+        ];
+    }
+    return [];
 }
 
 // ---- several selected in the world builder (Ctrl+click): one page for all of them ----
@@ -2589,11 +2813,14 @@ function multiPage(ed) {
         html += '<div class="dr-ptabs" role="tablist">' + tabs.map(([k, text]) => `<button class="dr-ptab${k === cur ? ' on' : ''}" role="tab"`
             + ` aria-selected="${k === cur}" data-act="thing-tab" data-tab="${k}">${e(text)}</button>`).join('') + '</div>';
     }
-    if (cur === 'tasks') return html + multiTasks(ed, things);
+    // (As a placed thing's page looks: its tabs an underline, a control that needs width under its label.)
+    const page = (body) => `<div class="dr-thing${hintsHidden(ed) ? ' hints-off' : ''}">${html}${body}</div>`;
+    if (cur === 'tasks') return page(multiTasks(ed, things));
     // (The primary's page first: the one the others are matched against, its order the page's.)
     const order = [prim].concat(things.filter((w) => w !== prim));
-    const merged = mergePages(order.map((w) => (cur === 'sight' ? visionGroup(ed, w) : generalFields(ed, w, worldInfo(ed, w)))));
-    return html + (merged || '<div class="dr-none">Nothing they all have to set here. Pick one kind above, or one of them alone.</div>');
+    const merged = mergePages(order.map((w) => groupsHtml(ed, w,
+        cur === 'sight' ? visionGroups(ed, w, true) : generalGroups(ed, w, worldInfo(ed, w)), true)));
+    return page(merged || '<div class="dr-none">Nothing they all have to set here. Pick one kind above, or one of them alone.</div>');
 }
 
 /** Their tasks: each one's list in a line (a click opens that one alone), and what can be done to all of them. */
@@ -2699,7 +2926,7 @@ function mergePages(htmls) {
     if (!kept) return '';
     // Words, heads and lines: only those every page has alike.
     const said = (root, sel) => new Set([...root.querySelectorAll(sel)].map((x) => x.textContent));
-    for (const sel of ['.dr-hint', '.dr-none', '.dr-group']) {
+    for (const sel of ['.dr-hint', '.dr-none', '.dr-group', '.dr-line', '.dr-why']) {
         const sets = pages.slice(1).map((p) => said(p, sel));
         for (const x of base.querySelectorAll(sel)) if (!sets.every((s) => s.has(x.textContent))) x.remove();
     }
@@ -2727,23 +2954,14 @@ function propStillWhy(w) {
     return '';
 }
 
-/** A thing's picture on its row, as the furnisher's Placed list draws one: a car's or an
+/** A thing's picture on its row and its page's head, as the furnisher's Placed list draws one: a vehicle's or an
  *  NPC's picture (a glyph standing in until there is one), a prop's, or its kind's glyph. A Vehicle pool's: its first
- *  car's (its page shows them all: poolArt, POOL_ART of them, then how many more). */
+ *  vehicle's (each one's is on its Models row). */
 const KIND_GLYPH = { prop: 'box', npc: 'person', vehicle: 'car', spot: 'pin', groundItem: 'box', container: 'chest', door: 'door', route: 'pin',
                      prompt: 'press' };
-const POOL_ART = 4;
 function carArt(model) {
     return `<span class="dr-world-art"><img src="${e(vehicleImageUrl(model))}" alt="" data-fit="vehicle" data-model="${e(model)}"`
         + ` onerror="this.parentNode.classList.add('dr-noimg')"><span class="dr-world-glyph">${GLYPHS.car || ''}</span></span>`;
-}
-/** A Vehicle pool's cars side by side, for the top of its page (a row's picture is its first car's: worldArt). */
-function poolArt(w) {
-    const list = carModels(w);
-    const more = list.length - POOL_ART;
-    return `<span class="dr-pool-art" title="${e(list.map((m) => m.model).join(', '))}">`
-        + list.slice(0, POOL_ART).map((m) => carArt(m.model)).join('')
-        + (more > 0 ? `<span class="dr-pool-more">+${more}</span>` : '') + '</span>';
 }
 function worldArt(w) {
     const g = `<span class="dr-world-art dr-world-glyph">${GLYPHS[KIND_GLYPH[w.kind] || 'box'] || ''}</span>`;
