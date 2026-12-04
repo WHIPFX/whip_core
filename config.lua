@@ -1699,6 +1699,10 @@ Config.Creator = {
     -- The editor's Outfits tab: the most outfits one character keeps (1 to 100). An outfit is the clothes and
     -- accessories they had on, saved by name; about half a kilobyte of the character's save each.
     maxOutfits = 20,
+
+    -- Another resource that makes new characters instead of this creator, by name (e.g. 'my_creator'), or false.
+    -- Used only while that resource is started. Default false.
+    resource = false,
 }
 
 
