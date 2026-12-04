@@ -29,6 +29,7 @@
 import { NuiRouter } from '../router.js';
 import { nuiCallback } from '../utils.js';
 import { WhipPanel, WP } from '../whip-panel.js';
+import { uiIcon } from '../ui-icons.js';
 import { personSearch } from './pickers.js';
 
 let doors = [];
@@ -592,7 +593,8 @@ function stepAccess(body) {
     if (draft.chars.length) {
         const list = WP.el('div', 'wp-toggles wp-near-next');
         for (const c of draft.chars) {
-            const b = chip(c.name + '  ·  #' + c.charId + '  ✕', true, 'dwCharRemove', c.charId);
+            const b = chip(c.name + '  ·  #' + c.charId + ' ', true, 'dwCharRemove', c.charId);
+            b.insertAdjacentHTML('beforeend', uiIcon('close'));   // a fixed icon, no data
             b.title = 'Take ' + c.name + ' off';
             list.appendChild(b);
         }
