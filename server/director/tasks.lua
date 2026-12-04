@@ -206,6 +206,8 @@ function DirectorTasks.animPropPlan(world, id, p)
     end
     local c = coords(def.coords)
     if not c then return nil, 'Animated prop: it is not placed in the world' end
+    -- (Its page's Animation, when the prop has several scenes under its name: the one picked plays.)
+    anim = DirectorAnimProps.beatOf(anim, def.animVariant)
     local function spot(x, y, z, h) return x and { x = x, y = y, z = z, heading = h } or nil end
     local at = spot(DirectorAnimProps.standAt(anim, c))
     local to = spot(DirectorAnimProps.approachAt(anim, c))

@@ -228,5 +228,24 @@ RegisterTestModule({
             local none, why = DirectorTasks.animPropPlan(world, 'nothing', {})
             assertTrue(none == nil and type(why) == 'string', 'no such prop: why')
         end },
+        { name = 'A prop with several scenes plays the one its page picks; Stop Animated Prop Loop asks about that one', fn = function()
+            local HEAD, LAPTOP, BOARD = 'auto_anim_amb_office_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base',
+                'auto_anim_amb_office_boardroom_boss_male'
+            local function placed(variant)
+                return { thing = { id = 'thing', kind = 'prop', def = { anim = HEAD, animVariant = variant,
+                    coords = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 } } } }
+            end
+            assertEqual(DirectorTasks.animPropPlan(placed(LAPTOP), 'thing', {}).anim, LAPTOP, 'the laptop picked: it plays')
+            assertEqual(DirectorTasks.animPropPlan(placed(nil), 'thing', {}).anim, HEAD, 'none picked: its own')
+            assertEqual(DirectorTasks.animPropPlan(placed('hei_cash_trolley'), 'thing', {}).anim, HEAD, 'not one of its own: its own')
+            local stop = DirectorNodes.get('prop.animLoopEnd') --[[@as table]]
+            local function picked(variant)
+                local d = doc(HEAD)
+                d.world[1].def.animVariant = variant
+                return d
+            end
+            assertTrue(stop.check({ prop = 'thing' }, picked(LAPTOP)) == nil, 'the laptop loops')
+            assertTrue(stop.check({ prop = 'thing' }, picked(BOARD)) ~= nil, 'the boardroom does not')
+        end },
     },
 })

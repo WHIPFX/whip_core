@@ -38,7 +38,7 @@ import { directorBuilder } from './director-loader.js';
    Dungeon Mode's Pistols, SMGs...). `fit`: the prop a tile's picture is of (whip_media_props), fitted as a prop's is:
    an item spot as the box an item with no prop of its own lies as (Config.DefaultGroundProp), a safe, a door.
    THE DIRECTOR'S ANIMATED PROPS are one tile here (an `open` tile: ANIMS_TILE), which opens their own list, laid out
-   as the Props tab is (its group cards Ambient and Animated props, their categories, search): the 'anims' list,
+   as the Props tab is (its group cards Player Ambient, Player Interact and Animated Prop, their categories, search): the 'anims' list,
    client/director.lua animSource. While
    it is open the More tab stays lit, and pressing More goes back. */
 const MORE = {

@@ -688,8 +688,9 @@ SecureEvent('whip_core:server:directorAnimPreview', {
     local room = key and rooms[key]
     if not (room and room.members[source]) or not id:match(REF) then return end
     local at = play and GetGameTimer() + PREVIEW_LEAD_MS or false
-    -- (A seat's Animation: a scenario's name, checked by each game against its entry: anim_props.lua scenarioOf.)
-    variant = variant:match('^[%u%d_]+$') and variant or ''
+    -- (Its page's Animation: a seat's scenario or another scene's id, checked by each game against its entry:
+    -- anim_props.lua scenarioOf, beatOf.)
+    variant = variant:match('^[%w_]+$') and variant or ''
     for src in pairs(room.members) do
         if hears(src) then TriggerClientEvent('whip_core:client:directorAnimPreview', src, id, at, variant) end
     end

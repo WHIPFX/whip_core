@@ -717,7 +717,7 @@ define({
         for _, x in ipairs(type(doc) == 'table' and type(doc.world) == 'table' and doc.world or {}) do
             if type(x) == 'table' and x.id == props.prop then
                 local def = type(x.def) == 'table' and x.def or nil
-                if not (def and DirectorAnimProps.loops(def.anim)) then
+                if not (def and DirectorAnimProps.loops(DirectorAnimProps.beatOf(def.anim, def.animVariant))) then
                     return 'Animated prop: its animation has no loop to stop'
                 end
                 return nil

@@ -2518,16 +2518,19 @@ function generalFields(ed, w, i) {
             const previewing = ed.inBuilder && ed.animPreview === w.id;
             // Its Loop, for one whose loop can be timed (shared/director/anim_props.lua THE LOOP).
             const animRow = w.def.anim ? (ed.anims || []).find((x) => x.id === w.def.anim) : null;
+            // (A seat GTA uses several ways, or a prop with several scenes, its Animation a choice: anim_props.lua
+            // A.variants. The Loop is the picked one's.)
+            const variants = animRow && Array.isArray(animRow.variants) && animRow.variants.length > 1 ? animRow.variants : null;
+            const variantNow = variants && variants.some((v) => v.key === w.def.animVariant) ? w.def.animVariant : '';
+            const choice = variants ? variants.find((v) => v.key === variantNow) : null;
+            const loops = choice && typeof choice.loops === 'boolean' ? choice.loops : !!(animRow && animRow.loops);
             const loopMode = w.def.animLoop === 'time' || w.def.animLoop === 'until' ? w.def.animLoop : '';
-            const loopFields = animRow && animRow.loops
+            const loopFields = loops
                 ? selectField(d, 'animLoop', loopMode, [['', 'Standard'], ['time', 'Timer'],
                     ['until', 'Until a Stop Animated Prop Loop card']], { label: 'Loop', noEmpty: true })
                     + (loopMode === 'time' ? numberField(d, 'animLoopS', w.def.animLoopS, { label: 'Seconds', min: 1, max: 3600,
                         placeholder: '10' }) : '')
                 : '';
-            // (A seat GTA uses several ways, its Animation a choice: anim_props.lua A.variants.)
-            const variants = animRow && Array.isArray(animRow.variants) && animRow.variants.length > 1 ? animRow.variants : null;
-            const variantNow = variants && variants.some((v) => v.key === w.def.animVariant) ? w.def.animVariant : '';
             // (One that moves by itself, a fan: nobody uses it, so no preview, loop or reset.)
             const idle = !!(animRow && animRow.idle);
             html += (w.def.anim && idle ? picked('Animation', animText(ed, w.def.anim), 'none')

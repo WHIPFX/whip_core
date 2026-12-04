@@ -188,7 +188,7 @@ for id, e in pairs(DirectorAnimPropsData) do
         idleN = idleN + 1
         local d, c = A.idle(id)
         check('moves by itself: its own clip, nothing else: ' .. id, d ~= nil and c == e.model and A.kind(id) == 'idle'
-            and not A.plays(id) and not A.ambient(id) and not A.loops(id) and e.stand == nil and e.clips == nil)
+            and not A.plays(id) and A.use(id) == 'self' and not A.loops(id) and e.stand == nil and e.clips == nil)
     end
 end
 check('ninety-odd props move by themselves (fans, windmills, pumpjacks)', idleN >= 80)
@@ -197,14 +197,65 @@ local rowsIdle = 0
 for _, row in ipairs(A.list()) do if row.idle then rowsIdle = rowsIdle + 1 end end
 check('the list says which', rowsIdle == idleN)
 
--- ---- ambient or animated ----
-check('a seat is ambient', A.ambient('t_scenario'))
-check('a scene whose prop or items play is an animated prop', not A.ambient('t_scene') and not A.ambient('dumpster_bag')
-    and not A.ambient('hei_cash_trolley') and not A.ambient('tr_container_cut') and not A.ambient('h4_table_gold'))
-check('a scene where only the actor moves is ambient', A.ambient('home_doorbell') and A.ambient('t_loop'))
+-- ---- the list's tabs: Player Ambient, Player Interact, Animated Prop ----
+check('a scenario is ambient unless it says (an ATM, a parking meter)', A.use('t_scenario') == 'ambient'
+    and A.use('prop_bench_10_seat_bench') == 'ambient' and A.use('prop_atm_01_atm') == 'interact'
+    and A.use('prop_parknmeter_01_parking_meter') == 'interact')
+check('a scene says its own; one without says interact', A.use('t_scene') == 'interact' and A.use('dumpster_bag') == 'interact'
+    and A.use('home_doorbell') == 'interact' and A.use('home_wine') == 'interact'
+    and A.use('auto_anim_amb_office_boss_male') == 'ambient')
+check('one that moves by itself is under Animated Prop', A.use('prop_windmill_01_moves') == 'self' and A.use('nope') == nil)
 local listed = {}
 for _, row in ipairs(A.list()) do listed[row.id] = row end
-check('the list says which', listed.t_scenario.ambient == true and listed.hei_cash_trolley.ambient == false)
+check('the list says which', listed.t_scenario.use == 'ambient' and listed.hei_cash_trolley.use == 'interact'
+    and listed.prop_windmill_01_moves.use == 'self')
+local nUse = { ambient = 0, interact = 0, self = 0 }
+for id in pairs(DirectorAnimPropsData) do
+    if not id:match('^t_') then nUse[A.use(id)] = nUse[A.use(id)] + 1 end
+end
+check('every entry is under one of the three tabs', nUse.ambient > 100 and nUse.interact > 40 and nUse.self > 80
+    and nUse.ambient + nUse.interact + nUse.self == (function() local n = 0 for id in pairs(DirectorAnimPropsData) do
+        if not id:match('^t_') then n = n + 1 end end return n end)())
+
+-- ---- names: the prop's alone; several scenes of one prop are one tile, its page's Animation the choice ----
+local names = {}
+for _, row in ipairs(A.list()) do
+    if not row.id:match('^t_') then
+        check('a name says no more than the prop: ' .. row.id, not row.label:find(':', 1, true))
+        if not row.of then
+            check('one tile to a name: ' .. row.label, names[row.label] == nil)
+            names[row.label] = row.id
+        end
+    end
+end
+check('Wine is Wine', listed.home_wine.label == 'Wine')
+local exec = A.variants('auto_anim_amb_office_boss_male')
+check('the executive chair is one tile with nine Animations, its own first', exec ~= nil and #exec == 9
+    and exec[1].key == '' and exec[1].label == 'At the computer' and exec[1].loops == true)
+local laptop, boardroom = nil, nil
+for _, v in ipairs(exec or {}) do
+    if v.key == 'auto_anim_amb_office_laptops_male_var_a_base' then laptop = v end
+    if v.key == 'auto_anim_amb_office_boardroom_boss_male' then boardroom = v end
+end
+check('each Animation says whether it loops', laptop ~= nil and laptop.loops == true and boardroom ~= nil and boardroom.loops == false)
+check('the others are not tiles of their own', listed.auto_anim_amb_office_laptops_male_var_a_base.of == 'auto_anim_amb_office_boss_male'
+    and A.firstOf('auto_anim_amb_office_boss_male') == nil and listed.home_wine.of == nil)
+check('the picked one plays; anything else plays its own',
+    A.beatOf('auto_anim_amb_office_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base') == 'auto_anim_amb_office_laptops_male_var_a_base'
+    and A.beatOf('auto_anim_amb_office_boss_male', 'hei_cash_trolley') == 'auto_anim_amb_office_boss_male'
+    and A.beatOf('auto_anim_amb_office_boss_male', '') == 'auto_anim_amb_office_boss_male'
+    and A.beatOf('hunt_chest_hatchet', 'hunt_chest_revolver') == 'hunt_chest_revolver'
+    and A.beatOf('hunt_chest_revolver', 'hunt_chest_hatchet') == 'hunt_chest_revolver'
+    and A.beatOf('prop_bench_10_seat_bench', 'PROP_HUMAN_SEAT_BENCH_FOOD') == 'prop_bench_10_seat_bench')
+for id, e in pairs(DirectorAnimPropsData) do
+    if e.of then
+        local first = DirectorAnimPropsData[e.of]
+        check('an Animation of a tile shares its model and has no parts: ' .. id, first ~= nil and first.model == e.model
+            and first.of == nil and not e.parts and not first.parts and A.firstOf(id) == e.of)
+    end
+end
+check('the police station bench is one seat (its eating and sitting up are its Animations)',
+    DirectorAnimPropsData.v_ilev_ph_bench_seat_chair_food == nil and A.variants('v_ilev_ph_bench_seat_chair') ~= nil)
 check('the shower loops; the cash trolley does not (its loop takes the cash)', A.loopClip('home_shower') ~= nil and A.loopClip('hei_cash_trolley') == nil)
 
 print(('%d passed, %d failed'):format(pass, fail))

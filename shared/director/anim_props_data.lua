@@ -4,9 +4,10 @@
 -- from the prop's, times seconds from the beat's start.
 DirectorAnimPropsData = {
     dumpster_bag = {
-        label = 'Dumpster: take a bag out',
+        label = 'Dumpster',
         group = 'Bins',
         model = 'prop_cs_dumpster_01a',
+        use = 'interact',
         -- Its two lids, made with it: each one's origin is its hinge.
         parts = {
             { key = 'lidl', model = 'prop_cs_dumpster_lidl', x = 0.4410, y = 0.4940, z = 0.8960 },
@@ -81,18 +82,20 @@ DirectorAnimPropsData = {
         idle = { dict = 'ch_prop_ch_arcade_gun', clip = 'ch_prop_arcade_gun_bird_01a' },
     },
     prop_cs_bin_02_bum_bin = {
-        label = 'Bin 2: dig through it',
+        label = 'Bin 2',
         group = 'Bins',
         model = 'prop_cs_bin_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_BUM_BIN',
         stand = { x = 0.0000, y = -0.6297, z = 1.0000, h = 0.00 },
         length = 20.000,
     },
     hei_binbag_pickup = {
-        label = 'Bin bag: pick it up',
+        label = 'Bin bag',
         group = 'Bins',
         model = 'hei_prop_heist_binbag',
+        use = 'interact',
         -- GTA's scene (anim@heists@narcotics@trash), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -1.4538, y = -0.0811, z = -0.6499, h = 90.00 },
         stand = { x = 0.6662, y = -0.0812, z = 0.3500, h = 90.00 },
@@ -105,9 +108,10 @@ DirectorAnimPropsData = {
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
     },
     auto_anim_amb_business_cfm_cfm_cut_sheets = {
-        label = 'Paper cutter: cutting bills',
+        label = 'Paper cutter',
         group = 'Businesses',
         model = 'bkr_prop_fakeid_papercutter',
+        use = 'ambient',
         -- GTA's scene (anim@amb@business@cfm@cfm_cut_sheets@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -2.7066, y = -2.2559, z = 1.4097, h = 179.97 },
         stand = { x = -0.3174, y = -0.7442, z = 1.0136, h = -9.98 },
@@ -138,9 +142,10 @@ DirectorAnimPropsData = {
         idle = { dict = 'tr_prop_tr_arcade_camhedz', clip = 'tr_prop_tr_camhedz_cctv_01a' },
     },
     casino_slot = {
-        label = 'Slot machine: sit, pull the lever, get up',
+        label = 'Slot machine',
         group = 'Casino',
         model = 'vw_prop_casino_slot_01a',
+        use = 'interact',
         -- GTA's scene (anim_casino_a@amb@casino@games@slots@male), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.4718, y = -1.4236, z = 1.0003, h = 0.00 },
@@ -157,9 +162,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_card_swipe = {
-        label = 'Card reader: swipe a keycard',
+        label = 'Card reader',
         group = 'Casino heist',
         model = 'ch_prop_casino_keypad_02',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig3_cardswipe@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.6876, y = -0.7241, z = -1.4344, h = -90.19 },
         stand = { x = -0.1144, y = -0.9128, z = -0.4395, h = 0.00 },
@@ -174,9 +180,10 @@ DirectorAnimPropsData = {
         },
     },
     ch_daily_storage = {
-        label = 'Casino button: hold it down',
+        label = 'Casino button 1',
         group = 'Casino heist',
         model = 'ch_prop_ch_casino_button_01a',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig1_daily_storage@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 9.3192, y = 1.5119, z = -0.7694, h = -89.88 },
         stand = { x = -0.1094, y = -0.8067, z = 0.1967, h = 0.12 },
@@ -191,9 +198,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_push_button = {
-        label = 'Casino button: push it',
+        label = 'Casino button 2',
         group = 'Casino heist',
         model = 'ch_prop_ch_casino_button_01b',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig6_push_button@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.0492, y = 15.9014, z = -0.9500, h = 0.00 },
         stand = { x = -0.0103, y = -1.0147, z = -0.1861, h = -0.07 },
@@ -206,9 +214,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     ch_keypad_hack = {
-        label = 'Casino keypad: hack it with a phone',
+        label = 'Casino keypad',
         group = 'Casino heist',
         model = 'ch_prop_casino_keypad_01',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig1_hack_keypad@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0022, y = -0.6224, z = -1.3271, h = -95.05 },
         stand = { x = 0.0418, y = -0.8313, z = -0.3271, h = 0.00 },
@@ -226,9 +235,10 @@ DirectorAnimPropsData = {
         },
     },
     ch_lockbox_drill = {
-        label = 'Lockbox cabinet: drill one open',
+        label = 'Lockbox cabinet',
         group = 'Casino heist',
         model = 'ch_prop_ch_sec_cabinet_01a',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig10_lockbox_drill@pattern_01@lockbox_01@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.3205, y = 0.0128, z = 0.0000, h = 180.00 },
         stand = { x = -0.0001, y = -1.0002, z = 1.0000, h = 0.00 },
@@ -248,9 +258,10 @@ DirectorAnimPropsData = {
         },
     },
     ch_painting_cut = {
-        label = 'Painting: cut it out of its frame',
+        label = 'Painting',
         group = 'Casino heist',
         model = 'ch_prop_vault_painting_01a',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig11_steal_painting@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.4186, y = -1.1350, z = -1.1641, h = 180.00 },
         stand = { x = -0.0084, y = -1.2471, z = -0.1702, h = 0.00 },
@@ -275,9 +286,10 @@ DirectorAnimPropsData = {
         },
     },
     ch_vault_drill = {
-        label = 'Vault door: drill the lock',
+        label = 'Vault door',
         group = 'Casino heist',
         model = 'ch_prop_ch_vaultdoor01x',
+        use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig9_vault_drill@drill@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -4.1084, y = 9.9848, z = -1.4745, h = 180.00 },
         stand = { x = 2.7765, y = 0.4695, z = -0.5523, h = 180.00 },
@@ -298,9 +310,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_cash_dig = {
-        label = 'Buried box: dig out the cash',
+        label = 'Buried box',
         group = 'Cayo Perico heist',
         model = 'hei_prop_heist_ammo_box',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig8_cash_dig@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.3240, y = -0.0203, z = -0.2199, h = 152.01 },
         stand = { x = 0.0130, y = -0.5912, z = 0.9973, h = -28.38 },
@@ -317,9 +330,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_button_press = {
-        label = 'Button: press it',
+        label = 'Button',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_casino_button_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig3_button_press@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.0148, y = -1.0181, z = -1.1802, h = 0.00 },
         stand = { x = -0.1402, y = -0.5405, z = -0.1802, h = -4.02 },
@@ -332,9 +346,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     h4_table_cash = {
-        label = 'Cash on a table: grab it into a bag',
+        label = 'Cash on a table',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_cash_stack_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig1_table_grab@cash@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0164, y = -2.3885, z = -0.9412, h = 0.00 },
         stand = { x = -0.0598, y = -0.9390, z = 0.0593, h = 2.21 },
@@ -352,9 +367,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_glass_cut = {
-        label = 'Display case: cut the glass',
+        label = 'Display case',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_glass_disp_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig16_glass_cut@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.3739, y = 1.1441, z = 0.0000, h = -90.00 },
         stand = { x = -0.0258, y = -1.0400, z = 1.0008, h = -1.77 },
@@ -373,9 +389,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_elevator_hack = {
-        label = 'Elevator keypad: hack it',
+        label = 'Elevator keypad',
         group = 'Cayo Perico heist',
         model = 'hei_prop_hei_keypad_01',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig14_elevator_hack@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -1.0990, y = -0.0358, z = -1.2832, h = 180.00 },
         stand = { x = 0.0333, y = -0.6790, z = -0.2832, h = 0.00 },
@@ -394,9 +411,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_jail_key = {
-        label = 'Gate: unlock it with a key',
+        label = 'Gate',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_gate_02a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig13_jailor_key_turn@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.8162, y = 0.1292, z = -1.0752, h = 0.00 },
         stand = { x = -1.1105, y = -0.4963, z = -0.0752, h = -11.84 },
@@ -412,9 +430,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_table_gold = {
-        label = 'Gold on a table: grab it into a bag',
+        label = 'Gold on a table',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_gold_stack_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig1_table_grab@gold@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0160, y = -2.3909, z = -0.9412, h = 0.00 },
         stand = { x = -0.0565, y = -0.9910, z = 0.0588, h = 0.00 },
@@ -432,9 +451,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_scope_hatch = {
-        label = 'Hatch: open it and clean the scope',
+        label = 'Hatch',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_hatch_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig19_scope_hatch@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -2.2655, y = -0.8037, z = -13.0133, h = 5.27 },
         stand = { x = 1.6107, y = -0.3208, z = 0.9456, h = 80.37 },
@@ -450,9 +470,10 @@ DirectorAnimPropsData = {
         },
     },
     h4_hand_lever = {
-        label = 'Lever box: pull the lever',
+        label = 'Lever box',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_lever_box_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig2_hand_lever@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -2.0184, y = -2.0357, z = -1.5057, h = 0.00 },
         stand = { x = 0.1100, y = -0.6332, z = -0.5057, h = 0.00 },
@@ -467,9 +488,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     h4_golden_gun = {
-        label = 'Office desk: take the golden gun',
+        label = 'Office desk',
         group = 'Cayo Perico heist',
         model = 'h4_prop_office_desk_01',
+        use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig22_golden_gun@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.0273, y = 2.8278, z = -0.0002, h = 180.00 },
         stand = { x = 0.9158, y = -1.0496, z = 1.0326, h = -5.76 },
@@ -485,9 +507,10 @@ DirectorAnimPropsData = {
         },
     },
     auto_anim_scripted_submarine_ig28_submarine_turret_control_male = {
-        label = 'Turret seat: controls',
+        label = 'Turret seat',
         group = 'Cayo Perico heist',
         model = 'h4_prop_h4_chair_01a',
+        use = 'ambient',
         -- GTA's scene (anim@scripted@submarine@ig28_submarine_turret_control@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.4764, y = 18.5966, z = 0.0950, h = 0.20 },
         stand = { x = -0.7715, y = 0.0950, z = 0.4197, h = -144.80 },
@@ -505,9 +528,11 @@ DirectorAnimPropsData = {
         },
     },
     auto_anim_amb_clubhouse_boardroom_boss_male_base_l = {
-        label = 'Clubhouse boardroom chair: boss',
+        label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
         model = 'bkr_prop_biker_boardchair01',
+        use = 'ambient',
+        choice = 'Boss',
         -- GTA's scene (anim@amb@clubhouse@boardroom@boss@male@base_l@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.8355, y = -0.8078, z = -0.5474, h = -175.01 },
         stand = { x = 0.1087, y = -0.0363, z = 0.1135, h = -178.22 },
@@ -522,9 +547,12 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_clubhouse_boardroom_crew_male_var_a_base_l = {
-        label = 'Clubhouse boardroom chair: crew 1',
+        label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
         model = 'bkr_prop_biker_boardchair01',
+        use = 'ambient',
+        of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
+        choice = 'Crew 1',
         -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_a@base_l@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.8073, y = -0.9246, z = -0.5808, h = -178.91 },
         stand = { x = 0.0129, y = -0.1034, z = -0.1108, h = -178.91 },
@@ -539,9 +567,12 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_clubhouse_boardroom_crew_male_var_b_base_l = {
-        label = 'Clubhouse boardroom chair: crew 2',
+        label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
         model = 'bkr_prop_biker_boardchair01',
+        use = 'ambient',
+        of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
+        choice = 'Crew 2',
         -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_b@base_l@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 1.8937, y = -0.6837, z = -0.6029, h = -172.54 },
         stand = { x = -0.0002, y = 0.0257, z = -0.0174, h = -172.54 },
@@ -556,9 +587,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_clubhouse_boss_male = {
-        label = 'Clubhouse office chair: at the computer',
+        label = 'Clubhouse office chair',
         group = 'Clubhouse',
         model = 'bkr_prop_clubhouse_offchair_01a',
+        use = 'ambient',
         -- GTA's scene (anim@amb@clubhouse@boss@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0913, y = -0.8286, z = -0.6017, h = -90.00 },
         stand = { x = -0.0122, y = 0.0866, z = -0.1017, h = 179.04 },
@@ -859,55 +891,61 @@ DirectorAnimPropsData = {
         -- It moves by itself: its own clip, round and round.
         idle = { dict = 'bkr_mp_biker_weed', clip = 'bkr_prop_weed_fan_floor_01a' },
     },
-    m24_1_prop_m41_dolly_01a_movie_bulb = {
-        label = 'Film dolly 2: work it',
+    prop_dolly_01_movie_bulb = {
+        label = 'Film dolly',
         group = 'Film set',
-        model = 'm24_1_prop_m41_dolly_01a',
+        model = 'prop_dolly_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MOVIE_BULB',
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         length = 20.000,
     },
-    prop_dolly_01_movie_bulb = {
-        label = 'Film dolly: work it',
+    m24_1_prop_m41_dolly_01a_movie_bulb = {
+        label = 'Film dolly 2',
         group = 'Film set',
-        model = 'prop_dolly_01',
+        model = 'm24_1_prop_m41_dolly_01a',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MOVIE_BULB',
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         length = 20.000,
     },
     prop_studio_light_02_movie_studio_light = {
-        label = 'Studio light: set it up',
+        label = 'Studio light',
         group = 'Film set',
         model = 'prop_studio_light_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MOVIE_STUDIO_LIGHT',
         stand = { x = -0.3365, y = -0.3092, z = 0.8166, h = -50.00 },
         length = 20.000,
     },
     prop_bbq_1_bbq = {
-        label = 'Barbecue 1: cook',
+        label = 'Barbecue 1',
         group = 'Food and drink',
         model = 'prop_bbq_1',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_BBQ',
         stand = { x = -0.0033, y = -0.8129, z = 0.9655, h = 0.00 },
         length = 25.000,
     },
     prop_bbq_5_bbq = {
-        label = 'Barbecue 3: cook',
+        label = 'Barbecue 3',
         group = 'Food and drink',
         model = 'prop_bbq_5',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_BBQ',
         stand = { x = -0.0963, y = -0.7831, z = 0.9650, h = 0.00 },
         length = 25.000,
     },
     home_beer = {
-        label = 'Beer bottle: pick it up and drink it',
+        label = 'Beer bottle',
         group = 'Food and drink',
         model = 'prop_amb_beer_bottle',
+        use = 'interact',
         -- GTA's scene (anim@safehouse@beer), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.1119, y = -0.6757, z = -1.0864, h = 0.00 },
         stand = { x = 0.0553, y = -0.5629, z = -0.0864, h = 0.00 },
@@ -920,18 +958,20 @@ DirectorAnimPropsData = {
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
     },
     prop_burgerstand_01_stand_impatient = {
-        label = 'Burger stand: wait behind the counter',
+        label = 'Burger stand',
         group = 'Food and drink',
         model = 'prop_burgerstand_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_STAND_IMPATIENT',
         stand = { x = -0.4566, y = 1.0772, z = 1.0000, h = -180.00 },
         length = 20.000,
     },
     home_fridge = {
-        label = 'Fridge: open it and look inside',
+        label = 'Fridge',
         group = 'Food and drink',
         model = 'v_ilev_mm_fridgeint',
+        use = 'interact',
         -- Made with it and attached to it, each where the scene has it as it starts.
         parts = {
             { key = 'doorL', model = 'v_ilev_mm_fridge_l', x = 0.6870, y = 0.0000, z = 0.0000, rz = -180.00 },
@@ -948,27 +988,30 @@ DirectorAnimPropsData = {
         length = 5.000,
     },
     prop_hotdogstand_01_stand_impatient = {
-        label = 'Hot dog stand: wait behind the counter',
+        label = 'Hot dog stand',
         group = 'Food and drink',
         model = 'prop_hotdogstand_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_STAND_IMPATIENT',
         stand = { x = -0.1707, y = 0.7379, z = 0.9753, h = -180.00 },
         length = 20.000,
     },
     prop_pier_kiosk_01_stand_impatient = {
-        label = 'Pier kiosk: wait behind the counter',
+        label = 'Pier kiosk',
         group = 'Food and drink',
         model = 'prop_pier_kiosk_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_STAND_IMPATIENT',
         stand = { x = -0.3405, y = -0.1161, z = 1.3760, h = -180.00 },
         length = 20.000,
     },
     home_whisky = {
-        label = 'Whisky: pour a glass and drink it',
+        label = 'Whisky',
         group = 'Food and drink',
         model = 'ex_p_ex_decanter_01_s',
+        use = 'interact',
         -- GTA's scene (anim@safehouse@whisky), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.1407, y = 0.7157, z = -1.0901, h = 179.21 },
         stand = { x = 0.0326, y = -0.5180, z = -0.0901, h = 0.00 },
@@ -984,9 +1027,10 @@ DirectorAnimPropsData = {
         },
     },
     home_wine = {
-        label = 'Wine: pour a glass and drink it',
+        label = 'Wine',
         group = 'Food and drink',
         model = 'prop_wine_bot_01',
+        use = 'interact',
         -- GTA's scene (anim@safehouse@wine), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.1853, y = 0.7371, z = -0.9501, h = -180.00 },
         stand = { x = 0.0179, y = -0.5170, z = 0.0499, h = 0.00 },
@@ -1002,36 +1046,40 @@ DirectorAnimPropsData = {
         },
     },
     prop_a_base_bars_01_muscle_chin_ups_army = {
-        label = 'Army base chin-up bars: do chin-ups',
+        label = 'Army base chin-up bars',
         group = 'Gym',
         model = 'prop_a_base_bars_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS_ARMY',
         stand = { x = 0.0000, y = 0.1400, z = 0.9653, h = -180.00 },
         length = 20.000,
     },
     prop_beach_bars_01_muscle_chin_ups = {
-        label = 'Beach chin-up bars 1: do chin-ups',
+        label = 'Beach chin-up bars 1',
         group = 'Gym',
         model = 'prop_beach_bars_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
         stand = { x = -1.3961, y = 0.1389, z = 0.9650, h = -180.00 },
         length = 20.000,
     },
     prop_beach_bars_02_muscle_chin_ups = {
-        label = 'Beach chin-up bars 2: do chin-ups',
+        label = 'Beach chin-up bars 2',
         group = 'Gym',
         model = 'prop_beach_bars_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
         stand = { x = 0.0000, y = 0.1400, z = 0.9650, h = -180.00 },
         length = 20.000,
     },
     prop_muscle_bench_05_muscle_chin_ups = {
-        label = 'Chin-up station: do chin-ups',
+        label = 'Chin-up station',
         group = 'Gym',
         model = 'prop_muscle_bench_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS',
         stand = { x = -0.0139, y = 0.8004, z = -0.0317, h = -180.00 },
@@ -1052,18 +1100,20 @@ DirectorAnimPropsData = {
         idle = { dict = 'mp_residential', clip = 'p_mpdlc_crosstrainer_s' },
     },
     prop_pris_bars_01_muscle_chin_ups_prison = {
-        label = 'Prison chin-up bars: do chin-ups',
+        label = 'Prison chin-up bars',
         group = 'Gym',
         model = 'prop_pris_bars_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_MUSCLE_CHIN_UPS_PRISON',
         stand = { x = -1.3944, y = 0.1374, z = 0.9646, h = -180.00 },
         length = 20.000,
     },
     prop_pris_bench_01_seat_muscle_bench_press_prison = {
-        label = 'Prison weight bench: bench press',
+        label = 'Prison weight bench',
         group = 'Gym',
         model = 'prop_pris_bench_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS_PRISON',
         sit = true,
@@ -1071,9 +1121,10 @@ DirectorAnimPropsData = {
         length = 20.000,
     },
     prop_muscle_bench_03_seat_muscle_bench_press = {
-        label = 'Weight bench: bench press',
+        label = 'Weight bench',
         group = 'Gym',
         model = 'prop_muscle_bench_03',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS',
         sit = true,
@@ -1081,9 +1132,11 @@ DirectorAnimPropsData = {
         length = 20.000,
     },
     money_grab_case = {
-        label = 'Cash pile: grab it into a briefcase',
+        label = 'Cash pile',
         group = 'Heists',
         model = 'bkr_prop_bkr_cashpile_01',
+        use = 'interact',
+        choice = 'Grab it into a briefcase',
         -- GTA's scene (anim@heists@money_grab@briefcase), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0333, y = 0.7337, z = 0.9727, h = 176.67 },
@@ -1102,9 +1155,12 @@ DirectorAnimPropsData = {
         },
     },
     money_grab_duffel = {
-        label = 'Cash pile: grab it into a duffel bag',
+        label = 'Cash pile',
         group = 'Heists',
         model = 'bkr_prop_bkr_cashpile_01',
+        use = 'interact',
+        of = 'money_grab_case',   -- (one of that tile's Animations on its page)
+        choice = 'Grab it into a duffel bag',
         -- GTA's scene (anim@heists@money_grab@duffel), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0235, y = 0.7110, z = 0.9727, h = 176.67 },
@@ -1123,9 +1179,10 @@ DirectorAnimPropsData = {
         },
     },
     hei_cash_trolley = {
-        label = 'Cash trolley: fill a bag',
+        label = 'Cash trolley',
         group = 'Heists',
         model = 'hei_prop_hei_cash_trolly_01',
+        use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@grab_cash), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 13.0354, y = 3.1410, z = 4.1250, h = 177.08 },
         stand = { x = -0.1953, y = 0.6136, z = 0.5348, h = 177.08 },
@@ -1143,9 +1200,10 @@ DirectorAnimPropsData = {
         },
     },
     fleeca_box_drill = {
-        label = 'Deposit box: drill it open',
+        label = 'Deposit box',
         group = 'Heists',
         model = 'hei_prop_heist_safedepdoor',
+        use = 'interact',
         -- GTA's scene (anim@heists@fleeca_bank@drilling), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 6.9364, y = -10.1284, z = -1.2618, h = -0.06 },
         stand = { x = 0.1218, y = -0.5353, z = -0.2329, h = -0.06 },
@@ -1165,9 +1223,10 @@ DirectorAnimPropsData = {
         },
     },
     hei_gold_grab = {
-        label = 'Gold trolley: grab it into a bag',
+        label = 'Gold trolley',
         group = 'Heists',
         model = 'hei_prop_gold_trolly_half_full',
+        use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@ig_4_grab_gold), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = -0.4730, h = 0.00 },
         stand = { x = -0.0880, y = -0.8732, z = 0.5270, h = 0.00 },
@@ -1184,9 +1243,10 @@ DirectorAnimPropsData = {
         },
     },
     jewel_case_smash = {
-        label = 'Jewellery case: smash it and grab a tray',
+        label = 'Jewellery case',
         group = 'Heists',
         model = 'des_jewel_cab_start',
+        use = 'interact',
         -- GTA's scene (missheist_jewel), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = -0.7500, z = -0.4400, h = 0.00 },
         stand = { x = 0.0015, y = -0.7499, z = 0.5600, h = -0.10 },
@@ -1198,9 +1258,10 @@ DirectorAnimPropsData = {
         length = 2.867,
     },
     mini_safe_crack = {
-        label = 'Safe: crack the dial and open it',
+        label = 'Safe',
         group = 'Heists',
         model = 'sf_prop_v_43_safe_s_bk_01a',
+        use = 'interact',
         -- GTA's scene (mini@safe_cracking), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.6469, y = -1.3886, z = -0.7344, h = 90.00 },
         stand = { x = 0.0517, y = -1.1633, z = 0.2655, h = 0.00 },
@@ -1216,9 +1277,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     hei_laptop_hack = {
-        label = 'Security panel: hack it with a laptop',
+        label = 'Security panel',
         group = 'Heists',
         model = 'hei_prop_hei_securitypanel',
+        use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@hack), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -11.5275, y = 0.1475, z = 3.2744, h = -85.16 },
         stand = { x = 0.0296, y = -0.7165, z = -0.3256, h = 0.00 },
@@ -1237,9 +1299,10 @@ DirectorAnimPropsData = {
         },
     },
     home_doorbell = {
-        label = 'Doorbell: ring it',
+        label = 'Doorbell',
         group = 'Home',
         model = 'ch_prop_casino_keypad_01',
+        use = 'interact',
         -- GTA's scene (mp_doorbell), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.1104, y = -0.6870, z = -1.5800, h = -88.30 },
         stand = { x = 0.0649, y = -0.7367, z = -0.5800, h = -0.03 },
@@ -1251,9 +1314,10 @@ DirectorAnimPropsData = {
         length = 2.433,
     },
     home_shower = {
-        label = 'Shower: step in, wash, step out',
+        label = 'Shower',
         group = 'Home',
         model = 'apa_p_mp_h_showerdoor_s',
+        use = 'interact',
         -- GTA's scene (mp_safehouseshower@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 8.0674, y = 7.9303, z = 4.9463, h = 0.00 },
         stand = { x = 1.0656, y = 0.4156, z = -0.2163, h = -143.88 },
@@ -1268,9 +1332,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     home_tv_remote = {
-        label = 'Sofa: sit, flick the TV channels, get up',
+        label = 'Sofa',
         group = 'Home',
         model = 'hei_heist_stn_sofa3seat_02',
+        use = 'interact',
         -- GTA's scene (anim@heists@heist_safehouse_intro@variations@male@tv), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -9.4470, y = -1.5600, z = -4.8100, h = 0.00 },
         stand = { x = -2.1210, y = -0.5594, z = 1.0000, h = -90.14 },
@@ -1462,9 +1527,10 @@ DirectorAnimPropsData = {
         idle = { dict = 'p_v_lev_des_skin', clip = 'p_sub_crane_s' },
     },
     hei_box_lift = {
-        label = 'Box: lift it',
+        label = 'Box',
         group = 'Missions',
         model = 'hei_prop_heist_box',
+        use = 'interact',
         -- GTA's scene (anim@heists@load_box), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.7905, y = 2.2967, z = -0.1895, h = 2.02 },
         stand = { x = -0.0009, y = -0.4964, z = 0.8281, h = 2.02 },
@@ -1476,10 +1542,33 @@ DirectorAnimPropsData = {
         length = 3.767,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
     },
-    trn_crate_loot = {
-        label = 'Crate: pry it open and loot it',
+    trn_crate_empty = {
+        label = 'Crate',
         group = 'Missions',
         model = 'xm3_prop_xm3_crate_01a',
+        use = 'interact',
+        of = 'trn_crate_loot',   -- (one of that tile's Animations on its page)
+        choice = 'Pry it open, nothing inside',
+        -- GTA's scene (anim@scripted@player@mission@trn_ig2_empty@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0468, y = -1.0509, z = 0.0000, h = -180.00 },
+        stand = { x = 0.0471, y = -0.9458, z = 1.0000, h = -2.61 },
+        dict = 'anim@scripted@player@mission@trn_ig2_empty@male@',
+        clips = {
+            { clip = 'empty', at = 0.000, len = 6.500, props = { crowbar = 'empty_crowbar', self = 'empty_crate' } },
+        },
+        blendIn = 8.0,
+        length = 6.500,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'crowbar', model = 'prop_ing_crowbar' },
+        },
+    },
+    trn_crate_loot = {
+        label = 'Crate',
+        group = 'Missions',
+        model = 'xm3_prop_xm3_crate_01a',
+        use = 'interact',
+        choice = 'Pry it open and loot it',
         -- GTA's scene (anim@scripted@player@mission@trn_ig1_loot@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0468, y = -1.0509, z = 0.0000, h = -180.00 },
         stand = { x = 0.0471, y = -0.9458, z = 1.0000, h = -2.61 },
@@ -1495,28 +1584,11 @@ DirectorAnimPropsData = {
             { key = 'crowbar', model = 'prop_ing_crowbar' },
         },
     },
-    trn_crate_empty = {
-        label = 'Crate: pry it open, nothing inside',
-        group = 'Missions',
-        model = 'xm3_prop_xm3_crate_01a',
-        -- GTA's scene (anim@scripted@player@mission@trn_ig2_empty@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0468, y = -1.0509, z = 0.0000, h = -180.00 },
-        stand = { x = 0.0471, y = -0.9458, z = 1.0000, h = -2.61 },
-        dict = 'anim@scripted@player@mission@trn_ig2_empty@male@',
-        clips = {
-            { clip = 'empty', at = 0.000, len = 6.500, props = { crowbar = 'empty_crowbar', self = 'empty_crate' } },
-        },
-        blendIn = 8.0,
-        length = 6.500,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-        items = {
-            { key = 'crowbar', model = 'prop_ing_crowbar' },
-        },
-    },
     ulp_paperwork = {
-        label = 'Folder: go through the paperwork',
+        label = 'Folder',
         group = 'Missions',
         model = 'm23_2_prop_m32_folder_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@ulp_missions@paperwork@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 3.7345, y = -6.8334, z = -1.0224, h = 90.00 },
         stand = { x = -0.1449, y = -0.7269, z = -0.0224, h = 7.10 },
@@ -1529,9 +1601,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     gang_fuse_box = {
-        label = 'Fuse box: switch the power on',
+        label = 'Fuse box',
         group = 'Missions',
         model = 'ch_prop_ch_fuse_box_01a',
+        use = 'interact',
         -- GTA's scene (anim@gangops@hanger@fuse_box@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -9.6113, y = -32.5126, z = -20.9696, h = 178.19 },
         stand = { x = -0.0994, y = -1.1836, z = -0.5518, h = -1.81 },
@@ -1544,9 +1617,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     tun_keypad_hack = {
-        label = 'Keypad: hack it with a phone and a drive',
+        label = 'Keypad',
         group = 'Missions',
         model = 'hei_prop_hei_keypad_01',
+        use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tunf_hack_keypad@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.0083, y = -0.6187, z = -1.3265, h = -95.05 },
         stand = { x = 0.0305, y = -0.8307, z = -0.3214, h = 0.00 },
@@ -1564,9 +1638,10 @@ DirectorAnimPropsData = {
         },
     },
     ulp_broken_laptop = {
-        label = 'Laptop: try a broken one',
+        label = 'Laptop 2',
         group = 'Missions',
         model = 'm23_1_prop_m31_laptop_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@ulp_missions@broken_laptop@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 3.7345, y = -6.8334, z = -1.0185, h = 90.00 },
         stand = { x = -0.0881, y = -0.7258, z = -0.0183, h = -3.62 },
@@ -1579,9 +1654,10 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     tun_server_drive = {
-        label = 'Server rack: take out a hard drive',
+        label = 'Server rack',
         group = 'Missions',
         model = 'm24_2_prop_m42_server_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tun_bunk_ig1_hdd_server@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 4.6399, y = -48.2360, z = -24.6765, h = 0.00 },
         stand = { x = -0.0601, y = -0.9226, z = 0.3267, h = 0.00 },
@@ -1596,10 +1672,27 @@ DirectorAnimPropsData = {
             { key = 'drive', model = 'prop_cs_server_drive' },
         },
     },
+    fm_container_open = {
+        label = 'Shipping container 1',
+        group = 'Missions',
+        model = 'm23_2_prop_m32_container_01a',
+        use = 'interact',
+        -- GTA's scene (anim@scripted@freemode@ig1_open_container@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0000, y = -1.3164, z = 0.0000, h = 0.00 },
+        stand = { x = 0.0823, y = -4.1231, z = 0.9999, h = -1.21 },
+        dict = 'anim@scripted@freemode@ig1_open_container@male@',
+        clips = {
+            { clip = 'action', at = 0.000, len = 5.733, props = { self = 'action_container' } },
+        },
+        blendIn = 8.0,
+        length = 5.733,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
     tr_container_cut = {
-        label = 'Shipping container: cut the lock off',
+        label = 'Shipping container 2',
         group = 'Missions',
         model = 'tr_prop_tr_container_01a',
+        use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tunf_train_ig1_container_p1@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.1181, y = -2.6677, z = 1.0000, h = 0.00 },
@@ -1616,25 +1709,12 @@ DirectorAnimPropsData = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
         },
     },
-    fm_container_open = {
-        label = 'Shipping container: open its doors',
-        group = 'Missions',
-        model = 'm23_2_prop_m32_container_01a',
-        -- GTA's scene (anim@scripted@freemode@ig1_open_container@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = -1.3164, z = 0.0000, h = 0.00 },
-        stand = { x = 0.0823, y = -4.1231, z = 0.9999, h = -1.21 },
-        dict = 'anim@scripted@freemode@ig1_open_container@male@',
-        clips = {
-            { clip = 'action', at = 0.000, len = 5.733, props = { self = 'action_container' } },
-        },
-        blendIn = 8.0,
-        length = 5.733,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-    },
     hunt_chest_hatchet = {
-        label = 'Treasure chest: open it, take the hatchet',
+        label = 'Treasure chest',
         group = 'Missions',
         model = 'prop_ld_gold_chest',
+        use = 'interact',
+        choice = 'Open it, take the hatchet',
         -- GTA's scene (anim@treasurehunt@hatchet@action), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = -0.0007, z = 0.0117, h = 0.00 },
         stand = { x = -0.0465, y = -0.7786, z = 1.0117, h = 0.00 },
@@ -1650,9 +1730,12 @@ DirectorAnimPropsData = {
         },
     },
     hunt_chest_revolver = {
-        label = 'Treasure chest: open it, take the revolver',
+        label = 'Treasure chest',
         group = 'Missions',
         model = 'prop_ld_gold_chest',
+        use = 'interact',
+        of = 'hunt_chest_hatchet',   -- (one of that tile's Animations on its page)
+        choice = 'Open it, take the revolver',
         -- GTA's scene (anim@treasurehunt@doubleaction@action), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0422, y = -1.3571, z = 1.0000, h = 0.00 },
@@ -1667,46 +1750,51 @@ DirectorAnimPropsData = {
             { key = 'gun', model = 'w_pi_wep1_gun' },
         },
     },
+    prop_atm_01_atm = {
+        label = 'ATM',
+        group = 'Money',
+        model = 'prop_atm_01',
+        use = 'interact',
+        -- GTA's own use of it, from the game's mark on its model.
+        scenario = 'PROP_HUMAN_ATM',
+        stand = { x = -0.0067, y = -0.7167, z = 1.0000, h = 0.00 },
+        length = 15.000,
+    },
     prop_atm_02_atm = {
-        label = 'ATM 2: use it',
+        label = 'ATM 2',
         group = 'Money',
         model = 'prop_atm_02',
+        use = 'interact',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_ATM',
         stand = { x = -0.0064, y = -0.5745, z = 0.9973, h = 0.00 },
         length = 15.000,
     },
     prop_atm_03_atm = {
-        label = 'ATM 3: use it',
+        label = 'ATM 3',
         group = 'Money',
         model = 'prop_atm_03',
+        use = 'interact',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_ATM',
         stand = { x = -0.0090, y = -0.5905, z = 1.0010, h = 0.00 },
         length = 15.000,
     },
-    prop_atm_01_atm = {
-        label = 'ATM: use it',
-        group = 'Money',
-        model = 'prop_atm_01',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_ATM',
-        stand = { x = -0.0067, y = -0.7167, z = 1.0000, h = 0.00 },
-        length = 15.000,
-    },
     prop_fleeca_atm_atm = {
-        label = 'Fleeca ATM: use it',
+        label = 'Fleeca ATM',
         group = 'Money',
         model = 'prop_fleeca_atm',
+        use = 'interact',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_ATM',
         stand = { x = -0.0022, y = -0.5905, z = 1.0010, h = 0.00 },
         length = 15.000,
     },
     auto_anim_amb_nightclub_peds = {
-        label = 'Nightclub office chair: at the computer',
+        label = 'Nightclub office chair',
         group = 'Nightclub',
         model = 'ba_prop_battle_club_chair_01',
+        use = 'ambient',
         -- GTA's scene (anim@amb@nightclub@peds@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = -0.0497, y = -0.1072, z = -0.6199, h = -45.00 },
         stand = { x = -0.1200, y = 0.0930, z = 0.3801, h = -135.00 },
@@ -1718,27 +1806,13 @@ DirectorAnimPropsData = {
         length = 24.667,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
-    auto_anim_amb_office_boss_male = {
-        label = 'Executive chair: at the computer',
-        group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
-        -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0158, y = -0.1469, z = -0.6135, h = -19.00 },
-        stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
-        dict = 'anim@amb@office@boss@male@',
-        clips = {
-            { clip = 'computer_enter', at = 0.000, len = 5.900, props = { self = 'computer_enter_chair' } },
-            { clip = 'base', at = 5.900, len = 25.067, props = { self = 'base_chair' }, loop = true },
-            { clip = 'computer_exit', at = 30.967, len = 2.667, props = { self = 'computer_exit_chair' } },
-        },
-        blendIn = 8.0,
-        length = 33.633,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-    },
     auto_anim_amb_office_boardroom_boss_male = {
-        label = 'Executive chair: boardroom boss',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Boardroom boss',
         -- GTA's scene (anim@amb@office@boardroom@boss@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0254, y = -0.0691, z = -0.5963, h = -90.00 },
         stand = { x = 0.0284, y = -0.0746, z = -0.0963, h = 180.00 },
@@ -1751,9 +1825,12 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_office_boardroom_crew_male_var_a_base = {
-        label = 'Executive chair: boardroom crew 1',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Boardroom crew 1',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
@@ -1770,9 +1847,12 @@ DirectorAnimPropsData = {
         },
     },
     auto_anim_amb_office_boardroom_crew_male_var_b_base = {
-        label = 'Executive chair: boardroom crew 2',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Boardroom crew 2',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
@@ -1789,9 +1869,12 @@ DirectorAnimPropsData = {
         },
     },
     auto_anim_amb_office_boardroom_crew_male_var_c_base = {
-        label = 'Executive chair: boardroom crew 3',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Boardroom crew 3',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
@@ -1807,26 +1890,32 @@ DirectorAnimPropsData = {
             { key = 'cigar', model = 'ex_prop_exec_cigar_01' },
         },
     },
-    auto_anim_amb_office_pa_male = {
-        label = 'Executive chair: greeting',
+    auto_anim_amb_office_boss_male = {
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
-        -- GTA's scene (anim@amb@office@pa@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0068, y = -0.1821, z = -0.6016, h = -76.64 },
-        stand = { x = 0.0334, y = -0.1564, z = 0.3973, h = -166.58 },
-        dict = 'anim@amb@office@pa@male@',
+        use = 'ambient',
+        choice = 'At the computer',
+        -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -0.0158, y = -0.1469, z = -0.6135, h = -19.00 },
+        stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
+        dict = 'anim@amb@office@boss@male@',
         clips = {
-            { clip = 'greetng_b_intro', at = 0.000, len = 6.333, props = { self = 'greetng_b_intro_chair' } },
-            { clip = 'greeting_a_intro', at = 6.333, len = 6.333, props = { self = 'greeting_a_intro_chair' } },
+            { clip = 'computer_enter', at = 0.000, len = 5.900, props = { self = 'computer_enter_chair' } },
+            { clip = 'base', at = 5.900, len = 25.067, props = { self = 'base_chair' }, loop = true },
+            { clip = 'computer_exit', at = 30.967, len = 2.667, props = { self = 'computer_exit_chair' } },
         },
         blendIn = 8.0,
-        length = 12.667,
+        length = 33.633,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_office_laptops_male_var_a_base = {
-        label = 'Executive chair: laptop 1',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Laptop 1',
         -- GTA's scene (anim@amb@office@laptops@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
@@ -1841,9 +1930,12 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_office_laptops_male_var_b_base = {
-        label = 'Executive chair: laptop 2',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Laptop 2',
         -- GTA's scene (anim@amb@office@laptops@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
@@ -1858,9 +1950,12 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     auto_anim_amb_office_laptops_male_var_c_base = {
-        label = 'Executive chair: laptop 3',
+        label = 'Executive chair',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Laptop 3',
         -- GTA's scene (anim@amb@office@laptops@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
@@ -1874,10 +1969,30 @@ DirectorAnimPropsData = {
         length = 20.333,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
+    auto_anim_amb_office_pa_male = {
+        label = 'Executive chair',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        use = 'ambient',
+        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        choice = 'Greeting',
+        -- GTA's scene (anim@amb@office@pa@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -0.0068, y = -0.1821, z = -0.6016, h = -76.64 },
+        stand = { x = 0.0334, y = -0.1564, z = 0.3973, h = -166.58 },
+        dict = 'anim@amb@office@pa@male@',
+        clips = {
+            { clip = 'greetng_b_intro', at = 0.000, len = 6.333, props = { self = 'greetng_b_intro_chair' } },
+            { clip = 'greeting_a_intro', at = 6.333, len = 6.333, props = { self = 'greeting_a_intro_chair' } },
+        },
+        blendIn = 8.0,
+        length = 12.667,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
     auto_anim_gangops_morgue_office_laptop = {
-        label = 'Laptop: typing',
+        label = 'Laptop 1',
         group = 'Office',
         model = 'ex_prop_ex_laptop_01a',
+        use = 'ambient',
         -- GTA's scene (anim@gangops@morgue@office@laptop@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 3.5924, y = 17.9394, z = -6.1900, h = 43.56 },
         stand = { x = -0.1039, y = -1.0469, z = 0.1101, h = -3.06 },
@@ -1976,9 +2091,10 @@ DirectorAnimPropsData = {
         idle = { dict = 'apa_mp_apa_yacht', clip = 'apa_mp_apa_yacht_radar_01a' },
     },
     apa_mp_h_stn_chairstrip_02_seat_strip_watch = {
-        label = 'Apartment armchair 2: watch the show',
+        label = 'Apartment armchair 2',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -1986,9 +2102,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_04_seat_strip_watch = {
-        label = 'Apartment armchair 4: watch the show',
+        label = 'Apartment armchair 4',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_04',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -1996,9 +2113,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_06_seat_strip_watch = {
-        label = 'Apartment armchair 6: watch the show',
+        label = 'Apartment armchair 6',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_06',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2006,9 +2124,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_08_seat_bench = {
-        label = 'Apartment armchair 8: sit',
+        label = 'Apartment armchair 8',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_08',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2022,9 +2141,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_mp_sofa_seat_chair_mp_player = {
-        label = 'Apartment sofa: sit',
+        label = 'Apartment sofa',
         group = 'Seats',
         model = 'v_res_mp_sofa',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2039,9 +2159,10 @@ DirectorAnimPropsData = {
         },
     },
     v_corp_bk_chair3_seat_chair = {
-        label = 'Bank swivel chair: sit',
+        label = 'Bank swivel chair',
         group = 'Seats',
         model = 'v_corp_bk_chair3',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2056,9 +2177,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bar_stool_01_seat_bar = {
-        label = 'Bar stool 1: sit at the bar',
+        label = 'Bar stool 1',
         group = 'Seats',
         model = 'prop_bar_stool_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BAR',
         sit = true,
@@ -2066,9 +2188,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_serv_bs_barbchair_seat_chair = {
-        label = 'Barber chair 1: sit',
+        label = 'Barber chair 1',
         group = 'Seats',
         model = 'v_serv_bs_barbchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2083,9 +2206,10 @@ DirectorAnimPropsData = {
         },
     },
     v_serv_bs_barbchair2_seat_chair = {
-        label = 'Barber chair 2: sit',
+        label = 'Barber chair 2',
         group = 'Seats',
         model = 'v_serv_bs_barbchair2',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2100,9 +2224,10 @@ DirectorAnimPropsData = {
         },
     },
     v_serv_bs_barbchair3_seat_chair = {
-        label = 'Barber chair 3: sit',
+        label = 'Barber chair 3',
         group = 'Seats',
         model = 'v_serv_bs_barbchair3',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2117,9 +2242,10 @@ DirectorAnimPropsData = {
         },
     },
     v_serv_bs_barbchair5_seat_chair = {
-        label = 'Barber chair 5: sit',
+        label = 'Barber chair 5',
         group = 'Seats',
         model = 'v_serv_bs_barbchair5',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2134,9 +2260,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_msonbed_seat_chair = {
-        label = 'Bedroom single bed: sit',
+        label = 'Bedroom single bed',
         group = 'Seats',
         model = 'v_res_msonbed',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2151,9 +2278,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_10_seat_bench = {
-        label = 'Bench 10: sit',
+        label = 'Bench 10',
         group = 'Seats',
         model = 'prop_bench_10',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2167,9 +2295,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_11_seat_bench = {
-        label = 'Bench 11: sit',
+        label = 'Bench 11',
         group = 'Seats',
         model = 'prop_bench_11',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2183,9 +2312,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_04_seat_bench = {
-        label = 'Bench 4: sit',
+        label = 'Bench 4',
         group = 'Seats',
         model = 'prop_bench_04',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2199,9 +2329,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_08_seat_bench = {
-        label = 'Bench 8: sit',
+        label = 'Bench 8',
         group = 'Seats',
         model = 'prop_bench_08',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2215,9 +2346,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_09_seat_bench = {
-        label = 'Bench 9: sit',
+        label = 'Bench 9',
         group = 'Seats',
         model = 'prop_bench_09',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2231,9 +2363,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_busstop_02_seat_bus_stop_wait = {
-        label = 'Bus stop 2: wait for the bus',
+        label = 'Bus stop 2',
         group = 'Seats',
         model = 'prop_busstop_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BUS_STOP_WAIT',
         sit = true,
@@ -2248,9 +2381,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_busstop_04_seat_bus_stop_wait = {
-        label = 'Bus stop 4: wait for the bus',
+        label = 'Bus stop 4',
         group = 'Seats',
         model = 'prop_busstop_04',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BUS_STOP_WAIT',
         sit = true,
@@ -2265,9 +2399,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chair_02_seat_chair = {
-        label = 'Chair 1: sit',
+        label = 'Chair 1',
         group = 'Seats',
         model = 'prop_chair_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2282,9 +2417,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chair_06_seat_chair = {
-        label = 'Chair 5: sit',
+        label = 'Chair 5',
         group = 'Seats',
         model = 'prop_chair_06',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2299,9 +2435,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chair_08_seat_chair = {
-        label = 'Chair 7: sit',
+        label = 'Chair 7',
         group = 'Seats',
         model = 'prop_chair_08',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2316,9 +2453,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chateau_chair_01_seat_chair = {
-        label = 'Chateau chair: sit',
+        label = 'Chateau chair',
         group = 'Seats',
         model = 'prop_chateau_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2333,9 +2471,10 @@ DirectorAnimPropsData = {
         },
     },
     v_club_ch_armchair_seat_armchair = {
-        label = 'Club armchair: sit',
+        label = 'Club armchair',
         group = 'Seats',
         model = 'v_club_ch_armchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_ARMCHAIR',
         sit = true,
@@ -2343,9 +2482,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_club_barchair_seat_chair = {
-        label = 'Club bar chair: sit',
+        label = 'Club bar chair',
         group = 'Seats',
         model = 'v_club_barchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2360,9 +2500,10 @@ DirectorAnimPropsData = {
         },
     },
     v_club_ch_briefchair_seat_chair = {
-        label = 'Club side chair: sit',
+        label = 'Club side chair',
         group = 'Seats',
         model = 'v_club_ch_briefchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2377,9 +2518,10 @@ DirectorAnimPropsData = {
         },
     },
     v_club_stagechair_seat_armchair = {
-        label = 'Club stage armchair: sit',
+        label = 'Club stage armchair',
         group = 'Seats',
         model = 'v_club_stagechair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_ARMCHAIR',
         sit = true,
@@ -2387,9 +2529,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_club_cc_stool_seat_chair = {
-        label = 'Club stool: sit',
+        label = 'Club stool',
         group = 'Seats',
         model = 'v_club_cc_stool',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2404,9 +2547,10 @@ DirectorAnimPropsData = {
         },
     },
     bkr_prop_biker_chairstrip_01_seat_chair_mp_player = {
-        label = 'Clubhouse armchair: sit',
+        label = 'Clubhouse armchair',
         group = 'Seats',
         model = 'bkr_prop_biker_chairstrip_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2421,9 +2565,10 @@ DirectorAnimPropsData = {
         },
     },
     hei_heist_stn_sofacorn_05_seat_chair_mp_player = {
-        label = 'Corner sofa 8: sit',
+        label = 'Corner sofa 8',
         group = 'Seats',
         model = 'hei_heist_stn_sofacorn_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2438,9 +2583,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_old_deck_chair_seat_deckchair_any = {
-        label = 'Deck chair: sit back',
+        label = 'Deck chair',
         group = 'Seats',
         model = 'prop_old_deck_chair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_DECKCHAIR',
         sit = true,
@@ -2452,9 +2598,10 @@ DirectorAnimPropsData = {
         },
     },
     ex_mp_h_off_easychair_01_seat_chair_mp_player = {
-        label = 'Easy chair 4: sit',
+        label = 'Easy chair 4',
         group = 'Seats',
         model = 'ex_mp_h_off_easychair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2469,9 +2616,10 @@ DirectorAnimPropsData = {
         },
     },
     hei_heist_stn_chairstrip_01_seat_strip_watch = {
-        label = 'Heist apartment armchair: watch the show',
+        label = 'Heist apartment armchair',
         group = 'Seats',
         model = 'hei_heist_stn_chairstrip_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2479,9 +2627,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     prop_hobo_seat_01_seat_chair_any = {
-        label = 'Hobo seat 1: sit',
+        label = 'Hobo seat 1',
         group = 'Seats',
         model = 'prop_hobo_seat_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2496,9 +2645,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_kitchnstool_seat_bar = {
-        label = 'Kitchen stool 2: sit at the bar',
+        label = 'Kitchen stool 2',
         group = 'Seats',
         model = 'v_res_kitchnstool',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BAR',
         sit = true,
@@ -2506,9 +2656,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_club_vuarmchair_seat_armchair = {
-        label = 'Lounge armchair: sit',
+        label = 'Lounge armchair',
         group = 'Seats',
         model = 'v_club_vuarmchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_ARMCHAIR',
         sit = true,
@@ -2516,9 +2667,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_01_seat_strip_watch = {
-        label = 'Lounge chair 1: watch the show',
+        label = 'Lounge chair 1',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2526,9 +2678,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_03_seat_strip_watch = {
-        label = 'Lounge chair 2: watch the show',
+        label = 'Lounge chair 2',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_03',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2536,9 +2689,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_05_seat_strip_watch = {
-        label = 'Lounge chair 3: watch the show',
+        label = 'Lounge chair 3',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2546,9 +2700,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     apa_mp_h_stn_chairstrip_07_seat_strip_watch = {
-        label = 'Lounge chair 4: watch the show',
+        label = 'Lounge chair 4',
         group = 'Seats',
         model = 'apa_mp_h_stn_chairstrip_07',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2556,9 +2711,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_res_mp_stripchair_seat_strip_watch = {
-        label = 'Lounge chair 5: watch the show',
+        label = 'Lounge chair 5',
         group = 'Seats',
         model = 'v_res_mp_stripchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -2566,9 +2722,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_res_m_armchair_seat_chair = {
-        label = 'Mansion armchair: sit',
+        label = 'Mansion armchair',
         group = 'Seats',
         model = 'v_res_m_armchair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2583,9 +2740,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_mdbed_seat_chair = {
-        label = 'Master bed: sit',
+        label = 'Master bed',
         group = 'Seats',
         model = 'v_res_mdbed',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2600,9 +2758,10 @@ DirectorAnimPropsData = {
         },
     },
     ex_mp_h_off_chairstrip_01_seat_chair_mp_player = {
-        label = 'Office armchair: sit',
+        label = 'Office armchair',
         group = 'Seats',
         model = 'ex_mp_h_off_chairstrip_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2617,9 +2776,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_off_chair_01_seat_computer = {
-        label = 'Office chair 1: work at the computer',
+        label = 'Office chair 1',
         group = 'Seats',
         model = 'prop_off_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_COMPUTER',
         sit = true,
@@ -2631,9 +2791,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_off_chair_03_seat_chair = {
-        label = 'Office chair 2: sit',
+        label = 'Office chair 2',
         group = 'Seats',
         model = 'prop_off_chair_03',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2648,9 +2809,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_off_chair_04_seat_computer = {
-        label = 'Office chair 3: work at the computer',
+        label = 'Office chair 3',
         group = 'Seats',
         model = 'prop_off_chair_04',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_COMPUTER',
         sit = true,
@@ -2662,9 +2824,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_off_chair_05_seat_chair = {
-        label = 'Office chair 4: sit',
+        label = 'Office chair 4',
         group = 'Seats',
         model = 'prop_off_chair_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2679,9 +2842,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_cs_office_chair_seat_chair = {
-        label = 'Office chair 8: sit',
+        label = 'Office chair 8',
         group = 'Seats',
         model = 'prop_cs_office_chair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2695,10 +2859,29 @@ DirectorAnimPropsData = {
             { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
         },
     },
+    ex_mp_h_stn_chairstrip_01_seat_chair_mp_player = {
+        label = 'Office lounge armchair 1',
+        group = 'Seats',
+        model = 'ex_mp_h_stn_chairstrip_01',
+        use = 'ambient',
+        -- GTA's own use of it, from the game's mark on its model (the seat).
+        scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
+        sit = true,
+        stand = { x = 0.0104, y = -0.0796, z = 0.5000, h = -180.00 },
+        length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
+    },
     ex_mp_h_stn_chairstrip_010_seat_chair_mp_player = {
-        label = 'Office lounge armchair 10: sit',
+        label = 'Office lounge armchair 10',
         group = 'Seats',
         model = 'ex_mp_h_stn_chairstrip_010',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2713,9 +2896,10 @@ DirectorAnimPropsData = {
         },
     },
     ex_mp_h_stn_chairstrip_011_seat_chair_mp_player = {
-        label = 'Office lounge armchair 11: sit',
+        label = 'Office lounge armchair 11',
         group = 'Seats',
         model = 'ex_mp_h_stn_chairstrip_011',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2729,27 +2913,11 @@ DirectorAnimPropsData = {
             { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
         },
     },
-    ex_mp_h_stn_chairstrip_01_seat_chair_mp_player = {
-        label = 'Office lounge armchair 1: sit',
-        group = 'Seats',
-        model = 'ex_mp_h_stn_chairstrip_01',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
-        sit = true,
-        stand = { x = 0.0104, y = -0.0796, z = 0.5000, h = -180.00 },
-        length = 30.000,
-        own = 'Sit',
-        variants = {
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
-        },
-    },
     ex_mp_h_stn_chairstrip_05_seat_chair_mp_player = {
-        label = 'Office lounge armchair 5: sit',
+        label = 'Office lounge armchair 5',
         group = 'Seats',
         model = 'ex_mp_h_stn_chairstrip_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2764,9 +2932,10 @@ DirectorAnimPropsData = {
         },
     },
     ex_mp_h_stn_chairstrip_07_seat_chair_mp_player = {
-        label = 'Office lounge armchair 7: sit',
+        label = 'Office lounge armchair 7',
         group = 'Seats',
         model = 'ex_mp_h_stn_chairstrip_07',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -2781,9 +2950,10 @@ DirectorAnimPropsData = {
         },
     },
     v_corp_sidechair_seat_chair = {
-        label = 'Office side chair: sit',
+        label = 'Office side chair',
         group = 'Seats',
         model = 'v_corp_sidechair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2798,9 +2968,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_rub_couch01_seat_chair_upright = {
-        label = 'Old couch 1: sit up straight',
+        label = 'Old couch 1',
         group = 'Seats',
         model = 'prop_rub_couch01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -2815,9 +2986,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_rub_couch03_seat_armchair = {
-        label = 'Old couch 2: sit',
+        label = 'Old couch 2',
         group = 'Seats',
         model = 'prop_rub_couch03',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_ARMCHAIR',
         sit = true,
@@ -2825,9 +2997,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     prop_old_wood_chair_seat_chair_upright = {
-        label = 'Old wooden chair: sit up straight',
+        label = 'Old wooden chair',
         group = 'Seats',
         model = 'prop_old_wood_chair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -2842,9 +3015,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_01a_seat_bench = {
-        label = 'Park bench 1: sit',
+        label = 'Park bench 1',
         group = 'Seats',
         model = 'prop_bench_01a',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2858,9 +3032,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_05_seat_bench = {
-        label = 'Park bench 2: sit',
+        label = 'Park bench 2',
         group = 'Seats',
         model = 'prop_bench_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2874,9 +3049,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_bench_06_seat_bench = {
-        label = 'Park bench 3: sit',
+        label = 'Park bench 3',
         group = 'Seats',
         model = 'prop_bench_06',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -2890,9 +3066,10 @@ DirectorAnimPropsData = {
         },
     },
     v_serv_ct_chair02_seat_chair = {
-        label = 'Plastic chair: sit',
+        label = 'Plastic chair',
         group = 'Seats',
         model = 'v_serv_ct_chair02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2907,9 +3084,10 @@ DirectorAnimPropsData = {
         },
     },
     v_ilev_ph_bench_seat_chair = {
-        label = 'Police station bench: sit',
+        label = 'Police station bench',
         group = 'Seats',
         model = 'v_ilev_ph_bench',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2923,44 +3101,11 @@ DirectorAnimPropsData = {
             { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
         },
     },
-    v_ilev_ph_bench_seat_chair_food = {
-        label = 'Police station bench: sit and eat',
-        group = 'Seats',
-        model = 'v_ilev_ph_bench',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD',
-        sit = true,
-        stand = { x = -1.2571, y = 0.1023, z = 0.5337, h = -180.00 },
-        length = 30.000,
-        own = 'Sit and eat',
-        variants = {
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
-        },
-    },
-    v_ilev_ph_bench_seat_chair_upright = {
-        label = 'Police station bench: sit up straight',
-        group = 'Seats',
-        model = 'v_ilev_ph_bench',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
-        sit = true,
-        stand = { x = -0.0037, y = 0.1023, z = 0.5337, h = -180.00 },
-        length = 30.000,
-        own = 'Sit up straight',
-        variants = {
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR', label = 'Sit' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
-        },
-    },
     prop_rock_chair_01_seat_chair = {
-        label = 'Rocking chair: sit',
+        label = 'Rocking chair',
         group = 'Seats',
         model = 'prop_rock_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2974,10 +3119,29 @@ DirectorAnimPropsData = {
             { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
         },
     },
+    hei_prop_hei_skid_chair_seat_chair_any = {
+        label = 'Skid chair',
+        group = 'Seats',
+        model = 'hei_prop_hei_skid_chair',
+        use = 'ambient',
+        -- GTA's own use of it, from the game's mark on its model (the seat).
+        scenario = 'PROP_HUMAN_SEAT_CHAIR',
+        sit = true,
+        stand = { x = 0.0177, y = 0.0143, z = 0.1001, h = -179.50 },
+        length = 30.000,
+        own = 'Sit',
+        variants = {
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
+            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
+        },
+    },
     prop_skid_chair_01_seat_chair_any = {
-        label = 'Skid chair 1: sit',
+        label = 'Skid chair 1',
         group = 'Seats',
         model = 'prop_skid_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -2992,9 +3156,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_skid_chair_02_seat_chair_and_beer = {
-        label = 'Skid chair 2: sit with a beer',
+        label = 'Skid chair 2',
         group = 'Seats',
         model = 'prop_skid_chair_02',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER',
         sit = true,
@@ -3009,26 +3174,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_skid_chair_03_seat_chair_any = {
-        label = 'Skid chair 3: sit',
+        label = 'Skid chair 3',
         group = 'Seats',
         model = 'prop_skid_chair_03',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_CHAIR',
-        sit = true,
-        stand = { x = 0.0177, y = 0.0143, z = 0.1001, h = -179.50 },
-        length = 30.000,
-        own = 'Sit',
-        variants = {
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT', label = 'Sit up straight' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK', label = 'Sit with a coffee' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK_BEER', label = 'Sit with a beer' },
-            { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
-        },
-    },
-    hei_prop_hei_skid_chair_seat_chair_any = {
-        label = 'Skid chair: sit',
-        group = 'Seats',
-        model = 'hei_prop_hei_skid_chair',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3043,9 +3192,10 @@ DirectorAnimPropsData = {
         },
     },
     mp_b_stn_chairstrip_01_seat_strip_watch = {
-        label = 'Small apartment armchair: watch the show',
+        label = 'Small apartment armchair',
         group = 'Seats',
         model = 'mp_b_stn_chairstrip_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -3053,9 +3203,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     mp_b_stn_sofacorn_05_seat_chair_mp_player = {
-        label = 'Small apartment corner sofa: sit',
+        label = 'Small apartment corner sofa',
         group = 'Seats',
         model = 'mp_b_stn_sofacorn_05',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -3070,9 +3221,10 @@ DirectorAnimPropsData = {
         },
     },
     mp_b_stn_sofa3seat_01_seat_chair_mp_player = {
-        label = 'Small apartment sofa: sit',
+        label = 'Small apartment sofa',
         group = 'Seats',
         model = 'mp_b_stn_sofa3seat_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -3087,9 +3239,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_tre_stool_seat_bench = {
-        label = 'Stool: sit',
+        label = 'Stool',
         group = 'Seats',
         model = 'v_res_tre_stool',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_BENCH',
         sit = true,
@@ -3103,9 +3256,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_patio_lounger1_seat_sunlounger = {
-        label = 'Sun lounger 1: lie back',
+        label = 'Sun lounger 1',
         group = 'Seats',
         model = 'prop_patio_lounger1',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_SUNLOUNGER',
         sit = true,
@@ -3113,9 +3267,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     p_patio_lounger1_s_seat_chair = {
-        label = 'Sun lounger 2: sit',
+        label = 'Sun lounger 2',
         group = 'Seats',
         model = 'p_patio_lounger1_s',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3130,9 +3285,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_patio_lounger_3_seat_sunlounger = {
-        label = 'Sun lounger 3: lie back',
+        label = 'Sun lounger 3',
         group = 'Seats',
         model = 'prop_patio_lounger_3',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_SUNLOUNGER',
         sit = true,
@@ -3140,9 +3296,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     v_ind_ss_chair01_seat_chair = {
-        label = 'Sweatshop chair: sit',
+        label = 'Sweatshop chair',
         group = 'Seats',
         model = 'v_ind_ss_chair01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3157,9 +3314,10 @@ DirectorAnimPropsData = {
         },
     },
     v_ind_ss_chair2_seat_sewing = {
-        label = 'Sweatshop sewing chair: sew',
+        label = 'Sweatshop sewing chair',
         group = 'Seats',
         model = 'v_ind_ss_chair2',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_SEWING',
         sit = true,
@@ -3167,9 +3325,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     prop_table_08_chr_seat_chair_upright = {
-        label = 'Table bench: sit up straight',
+        label = 'Table bench',
         group = 'Seats',
         model = 'prop_table_08_chr',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3184,9 +3343,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_table_01_chr_a_seat_chair_drink = {
-        label = 'Table chair 1: sit and drink',
+        label = 'Table chair 1',
         group = 'Seats',
         model = 'prop_table_01_chr_a',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_DRINK',
         sit = true,
@@ -3201,9 +3361,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_table_02_chr_seat_chair_upright = {
-        label = 'Table chair 2: sit up straight',
+        label = 'Table chair 2',
         group = 'Seats',
         model = 'prop_table_02_chr',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3218,9 +3379,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_table_03_chr_seat_chair_upright = {
-        label = 'Table chair 3: sit up straight',
+        label = 'Table chair 3',
         group = 'Seats',
         model = 'prop_table_03_chr',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3235,9 +3397,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_table_03b_chr_seat_chair_upright = {
-        label = 'Table chair 4: sit up straight',
+        label = 'Table chair 4',
         group = 'Seats',
         model = 'prop_table_03b_chr',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3252,9 +3415,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_table_05_chr_seat_chair = {
-        label = 'Table chair 5: sit',
+        label = 'Table chair 5',
         group = 'Seats',
         model = 'prop_table_05_chr',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3269,9 +3433,10 @@ DirectorAnimPropsData = {
         },
     },
     hei_heist_stn_sofa3seat_01_seat_chair_mp_player = {
-        label = 'Three-seat sofa 1: sit',
+        label = 'Three-seat sofa 1',
         group = 'Seats',
         model = 'hei_heist_stn_sofa3seat_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_MP_PLAYER',
         sit = true,
@@ -3286,9 +3451,10 @@ DirectorAnimPropsData = {
         },
     },
     v_ilev_m_sofa_seat_chair = {
-        label = 'Villa sofa: sit',
+        label = 'Villa sofa',
         group = 'Seats',
         model = 'v_ilev_m_sofa',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3303,9 +3469,10 @@ DirectorAnimPropsData = {
         },
     },
     v_ilev_chair02_ped_seat_chair = {
-        label = 'Waiting-room chair: sit',
+        label = 'Waiting-room chair',
         group = 'Seats',
         model = 'v_ilev_chair02_ped',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3320,9 +3487,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chair_01a_seat_chair_upright = {
-        label = 'Wooden chair 1: sit up straight',
+        label = 'Wooden chair 1',
         group = 'Seats',
         model = 'prop_chair_01a',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3337,9 +3505,10 @@ DirectorAnimPropsData = {
         },
     },
     prop_chair_01b_seat_chair_upright = {
-        label = 'Wooden chair 2: sit up straight',
+        label = 'Wooden chair 2',
         group = 'Seats',
         model = 'prop_chair_01b',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR_UPRIGHT',
         sit = true,
@@ -3354,9 +3523,10 @@ DirectorAnimPropsData = {
         },
     },
     v_res_tt_sofa_seat_chair = {
-        label = 'Worn sofa: sit',
+        label = 'Worn sofa',
         group = 'Seats',
         model = 'v_res_tt_sofa',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_CHAIR',
         sit = true,
@@ -3370,10 +3540,22 @@ DirectorAnimPropsData = {
             { scenario = 'PROP_HUMAN_SEAT_CHAIR_FOOD', label = 'Sit and eat' },
         },
     },
+    apa_mp_h_yacht_strip_chair_01_seat_strip_watch = {
+        label = 'Yacht armchair',
+        group = 'Seats',
+        model = 'apa_mp_h_yacht_strip_chair_01',
+        use = 'ambient',
+        -- GTA's own use of it, from the game's mark on its model (the seat).
+        scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
+        sit = true,
+        stand = { x = 0.0018, y = -0.1539, z = 0.5000, h = -180.00 },
+        length = 30.000,
+    },
     h4_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (Cayo Perico): watch the show',
+        label = 'Yacht armchair (Cayo Perico)',
         group = 'Seats',
         model = 'h4_mp_h_yacht_strip_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -3381,9 +3563,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     sum_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (Summer): watch the show',
+        label = 'Yacht armchair (Summer)',
         group = 'Seats',
         model = 'sum_mp_h_yacht_strip_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -3391,19 +3574,10 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     sf_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (The Contract): watch the show',
+        label = 'Yacht armchair (The Contract)',
         group = 'Seats',
         model = 'sf_mp_h_yacht_strip_chair_01',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
-        sit = true,
-        stand = { x = 0.0018, y = -0.1539, z = 0.5000, h = -180.00 },
-        length = 30.000,
-    },
-    apa_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair: watch the show',
-        group = 'Seats',
-        model = 'apa_mp_h_yacht_strip_chair_01',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
         sit = true,
@@ -3411,27 +3585,30 @@ DirectorAnimPropsData = {
         length = 30.000,
     },
     prop_parknmeter_01_parking_meter = {
-        label = 'Parking meter: pay',
+        label = 'Parking meter',
         group = 'Street',
         model = 'prop_parknmeter_01',
+        use = 'interact',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_PARKING_METER',
         stand = { x = 0.0141, y = -0.6522, z = 0.9896, h = -0.20 },
         length = 10.000,
     },
     prop_skid_trolley_1_bum_shopping_cart = {
-        label = 'Shopping cart 1: rummage through it',
+        label = 'Shopping cart 1',
         group = 'Street',
         model = 'prop_skid_trolley_1',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_BUM_SHOPPING_CART',
         stand = { x = 0.0045, y = 1.0333, z = 0.5012, h = -179.50 },
         length = 20.000,
     },
     prop_skid_trolley_2_bum_shopping_cart = {
-        label = 'Shopping cart 2: rummage through it',
+        label = 'Shopping cart 2',
         group = 'Street',
         model = 'prop_skid_trolley_2',
+        use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model.
         scenario = 'PROP_HUMAN_BUM_SHOPPING_CART',
         stand = { x = 0.0026, y = 1.0327, z = 0.5012, h = -179.50 },
@@ -3494,9 +3671,10 @@ DirectorAnimPropsData = {
         idle = { dict = 'sr_mp_specraces_signs', clip = 'sr_mp_spec_races_take_flight_sign' },
     },
     auto_anim_scripted_freemode_npc_fix_astu_ig12_idle = {
-        label = 'Studio stool: engineer',
+        label = 'Studio stool',
         group = 'The Contract',
         model = 'sf_prop_sf_chair_stool_08a',
+        use = 'ambient',
         -- GTA's scene (anim@scripted@freemode_npc@fix_astu_ig12_idle@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 9.9030, y = -8.0417, z = -0.0004, h = 131.60 },
         stand = { x = -0.0546, y = -0.1305, z = 0.9996, h = -178.31 },

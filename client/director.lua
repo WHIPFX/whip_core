@@ -803,24 +803,30 @@ local function weaponTiles()
 end
 
 -- THE ANIMATED PROPS LIST (shared/director/anim_props.lua): More has one Animated props tile, which opens this list as
--- the Props tab is laid out (html/js/furnisher.js): two group cards, Ambient (only the actor moves: a seat, an ATM) and
--- Animated props (the prop or what is brought to it moves: DirectorAnimProps.ambient), a category in each for each
--- entry's group ('Bins'), and a tile for each this game has the model of. One placed is a prop that names its animation
+-- the Props tab is laid out (html/js/furnisher.js): a group card for each tab (DirectorAnimProps.use): Player Ambient (a
+-- player keeps at it: a seat), Player Interact (a player does something to it: a button, a bin bag) and Animated Prop
+-- (it moves by itself: a fan); a category in each for each entry's group ('Bins'), and a tile for each this game has the
+-- model of, but for one that is another's Animation (A.firstOf). One placed is a prop that names its animation
 -- (def.anim), its model the animation's. { clusters, categories, props }; no props, and More has no Animated props tile.
 
-local ANIM_CLUSTERS = { { key = 'ambient', label = 'Ambient', glyph = 'ped' }, { key = 'anims', label = 'Animated props', glyph = 'box' } }
+local ANIM_CLUSTERS = {
+    { key = 'ambient', label = 'Player Ambient', glyph = 'person' },
+    { key = 'interact', label = 'Player Interact', glyph = 'press' },
+    { key = 'self', label = 'Animated Prop', glyph = 'box' },
+}
+local ANIM_GLYPH = { ambient = 'person', interact = 'press', self = 'box' }
 
 local animSourceList
 local function animSource()
     if animSourceList then return animSourceList end
     local props, categories, seen, firstOf = {}, {}, {}, {}
     for _, a in ipairs(DirectorAnimProps.list()) do
-        if IsModelInCdimage(GetHashKey(a.model)) then
-            local cluster = a.ambient and 'ambient' or 'anims'
+        if not a.of and ANIM_GLYPH[a.use] and IsModelInCdimage(GetHashKey(a.model)) then
+            local cluster = a.use
             local cat = cluster .. '_' .. a.group:lower():gsub('[^%w]+', '_')
             if not seen[cat] then
                 seen[cat] = true
-                categories[#categories + 1] = { key = cat, label = a.group, cluster = cluster, glyph = a.ambient and 'ped' or 'box' }
+                categories[#categories + 1] = { key = cat, label = a.group, cluster = cluster, glyph = ANIM_GLYPH[cluster] }
             end
             props[#props + 1] = { model = a.model, kind = 'prop', anim = a.id, category = cat, name = a.label,
                                   hasImage = true, fit = a.model }
