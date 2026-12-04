@@ -157,7 +157,7 @@ for id in pairs(DirectorAnimPropsData) do
         check('a loop is between a way in and a way out: ' .. id, i2 > 1 and i2 < #DirectorAnimPropsData[id].clips)
     end
 end
-check('ten scenes have a loop (a drill, a shower, a slot machine spinning...)', loopsReal == 10)
+check('twenty scenes have a loop (a drill, a shower, a slot machine spinning, an office chair...)', loopsReal == 20)
 
 -- ---- a seat's Animations ----
 check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
