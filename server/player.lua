@@ -904,10 +904,11 @@ local function onlinePlayerOf(who)
     if who.userId ~= nil then return PlayersByUserId[Sanitize.id(who.userId)] end
     local identifier = who.identifier
     if type(identifier) ~= 'string' then return nil end
-    local kind = identifier:match('^(%w+):.')
+    -- The player holds the value bare (ExtractIdentifiers), so the kind's prefix comes off first.
+    local kind, value = identifier:match('^(%w+):(.+)$')
     if not kind or not IDENTIFIER_TYPES[kind] then return nil end
     for _, player in pairs(Players) do
-        if player[kind] == identifier then return player end
+        if player[kind] == value then return player end
     end
     return nil
 end
@@ -1008,8 +1009,8 @@ local NOTIFY_KINDS = { 'info', 'success', 'warning', 'error' }
 --- handler's `return false, 'why'` is shown through it (server/secure.lua).
 function NotifyPlayer(source, text, kind, duration)
     if source ~= -1 then
-        local id = Sanitize.id(source)
-        if not id or not GetPlayerName(id) then return false, 'They are not on the server' end
+        local id = Sanitize.player(source)
+        if not id then return false, 'They are not on the server' end
         source = id
     end
     text = Sanitize.string(text, 300)
@@ -1023,7 +1024,10 @@ function NotifyPlayer(source, text, kind, duration)
     return true
 end
 
-exports('NotifyPlayer', NotifyPlayer)
+exports('NotifyPlayer', function(source, text, kind, duration)
+    if kind == false then kind = nil end   -- false = not given
+    return NotifyPlayer(source, text, kind, duration)
+end)
 
 --- whip_core's own red and green toasts: NotifyPlayer with the kind filled in, one toast path.
 --- `(target, text, duration?)`. A non-string text is shown as text rather than dropped.
