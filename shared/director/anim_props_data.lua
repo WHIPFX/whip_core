@@ -104,6 +104,25 @@ DirectorAnimPropsData = {
         length = 1.567,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
     },
+    auto_anim_amb_business_cfm_cfm_cut_sheets = {
+        label = 'Paper cutter: cutting bills',
+        group = 'Businesses',
+        model = 'bkr_prop_fakeid_papercutter',
+        -- GTA's scene (anim@amb@business@cfm@cfm_cut_sheets@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -2.7066, y = -2.2559, z = 1.4097, h = 179.97 },
+        stand = { x = -0.3174, y = -0.7442, z = 1.0136, h = -9.98 },
+        dict = 'anim@amb@business@cfm@cfm_cut_sheets@',
+        clips = {
+            { clip = 'base_billcutter', at = 0.000, len = 2.300, props = { moneystack = 'base_moneystack', self = 'base_papercutter', singlestack = 'base_singlestack' } },
+        },
+        blendIn = 8.0,
+        length = 2.300,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'moneystack', model = 'bkr_prop_cutter_moneystack_01a' },
+            { key = 'singlestack', model = 'bkr_prop_cutter_singlestack_01a' },
+        },
+    },
     m24_2_prop_m42_cctv_01a_moves = {
         label = 'CCTV camera',
         group = 'Cameras',
@@ -464,6 +483,94 @@ DirectorAnimPropsData = {
         items = {
             { key = 'key', model = 'h4_prop_h4_key_desk_01' },
         },
+    },
+    auto_anim_scripted_submarine_ig28_submarine_turret_control_male = {
+        label = 'Turret seat: controls',
+        group = 'Cayo Perico heist',
+        model = 'h4_prop_h4_chair_01a',
+        -- GTA's scene (anim@scripted@submarine@ig28_submarine_turret_control@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.4764, y = 18.5966, z = 0.0950, h = 0.20 },
+        stand = { x = -0.7715, y = 0.0950, z = 0.4197, h = -144.80 },
+        dict = 'anim@scripted@submarine@ig28_submarine_turret_control@male@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 5.533, props = { console = 'enter_console', self = 'enter_chair' }, cam = 'enter_cam' },
+            { clip = 'base', at = 5.533, len = 22.500, props = { console = 'base_console', self = 'base_chair' }, cam = 'base_cam', loop = true },
+            { clip = 'exit', at = 28.033, len = 3.433, props = { console = 'exit_console', self = 'exit_chair' }, cam = 'exit_cam' },
+        },
+        blendIn = 8.0,
+        length = 31.467,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'console', model = 'h4_prop_h4_console_01a' },
+        },
+    },
+    auto_anim_amb_clubhouse_boardroom_boss_male_base_l = {
+        label = 'Clubhouse boardroom chair: boss',
+        group = 'Clubhouse',
+        model = 'bkr_prop_biker_boardchair01',
+        -- GTA's scene (anim@amb@clubhouse@boardroom@boss@male@base_l@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 1.8355, y = -0.8078, z = -0.5474, h = -175.01 },
+        stand = { x = 0.1087, y = -0.0363, z = 0.1135, h = -178.22 },
+        dict = 'anim@amb@clubhouse@boardroom@boss@male@base_l@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 4.567, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 4.567, len = 9.933, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 14.500, len = 4.867, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 19.367,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_clubhouse_boardroom_crew_male_var_a_base_l = {
+        label = 'Clubhouse boardroom chair: crew 1',
+        group = 'Clubhouse',
+        model = 'bkr_prop_biker_boardchair01',
+        -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_a@base_l@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 1.8073, y = -0.9246, z = -0.5808, h = -178.91 },
+        stand = { x = 0.0129, y = -0.1034, z = -0.1108, h = -178.91 },
+        dict = 'anim@amb@clubhouse@boardroom@crew@male@var_a@base_l@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 3.500, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 3.500, len = 6.800, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 10.300, len = 4.300, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 14.600,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_clubhouse_boardroom_crew_male_var_b_base_l = {
+        label = 'Clubhouse boardroom chair: crew 2',
+        group = 'Clubhouse',
+        model = 'bkr_prop_biker_boardchair01',
+        -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_b@base_l@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 1.8937, y = -0.6837, z = -0.6029, h = -172.54 },
+        stand = { x = -0.0002, y = 0.0257, z = -0.0174, h = -172.54 },
+        dict = 'anim@amb@clubhouse@boardroom@crew@male@var_b@base_l@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 3.733, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 3.733, len = 14.167, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 17.900, len = 4.167, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 22.067,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_clubhouse_boss_male = {
+        label = 'Clubhouse office chair: at the computer',
+        group = 'Clubhouse',
+        model = 'bkr_prop_clubhouse_offchair_01a',
+        -- GTA's scene (anim@amb@clubhouse@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0913, y = -0.8286, z = -0.6017, h = -90.00 },
+        stand = { x = -0.0122, y = 0.0866, z = -0.1017, h = 179.04 },
+        dict = 'anim@amb@clubhouse@boss@male@',
+        clips = {
+            { clip = 'computer_enter', at = 0.000, len = 6.900, props = { self = 'computer_enter_chair' } },
+            { clip = 'base', at = 6.900, len = 20.633, props = { self = 'base_chair' }, loop = true },
+            { clip = 'computer_exit', at = 27.533, len = 3.433, props = { self = 'computer_exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 30.967,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     m25_1_prop_m51_dj_set_moves = {
         label = 'DJ set',
@@ -1595,6 +1702,194 @@ DirectorAnimPropsData = {
         scenario = 'PROP_HUMAN_ATM',
         stand = { x = -0.0022, y = -0.5905, z = 1.0010, h = 0.00 },
         length = 15.000,
+    },
+    auto_anim_amb_nightclub_peds = {
+        label = 'Nightclub office chair: at the computer',
+        group = 'Nightclub',
+        model = 'ba_prop_battle_club_chair_01',
+        -- GTA's scene (anim@amb@nightclub@peds@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -0.0497, y = -0.1072, z = -0.6199, h = -45.00 },
+        stand = { x = -0.1200, y = 0.0930, z = 0.3801, h = -135.00 },
+        dict = 'anim@amb@nightclub@peds@',
+        clips = {
+            { clip = 'anim_amb_office_boss_male_computer_idle', at = 0.000, len = 24.667, props = { self = 'anim_amb_office_boss_male_computer_idle_chair' } },
+        },
+        blendIn = 8.0,
+        length = 24.667,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_boss_male = {
+        label = 'Executive chair: at the computer',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -0.0158, y = -0.1469, z = -0.6135, h = -19.00 },
+        stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
+        dict = 'anim@amb@office@boss@male@',
+        clips = {
+            { clip = 'computer_enter', at = 0.000, len = 5.900, props = { self = 'computer_enter_chair' } },
+            { clip = 'base', at = 5.900, len = 25.067, props = { self = 'base_chair' }, loop = true },
+            { clip = 'computer_exit', at = 30.967, len = 2.667, props = { self = 'computer_exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 33.633,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_boardroom_boss_male = {
+        label = 'Executive chair: boardroom boss',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@boardroom@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0254, y = -0.0691, z = -0.5963, h = -90.00 },
+        stand = { x = 0.0284, y = -0.0746, z = -0.0963, h = 180.00 },
+        dict = 'anim@amb@office@boardroom@boss@male@',
+        clips = {
+            { clip = 'base', at = 0.000, len = 26.833, props = { self = 'base_chair' } },
+        },
+        blendIn = 8.0,
+        length = 26.833,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_boardroom_crew_male_var_a_base = {
+        label = 'Executive chair: boardroom crew 1',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@boardroom@crew@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
+        dict = 'anim@amb@office@boardroom@crew@male@var_a@base@',
+        clips = {
+            { clip = 'base', at = 0.000, len = 28.133, props = { ashtray = 'base_ashtray', cigar = 'base_cigar', self = 'base_chair' } },
+        },
+        blendIn = 8.0,
+        length = 28.133,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'ashtray', model = 'ex_prop_ashtray_luxe_02' },
+            { key = 'cigar', model = 'ex_prop_exec_cigar_01' },
+        },
+    },
+    auto_anim_amb_office_boardroom_crew_male_var_b_base = {
+        label = 'Executive chair: boardroom crew 2',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@boardroom@crew@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
+        dict = 'anim@amb@office@boardroom@crew@male@var_b@base@',
+        clips = {
+            { clip = 'base', at = 0.000, len = 24.167, props = { ashtray = 'base_ashtray', cigar = 'base_cigar', self = 'base_chair' } },
+        },
+        blendIn = 8.0,
+        length = 24.167,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'ashtray', model = 'ex_prop_ashtray_luxe_02' },
+            { key = 'cigar', model = 'ex_prop_exec_cigar_01' },
+        },
+    },
+    auto_anim_amb_office_boardroom_crew_male_var_c_base = {
+        label = 'Executive chair: boardroom crew 3',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@boardroom@crew@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
+        dict = 'anim@amb@office@boardroom@crew@male@var_c@base@',
+        clips = {
+            { clip = 'base', at = 0.000, len = 20.133, props = { ashtray = 'base_ashtray', cigar = 'base_cigar', self = 'base_chair' } },
+        },
+        blendIn = 8.0,
+        length = 20.133,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        items = {
+            { key = 'ashtray', model = 'ex_prop_ashtray_luxe_02' },
+            { key = 'cigar', model = 'ex_prop_exec_cigar_01' },
+        },
+    },
+    auto_anim_amb_office_pa_male = {
+        label = 'Executive chair: greeting',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@pa@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -0.0068, y = -0.1821, z = -0.6016, h = -76.64 },
+        stand = { x = 0.0334, y = -0.1564, z = 0.3973, h = -166.58 },
+        dict = 'anim@amb@office@pa@male@',
+        clips = {
+            { clip = 'greetng_b_intro', at = 0.000, len = 6.333, props = { self = 'greetng_b_intro_chair' } },
+            { clip = 'greeting_a_intro', at = 6.333, len = 6.333, props = { self = 'greeting_a_intro_chair' } },
+        },
+        blendIn = 8.0,
+        length = 12.667,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_laptops_male_var_a_base = {
+        label = 'Executive chair: laptop 1',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@laptops@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
+        dict = 'anim@amb@office@laptops@male@var_a@base@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 1.500, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 1.500, len = 15.333, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 16.833, len = 1.500, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 18.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_laptops_male_var_b_base = {
+        label = 'Executive chair: laptop 2',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@laptops@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
+        dict = 'anim@amb@office@laptops@male@var_b@base@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 2.833, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 2.833, len = 21.667, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 24.500, len = 2.833, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 27.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_laptops_male_var_c_base = {
+        label = 'Executive chair: laptop 3',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_01',
+        -- GTA's scene (anim@amb@office@laptops@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
+        dict = 'anim@amb@office@laptops@male@var_c@base@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 2.500, props = { self = 'enter_chair' } },
+            { clip = 'base', at = 2.500, len = 15.333, props = { self = 'base_chair' }, loop = true },
+            { clip = 'exit', at = 17.833, len = 2.500, props = { self = 'exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 20.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_gangops_morgue_office_laptop = {
+        label = 'Laptop: typing',
+        group = 'Office',
+        model = 'ex_prop_ex_laptop_01a',
+        -- GTA's scene (anim@gangops@morgue@office@laptop@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 3.5924, y = 17.9394, z = -6.1900, h = 43.56 },
+        stand = { x = -0.1039, y = -1.0469, z = 0.1101, h = -3.06 },
+        dict = 'anim@gangops@morgue@office@laptop@',
+        clips = {
+            { clip = 'enter', at = 0.000, len = 5.533, props = { self = 'enter_laptop' } },
+            { clip = 'idle', at = 5.533, len = 11.667, props = { self = 'idle_laptop' }, loop = true },
+            { clip = 'exit', at = 17.200, len = 4.133, props = { self = 'exit_laptop' } },
+        },
+        blendIn = 8.0,
+        length = 21.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     xs_prop_arena_oil_jack_01a_moves = {
         label = 'Arena oil pumpjack',
@@ -3197,6 +3492,21 @@ DirectorAnimPropsData = {
         model = 'sr_mp_spec_races_take_flight_sign',
         -- It moves by itself: its own clip, round and round.
         idle = { dict = 'sr_mp_specraces_signs', clip = 'sr_mp_spec_races_take_flight_sign' },
+    },
+    auto_anim_scripted_freemode_npc_fix_astu_ig12_idle = {
+        label = 'Studio stool: engineer',
+        group = 'The Contract',
+        model = 'sf_prop_sf_chair_stool_08a',
+        -- GTA's scene (anim@scripted@freemode_npc@fix_astu_ig12_idle@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 9.9030, y = -8.0417, z = -0.0004, h = 131.60 },
+        stand = { x = -0.0546, y = -0.1305, z = 0.9996, h = -178.31 },
+        dict = 'anim@scripted@freemode_npc@fix_astu_ig12_idle@',
+        clips = {
+            { clip = 'eng_ig12_idle_a', at = 0.000, len = 23.333, props = { self = 'eng_ig12_idle_a_chair' } },
+        },
+        blendIn = 8.0,
+        length = 23.333,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
     prop_rural_windmill_moves = {
         label = 'Farm windmill',
