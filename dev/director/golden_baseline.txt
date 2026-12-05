@@ -1,4 +1,4 @@
-animpropuse_module.lua                   12 passed, 0 failed, 0 skipped
+animpropuse_module.lua                   13 passed, 0 failed, 0 skipped
 doc_module.lua                           9 passed, 0 failed, 0 skipped
 examples_module.lua                      12 passed, 0 failed, 0 skipped
 goals_module.lua                         8 passed, 0 failed, 0 skipped

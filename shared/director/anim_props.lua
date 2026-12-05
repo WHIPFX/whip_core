@@ -163,15 +163,19 @@ function A.scenarioOf(id, variant)
 end
 
 --- Every entry, by name: { { id, label, model, group, loops (its loop can be timed: A.loops), use (its tab: A.use),
---- variants (A.variants), idle (it moves by itself: A.idle), of (the tile it is an Animation of: A.firstOf) } }.
+--- variants (A.variants), idle (it moves by itself: A.idle), of (the tile it is an Animation of: A.firstOf), point
+--- ({ x, y, z, h } in the prop's own space: where a player starts using it, A.approachAt; nil for one nobody uses) } }.
 function A.list()
     local out = {}
     for id in pairs(DATA) do
         local e = A.get(id)
         if e then
             local group = type(e.group) == 'string' and e.group ~= '' and e.group or 'Other'
+            -- (Where a player starts using it, in its own space: its page's Place interaction point puts one there.)
+            local x, y, z, h = A.approachAt(id, { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 })
             out[#out + 1] = { id = id, label = tostring(e.label or id), model = e.model, group = group, loops = A.loops(id),
-                              use = A.use(id), variants = A.variants(id), idle = A.idle(id) ~= nil, of = A.firstOf(id) }
+                              use = A.use(id), variants = A.variants(id), idle = A.idle(id) ~= nil, of = A.firstOf(id),
+                              point = x and { x = x, y = y, z = z, h = h } or nil }
         end
     end
     table.sort(out, function(a, b) return a.label < b.label end)

@@ -2136,6 +2136,33 @@ async function onAct(act, el) {
             if (building && putInBuilder(w)) return;
             return openBuilder(id);
         }
+        // An animated prop's interaction point (its page's Place interaction point: panels.js), an ordinary one for it
+        // (def.useProp): where a player starts using it (its Animation's, anim_props.lua A.list `point`), so its Player
+        // Uses Animated Prop card waits for it to be pressed (server/director/nodes_props.lua). Placed in the builder.
+        case 'anim-point': {
+            const prop = findWorld(ed.doc, el.dataset.id);
+            if (!prop || prop.kind !== 'prop' || !prop.def.anim) return;
+            commitField();
+            const anims = ed.anims || [];
+            const row = anims.find((a) => a.id === prop.def.anim);
+            const beat = (prop.def.animVariant && anims.find((a) => a.id === prop.def.animVariant && a.of === prop.def.anim)) || row;
+            const c = prop.def.coords;
+            const pt = beat && beat.point;
+            const id = freeId(worldIds(ed.doc), prop.id + '_point');
+            const w = newWorldThing('prompt', { label: `${prop.label || prop.id} point` }, id);
+            w.def.useProp = prop.id;
+            if (c && pt && Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.z)) {
+                const deg = Number(c.heading) || 0;
+                const r = (deg * Math.PI) / 180;
+                w.def.coords = builtCoords({ x: c.x + pt.x * Math.cos(r) - pt.y * Math.sin(r),
+                                             y: c.y + pt.x * Math.sin(r) + pt.y * Math.cos(r), z: c.z + pt.z,
+                                             heading: (((deg + pt.h) % 360) + 360) % 360 });
+            }
+            ed.doc.world.push(w);
+            ed.changed();
+            if (building && putInBuilder(w)) return;
+            return openBuilder(id);
+        }
         // ---- Create Container's slots (panels.js lootEditor) ----
         case 'loot-slot': {
             const n = findNode(ed.doc, el.dataset.id);

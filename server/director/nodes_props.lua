@@ -568,6 +568,10 @@ define({
 -- camera move GTA made for the scene, where it has one, on theirs (Scene camera, on unless turned off). Finished
 -- when the beat is over; Could not when there is no player, the prop has no animation or is not in the world, or they
 -- die or leave on the way.
+--
+-- ITS INTERACTION POINTS: interaction points placed for the prop (def.useProp: its page's Place interaction point makes
+-- one) are put up for the run's players as the card starts, as Wait for Press puts them up, and the one who presses
+-- one uses it; one pressed while someone else uses the prop is refused. A prop with none: the run's player, at once.
 
 local USE_LEAD_MS  = 600     -- the beat starts this far ahead, so every game has the moment
 local USE_EXIT_MS  = EXIT_SPARE_MS
@@ -589,9 +593,102 @@ SecureEvent('whip_core:server:animPropUse', {
     end
 end)
 
+--- ITS INTERACTION POINTS (the header): the placed ones naming animated prop `wid` (def.useProp), by id, each { id, spec }
+--- as Wait for Press puts it up (DirectorNodes.promptSpec); one Gone once pressed and pressed already this run left out.
+local function pointsOf(ctx, wid)
+    local out = {}
+    local pressed = ctx.run.promptsPressed or {}
+    for id, w in pairs(ctx.run.graph.world or {}) do
+        if type(w) == 'table' and w.kind == 'prompt' and type(w.def) == 'table' and w.def.useProp == wid then
+            local s = DirectorNodes.promptSpec(ctx:place(id))
+            if s and not (s.once and pressed[id]) then out[#out + 1] = { id = id, spec = s } end
+        end
+    end
+    table.sort(out, function(a, b) return a.id < b.id end)
+    return out
+end
+
+--- The player `src` uses animated prop `wid` (plan: DirectorTasks.animPropPlan): their game walks them onto its spot,
+--- then the beat plays (the header); the card answers how it went, or Took too long past the walk's line-up and the
+--- whole beat.
+local function useBy(ctx, wid, plan, src)
+    ctx:call(function()
+        lastUse = lastUse + 1
+        local token = lastUse
+        local u = { src = src, walk = promise.new(), play = promise.new() }
+        uses[token] = u
+        local mine = nil   -- (the beat it played, once it plays)
+        local function letGo()
+            if u.walk.state == 0 then u.walk:resolve('failed') end
+            if u.play.state == 0 then u.play:resolve(true) end
+            if uses[token] == u then
+                uses[token] = nil
+                if Sanitize.player(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
+                -- (Stopped part-way while it loops until told: the prop goes on to its way out with nobody at it.)
+                local act = ctx.run.propActs and ctx.run.propActs[wid]
+                if mine and act == mine and act.loop == -1 and not act.exitAt and ctx.run.status == 'running' then
+                    tellLoopEnd(ctx.run, wid, GetGameTimer() + TELL_LEAD_MS)
+                end
+            end
+        end
+        ctx:onEnd(letGo)
+        local kind = DirectorAnimProps.kind(plan.anim)
+        local extraMs = kind == 'scenario' and USE_EXIT_MS or 0
+        SetTimeout(plan.lineUpMs + USE_SPARE_MS, function() if u.walk.state == 0 then u.walk:resolve('failed') end end)
+        TriggerClientEvent('whip_core:client:animPropUse', src, token, plan.walk,
+            plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS + DirectorTasks.animPropGiveUpMs(plan, extraMs) + USE_SPARE_MS)
+        if Citizen.Await(u.walk) ~= 'there' or not ctx:alive() or not Sanitize.player(src) then
+            ctx:log('the player could not get to it')
+            letGo()
+            return 'failed'
+        end
+        local net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src))
+        -- (Taken while they walked to it: SEVERAL AT ONCE.)
+        if DirectorNodes.animPropInUse(ctx.run, wid, net) then
+            ctx:log('%s: someone else is using it', tostring(wid))
+            letGo()
+            return 'failed'
+        end
+        local startAt = GetGameTimer() + USE_LEAD_MS
+        local ok, w = DirectorNodes.playAnimProp(ctx, wid, { a = plan.anim, at = startAt, net = net })
+        if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(wid), tostring(w)) end
+        mine = ctx.run.propActs and ctx.run.propActs[wid]
+        TriggerClientEvent('whip_core:client:animPropPlay', src, token,
+            { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt, loop = plan.loop,
+              scenario = plan.play.scenario,
+              camera = ctx:prop('camera') ~= false })
+        -- Finished as the beat ends: its loop as its page says; told to stop looping (a Stop Animated Prop Loop
+        -- card: loopTold), after its way out from then.
+        local function endsAt(exitAt)
+            local ms = DirectorAnimProps.lengthMs(plan.anim, DirectorAnimProps.loopSpan(plan.anim, plan.loop, startAt, exitAt))
+            if ms == math.huge then return end
+            SetTimeout(math.max(0, startAt + ms + extraMs - GetGameTimer()), function()
+                if u.play.state == 0 then u.play:resolve(true) end
+            end)
+        end
+        endsAt(nil)
+        local told = ctx.run.loopTold or {}
+        ctx.run.loopTold = told
+        told[wid] = endsAt
+        Citizen.Await(u.play)
+        if told[wid] == endsAt then told[wid] = nil end
+        local failed = u.failed
+        letGo()
+        if failed or not ctx:alive() or not Sanitize.player(src) then
+            ctx:log('the player stopped using it')
+            return 'failed'
+        end
+        return 'done'
+    end)
+    -- (Past the walk's line-up and the whole beat, something has gone wrong: their game is let go as the card ends.)
+    local kind = DirectorAnimProps.kind(plan.anim)
+    ctx:after(plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS
+        + DirectorTasks.animPropGiveUpMs(plan, kind == 'scenario' and USE_EXIT_MS or 0) + USE_SPARE_MS, 'timeout')
+end
+
 define({
     type = 'prop.useAnim', v = 1, category = 'player', title = 'Player Uses Animated Prop',
-    desc = 'The player walks up to an animated prop and uses it: an ATM, a bench, a cash trolley, a safe. Only their camera, chat and the pause menu work while they do. Finished when it is over.',
+    desc = 'The player walks up to an animated prop and uses it: an ATM, a bench, a cash trolley, a safe. Only their camera, chat and the pause menu work while they do. Finished when it is over. With interaction points for the prop (its page\'s Place interaction point), it waits for one to be pressed, and whoever pressed it uses it.',
     outputs = { 'done', 'failed', 'timeout' },
     labels = { done = 'Finished', failed = 'Could not' },
     latent = true, yields = true,
@@ -613,84 +710,42 @@ define({
         end
     end,
     run = function(ctx)
+        local run, node = ctx.run, ctx.node
         local wid = ctx:prop('prop')
-        local plan, why = DirectorTasks.animPropPlan(ctx.run.graph.world, wid, { lineUp = ctx:prop('lineUp') })
+        local plan, why = DirectorTasks.animPropPlan(run.graph.world, wid, { lineUp = ctx:prop('lineUp') })
         if not plan then ctx:log('%s', tostring(why)) return 'failed' end
-        local src = Director.playerOf(ctx)
-        if not src then ctx:log('there is no player to use it') return 'failed' end
-        if DirectorNodes.animPropInUse(ctx.run, wid, nil) then ctx:log('%s: someone else is using it', tostring(wid)) return 'failed' end
-        ctx:call(function()
-            lastUse = lastUse + 1
-            local token = lastUse
-            local u = { src = src, walk = promise.new(), play = promise.new() }
-            uses[token] = u
-            local mine = nil   -- (the beat it played, once it plays)
-            local function letGo()
-                if u.walk.state == 0 then u.walk:resolve('failed') end
-                if u.play.state == 0 then u.play:resolve(true) end
-                if uses[token] == u then
-                    uses[token] = nil
-                    if Sanitize.player(src) then TriggerClientEvent('whip_core:client:animPropOver', src, token) end
-                    -- (Stopped part-way while it loops until told: the prop goes on to its way out with nobody at it.)
-                    local act = ctx.run.propActs and ctx.run.propActs[wid]
-                    if mine and act == mine and act.loop == -1 and not act.exitAt and ctx.run.status == 'running' then
-                        tellLoopEnd(ctx.run, wid, GetGameTimer() + TELL_LEAD_MS)
-                    end
-                end
+        local points = pointsOf(ctx, wid)
+        if #points == 0 then
+            local src = Director.playerOf(ctx)
+            if not src then ctx:log('there is no player to use it') return 'failed' end
+            if DirectorNodes.animPropInUse(run, wid, nil) then ctx:log('%s: someone else is using it', tostring(wid)) return 'failed' end
+            useBy(ctx, wid, plan, src)
+            return nil
+        end
+        -- ITS INTERACTION POINTS (the header): up until one is pressed; the one who pressed it uses it.
+        local pressed = false
+        local drop
+        ctx:on('point.used', function(p)
+            if pressed or p.runId ~= run.id or p.nodeId ~= node.id or not ctx:isPlayer(p.source) then return nil end
+            local pl = points[p.place]
+            if not pl or DirectorNodes.animPropInUse(run, wid, nil) then return nil end
+            pressed = true
+            Director.event(run, node.id, 'pressed', p.source, pl.spec.label)
+            if pl.spec.once then
+                run.promptsPressed = run.promptsPressed or {}
+                run.promptsPressed[pl.id] = true
             end
-            ctx:onEnd(letGo)
-            local kind = DirectorAnimProps.kind(plan.anim)
-            local extraMs = kind == 'scenario' and USE_EXIT_MS or 0
-            SetTimeout(plan.lineUpMs + USE_SPARE_MS, function() if u.walk.state == 0 then u.walk:resolve('failed') end end)
-            TriggerClientEvent('whip_core:client:animPropUse', src, token, plan.walk,
-                plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS + DirectorTasks.animPropGiveUpMs(plan, extraMs) + USE_SPARE_MS)
-            if Citizen.Await(u.walk) ~= 'there' or not ctx:alive() or not Sanitize.player(src) then
-                ctx:log('the player could not get to it')
-                letGo()
-                return 'failed'
-            end
-            local net = NetworkGetNetworkIdFromEntity(GetPlayerPed(src))
-            -- (Taken while they walked to it: SEVERAL AT ONCE.)
-            if DirectorNodes.animPropInUse(ctx.run, wid, net) then
-                ctx:log('%s: someone else is using it', tostring(wid))
-                letGo()
-                return 'failed'
-            end
-            local startAt = GetGameTimer() + USE_LEAD_MS
-            local ok, w = DirectorNodes.playAnimProp(ctx, wid, { a = plan.anim, at = startAt, net = net })
-            if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(wid), tostring(w)) end
-            mine = ctx.run.propActs and ctx.run.propActs[wid]
-            TriggerClientEvent('whip_core:client:animPropPlay', src, token,
-                { anim = plan.anim, at = plan.play.at, scene = plan.play.scene, startAt = startAt, loop = plan.loop,
-                  scenario = plan.play.scenario,
-                  camera = ctx:prop('camera') ~= false })
-            -- Finished as the beat ends: its loop as its page says; told to stop looping (a Stop Animated Prop Loop
-            -- card: loopTold), after its way out from then.
-            local function endsAt(exitAt)
-                local ms = DirectorAnimProps.lengthMs(plan.anim, DirectorAnimProps.loopSpan(plan.anim, plan.loop, startAt, exitAt))
-                if ms == math.huge then return end
-                SetTimeout(math.max(0, startAt + ms + extraMs - GetGameTimer()), function()
-                    if u.play.state == 0 then u.play:resolve(true) end
-                end)
-            end
-            endsAt(nil)
-            local told = ctx.run.loopTold or {}
-            ctx.run.loopTold = told
-            told[wid] = endsAt
-            Citizen.Await(u.play)
-            if told[wid] == endsAt then told[wid] = nil end
-            local failed = u.failed
-            letGo()
-            if failed or not ctx:alive() or not Sanitize.player(src) then
-                ctx:log('the player stopped using it')
-                return 'failed'
-            end
-            return 'done'
+            for i = 1, #points do drop(i) end
+            useBy(ctx, wid, plan, p.source)
+            return nil
         end)
-        -- (Past the walk's line-up and the whole beat, something has gone wrong: their game is let go as the card ends.)
-        local kind = DirectorAnimProps.kind(plan.anim)
-        ctx:after(plan.lineUpMs + USE_SPARE_MS + USE_LEAD_MS
-            + DirectorTasks.animPropGiveUpMs(plan, kind == 'scenario' and USE_EXIT_MS or 0) + USE_SPARE_MS, 'timeout')
+        drop = DirectorNodes.putPrompts(ctx, #points, function(i)
+            local s = points[i].spec
+            return { at = s.at, label = s.label, icon = s.icon, reach = s.reach, seeFrom = s.seeFrom, scale = s.scale }
+        end, 'interaction point', function()
+            if DirectorNodes.animPropInUse(run, wid, nil) then return 'Someone is using it' end
+            return nil
+        end)
         return nil
     end,
 })

@@ -16,7 +16,7 @@ import { GLYPHS } from '../furnisher-data.js';
 import { uiIcon, ICON_PATH } from '../ui-icons.js';
 import { getItemDefs } from '../core/item-defs.js';
 import { groupCards } from './search.js';
-import { findNode, findWorld, usesOfWorld, usesOfVar, problemCards, variantList } from './doc.js';
+import { findNode, findWorld, usesOfWorld, usesOfVar, problemCards, variantList, eachRef } from './doc.js';
 import { pinLabel, pinsOf, couldNot } from './canvas.js';
 import { holds, whenKeys } from './when.js';
 import { thingIs } from './things-data.js';
@@ -2348,9 +2348,34 @@ function markerGroup(ed, w) {
  *  in General Setup: how it looks when it is the one E acts on, its Interaction Text and icon. Then its look and range: its size,
  *  how far it is seen and pressed from, facing the player or locked as placed (leaning back), gone once pressed. Its
  *  defaults are a prompt's own (Config.InteractVisibleRange, InteractActiveRange). */
+/** AN ANIMATED PROP'S USERS: how many Player Uses Animated Prop cards and NPC Use Animated Prop tasks name it, and how
+ *  many interaction points are placed for it (def.useProp: its Place interaction point; server/director/nodes_props.lua). */
+function animUsers(ed, w) {
+    const out = { cards: 0, npcs: 0, points: 0 };
+    eachRef(ed.doc, ed.cards, ed.tasks ? ed.tasks.types : null, (r) => {
+        if (r.kind !== 'world' || r.id !== w.id) return;
+        if (r.node && r.node.type === 'prop.useAnim') out.cards++;
+        else if (r.step && r.step.t === 'useProp') out.npcs++;
+        else if (r.named && r.named.path === 'useProp' && r.thing && r.thing.kind === 'prompt') out.points++;
+    });
+    return out;
+}
+
+/** The animated props a player can use (one that moves by itself is none): [id, name] for a list. */
+function usableAnimProps(ed) {
+    return (ed.doc.world || []).filter((o) => o.kind === 'prop' && o.def && o.def.anim && !o.def.weapon
+        && (ed.anims || []).some((a) => a.id === o.def.anim && !a.idle)).map((o) => [o.id, o.label || o.id]);
+}
+
 function promptGroup(ed, w) {
     const p = w.def;
     const t = 'def:' + w.id;
+    // (An animated prop's: pressed, its Player Uses Animated Prop card starts. Its prop's page places one.)
+    const anims = usableAnimProps(ed);
+    const forProp = anims.length || p.useProp
+        ? selectField(t, 'useProp', typeof p.useProp === 'string' ? p.useProp : '', anims, { label: 'Animated prop', none: 'none',
+            hint: 'Pressed, its Player Uses Animated Prop card starts' })
+        : '';
     const all = glyphTable();
     const disc = typeof p.icon === 'string' && all[p.icon] ? all[p.icon] : '<b>E</b>';
     const text = typeof p.text === 'string' && p.text.trim() ? p.text : 'Use';
@@ -2359,6 +2384,7 @@ function promptGroup(ed, w) {
         + `<span class="dr-pr-disc">${disc}</span><span class="dr-pr-label" data-preview="${e(t)}|text" data-empty="Use">${e(text)}</span></div>`
         + textField(t, 'text', p.text, { label: 'Interaction Text', max: 40, placeholder: 'Use' })
         + glyphField(ed, t, 'icon', p.icon, { label: 'Icon', noneText: 'E', open: ed.glyphOpen === t + '|icon' })
+        + forProp
         + groupHead('Look and Range')
         + sliderField(t, 'size', p.size, { label: 'Size', min: 0.25, max: 4, step: 0.25, fallback: 1, unit: '×' })
         + sliderField(t, 'see', p.see, { label: 'Seen from', min: 1, max: 100, step: 1, fallback: 5, unit: ' m' })
@@ -2533,11 +2559,18 @@ function generalFields(ed, w, i) {
                 : '';
             // (One that moves by itself, a fan: nobody uses it, so no preview, loop or reset.)
             const idle = !!(animRow && animRow.idle);
+            // Nothing uses it, or players have nothing to press for it (a card's or an NPC's task uses it; Place
+            // interaction point puts one by it, its Player Uses Animated Prop card waiting for it). An NPC's alone needs none.
+            const users = w.def.anim && !idle ? animUsers(ed, w) : null;
+            const warns = !users ? ''
+                : (users.cards || users.npcs ? '' : '<div class="dr-prob warn">No card uses it</div>')
+                    + (users.points || (users.npcs && !users.cards) ? '' : '<div class="dr-prob warn">No interaction point for players</div>');
             html += (w.def.anim && idle ? picked('Animation', animText(ed, w.def.anim), 'none')
-                : w.def.anim ? (variants
+                : w.def.anim ? warns + (variants
                     ? selectField(d, 'animVariant', variantNow, variants.map((v) => [v.key, v.label]), { label: 'Animation', noEmpty: true })
                     : picked('Animation', animText(ed, w.def.anim), 'none'))
-                    + `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="anim-preview" data-id="${e(w.id)}">${previewing ? 'Stop animation' : 'Preview animation'}</button></div>`
+                    + `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="anim-preview" data-id="${e(w.id)}">${previewing ? 'Stop animation' : 'Preview animation'}</button>`
+                    + `<button class="dr-btn" data-act="anim-point" data-id="${e(w.id)}">Place interaction point</button></div>`
                     + loopFields
                     + switchField(d, 'animReset', w.def.animReset, { label: 'Reset after animation completes', fallback: false,
                         hint: 'Runs only' })

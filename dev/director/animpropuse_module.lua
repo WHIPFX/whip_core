@@ -39,7 +39,14 @@ rawset(DirectorNodes, 'playAnimProp', function(ctx, wid, act)
     return true
 end)
 
-local function reset() told, acts = {}, {} end
+-- The interaction points put up (RuntimePoints.add's specs), as prompts_module.lua keeps them.
+local pts = {}
+local ptN = 0
+rawset(RuntimePoints, 'add', function(_, spec) ptN = ptN + 1; pts[ptN] = spec; return ptN end)
+rawset(RuntimePoints, 'remove', function(_, id) pts[id] = nil return true end)
+rawset(RuntimePoints, 'update', function() return true end)
+
+local function reset() told, acts, pts = {}, {}, {} end
 local function n(id, t, props) return { id = id, type = t, v = 1, x = 0, y = 0, props = props or {} } end
 local function l(id, a, ap, b) return { id = id, from = { node = a, pin = ap }, to = { node = b, pin = 'in' } } end
 local function doc(anim, camera, loop)
@@ -246,6 +253,42 @@ RegisterTestModule({
             end
             assertTrue(stop.check({ prop = 'thing' }, picked(LAPTOP)) == nil, 'the laptop loops')
             assertTrue(stop.check({ prop = 'thing' }, picked(BOARD)) ~= nil, 'the boardroom does not')
+        end },
+        { name = 'Its interaction point: up as the card starts, and whoever presses it uses it; refused while someone is at it', fn = function()
+            local function withPoint(prop)
+                local d = doc('tu_atm')
+                d.world[2] = { id = 'press1', kind = 'prompt', layer = 'run', label = 'press1', def = { text = 'Use the ATM',
+                    useProp = prop, coords = { x = 10.0, y = 19.3, z = 31.0, heading = 0.0 } } }
+                return d
+            end
+            reset()
+            start('au_p', withPoint('thing'))
+            assertTrue(last('animPropUse') == nil, 'nobody walks up before it is pressed')
+            local id, s = next(pts)
+            assertTrue(id ~= nil and s.label == 'Use the ATM' and s.at.coords.y == 19.3, 'its point is up, as its page says')
+            -- Someone else at the prop: the press is refused, and said why.
+            local actOf = PropSets.actOf
+            rawset(PropSets, 'actOf', function() return { a = 'tu_atm', at = GetGameTimer(), net = 555 } end)
+            local okR, no, why = pcall(s.onUse, 1, { useId = 1, path = '' })
+            rawset(PropSets, 'actOf', actOf)
+            assertTrue(okR and no == false and why == 'Someone is using it', 'refused while in use: ' .. tostring(why))
+            for _ = 1, 4 do HarnessTick(50) end
+            assertTrue(last('animPropUse') == nil and pts[id] ~= nil, 'still up, nobody walks')
+            s.onUse(1, { useId = 2, path = '' })
+            for _ = 1, 4 do HarnessTick(50) end
+            assertTrue(pts[id] == nil, 'pressed: taken down')
+            local u = last('animPropUse')
+            assertTrue(u ~= nil and u.src == 1, 'the one who pressed it walks up')
+            answer('there')
+            assertEqual(#acts, 1, 'and uses it')
+            Director.deactivate('au_p', 'switched off')
+            -- Check: a point for a prop that is not here any more.
+            local _, problems = DirectorGraph.check(withPoint('gone'))
+            local said = false
+            for _, p in ipairs(problems or {}) do
+                if tostring(p.message):find('interaction point of an animated prop', 1, true) then said = true end
+            end
+            assertTrue(said, 'Check says its prop is not here')
         end },
     },
 })
