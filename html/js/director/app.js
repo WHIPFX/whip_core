@@ -63,9 +63,9 @@ const ed = {
     weapons: [],           // GTA's weapons this game has: { name, label, group } (directorOpen)
     tasks: null,           // what a placed thing's Tasks can hold (readTasks): { groups, types, order, max }
     taskOpen: null,        // the task row open on a thing's page: '<worldId>~<step key>'
-    taskPick: null,        // the thing whose + Task picker is up, over its page
-    taskPickStage: null,   // + Task inside a stage: the stage it goes at the end of (panels.js FIRST_STAGE, or its Stage's key)
-    taskCopy: null,        // Copy existing, over a thing's page: { id, from } (from: the thing whose tasks are shown, or null)
+    taskPick: null,        // the thing whose Add a task picker is up, over its page
+    taskPickStage: null,   // a stage's Add a task: the stage it goes at the end of (panels.js FIRST_STAGE, or its Stage's key)
+    taskCopy: null,        // Copy tasks, over a thing's page: { id, from } (from: the thing whose tasks are shown, or null)
     voicePick: null,       // a GTA Speech step's voice picker, over its thing's page: { id, k, query, group }
     cardPickFor: null,     // a Wait step picking its card: { id, k } (the next card clicked on the grid: ed.select)
     speech: null,          // the game's voices and their lines, once read (loadSpeech)
@@ -2388,7 +2388,7 @@ async function onAct(act, el) {
         // ---- a placed thing's tasks (panels.js tasksGroup) ----
         case 'task-add': commitField(); ed.taskPick = el.dataset.id; ed.taskPickStage = el.dataset.stage || null; ed.taskOpen = null; return drawColumn();
         case 'task-pick-back': commitField(); ed.taskPick = null; ed.taskCopy = null; return drawColumn();
-        // Copy existing (panels.js taskCopier): another thing of its kind, its tasks looked at, then copied onto this one.
+        // Copy tasks (panels.js taskCopier): another thing of its kind, its tasks looked at, then copied onto this one.
         case 'task-copy': commitField(); ed.taskCopy = { id: el.dataset.id, from: null }; ed.taskOpen = null; return drawColumn();
         case 'task-copy-from': if (ed.taskCopy) ed.taskCopy.from = el.dataset.from || null; return drawColumn();
         case 'task-copy-back': ed.taskCopy = null; return drawColumn();
@@ -2432,7 +2432,7 @@ async function onAct(act, el) {
             const step = newStep(k, def);
             // (+ Stage: a name none of its stages has yet, "Stage 2" on: the tasks before any Stage are stage 1.)
             if (def.stage) step.name = freeStageName(w.def.tasks.list);
-            // (+ Task inside a stage: at the end of that stage; a Stage, and the + Task under the list, at the end.)
+            // (A stage's Add a task: at the end of that stage; a Stage, and a list's with no stages, at the end.)
             const list = w.def.tasks.list;
             list.splice(def.stage || ed.taskPick !== w.id ? list.length : stageEnd(list, ed.taskPickStage), 0, step);
             ed.taskPickStage = null;
@@ -3228,7 +3228,7 @@ function freeStageName(list) {
     return `Stage ${n}`;
 }
 
-/** Copy existing: `fromId`'s tasks become `id`'s, their points where `fromId`'s are, asked first when `id` has tasks of
+/** Copy tasks: `fromId`'s tasks become `id`'s, their points where `fromId`'s are, asked first when `id` has tasks of
  *  its own (they are replaced). Each step gets a key of its own, so none is taken for one of the old steps' points. */
 async function copyTasks(id, fromId) {
     const w = findWorld(ed.doc, id), x = findWorld(ed.doc, fromId);
@@ -4303,7 +4303,7 @@ export const builder = {
         return true;
     },
 
-    /** Add task (the bubble's, on an NPC): its page on the Tasks tab with + Task's list of what it can do up, as + Task
+    /** Add task (the bubble's, on an NPC): its page on the Tasks tab with the list of what it can do up, as Add a task
      *  there opens it. Answers why not, or null. */
     addTask(id) {
         const w = building && ed.doc && findWorld(ed.doc, id);
