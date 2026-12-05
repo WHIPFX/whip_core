@@ -20,6 +20,19 @@ DirectorAnimPropsData.t_loop = { label = 'T: loop', group = 'T', model = 'prop_t
     clips = { { clip = 'in', at = 0.0, len = 2.0 }, { clip = 'loop', at = 2.0, len = 3.0, loop = true },
               { clip = 'out', at = 5.0, len = 4.0 } },
     length = 9.0 }
+-- (The weapons a scene leaves in the hand are read through whip's weapon catalog.)
+rawset(_G, 'GetCurrentResourceName', function() return 'whip_core' end)
+rawset(_G, 'GetInvokingResource', function() return nil end)
+rawset(_G, 'GetResourceState', function() return 'started' end)
+rawset(_G, 'GetGameTimer', function() return 0 end)
+rawset(_G, 'exports', function() end)
+rawset(_G, 'AddEventHandler', function() end)
+rawset(_G, 'RegisterNetEvent', function() end)
+rawset(_G, 'CreateThread', function() end)
+dofile(CORE .. 'shared/registry.lua')
+dofile(CORE .. 'shared/gta_weapons.lua')
+dofile(CORE .. 'shared/gta_weapon_models.lua')
+dofile(CORE .. 'shared/weapon_catalog.lua')
 dofile(CORE .. 'shared/director/anim_props.lua')
 local A = DirectorAnimProps
 
@@ -106,6 +119,13 @@ do
         end
     end
     check('a camera\'s own place is on a clip with a camera, x y z h', camOk)
+    -- (The Perico pistol comes out of the desk's drawer as an object of the scene's, and stays in the man's hand.)
+    local gun = false
+    for _, it in ipairs(g.items or {}) do if it.key == 'w_pi_singleshoth4' and it.model == 'w_pi_singleshoth4' then gun = true end end
+    check('the desk\'s scene brings the Perico pistol', gun and g.clips[1].props.w_pi_singleshoth4 == 'action_w_pi_singleshoth4')
+    check('the desk leaves the Perico pistol in the hand', A.weaponAtEnd('h4_golden_gun') == 'WEAPON_GADGETPISTOL')
+    check('a bottle drunk from leaves no weapon', A.weaponAtEnd('home_beer') == nil)
+    check('a scenario leaves no weapon', A.weaponAtEnd('t_scenario') == nil)
 end
 check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
 print(('  %d real entries: %d scenario, %d scene, %d of their own, %d moving by themselves'):format(real,

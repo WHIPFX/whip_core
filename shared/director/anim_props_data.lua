@@ -497,13 +497,14 @@ DirectorAnimPropsData = {
         stand = { x = 0.9158, y = -1.0496, z = 1.0326, h = -5.76 },
         dict = 'anim@scripted@heist@ig22_golden_gun@male@',
         clips = {
-            { clip = 'action', at = 0.000, len = 6.633, props = { key = 'action_h4_prop_h4_key_desk_01', self = 'action_h4_prop_office_desk_01' }, cam = 'action_camera', camAt = { x = -0.0273, y = 2.8278, z = -0.0002, h = 180.00 } },
+            { clip = 'action', at = 0.000, len = 6.633, props = { key = 'action_h4_prop_h4_key_desk_01', self = 'action_h4_prop_office_desk_01', w_pi_singleshoth4 = 'action_w_pi_singleshoth4' }, cam = 'action_camera', camAt = { x = -0.0273, y = 2.8278, z = -0.0002, h = 180.00 } },
         },
         blendIn = 8.0,
         length = 6.633,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
             { key = 'key', model = 'h4_prop_h4_key_desk_01' },
+            { key = 'w_pi_singleshoth4', model = 'w_pi_singleshoth4' },
         },
     },
     auto_anim_scripted_submarine_ig28_submarine_turret_control_male = {

@@ -6,8 +6,10 @@
 -- game's own (an ordinary man: the clips are made for one; not networked: each builder's game makes its own) is made
 -- by the prop and
 -- plays its animation there and then with the builder's copy of the prop, as a run plays it: the ped by
--- client/anim_prop_actor.lua, the prop, its parts and its items by AnimProps (client/anim_props.lua). When it is done
--- everything is put back: the ped gone, the copy exactly where it is placed with its parts on it.
+-- client/anim_prop_actor.lua, the prop, its parts and its items by AnimProps (client/anim_props.lua). A weapon the scene
+-- leaves in its hand (the Perico pistol out of the desk's drawer: A.weaponAtEnd) is given to the ped as its beat ends,
+-- so it is still held while it rests on the last frame. When it is done everything is put back: the ped gone, the copy
+-- exactly where it is placed with its parts on it.
 --
 -- In a co-op room every builder in the world builder plays it, each on their own copy from one moment, and any of them
 -- stops it for all (client/director.lua, server/director/room.lua).
@@ -83,6 +85,13 @@ local function playRun(run)
     while still() and look.check() ~= 'done' do
         AnimProps.step(run.beat, ped)
         Wait(0)
+    end
+    -- (The weapon the scene leaves in its hand, its own now: the scene's object of it goes with the beat.)
+    local weapon = still() and DirectorAnimProps.weaponAtEnd(run.anim) or nil
+    local weaponHash = weapon and GetHashKey(weapon)
+    if weaponHash and IsWeaponValid(weaponHash) then
+        GiveWeaponToPed(ped, weaponHash, 1, false, true)
+        SetCurrentPedWeapon(ped, weaponHash, true)
     end
     local restAt = GetGameTimer() + REST_MS
     while still() and GetGameTimer() < restAt do

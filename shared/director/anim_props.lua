@@ -40,7 +40,8 @@
 --                  client/anim_prop_use.lua), with `camAt` ({ x, y, z, h } in the scene's space) when GTA starts that
 --                  camera from somewhere else: its own scene goes there (A.camSceneAt)
 --     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
---                  beat names it, gone when none does. One with `bone` has no clip (the game's own script holds it:
+--                  beat names it, gone when none does. A weapon GTA's scene brings in as an object of its own (the
+--                  Perico pistol out of the desk's drawer) is one, named for its world model (A.weaponAtEnd). One with `bone` has no clip (the game's own script holds it:
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
 --                  at that offset (rotation order 2) from `from` to `to` seconds into the beat
 --     back         its own clips leave the prop elsewhere (a laptop packed back into the bag): as the beat ends it goes
@@ -241,6 +242,23 @@ function A.items(id)
         if type(it) == 'table' and type(it.key) == 'string' and type(it.model) == 'string' then out[#out + 1] = it end
     end
     return out
+end
+
+--- The weapon (WEAPON_*) a scene leaves in its actor's hand, or nil: one of its items is a firearm's or a blade's world
+--- model (GTA's scene brings it in as an object of its own: the Perico pistol out of the desk's drawer) and its last
+--- clip still plays it. Its object goes with the beat; the world builder's Preview gives its ped the weapon itself.
+function A.weaponAtEnd(id)
+    local e = A.get(id)
+    if not e or type(e.clips) ~= 'table' or type(e.items) ~= 'table' then return nil end
+    local last = e.clips[#e.clips]
+    if type(last) ~= 'table' or type(last.props) ~= 'table' then return nil end
+    for _, it in ipairs(e.items) do
+        if type(it) == 'table' and type(it.key) == 'string' and it.bone == nil and last.props[it.key] then
+            local w = WeaponCatalog.weaponOf(it.model)
+            if w then return w end
+        end
+    end
+    return nil
 end
 
 --- Did GTA make a camera move for any clip of an entry's scene (a clip's `cam`)?
