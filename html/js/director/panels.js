@@ -1251,7 +1251,7 @@ function worldRow(ed, w) {
 // ============================================================
 //
 // On an NPC's, a car's and a prop's page: its list, each step a numbered row (the open one shows its fields),
-// + Task (the picker: only what this kind can do), what happens after the last, and an NPC's Stops to fight.
+// Add a task (the picker: only what this kind can do), what happens after the last, and an NPC's Stops to fight.
 // Saved in w.def.tasks = { list: [ { k, t, ...fields } ], after, fight }; `k` is a step's own key (its point in
 // the world builder is named by it). The catalogue comes from the server with the cards (ed.tasks). A Stage step cuts the
 // list into stages (shared/director/steps.lua STAGES): drawn as a heading over its tasks, never counted as one.
@@ -1568,7 +1568,7 @@ export function stageNames(ed, list) {
     return list.filter((s) => isStage(ed, s)).map((s) => String(s.name || '').trim()).filter(Boolean);
 }
 
-/** The first stage's key in ed.taskOpen and + Task's data-stage (the tasks above any Stage: no step of its own). */
+/** The first stage's key in Add a task's data-stage (the tasks above any Stage: no step of its own). */
 export const FIRST_STAGE = '^';
 
 /** A stage as the picker says it: "Stage 1", or a Stage's name (`k`: FIRST_STAGE or its step's key). */
@@ -1578,14 +1578,17 @@ function stageTitle(ed, w, k) {
     return (s && String(s.name || '').trim()) || 'its stage';
 }
 
-/** + Task inside an open stage: one more at the end of that stage (app.js task-add, ed.taskPickStage). */
-function stageAdd(w, k, room) {
-    return room ? `<div class="dr-btns"><button class="dr-btn primary" data-act="task-add" data-id="${e(w.id)}" data-stage="${e(k)}" title="A task at the end of this stage">+ Task</button></div>` : '';
+/** Add a task, at the end of the list or of a stage: where the task it adds goes (app.js task-add, ed.taskPickStage).
+ *  `k`: the stage (FIRST_STAGE or its Stage's key), or null on a list with no stages. */
+function taskAddRow(ed, w, k, room) {
+    if (!room) return '';
+    return `<button class="dr-add" data-act="task-add" data-id="${e(w.id)}"${k ? ` data-stage="${e(k)}"` : ''}>`
+        + `${ICON.plus}Add a task${k ? ' to ' + e(stageTitle(ed, w, k)) : ''}</button>`;
 }
 
-/** A Stage's row: its name over the tasks after it, and (open) + Task for this stage and its fields. Check names it
- *  by its number (the first stage is 1). */
-function stageRow(ed, w, def, s, i, count, bad, room) {
+/** A Stage's row: its name over the tasks after it, and (open) its fields. Check names it by its number (the first
+ *  stage is 1). */
+function stageRow(ed, w, def, s, i, count, bad) {
     const open = ed.taskOpen === w.id + '~' + s.k;
     return `<div class="dr-item dr-stage${open ? ' open' : ''}">`
         + itemHead(`data-act="task-open" data-id="${e(w.id)}" data-k="${e(s.k)}"`, open,
@@ -1593,14 +1596,16 @@ function stageRow(ed, w, def, s, i, count, bad, room) {
             + (bad ? '<span class="dr-pills"><span class="dr-pill err">Needs work</span></span>' : ''),
             open ? itemTools(`data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}"`,
                 `data-act="task-remove" data-id="${e(w.id)}" data-k="${e(s.k)}"`, i, count) : '')
-        + (open ? `<div class="dr-world-edit">${stageAdd(w, s.k, room)}${taskFields(ed, w, def, s, i, count, null)}`
+        + (open ? `<div class="dr-world-edit">${taskFields(ed, w, def, s, i, count, null)}`
             + '<div class="dr-line">A Start Tasks card naming it starts the tasks under it</div></div>' : '')
         + '</div>';
 }
 
 /** A placed thing's Tasks tab, as groups: its list, then (in the world builder) Play together. Its stages (a Stage row
  *  over the tasks it starts) are numbered from 2: the tasks above the first are stage 1. Its tasks are numbered on
- *  through them, as Check says them. An open task's Move up / Move down / Remove are on its own line (itemTools). */
+ *  through them, as Check says them. An open task's Move up / Move down / Remove are on its own line (itemTools). The
+ *  list, and each stage, ends with its own Add a task, where the task goes; + Stage is under the list, and Copy tasks
+ *  is in the tab's toolbar (it replaces the whole list). */
 function taskGroups(ed, w) {
     if (!ed.tasks || !thingIs(w.kind, 'tasks')) return [];
     const tasks = tasksOf(w);
@@ -1610,21 +1615,18 @@ function taskGroups(ed, w) {
     const staged = list.some((s) => isStage(ed, s));
     const room = list.length < (ed.tasks.max || 40);
     let html = previewNote(ed, w);
-    if (staged) {
-        // Stage 1 (the tasks above the first Stage) has no step of its own: open, it has only its + Task.
-        const open = ed.taskOpen === w.id + '~' + FIRST_STAGE;
-        html += `<div class="dr-item dr-stage${open ? ' open' : ''}">`
-            + itemHead(`data-act="task-open" data-id="${e(w.id)}" data-k="${FIRST_STAGE}"`, open, '<span class="dr-item-main"><b>Stage 1</b></span>')
-            + (open ? `<div class="dr-world-edit">${stageAdd(w, FIRST_STAGE, room)}</div>` : '')
-            + '</div>';
-    }
-    let n = 0, stageN = 1;
+    // Stage 1 (the tasks above the first Stage) has no step of its own, so nothing to open: its name only.
+    if (staged) html += '<div class="dr-item dr-stage"><div class="dr-item-head dr-item-still"><span class="dr-item-main"><b>Stage 1</b></span></div></div>';
+    let n = 0, stageN = 1, stage = staged ? FIRST_STAGE : null;
     list.forEach((s, i) => {
         const def = ed.tasks.types.get(s.t);
         if (def && def.stage) {
+            // The stage before this one ends here, with its own Add a task.
+            html += taskAddRow(ed, w, stage, room);
+            stage = s.k;
             stageN++;
             const bad = mine.some((p) => (p.message || '').includes(`, stage ${stageN}:`));
-            html += stageRow(ed, w, def, s, i, list.length, bad, room);
+            html += stageRow(ed, w, def, s, i, list.length, bad);
             return;
         }
         n++;
@@ -1642,13 +1644,12 @@ function taskGroups(ed, w) {
             + '</div>';
     });
     if (!list.length) html += `<div class="dr-none">No tasks yet</div>`;
+    html += taskAddRow(ed, w, stage, room);
+    // A stage of its own, started by its own Start Tasks card: the tasks added after it are its.
     const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
-    html += '<div class="dr-btns">'
-        + (room ? `<button class="dr-btn" data-act="task-add" data-id="${e(w.id)}">+ Task</button>` : '')
-        // A stage of its own, started by its own Start Tasks card: the tasks added after it are its.
-        + (room && stageDef && list.length ? `<button class="dr-btn" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">+ Stage</button>` : '')
-        + `<button class="dr-btn" data-act="task-copy" data-id="${e(w.id)}" title="Another ${e(nounOf(w.kind))}'s tasks, copied onto this one">Copy existing</button>`
-        + '</div>';
+    if (room && stageDef && list.length) {
+        html += `<div class="dr-btns"><button class="dr-btn" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">+ Stage</button></div>`;
+    }
     // How they end: a group of its own under the list, so the list's last open task never runs into it.
     let end = '';
     if (list.length) {
@@ -1720,7 +1721,7 @@ function voicePicker(ed, w) {
         + `<div class="dr-pal-list dr-pick-list">${rows || '<div class="dr-none">No voice matches</div>'}</div>`;
 }
 
-/** + Task: the tasks this kind can do, by group; one picked goes at the end of the list. `many`: several selected (all
+/** Add a task: the tasks this kind can do, by group; one picked goes at the end of the list. `many`: several selected (all
  *  of `w`'s kind), and it goes on the end of each one's (app.js task-pick). */
 function taskPicker(ed, w, many) {
     const kind = w.kind;
@@ -1731,7 +1732,7 @@ function taskPicker(ed, w, many) {
     // Back to its page, at the top (in the world builder too: under a long list it was out of sight).
     const back = `<button class="dr-back" data-act="task-pick-back">${ICON.back}${e(many ? `${many.length} selected` : w.label || w.id)}</button>`;
     // (In the world builder the panel's own title says "Add a task": the head names the thing instead.)
-    // (+ Task inside a stage: at the end of that stage, ed.taskPickStage.)
+    // (A stage's Add a task: at the end of that stage, ed.taskPickStage.)
     const where = !many && ed.taskPickStage ? `one at the end of ${stageTitle(ed, w, ed.taskPickStage)}` : 'one at the end of its list';
     const head = many ? [e(kindCount(kind, many.length)), 'one at the end of each list']
         : ed.inBuilder ? [e(w.label || w.id), e(where)] : ['Add a task', e(where)];
@@ -2584,11 +2585,17 @@ function thingHead(ed, w, i) {
  *  page's, an animated prop's, its animation's, or a Remote Control Firearm's, its Gun's). */
 function toolbar(ed, w, cur, i) {
     let html = cur === 'tasks' ? playButton(ed, w) : cur === 'look' ? outfitButtons(ed, w) : '';
+    // Copy tasks: another one's tasks in place of this one's whole list (panels.js taskCopier), so the tab's, not the list's.
+    const copy = cur === 'tasks' && ed.tasks && thingIs(w.kind, 'tasks')
+        ? `<button class="dr-btn" data-act="task-copy" data-id="${e(w.id)}" aria-label="Copy tasks: another ${e(nounOf(w.kind))}'s, in place of these">Copy tasks</button>` : '';
     if (!ed.inBuilder) {
         // (Selected there, or put down if it is not placed yet; a door is picked.)
-        html += `<button class="dr-btn${html ? '' : ' primary'}" data-act="build" data-id="${e(w.id)}">${i.placed ? 'Show in the world' : 'Place in the world'}</button>`;
-    } else if (w.kind === 'npc' || (w.kind === 'prop' && !w.def.anim && !w.def.weapon) || (w.kind === 'vehicle' && !w.def.random)) {
-        html += `<button class="dr-btn" data-act="thing-remodel" data-id="${e(w.id)}" aria-label="Change model: another one picked from Place, everything else kept">Change model</button>`;
+        html += `<button class="dr-btn${html ? '' : ' primary'}" data-act="build" data-id="${e(w.id)}">${i.placed ? 'Show in the world' : 'Place in the world'}</button>` + copy;
+    } else {
+        html += copy;
+        if (w.kind === 'npc' || (w.kind === 'prop' && !w.def.anim && !w.def.weapon) || (w.kind === 'vehicle' && !w.def.random)) {
+            html += `<button class="dr-btn" data-act="thing-remodel" data-id="${e(w.id)}" aria-label="Change model: another one picked from Place, everything else kept">Change model</button>`;
+        }
     }
     html += thingButtons(ed, w);
     if (!ed.inBuilder) {
