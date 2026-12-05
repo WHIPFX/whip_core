@@ -10424,7 +10424,7 @@ exports.whip_gunny:ApplyWeaponAttachments(npc, `WEAPON_PISTOL`, 'gunny_pistol', 
 
 <h3 id="rope-owners">Settings<span class="owner-tag">Server owners</span></h3>
 <ul>
-<li><strong>/whip → Settings → Rope</strong> has the rules (who may handle a rope, tying, reach), length and node count, ropes per player, collisions, hanging and holding. How it pulls and looks is in whip_rope's <code>config.lua</code>.</li>
+<li><strong>/whip → Settings → Rope</strong> has the length and node count, ropes per player, the rope engine and look, the rules (who may handle a rope, tying, hanging) and what a rope bumps into. Everything else, how it pulls, each look's details, reach, holding and being dragged, is in whip_rope's <code>config.lua</code>.</li>
 <li>A rope keeps the length and node count it was made with.</li>
 <li>Players who leave with ropes out get them back at their next login, even after a restart.</li>
 <li>With <code>Config.Rules.AnyoneCanHandle</code> on (the default), anyone can pick up, untie or coil up anyone's rope; coiling gives the item to whoever coils it.</li>
