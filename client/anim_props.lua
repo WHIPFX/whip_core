@@ -17,7 +17,8 @@
 -- its phase where the beat is (as above), with every participant that clip names. The prop ('self') stays as its last
 -- clip left it (a trolley with its cash gone) until the beat is taken back, when it is put back as it was placed; one of
 -- its parts (a fridge's door) comes off the prop while it plays and goes back on as the beat is taken back; an item is
--- made while a clip of the beat names it and goes when none does, and at the beat's end. An item the game's own
+-- made while a clip of the beat names it and goes when none does, and at the beat's end. Its items' models are asked
+-- for from before the beat starts, and a clip's scene is made only once they are here, so every item is made with it. An item the game's own
 -- script puts in the hand (a drill: it has no clip) is held on the actor's hand bone for its stretch of the beat.
 --
 -- THE PROP HELD: one its own clips never move (`pinned`: they turn its bones only, a desk's drawer, a shower's door)
@@ -130,21 +131,23 @@ local function dropBag(st)
     st.bag, st.bagPed, st.bagO = nil, nil, nil
 end
 
---- A copy of an item at an entity (the NPC, the prop), once its model is here (loaded in a thread of its own: nil
---- meanwhile).
+--- Is a model here (loaded in a thread of its own: false meanwhile)?
+local function modelReady(hash)
+    if HasModelLoaded(hash) then return true end
+    if not loadingModel[hash] then
+        loadingModel[hash] = true
+        CreateThread(function()
+            LoadModel(hash)
+            loadingModel[hash] = nil
+        end)
+    end
+    return false
+end
+
+--- A copy of an item at an entity (the NPC, the prop), once its model is here (nil meanwhile).
 local function makeItem(model, near)
     local hash = GetHashKey(model)
-    if not IsModelInCdimage(hash) then return nil end
-    if not HasModelLoaded(hash) then
-        if not loadingModel[hash] then
-            loadingModel[hash] = true
-            CreateThread(function()
-                LoadModel(hash)
-                loadingModel[hash] = nil
-            end)
-        end
-        return nil
-    end
+    if not IsModelInCdimage(hash) or not modelReady(hash) then return nil end
     local c = GetEntityCoords(near)
     local o = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, false)
     SetModelAsNoLongerNeeded(hash)
@@ -172,6 +175,26 @@ local function dictReady(dict)
         end)
     end
     return false
+end
+
+--- Are the models of the items an entry's scenes make here (each loaded in a thread of its own)? A scene is made only
+--- once they are, so each item is made with the scene that plays it: one made a few frames after its scene began was
+--- not seen in it (the first play of a shipping container's bag and grinder). One the game does not have is not waited
+--- for; one held on a bone has no scene. Those asked for are kept on the beat (`st.asked`), let go of as it is taken
+--- back (resetScene).
+local function itemsReady(e, st)
+    local ready = true
+    for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
+        if type(it) == 'table' and it.bone == nil and type(it.model) == 'string' then
+            local hash = GetHashKey(it.model)
+            if IsModelInCdimage(hash) then
+                st.asked = st.asked or {}
+                st.asked[hash] = true
+                if not modelReady(hash) then ready = false end
+            end
+        end
+    end
+    return ready
 end
 
 --- An entry's item model by its key, or nil.
@@ -267,14 +290,19 @@ local function putScene(tg, e, st, t, over)
     if over then
         for key, it in pairs(st.items) do dropEntity(it); st.items[key] = nil end
     end
-    if t < 0 or not dictReady(e.dict) then return end
-    st.dict = e.dict   -- (let go of as the beat is taken back: resetScene)
+    -- (Its dictionary and its items' models asked for from before the beat starts: itemsReady. Both let go of as the
+    -- beat is taken back: resetScene.)
+    local dictHere = dictReady(e.dict)
+    st.dict = e.dict
+    local itemsHere = itemsReady(e, st)
+    if t < 0 or not dictHere then return end
     local i, phase = DirectorAnimProps.clipAt(st.act.a, t)
     local obj, piece = pieceOf(tg)
     if not i or not obj or not piece then return end
     st.scenes = st.scenes or {}
     local sc = st.scenes[i]
     if not sc then
+        if not itemsHere then return end   -- (made with its items, or not yet)
         local x, y, z, h = DirectorAnimProps.sceneAt(st.act.a, { x = piece.x, y = piece.y, z = piece.z, heading = piece.rz })
         if not x then return end
         sc = { id = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2), joined = {},
@@ -463,7 +491,8 @@ local function resetScene(tg, st)
     elseif st.dict then
         RemoveAnimDict(st.dict)
     end
-    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff = nil, nil, nil, nil, nil, nil
+    for hash in pairs(st.asked or {}) do SetModelAsNoLongerNeeded(hash) end   -- (its items' models: itemsReady)
+    st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff, st.asked = nil, nil, nil, nil, nil, nil, nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and
