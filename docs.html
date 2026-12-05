@@ -10576,7 +10576,7 @@ local id, why = exports.whip_rope:CreateRope({
 })
 if not id then print('no tow line: ' .. why) return end</code></pre>
   <details class="more"><summary>How <code>maxStretch</code> holds</summary>
-  <p>The pull is at most a very strong hose's: a snag jolts the car, and the rope stretches for a moment up to twice <code>maxStretch</code> (<code>Config.Coupling.HardCeiling</code>), where it holds. A car driving away from something that doesn't move is never held back. With <code>watch.stretch</code> above <code>maxStretch</code>, the notice comes only when neither end can follow: whip_fuel's hose (0.3 and 0.35) is told only when a car drives off with the nozzle in.</p>
+  <p>The pull is at most a very strong hose's: a snag jolts the car, and the rope stretches for a moment up to twice <code>maxStretch</code> (<code>Config.Coupling.HardCeiling</code>), where it holds, and a prop on it is dragged along whatever it weighs. A car driving away from something that doesn't move is held only at that ceiling, so the notice comes first. With <code>watch.stretch</code> above <code>maxStretch</code>, the notice comes only when neither end can follow: whip_fuel's hose (0.3 and 0.35) is told only when a car drives off with the nozzle in.</p>
   </details>
 </div></div>
 
