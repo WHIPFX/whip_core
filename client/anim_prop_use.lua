@@ -55,9 +55,9 @@ local function playingClip(e, ped)
     return nil
 end
 
---- One frame of the scene's camera: on the clip the player plays, if that clip has one. False once it cannot be up
---- (something else's scripted camera is on screen).
-local function camFrame(u, e, scene)
+--- One frame of the scene's camera (entry `anim`, `e`): on the clip the player plays, if that clip has one. False once
+--- it cannot be up (something else's scripted camera is on screen).
+local function camFrame(u, anim, e, scene)
     local i, phase = playingClip(e, PlayerPedId())
     local c = i and e.clips[i]
     if not (i and c and type(c.cam) == 'string') then
@@ -72,7 +72,9 @@ local function camFrame(u, e, scene)
     if cs.shown ~= i then
         local sid = cs.scenes[i]
         if not sid then
-            sid = CreateSynchronizedScene(scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0, (scene.heading or 0.0) + 0.0, 2)
+            -- (Its own place when GTA starts this camera from somewhere else than the scene: A.camSceneAt.)
+            local x, y, z, h = DirectorAnimProps.camSceneAt(anim, i, scene)
+            sid = CreateSynchronizedScene(x + 0.0, y + 0.0, z + 0.0, 0.0, 0.0, h + 0.0, 2)
             SetSynchronizedSceneHoldLastFrame(sid, true)
             SetSynchronizedSceneRate(sid, 0.0)   -- (where it is, the player's clip says)
             cs.scenes[i] = sid
@@ -92,7 +94,7 @@ local function playCamera(u, play)
     CreateThread(function()
         local ok, err = pcall(function()
             while use == u do
-                if not camFrame(u, e, play.scene) then break end
+                if not camFrame(u, play.anim, e, play.scene) then break end
                 Wait(0)
             end
         end)

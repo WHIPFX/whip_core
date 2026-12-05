@@ -32,11 +32,13 @@
 --                  an attach offset on `bone` for each phase of clip number `clip`, from the first row (where it
 --                  appears) to the clip's end, where it stays
 --   A GAME SCENE (a cash trolley, a safe): GTA's own scripted scene with the prop, replayed as it was made:
---     scene        { x, y, z, h }: the scene's origin in the prop's own space. Every clip of it is authored there.
+--     scene        { x, y, z, h }: the scene's origin in the prop's own space: where GTA starts every clip of it from
+--                  (each clip's own initial offset), so the actor, the prop and its items land as the scene was made.
 --     dict, clips  as above, each clip with `props` ({ [key] = clip }): what else plays beside the actor's clip, from
 --                  the same moment in the same place: 'self' the prop itself, one of its parts (a fridge's door), or
 --                  one of its items; and `cam`, the camera move GTA made for that clip (a player using it sees it:
---                  client/anim_prop_use.lua)
+--                  client/anim_prop_use.lua), with `camAt` ({ x, y, z, h } in the scene's space) when GTA starts that
+--                  camera from somewhere else: its own scene goes there (A.camSceneAt)
 --     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
 --                  beat names it, gone when none does. One with `bone` has no clip (the game's own script holds it:
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
@@ -460,6 +462,16 @@ function A.sceneAt(id, coords)
     local s = e and type(e.scene) == 'table' and e.scene or nil
     if not s or type(coords) ~= 'table' then return nil end
     return onProp(s, coords)
+end
+
+--- Where the camera of clip number `i` plays from, for a scene placed at `scene` ({ x, y, z, heading }: A.sceneAt):
+--- x, y, z and heading in the world. The scene's own place unless the clip's `camAt` moves it.
+function A.camSceneAt(id, i, scene)
+    local e = A.get(id)
+    local c = e and type(e.clips) == 'table' and e.clips[i] or nil
+    local at = c and type(c.camAt) == 'table' and c.camAt or nil
+    if not at then return scene.x, scene.y, scene.z, tonumber(scene.heading) or 0.0 end
+    return onProp(at, scene)
 end
 
 local SEAT_FRONT_M = 0.8   -- a seat is walked up to this far in front of it

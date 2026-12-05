@@ -97,7 +97,7 @@ DirectorAnimPropsData = {
         model = 'hei_prop_heist_binbag',
         use = 'interact',
         -- GTA's scene (anim@heists@narcotics@trash), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -1.4538, y = -0.0811, z = -0.6499, h = 90.00 },
+        scene = { x = 0.6662, y = -0.0812, z = 0.3500, h = 90.00 },
         stand = { x = 0.6662, y = -0.0812, z = 0.3500, h = 90.00 },
         dict = 'anim@heists@narcotics@trash',
         clips = {
@@ -113,7 +113,7 @@ DirectorAnimPropsData = {
         model = 'bkr_prop_fakeid_papercutter',
         use = 'ambient',
         -- GTA's scene (anim@amb@business@cfm@cfm_cut_sheets@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -2.7066, y = -2.2559, z = 1.4097, h = 179.97 },
+        scene = { x = 1.9721, y = -0.0878, z = 0.4097, h = 0.00 },
         stand = { x = -0.3174, y = -0.7442, z = 1.0136, h = -9.98 },
         dict = 'anim@amb@business@cfm@cfm_cut_sheets@',
         clips = {
@@ -147,7 +147,7 @@ DirectorAnimPropsData = {
         model = 'vw_prop_casino_slot_01a',
         use = 'interact',
         -- GTA's scene (anim_casino_a@amb@casino@games@slots@male), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
+        scene = { x = 0.0001, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.4718, y = -1.4236, z = 1.0003, h = 0.00 },
         dict = 'anim_casino_a@amb@casino@games@slots@male',
         clips = {
@@ -167,11 +167,11 @@ DirectorAnimPropsData = {
         model = 'ch_prop_casino_keypad_02',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig3_cardswipe@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.6876, y = -0.7241, z = -1.4344, h = -90.19 },
+        scene = { x = -0.0883, y = 0.0666, z = -0.0737, h = 1.06 },
         stand = { x = -0.1144, y = -0.9128, z = -0.4395, h = 0.00 },
         dict = 'anim_heist@hs3f@ig3_cardswipe@male@',
         clips = {
-            { clip = 'success_var01', at = 0.000, len = 4.133, props = { card = 'success_var01_card' }, cam = 'success_var01_camera' },
+            { clip = 'success_var01', at = 0.000, len = 4.133, props = { card = 'success_var01_card' }, cam = 'success_var01_camera', camAt = { x = 1.7484, y = -0.8187, z = -1.3797, h = -91.26 } },
         },
         blendIn = 8.0,
         length = 4.133,
@@ -185,13 +185,13 @@ DirectorAnimPropsData = {
         model = 'ch_prop_ch_casino_button_01a',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig1_daily_storage@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 9.3192, y = 1.5119, z = -0.7694, h = -89.88 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1094, y = -0.8067, z = 0.1967, h = 0.12 },
         dict = 'anim_heist@hs3f@ig1_daily_storage@male@',
         clips = {
-            { clip = 'enter', at = 0.000, len = 1.500, props = { self = 'enter_ch_prop_ch_casino_button_01a' }, cam = 'enter_camera' },
-            { clip = 'loop', at = 1.500, len = 3.333, props = { self = 'loop_ch_prop_ch_casino_button_01a' }, cam = 'loop_camera', loop = true },
-            { clip = 'exit', at = 4.833, len = 2.400, props = { self = 'exit_ch_prop_ch_casino_button_01a' }, cam = 'exit_camera' },
+            { clip = 'enter', at = 0.000, len = 1.500, props = { self = 'enter_ch_prop_ch_casino_button_01a' }, cam = 'enter_camera', camAt = { x = 9.3192, y = 1.5119, z = -0.7694, h = -89.88 } },
+            { clip = 'loop', at = 1.500, len = 3.333, props = { self = 'loop_ch_prop_ch_casino_button_01a' }, cam = 'loop_camera', camAt = { x = 9.3192, y = 1.5119, z = -0.7694, h = -89.88 }, loop = true },
+            { clip = 'exit', at = 4.833, len = 2.400, props = { self = 'exit_ch_prop_ch_casino_button_01a' }, cam = 'exit_camera', camAt = { x = 9.3192, y = 1.5119, z = -0.7694, h = -89.88 } },
         },
         blendIn = 8.0,
         length = 7.233,
@@ -203,11 +203,11 @@ DirectorAnimPropsData = {
         model = 'ch_prop_ch_casino_button_01b',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig6_push_button@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.0492, y = 15.9014, z = -0.9500, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0103, y = -1.0147, z = -0.1861, h = -0.07 },
         dict = 'anim_heist@hs3f@ig6_push_button@male@',
         clips = {
-            { clip = 'push_button', at = 0.000, len = 3.967, props = { self = 'push_button_ch_prop_ch_casino_button_01b' }, cam = 'cam_push_button' },
+            { clip = 'push_button', at = 0.000, len = 3.967, props = { self = 'push_button_ch_prop_ch_casino_button_01b' }, cam = 'cam_push_button', camAt = { x = 2.0492, y = 15.9014, z = -0.9500, h = 0.00 } },
         },
         blendIn = 8.0,
         length = 3.967,
@@ -219,7 +219,7 @@ DirectorAnimPropsData = {
         model = 'ch_prop_casino_keypad_01',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig1_hack_keypad@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0022, y = -0.6224, z = -1.3271, h = -95.05 },
+        scene = { x = 0.1387, y = 0.0015, z = 0.0342, h = -0.49 },
         stand = { x = 0.0418, y = -0.8313, z = -0.3271, h = 0.00 },
         dict = 'anim_heist@hs3f@ig1_hack_keypad@male@',
         clips = {
@@ -240,13 +240,13 @@ DirectorAnimPropsData = {
         model = 'ch_prop_ch_sec_cabinet_01a',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig10_lockbox_drill@pattern_01@lockbox_01@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.3205, y = 0.0128, z = 0.0000, h = 180.00 },
+        scene = { x = 0.0001, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0001, y = -1.0002, z = 1.0000, h = 0.00 },
         dict = 'anim_heist@hs3f@ig10_lockbox_drill@pattern_01@lockbox_01@male@',
         clips = {
-            { clip = 'enter', at = 0.000, len = 3.800, props = { bag = 'enter_p_m_bag_var22_arm_s', drill = 'enter_ch_prop_vault_drill_01a', self = 'enter_ch_prop_ch_sec_cabinet_01abc' }, cam = 'enter_cam' },
-            { clip = 'action', at = 3.800, len = 8.000, props = { bag = 'action_p_m_bag_var22_arm_s', drill = 'action_ch_prop_vault_drill_01a', self = 'action_ch_prop_ch_sec_cabinet_01abc' }, cam = 'action_cam', loop = true },
-            { clip = 'reward', at = 11.800, len = 4.567, props = { bag = 'reward_p_m_bag_var22_arm_s', drill = 'reward_ch_prop_vault_drill_01a', loot = 'reward_ch_prop_ch_moneybag_01a', self = 'reward_ch_prop_ch_sec_cabinet_01abc' }, cam = 'reward_cam' },
+            { clip = 'enter', at = 0.000, len = 3.800, props = { bag = 'enter_p_m_bag_var22_arm_s', drill = 'enter_ch_prop_vault_drill_01a', self = 'enter_ch_prop_ch_sec_cabinet_01abc' }, cam = 'enter_cam', camAt = { x = -0.3206, y = 0.0128, z = 0.0000, h = -180.00 } },
+            { clip = 'action', at = 3.800, len = 8.000, props = { bag = 'action_p_m_bag_var22_arm_s', drill = 'action_ch_prop_vault_drill_01a', self = 'action_ch_prop_ch_sec_cabinet_01abc' }, cam = 'action_cam', camAt = { x = -0.3206, y = 0.0128, z = 0.0000, h = -180.00 }, loop = true },
+            { clip = 'reward', at = 11.800, len = 4.567, props = { bag = 'reward_p_m_bag_var22_arm_s', drill = 'reward_ch_prop_vault_drill_01a', loot = 'reward_ch_prop_ch_moneybag_01a', self = 'reward_ch_prop_ch_sec_cabinet_01abc' }, cam = 'reward_cam', camAt = { x = -0.3206, y = 0.0128, z = 0.0000, h = -180.00 } },
         },
         blendIn = 8.0,
         length = 16.367,
@@ -263,18 +263,18 @@ DirectorAnimPropsData = {
         model = 'ch_prop_vault_painting_01a',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig11_steal_painting@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.4186, y = -1.1350, z = -1.1641, h = 180.00 },
+        scene = { x = 0.0003, y = -0.4282, z = -1.1642, h = 0.00 },
         stand = { x = -0.0084, y = -1.2471, z = -0.1702, h = 0.00 },
         dict = 'anim_heist@hs3f@ig11_steal_painting@male@',
         clips = {
-            { clip = 'ver_01_top_left_enter', at = 0.000, len = 2.033, props = { bag = 'ver_01_top_left_enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_enter_w_me_switchblade', self = 'ver_01_top_left_enter_ch_prop_vault_painting_01a' }, cam = 'ver_01_top_left_enter_cam_re' },
-            { clip = 'ver_01_cutting_top_left_to_right', at = 2.033, len = 2.600, props = { bag = 'ver_01_cutting_top_left_to_right_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_top_left_to_right_w_me_switchblade', self = 'ver_01_cutting_top_left_to_right_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_top_left_to_right_cam' },
-            { clip = 'ver_01_cutting_right_top_to_bottom', at = 4.633, len = 2.700, props = { bag = 'ver_01_cutting_right_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_right_top_to_bottom_w_me_switchblade', self = 'ver_01_cutting_right_top_to_bottom_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_right_top_to_bottom_cam' },
-            { clip = 'ver_01_cutting_bottom_right_to_left', at = 7.333, len = 2.933, props = { bag = 'ver_01_cutting_bottom_right_to_left_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_bottom_right_to_left_w_me_switchblade', self = 'ver_01_cutting_bottom_right_to_left_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_bottom_right_to_left_cam' },
-            { clip = 'ver_01_bottom_left_exit', at = 10.267, len = 2.233, props = { bag = 'ver_01_bottom_left_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_bottom_left_exit_w_me_switchblade', self = 'ver_01_bottom_left_exit_ch_prop_vault_painting_01a' }, cam = 'ver_01_bottom_left_exit_cam' },
-            { clip = 'ver_01_top_left_re-enter', at = 12.500, len = 2.033, props = { bag = 'ver_01_top_left_re-enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_re-enter_w_me_switchblade', self = 'ver_01_top_left_re-enter_ch_prop_vault_painting_01a' }, cam = 'ver_01_top_left_re-enter_cam_re' },
-            { clip = 'ver_01_re-enter_cutting_left_top_to_bottom', at = 14.533, len = 2.433, props = { bag = 'ver_01_re-enter_cutting_left_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_re-enter_cutting_left_top_to_bottom_w_me_switchblade', self = 'ver_01_re-enter_cutting_left_top_to_bottom_ch_prop_vault_painting_01a' }, cam = 'ver_01_re-enter_cutting_left_top_to_bottom_cam' },
-            { clip = 'ver_01_with_painting_exit', at = 16.967, len = 7.233, props = { bag = 'ver_01_with_painting_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_with_painting_exit_w_me_switchblade', self = 'ver_01_with_painting_exit_ch_prop_vault_painting_01a' }, cam = 'ver_01_with_painting_exit_cam_re1' },
+            { clip = 'ver_01_top_left_enter', at = 0.000, len = 2.033, props = { bag = 'ver_01_top_left_enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_enter_w_me_switchblade', self = 'ver_01_top_left_enter_ch_prop_vault_painting_01a' }, cam = 'ver_01_top_left_enter_cam_re', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_cutting_top_left_to_right', at = 2.033, len = 2.600, props = { bag = 'ver_01_cutting_top_left_to_right_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_top_left_to_right_w_me_switchblade', self = 'ver_01_cutting_top_left_to_right_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_top_left_to_right_cam', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_cutting_right_top_to_bottom', at = 4.633, len = 2.700, props = { bag = 'ver_01_cutting_right_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_right_top_to_bottom_w_me_switchblade', self = 'ver_01_cutting_right_top_to_bottom_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_right_top_to_bottom_cam', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_cutting_bottom_right_to_left', at = 7.333, len = 2.933, props = { bag = 'ver_01_cutting_bottom_right_to_left_hei_p_m_bag_var22_arm_s', knife = 'ver_01_cutting_bottom_right_to_left_w_me_switchblade', self = 'ver_01_cutting_bottom_right_to_left_ch_prop_vault_painting_01a' }, cam = 'ver_01_cutting_bottom_right_to_left_cam', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_bottom_left_exit', at = 10.267, len = 2.233, props = { bag = 'ver_01_bottom_left_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_bottom_left_exit_w_me_switchblade', self = 'ver_01_bottom_left_exit_ch_prop_vault_painting_01a' }, cam = 'ver_01_bottom_left_exit_cam', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_top_left_re-enter', at = 12.500, len = 2.033, props = { bag = 'ver_01_top_left_re-enter_hei_p_m_bag_var22_arm_s', knife = 'ver_01_top_left_re-enter_w_me_switchblade', self = 'ver_01_top_left_re-enter_ch_prop_vault_painting_01a' }, cam = 'ver_01_top_left_re-enter_cam_re', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_re-enter_cutting_left_top_to_bottom', at = 14.533, len = 2.433, props = { bag = 'ver_01_re-enter_cutting_left_top_to_bottom_hei_p_m_bag_var22_arm_s', knife = 'ver_01_re-enter_cutting_left_top_to_bottom_w_me_switchblade', self = 'ver_01_re-enter_cutting_left_top_to_bottom_ch_prop_vault_painting_01a' }, cam = 'ver_01_re-enter_cutting_left_top_to_bottom_cam', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
+            { clip = 'ver_01_with_painting_exit', at = 16.967, len = 7.233, props = { bag = 'ver_01_with_painting_exit_hei_p_m_bag_var22_arm_s', knife = 'ver_01_with_painting_exit_w_me_switchblade', self = 'ver_01_with_painting_exit_ch_prop_vault_painting_01a' }, cam = 'ver_01_with_painting_exit_cam_re1', camAt = { x = 0.4183, y = -0.7068, z = 0.0000, h = 180.00 } },
         },
         blendIn = 8.0,
         length = 24.200,
@@ -291,15 +291,15 @@ DirectorAnimPropsData = {
         model = 'ch_prop_ch_vaultdoor01x',
         use = 'interact',
         -- GTA's scene (anim_heist@hs3f@ig9_vault_drill@drill@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -4.1084, y = 9.9848, z = -1.4745, h = 180.00 },
+        scene = { x = 2.6129, y = -0.1281, z = -0.3180, h = -180.00 },
         stand = { x = 2.7765, y = 0.4695, z = -0.5523, h = 180.00 },
         dict = 'anim_heist@hs3f@ig9_vault_drill@drill@',
         clips = {
-            { clip = 'intro', at = 0.000, len = 7.900, props = { bag = 'bag_intro', drill = 'intro_drill_bit', self = 'intro_ch_prop_ch_vaultdoor01x' }, cam = 'intro_cam' },
-            { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { bag = 'bag_drill_straight_start', drill = 'drill_straight_start_drill_bit', self = 'drill_straight_start_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_start_cam' },
-            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit', self = 'drill_straight_idle_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_idle_cam', loop = true },
-            { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { bag = 'bag_drill_straight_end', drill = 'drill_straight_end_drill_bit', self = 'drill_straight_end_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_end_cam' },
-            { clip = 'exit', at = 19.433, len = 4.833, props = { bag = 'bag_exit', drill = 'exit_drill_bit', self = 'exit_ch_prop_ch_vaultdoor01x' }, cam = 'exit_cam' },
+            { clip = 'intro', at = 0.000, len = 7.900, props = { bag = 'bag_intro', drill = 'intro_drill_bit', self = 'intro_ch_prop_ch_vaultdoor01x' }, cam = 'intro_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { bag = 'bag_drill_straight_start', drill = 'drill_straight_start_drill_bit', self = 'drill_straight_start_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_start_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit', self = 'drill_straight_idle_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_idle_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 }, loop = true },
+            { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { bag = 'bag_drill_straight_end', drill = 'drill_straight_end_drill_bit', self = 'drill_straight_end_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_end_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'exit', at = 19.433, len = 4.833, props = { bag = 'bag_exit', drill = 'exit_drill_bit', self = 'exit_ch_prop_ch_vaultdoor01x' }, cam = 'exit_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
         },
         blendIn = 8.0,
         length = 24.267,
@@ -335,11 +335,11 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_casino_button_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig3_button_press@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0148, y = -1.0181, z = -1.1802, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1402, y = -0.5405, z = -0.1802, h = -4.02 },
         dict = 'anim@scripted@heist@ig3_button_press@male@',
         clips = {
-            { clip = 'button_press', at = 0.000, len = 1.000, props = { self = 'button_press_h4_prop_h4_casino_button_01a' }, cam = 'button_press_cam' },
+            { clip = 'button_press', at = 0.000, len = 1.000, props = { self = 'button_press_h4_prop_h4_casino_button_01a' }, cam = 'button_press_cam', camAt = { x = -0.0148, y = -1.0181, z = -1.1802, h = 0.00 } },
         },
         blendIn = 8.0,
         length = 1.000,
@@ -351,7 +351,7 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_cash_stack_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig1_table_grab@cash@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0164, y = -2.3885, z = -0.9412, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0598, y = -0.9390, z = 0.0593, h = 2.21 },
         dict = 'anim@scripted@heist@ig1_table_grab@cash@male@',
         clips = {
@@ -372,13 +372,13 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_glass_disp_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig16_glass_cut@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.3739, y = 1.1441, z = 0.0000, h = -90.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0258, y = -1.0400, z = 1.0008, h = -1.77 },
         dict = 'anim@scripted@heist@ig16_glass_cut@male@',
         clips = {
-            { clip = 'enter', at = 0.000, len = 3.933, props = { bag = 'enter_bag', cutter = 'enter_cutter', self = 'enter_glass_display' }, cam = 'enter_cam' },
-            { clip = 'cutting_loop', at = 3.933, len = 13.100, props = { bag = 'cutting_loop_bag', cutter = 'cutting_loop_cutter', self = 'cutting_loop_glass_display' }, cam = 'cutting_loop_cam', loop = true },
-            { clip = 'exit', at = 17.033, len = 2.333, props = { bag = 'exit_bag', cutter = 'exit_cutter', self = 'exit_glass_display' }, cam = 'exit_cam' },
+            { clip = 'enter', at = 0.000, len = 3.933, props = { bag = 'enter_bag', cutter = 'enter_cutter', self = 'enter_glass_display' }, cam = 'enter_cam', camAt = { x = 1.3738, y = 1.1442, z = 0.0000, h = -90.00 } },
+            { clip = 'cutting_loop', at = 3.933, len = 13.100, props = { bag = 'cutting_loop_bag', cutter = 'cutting_loop_cutter', self = 'cutting_loop_glass_display' }, cam = 'cutting_loop_cam', camAt = { x = 1.3738, y = 1.1442, z = 0.0000, h = -90.00 }, loop = true },
+            { clip = 'exit', at = 17.033, len = 2.333, props = { bag = 'exit_bag', cutter = 'exit_cutter', self = 'exit_glass_display' }, cam = 'exit_cam', camAt = { x = 1.3738, y = 1.1442, z = 0.0000, h = -90.00 } },
         },
         blendIn = 8.0,
         length = 19.367,
@@ -394,13 +394,13 @@ DirectorAnimPropsData = {
         model = 'hei_prop_hei_keypad_01',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig14_elevator_hack@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -1.0990, y = -0.0358, z = -1.2832, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0333, y = -0.6790, z = -0.2832, h = 0.00 },
         dict = 'anim@scripted@heist@ig14_elevator_hack@male@',
         clips = {
-            { clip = 'enter', at = 0.000, len = 1.533, props = { card = 'enter_h4_prop_h4_card_hack_01a', phone = 'enter_prop_phone_ing', self = 'enter_hei_prop_hei_keypad_01' }, cam = 'enter_cam' },
-            { clip = 'hack_loop', at = 1.533, len = 27.800, play = 12.000, props = { card = 'hack_loop_h4_prop_h4_card_hack_01a', phone = 'hack_loop_prop_phone_ing', self = 'hack_loop_hei_prop_hei_keypad_01' }, cam = 'hack_loop_cam' },
-            { clip = 'success_react_exit_var01', at = 13.533, len = 3.233, props = { card = 'success_react_exit_var01_h4_prop_h4_card_hack_01a', phone = 'success_react_exit_var01_prop_phone_ing', self = 'success_react_exit_var01_hei_prop_hei_keypad_01' }, cam = 'success_react_exit_var01_cam' },
+            { clip = 'enter', at = 0.000, len = 1.533, props = { card = 'enter_h4_prop_h4_card_hack_01a', phone = 'enter_prop_phone_ing', self = 'enter_hei_prop_hei_keypad_01' }, cam = 'enter_cam', camAt = { x = -1.0990, y = -0.0358, z = -1.2832, h = -180.00 } },
+            { clip = 'hack_loop', at = 1.533, len = 27.800, play = 12.000, props = { card = 'hack_loop_h4_prop_h4_card_hack_01a', phone = 'hack_loop_prop_phone_ing', self = 'hack_loop_hei_prop_hei_keypad_01' }, cam = 'hack_loop_cam', camAt = { x = -1.0990, y = -0.0358, z = -1.2832, h = -180.00 } },
+            { clip = 'success_react_exit_var01', at = 13.533, len = 3.233, props = { card = 'success_react_exit_var01_h4_prop_h4_card_hack_01a', phone = 'success_react_exit_var01_prop_phone_ing', self = 'success_react_exit_var01_hei_prop_hei_keypad_01' }, cam = 'success_react_exit_var01_cam', camAt = { x = -1.0990, y = -0.0358, z = -1.2832, h = -180.00 } },
         },
         blendIn = 8.0,
         length = 16.767,
@@ -416,7 +416,7 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_gate_02a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig13_jailor_key_turn@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.8162, y = 0.1292, z = -1.0752, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -1.1105, y = -0.4963, z = -0.0752, h = -11.84 },
         dict = 'anim@scripted@heist@ig13_jailor_key_turn@male@',
         clips = {
@@ -435,7 +435,7 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_gold_stack_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig1_table_grab@gold@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0160, y = -2.3909, z = -0.9412, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0565, y = -0.9910, z = 0.0588, h = 0.00 },
         dict = 'anim@scripted@heist@ig1_table_grab@gold@male@',
         clips = {
@@ -456,7 +456,7 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_hatch_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig19_scope_hatch@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -2.2655, y = -0.8037, z = -13.0133, h = 5.27 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 1.6107, y = -0.3208, z = 0.9456, h = 80.37 },
         dict = 'anim@scripted@heist@ig19_scope_hatch@male@',
         clips = {
@@ -475,7 +475,7 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_lever_box_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig2_hand_lever@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -2.0184, y = -2.0357, z = -1.5057, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.1100, y = -0.6332, z = -0.5057, h = 0.00 },
         dict = 'anim@scripted@heist@ig2_hand_lever@male@',
         clips = {
@@ -493,11 +493,11 @@ DirectorAnimPropsData = {
         model = 'h4_prop_office_desk_01',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig22_golden_gun@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0273, y = 2.8278, z = -0.0002, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.9158, y = -1.0496, z = 1.0326, h = -5.76 },
         dict = 'anim@scripted@heist@ig22_golden_gun@male@',
         clips = {
-            { clip = 'action', at = 0.000, len = 6.633, props = { key = 'action_h4_prop_h4_key_desk_01', self = 'action_h4_prop_office_desk_01' }, cam = 'action_camera' },
+            { clip = 'action', at = 0.000, len = 6.633, props = { key = 'action_h4_prop_h4_key_desk_01', self = 'action_h4_prop_office_desk_01' }, cam = 'action_camera', camAt = { x = -0.0273, y = 2.8278, z = -0.0002, h = 180.00 } },
         },
         blendIn = 8.0,
         length = 6.633,
@@ -512,13 +512,13 @@ DirectorAnimPropsData = {
         model = 'h4_prop_h4_chair_01a',
         use = 'ambient',
         -- GTA's scene (anim@scripted@submarine@ig28_submarine_turret_control@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.4764, y = 18.5966, z = 0.0950, h = 0.20 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.7715, y = 0.0950, z = 0.4197, h = -144.80 },
         dict = 'anim@scripted@submarine@ig28_submarine_turret_control@male@',
         clips = {
-            { clip = 'enter', at = 0.000, len = 5.533, props = { console = 'enter_console', self = 'enter_chair' }, cam = 'enter_cam' },
-            { clip = 'base', at = 5.533, len = 22.500, props = { console = 'base_console', self = 'base_chair' }, cam = 'base_cam', loop = true },
-            { clip = 'exit', at = 28.033, len = 3.433, props = { console = 'exit_console', self = 'exit_chair' }, cam = 'exit_cam' },
+            { clip = 'enter', at = 0.000, len = 5.533, props = { console = 'enter_console', self = 'enter_chair' }, cam = 'enter_cam', camAt = { x = 0.4763, y = 18.5966, z = 0.0950, h = 0.20 } },
+            { clip = 'base', at = 5.533, len = 22.500, props = { console = 'base_console', self = 'base_chair' }, cam = 'base_cam', camAt = { x = 0.4763, y = 18.5966, z = 0.0950, h = 0.20 }, loop = true },
+            { clip = 'exit', at = 28.033, len = 3.433, props = { console = 'exit_console', self = 'exit_chair' }, cam = 'exit_cam', camAt = { x = 0.4763, y = 18.5966, z = 0.0950, h = 0.20 } },
         },
         blendIn = 8.0,
         length = 31.467,
@@ -534,7 +534,7 @@ DirectorAnimPropsData = {
         use = 'ambient',
         choice = 'Boss',
         -- GTA's scene (anim@amb@clubhouse@boardroom@boss@male@base_l@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.8355, y = -0.8078, z = -0.5474, h = -175.01 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.1087, y = -0.0363, z = 0.1135, h = -178.22 },
         dict = 'anim@amb@clubhouse@boardroom@boss@male@base_l@',
         clips = {
@@ -554,7 +554,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
         choice = 'Crew 1',
         -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_a@base_l@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.8073, y = -0.9246, z = -0.5808, h = -178.91 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0129, y = -0.1034, z = -0.1108, h = -178.91 },
         dict = 'anim@amb@clubhouse@boardroom@crew@male@var_a@base_l@',
         clips = {
@@ -574,7 +574,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
         choice = 'Crew 2',
         -- GTA's scene (anim@amb@clubhouse@boardroom@crew@male@var_b@base_l@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 1.8937, y = -0.6837, z = -0.6029, h = -172.54 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0002, y = 0.0257, z = -0.0174, h = -172.54 },
         dict = 'anim@amb@clubhouse@boardroom@crew@male@var_b@base_l@',
         clips = {
@@ -592,7 +592,7 @@ DirectorAnimPropsData = {
         model = 'bkr_prop_clubhouse_offchair_01a',
         use = 'ambient',
         -- GTA's scene (anim@amb@clubhouse@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0913, y = -0.8286, z = -0.6017, h = -90.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0122, y = 0.0866, z = -0.1017, h = 179.04 },
         dict = 'anim@amb@clubhouse@boss@male@',
         clips = {
@@ -947,7 +947,7 @@ DirectorAnimPropsData = {
         model = 'prop_amb_beer_bottle',
         use = 'interact',
         -- GTA's scene (anim@safehouse@beer), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.1119, y = -0.6757, z = -1.0864, h = 0.00 },
+        scene = { x = 0.0553, y = -0.5629, z = -1.0864, h = 0.00 },
         stand = { x = 0.0553, y = -0.5629, z = -0.0864, h = 0.00 },
         dict = 'anim@safehouse@beer',
         clips = {
@@ -978,7 +978,7 @@ DirectorAnimPropsData = {
             { key = 'doorR', model = 'v_ilev_mm_fridge_r', x = -0.6870, y = 0.0000, z = 0.0000, rz = -180.00 },
         },
         -- GTA's scene (timetable@jimmy@ig_4@base), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 7.5720, y = 8.9520, z = -1.5760, h = -180.00 },
+        scene = { x = -0.1188, y = 0.9606, z = -0.1095, h = -180.00 },
         stand = { x = -0.0244, y = 1.0693, z = -0.1095, h = -180.00 },
         dict = 'timetable@jimmy@ig_4@base',
         clips = {
@@ -1013,7 +1013,7 @@ DirectorAnimPropsData = {
         model = 'ex_p_ex_decanter_01_s',
         use = 'interact',
         -- GTA's scene (anim@safehouse@whisky), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.1407, y = 0.7157, z = -1.0901, h = 179.21 },
+        scene = { x = 0.0326, y = -0.5180, z = -1.0901, h = 179.21 },
         stand = { x = 0.0326, y = -0.5180, z = -0.0901, h = 0.00 },
         dict = 'anim@safehouse@whisky',
         clips = {
@@ -1032,7 +1032,7 @@ DirectorAnimPropsData = {
         model = 'prop_wine_bot_01',
         use = 'interact',
         -- GTA's scene (anim@safehouse@wine), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.1853, y = 0.7371, z = -0.9501, h = -180.00 },
+        scene = { x = 0.0178, y = -0.5170, z = -0.9501, h = 0.00 },
         stand = { x = 0.0179, y = -0.5170, z = 0.0499, h = 0.00 },
         dict = 'anim@safehouse@wine',
         clips = {
@@ -1184,7 +1184,7 @@ DirectorAnimPropsData = {
         model = 'hei_prop_hei_cash_trolly_01',
         use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@grab_cash), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 13.0354, y = 3.1410, z = 4.1250, h = 177.08 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1953, y = 0.6136, z = 0.5348, h = 177.08 },
         dict = 'anim@heists@ornate_bank@grab_cash',
         clips = {
@@ -1205,15 +1205,15 @@ DirectorAnimPropsData = {
         model = 'hei_prop_heist_safedepdoor',
         use = 'interact',
         -- GTA's scene (anim@heists@fleeca_bank@drilling), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 6.9364, y = -10.1284, z = -1.2618, h = -0.06 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.1218, y = -0.5353, z = -0.2329, h = -0.06 },
         dict = 'anim@heists@fleeca_bank@drilling',
         clips = {
-            { clip = 'intro', at = 0.000, len = 7.900, props = { self = 'intro_door' }, cam = 'intro_cam' },
+            { clip = 'intro', at = 0.000, len = 7.900, props = { self = 'intro_door' }, cam = 'intro_cam', camAt = { x = 6.9364, y = -10.1285, z = -1.2616, h = -0.06 } },
             { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { self = 'drill_straight_start_door' } },
             { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { self = 'drill_straight_idle_door' }, loop = true },
             { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { self = 'drill_straight_end_door' } },
-            { clip = 'outro', at = 19.433, len = 7.000, cam = 'outro_cam' },
+            { clip = 'outro', at = 19.433, len = 7.000, cam = 'outro_cam', camAt = { x = 6.9364, y = -10.1285, z = -1.2616, h = -0.06 } },
         },
         blendIn = 8.0,
         length = 26.433,
@@ -1228,7 +1228,7 @@ DirectorAnimPropsData = {
         model = 'hei_prop_gold_trolly_half_full',
         use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@ig_4_grab_gold), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = 0.0000, z = -0.4730, h = 0.00 },
+        scene = { x = 0.0000, y = 0.2000, z = -0.0005, h = 0.00 },
         stand = { x = -0.0880, y = -0.8732, z = 0.5270, h = 0.00 },
         dict = 'anim@heists@ornate_bank@ig_4_grab_gold',
         clips = {
@@ -1263,7 +1263,7 @@ DirectorAnimPropsData = {
         model = 'sf_prop_v_43_safe_s_bk_01a',
         use = 'interact',
         -- GTA's scene (mini@safe_cracking), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.6469, y = -1.3886, z = -0.7344, h = 90.00 },
+        scene = { x = -0.4665, y = -0.3650, z = -0.7344, h = 90.00 },
         stand = { x = 0.0517, y = -1.1633, z = 0.2655, h = 0.00 },
         dict = 'mini@safe_cracking',
         clips = {
@@ -1282,7 +1282,7 @@ DirectorAnimPropsData = {
         model = 'hei_prop_hei_securitypanel',
         use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@hack), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -11.5275, y = 0.1475, z = 3.2744, h = -85.16 },
+        scene = { x = 0.0839, y = 0.0681, z = 0.0797, h = 4.84 },
         stand = { x = 0.0296, y = -0.7165, z = -0.3256, h = 0.00 },
         dict = 'anim@heists@ornate_bank@hack',
         clips = {
@@ -1319,13 +1319,13 @@ DirectorAnimPropsData = {
         model = 'apa_p_mp_h_showerdoor_s',
         use = 'interact',
         -- GTA's scene (mp_safehouseshower@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 8.0674, y = 7.9303, z = 4.9463, h = 0.00 },
+        scene = { x = 0.5310, y = -0.0027, z = -1.0639, h = 0.00 },
         stand = { x = 1.0656, y = 0.4156, z = -0.2163, h = -143.88 },
         dict = 'mp_safehouseshower@male@',
         clips = {
-            { clip = 'male_shower_enter_into_idle', at = 0.000, len = 8.900, props = { self = 'male_shower_enter_into_idle_door' }, cam = 'male_shower_enter_into_idle_cam' },
-            { clip = 'male_shower_idle_a', at = 8.900, len = 9.367, props = { self = 'male_shower_idle_a_door' }, cam = 'male_shower_idle_a_cam', loop = true },
-            { clip = 'male_shower_exit_to_idle', at = 18.267, len = 9.100, props = { self = 'male_shower_exit_to_idle_door' }, cam = 'male_shower_exit_to_idle_cam' },
+            { clip = 'male_shower_enter_into_idle', at = 0.000, len = 8.900, props = { self = 'male_shower_enter_into_idle_door' }, cam = 'male_shower_enter_into_idle_cam', camAt = { x = 7.5368, y = 7.9326, z = 6.0102, h = 0.00 } },
+            { clip = 'male_shower_idle_a', at = 8.900, len = 9.367, props = { self = 'male_shower_idle_a_door' }, cam = 'male_shower_idle_a_cam', camAt = { x = 7.5368, y = 7.9326, z = 6.0102, h = 0.00 }, loop = true },
+            { clip = 'male_shower_exit_to_idle', at = 18.267, len = 9.100, props = { self = 'male_shower_exit_to_idle_door' }, cam = 'male_shower_exit_to_idle_cam', camAt = { x = 7.5368, y = 7.9326, z = 6.0102, h = 0.00 } },
         },
         blendIn = 8.0,
         length = 27.367,
@@ -1337,13 +1337,13 @@ DirectorAnimPropsData = {
         model = 'hei_heist_stn_sofa3seat_02',
         use = 'interact',
         -- GTA's scene (anim@heists@heist_safehouse_intro@variations@male@tv), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -9.4470, y = -1.5600, z = -4.8100, h = 0.00 },
+        scene = { x = -0.4395, y = -0.6264, z = 1.0412, h = 174.61 },
         stand = { x = -2.1210, y = -0.5594, z = 1.0000, h = -90.14 },
         dict = 'anim@heists@heist_safehouse_intro@variations@male@tv',
         clips = {
-            { clip = 'tv_part_one', at = 0.000, len = 7.633, props = { remote = 'tv_part_one_remote' }, cam = 'tv_part_one_cam' },
-            { clip = 'tv_part_one_loop', at = 7.633, len = 12.167, play = 6.000, props = { remote = 'tv_part_one_loop_remote' }, cam = 'tv_part_one_loop_cam' },
-            { clip = 'tv_part_two', at = 13.633, len = 8.667, props = { remote = 'tv_part_two_remote' }, cam = 'tv_part_two_cam' },
+            { clip = 'tv_part_one', at = 0.000, len = 7.633, props = { remote = 'tv_part_one_remote' }, cam = 'tv_part_one_cam', camAt = { x = 8.8800, y = 1.7752, z = -5.8512, h = -174.61 } },
+            { clip = 'tv_part_one_loop', at = 7.633, len = 12.167, play = 6.000, props = { remote = 'tv_part_one_loop_remote' }, cam = 'tv_part_one_loop_cam', camAt = { x = 8.8800, y = 1.7752, z = -5.8512, h = -174.61 } },
+            { clip = 'tv_part_two', at = 13.633, len = 8.667, props = { remote = 'tv_part_two_remote' }, cam = 'tv_part_two_cam', camAt = { x = 8.8800, y = 1.7752, z = -5.8512, h = -174.61 } },
         },
         blendIn = 8.0,
         length = 22.300,
@@ -1550,7 +1550,7 @@ DirectorAnimPropsData = {
         of = 'trn_crate_loot',   -- (one of that tile's Animations on its page)
         choice = 'Pry it open, nothing inside',
         -- GTA's scene (anim@scripted@player@mission@trn_ig2_empty@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0468, y = -1.0509, z = 0.0000, h = -180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0471, y = -0.9458, z = 1.0000, h = -2.61 },
         dict = 'anim@scripted@player@mission@trn_ig2_empty@male@',
         clips = {
@@ -1570,7 +1570,7 @@ DirectorAnimPropsData = {
         use = 'interact',
         choice = 'Pry it open and loot it',
         -- GTA's scene (anim@scripted@player@mission@trn_ig1_loot@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0468, y = -1.0509, z = 0.0000, h = -180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0471, y = -0.9458, z = 1.0000, h = -2.61 },
         dict = 'anim@scripted@player@mission@trn_ig1_loot@male@',
         clips = {
@@ -1590,7 +1590,7 @@ DirectorAnimPropsData = {
         model = 'm23_2_prop_m32_folder_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@ulp_missions@paperwork@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 3.7345, y = -6.8334, z = -1.0224, h = 90.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1449, y = -0.7269, z = -0.0224, h = 7.10 },
         dict = 'anim@scripted@ulp_missions@paperwork@male@',
         clips = {
@@ -1606,7 +1606,7 @@ DirectorAnimPropsData = {
         model = 'ch_prop_ch_fuse_box_01a',
         use = 'interact',
         -- GTA's scene (anim@gangops@hanger@fuse_box@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -9.6113, y = -32.5126, z = -20.9696, h = 178.19 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0994, y = -1.1836, z = -0.5518, h = -1.81 },
         dict = 'anim@gangops@hanger@fuse_box@',
         clips = {
@@ -1622,7 +1622,7 @@ DirectorAnimPropsData = {
         model = 'hei_prop_hei_keypad_01',
         use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tunf_hack_keypad@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0083, y = -0.6187, z = -1.3265, h = -95.05 },
+        scene = { x = 0.1283, y = 0.0052, z = 0.0347, h = -0.49 },
         stand = { x = 0.0305, y = -0.8307, z = -0.3214, h = 0.00 },
         dict = 'anim@scripted@player@mission@tunf_hack_keypad@male@',
         clips = {
@@ -1643,7 +1643,7 @@ DirectorAnimPropsData = {
         model = 'm23_1_prop_m31_laptop_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@ulp_missions@broken_laptop@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 3.7345, y = -6.8334, z = -1.0185, h = 90.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0881, y = -0.7258, z = -0.0183, h = -3.62 },
         dict = 'anim@scripted@ulp_missions@broken_laptop@male@',
         clips = {
@@ -1659,7 +1659,7 @@ DirectorAnimPropsData = {
         model = 'm24_2_prop_m42_server_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tun_bunk_ig1_hdd_server@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 4.6399, y = -48.2360, z = -24.6765, h = 0.00 },
+        scene = { x = 0.0000, y = -0.0001, z = 0.0000, h = 0.00 },
         stand = { x = -0.0601, y = -0.9226, z = 0.3267, h = 0.00 },
         dict = 'anim@scripted@player@mission@tun_bunk_ig1_hdd_server@male@',
         clips = {
@@ -1678,7 +1678,7 @@ DirectorAnimPropsData = {
         model = 'm23_2_prop_m32_container_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@freemode@ig1_open_container@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = -1.3164, z = 0.0000, h = 0.00 },
+        scene = { x = 0.0003, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0823, y = -4.1231, z = 0.9999, h = -1.21 },
         dict = 'anim@scripted@freemode@ig1_open_container@male@',
         clips = {
@@ -1716,11 +1716,11 @@ DirectorAnimPropsData = {
         use = 'interact',
         choice = 'Open it, take the hatchet',
         -- GTA's scene (anim@treasurehunt@hatchet@action), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = -0.0007, z = 0.0117, h = 0.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0465, y = -0.7786, z = 1.0117, h = 0.00 },
         dict = 'anim@treasurehunt@hatchet@action',
         clips = {
-            { clip = 'hatchet_pickup', at = 0.000, len = 10.967, props = { hatchet = 'hatchet_pickup_hatchet', self = 'hatchet_pickup_chest' }, cam = 'hatchet_pickup_cam' },
+            { clip = 'hatchet_pickup', at = 0.000, len = 10.967, props = { hatchet = 'hatchet_pickup_hatchet', self = 'hatchet_pickup_chest' }, cam = 'hatchet_pickup_cam', camAt = { x = 0.0000, y = -0.0007, z = 0.0117, h = 0.00 } },
         },
         blendIn = 8.0,
         length = 10.967,
@@ -1796,7 +1796,7 @@ DirectorAnimPropsData = {
         model = 'ba_prop_battle_club_chair_01',
         use = 'ambient',
         -- GTA's scene (anim@amb@nightclub@peds@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0497, y = -0.1072, z = -0.6199, h = -45.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1200, y = 0.0930, z = 0.3801, h = -135.00 },
         dict = 'anim@amb@nightclub@peds@',
         clips = {
@@ -1814,7 +1814,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom boss',
         -- GTA's scene (anim@amb@office@boardroom@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0254, y = -0.0691, z = -0.5963, h = -90.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0284, y = -0.0746, z = -0.0963, h = 180.00 },
         dict = 'anim@amb@office@boardroom@boss@male@',
         clips = {
@@ -1832,7 +1832,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 1',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
         dict = 'anim@amb@office@boardroom@crew@male@var_a@base@',
         clips = {
@@ -1854,7 +1854,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 2',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
         dict = 'anim@amb@office@boardroom@crew@male@var_b@base@',
         clips = {
@@ -1876,7 +1876,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 3',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
         dict = 'anim@amb@office@boardroom@crew@male@var_c@base@',
         clips = {
@@ -1897,7 +1897,7 @@ DirectorAnimPropsData = {
         use = 'ambient',
         choice = 'At the computer',
         -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0158, y = -0.1469, z = -0.6135, h = -19.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
         dict = 'anim@amb@office@boss@male@',
         clips = {
@@ -1917,7 +1917,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 1',
         -- GTA's scene (anim@amb@office@laptops@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = -180.00 },
         dict = 'anim@amb@office@laptops@male@var_a@base@',
         clips = {
@@ -1937,7 +1937,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 2',
         -- GTA's scene (anim@amb@office@laptops@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1488, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0995, z = -0.0962, h = 180.00 },
         dict = 'anim@amb@office@laptops@male@var_b@base@',
         clips = {
@@ -1957,7 +1957,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 3',
         -- GTA's scene (anim@amb@office@laptops@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.3590, y = -1.1031, z = -0.5962, h = 180.00 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = 0.0075, y = -0.0538, z = -0.0962, h = 180.00 },
         dict = 'anim@amb@office@laptops@male@var_c@base@',
         clips = {
@@ -1977,7 +1977,7 @@ DirectorAnimPropsData = {
         of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Greeting',
         -- GTA's scene (anim@amb@office@pa@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.0068, y = -0.1821, z = -0.6016, h = -76.64 },
+        scene = { x = 0.0055, y = -0.0146, z = 0.0002, h = 0.00 },
         stand = { x = 0.0334, y = -0.1564, z = 0.3973, h = -166.58 },
         dict = 'anim@amb@office@pa@male@',
         clips = {
@@ -1994,7 +1994,7 @@ DirectorAnimPropsData = {
         model = 'ex_prop_ex_laptop_01a',
         use = 'ambient',
         -- GTA's scene (anim@gangops@morgue@office@laptop@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 3.5924, y = 17.9394, z = -6.1900, h = 43.56 },
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.1039, y = -1.0469, z = 0.1101, h = -3.06 },
         dict = 'anim@gangops@morgue@office@laptop@',
         clips = {

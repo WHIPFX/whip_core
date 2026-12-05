@@ -84,6 +84,29 @@ end
 check('the golden gun desk is held where it was placed', DirectorAnimPropsData.h4_golden_gun.pinned == true)
 check('the shower is held where it was placed', DirectorAnimPropsData.home_shower.pinned == true)
 check('a bottle drunk from is not', DirectorAnimPropsData.home_beer.pinned == nil)
+-- (GTA starts every clip of the desk's scene from the desk itself, its man where its clip's own start says: 0.92 m
+-- right and 1.05 m in front of it. Its camera starts 2.8 m off, so its own scene goes there.)
+do
+    local g = DirectorAnimPropsData.h4_golden_gun
+    local s, st = g.scene, g.stand
+    check('the desk\'s scene starts on the desk', math.abs(s.x) + math.abs(s.y) + math.abs(s.z) + math.abs(s.h) < 0.001)
+    check('the desk\'s man starts in front of its right drawer', math.abs(st.x - 0.9158) < 0.001
+        and math.abs(st.y + 1.0496) < 0.001 and math.abs(st.h + 5.76) < 0.01)
+    local x, y, z, h = A.camSceneAt('h4_golden_gun', 1, { x = 10.0, y = 20.0, z = 30.0, heading = 0.0 })
+    check('the desk\'s camera plays from its own place', math.abs(x - 9.9727) < 0.001 and math.abs(y - 22.8278) < 0.001
+        and math.abs(z - 29.9998) < 0.001 and math.abs(h - 180.0) < 0.01)
+    local bx, by, bz, bh = A.camSceneAt('home_beer', 1, { x = 1.0, y = 2.0, z = 3.0, heading = 45.0 })
+    check('a camera with no place of its own plays from the scene', bx == 1.0 and by == 2.0 and bz == 3.0 and bh == 45.0)
+    local camOk = true
+    for id, e in pairs(DirectorAnimPropsData) do
+        for _, c in ipairs(type(e) == 'table' and type(e.clips) == 'table' and e.clips or {}) do
+            local at = c.camAt
+            if at ~= nil and not (type(c.cam) == 'string' and type(at) == 'table' and tonumber(at.x) and tonumber(at.y)
+                and tonumber(at.z) and tonumber(at.h)) then camOk = false; print('    camAt: ' .. id) end
+        end
+    end
+    check('a camera\'s own place is on a clip with a camera, x y z h', camOk)
+end
 check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
 print(('  %d real entries: %d scenario, %d scene, %d of their own, %d moving by themselves'):format(real,
     kinds.scenario or 0, kinds.scene or 0, kinds.clips or 0, kinds.idle or 0))
