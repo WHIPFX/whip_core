@@ -2811,3 +2811,5 @@ button.inv-slot.dr-loot-slot:disabled { cursor: default; }
 .dr-item-tools .dr-ibtn svg { width: 15px; height: 15px; }
 .dr-item-tools .dr-ibtn.danger { color: var(--ui-error); }
 .dr-item-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--ui-border); }
+/* Add a stage, a task list's last row (panels.js taskGroups): a step down from the Add a task over it, its line firmer. */
+.dr-add.dr-add-stage { margin-top: 18px; border-color: var(--ui-slot-line-hover); color: var(--ui-text); }

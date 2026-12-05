@@ -2430,7 +2430,7 @@ async function onAct(act, el) {
             if (!Array.isArray(w.def.tasks.list)) w.def.tasks.list = [];
             const k = stepKey(w.def.tasks.list, w);
             const step = newStep(k, def);
-            // (+ Stage: a name none of its stages has yet, "Stage 2" on: the tasks before any Stage are stage 1.)
+            // (Add a stage: a name none of its stages has yet, "Stage 2" on: the tasks before any Stage are stage 1.)
             if (def.stage) step.name = freeStageName(w.def.tasks.list);
             // (A stage's Add a task: at the end of that stage; a Stage, and a list's with no stages, at the end.)
             const list = w.def.tasks.list;
@@ -2443,6 +2443,22 @@ async function onAct(act, el) {
             // One that goes somewhere: its point at once, in front of the camera, when the world builder is open.
             if (building && def.fields.some((f) => f.kind === 'point')) placePoint(w, k);
             return;
+        }
+        // Start a new stage here (panels.js splitHere): a Stage put in before this task, so it and the ones after it are
+        // a stage of their own, opened for its name. Never before a stage's first task (the stage before would be empty).
+        case 'task-split': {
+            const w = findWorld(ed.doc, el.dataset.id);
+            const list = w ? tasksOf(w).list : [];
+            const i = list.findIndex((s) => s.k === el.dataset.k);
+            const def = w && ed.tasks && ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
+            if (i < 1 || isStage(ed, list[i - 1]) || !def || list.length >= (ed.tasks.max || 40)) return;
+            commitField();
+            const k = stepKey(list, w);
+            const step = newStep(k, def);
+            step.name = freeStageName(list);
+            list.splice(i, 0, step);
+            ed.taskOpen = w.id + '~' + k;
+            return ed.changed();
         }
         case 'task-open': {
             const key = el.dataset.id + '~' + el.dataset.k;
