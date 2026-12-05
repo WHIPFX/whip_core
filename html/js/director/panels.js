@@ -46,6 +46,7 @@ export const ICON = {
     bin: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', 2),
     open: svg(ICON_PATH.forward, 2.4),
     box: svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>', 1.8),
+    stage: svg('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', 2),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.8),
 };
 
@@ -872,7 +873,7 @@ function fieldHtml(ed, node, f, t, v, lab) {
             const cur = v == null ? '' : String(v);
             const opts = names.map((name) => [name, name]);
             if (cur && !seen.has(cur.toLowerCase())) opts.unshift([cur, `${cur} (none of them has it)`]);
-            const hint = names.length ? '' : 'their tasks have no stages: + Stage on their page';
+            const hint = names.length ? '' : 'their tasks have no stages: Add a stage on their page';
             return selectField(t, f.key, cur, opts, { label: lab, hint, none: 'Stage 1' });
         }
         default:
@@ -1586,6 +1587,15 @@ function taskAddRow(ed, w, k, room) {
         + `${ICON.plus}Add a task${k ? ' to ' + e(stageTitle(ed, w, k)) : ''}</button>`;
 }
 
+/** Start a new stage here, at the end of an open task's fields: a Stage put in before it, so it and the tasks after it
+ *  are a stage of their own (app.js task-split). Not on a stage's first task: the stage before would be left empty.
+ *  `n`: its number on the list. */
+function splitHere(w, s, n, stageDef, room) {
+    if (!room || !stageDef) return '';
+    return `<div class="dr-btns"><button class="dr-btn" data-act="task-split" data-id="${e(w.id)}" data-k="${e(s.k)}">Start a new stage here</button></div>`
+        + `<div class="dr-line">Task ${n} and the ones after it become a stage of their own</div>`;
+}
+
 /** A Stage's row: its name over the tasks after it, and (open) its fields. Check names it by its number (the first
  *  stage is 1). */
 function stageRow(ed, w, def, s, i, count, bad) {
@@ -1604,8 +1614,9 @@ function stageRow(ed, w, def, s, i, count, bad) {
 /** A placed thing's Tasks tab, as groups: its list, then (in the world builder) Play together. Its stages (a Stage row
  *  over the tasks it starts) are numbered from 2: the tasks above the first are stage 1. Its tasks are numbered on
  *  through them, as Check says them. An open task's Move up / Move down / Remove are on its own line (itemTools). The
- *  list, and each stage, ends with its own Add a task, where the task goes; + Stage is under the list, and Copy tasks
- *  is in the tab's toolbar (it replaces the whole list). */
+ *  list, and each stage, ends with its own Add a task, where the task goes; Add a stage ends the list, and an open
+ *  task (not a stage's first) ends with Start a new stage here. Copy tasks is in the tab's toolbar (it replaces the
+ *  whole list). */
 function taskGroups(ed, w) {
     if (!ed.tasks || !thingIs(w.kind, 'tasks')) return [];
     const tasks = tasksOf(w);
@@ -1614,6 +1625,8 @@ function taskGroups(ed, w) {
     const mine = ed.problemList.filter((p) => p.world === w.id && /, (task \d+ \(|stage \d+:)/.test(p.message || ''));
     const staged = list.some((s) => isStage(ed, s));
     const room = list.length < (ed.tasks.max || 40);
+    // (The Stage this kind's lists can have: Add a stage and Start a new stage here put one in.)
+    const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
     let html = previewNote(ed, w);
     // Stage 1 (the tasks above the first Stage) has no step of its own, so nothing to open: its name only.
     if (staged) html += '<div class="dr-item dr-stage"><div class="dr-item-head dr-item-still"><span class="dr-item-main"><b>Stage 1</b></span></div></div>';
@@ -1640,15 +1653,17 @@ function taskGroups(ed, w) {
                 + (bad ? '<span class="dr-pills"><span class="dr-pill err">Needs work</span></span>' : ''),
                 open ? itemTools(`data-act="task-move" data-id="${e(w.id)}" data-k="${e(s.k)}"`,
                     `data-act="task-remove" data-id="${e(w.id)}" data-k="${e(s.k)}"`, i, list.length) : '')
-            + (open && def ? `<div class="dr-world-edit">${taskFields(ed, w, def, s, i, list.length, numbers[s.k])}</div>` : '')
+            + (open && def ? `<div class="dr-world-edit">${taskFields(ed, w, def, s, i, list.length, numbers[s.k])}`
+                + (i > 0 && !isStage(ed, list[i - 1]) ? splitHere(w, s, n, stageDef, room) : '') + '</div>' : '')
             + '</div>';
     });
     if (!list.length) html += `<div class="dr-none">No tasks yet</div>`;
     html += taskAddRow(ed, w, stage, room);
-    // A stage of its own, started by its own Start Tasks card: the tasks added after it are its.
-    const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
+    // Add a stage, the list's last row: a stage of its own, started by its own Start Tasks card; the tasks added after
+    // it are its.
     if (room && stageDef && list.length) {
-        html += `<div class="dr-btns"><button class="dr-btn" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">+ Stage</button></div>`;
+        html += `<button class="dr-add dr-add-stage" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}">${ICON.stage}Add a stage</button>`
+            + '<div class="dr-line">The tasks after it start on their own Start Tasks card</div>';
     }
     // How they end: a group of its own under the list, so the list's last open task never runs into it.
     let end = '';
@@ -1725,7 +1740,7 @@ function voicePicker(ed, w) {
  *  of `w`'s kind), and it goes on the end of each one's (app.js task-pick). */
 function taskPicker(ed, w, many) {
     const kind = w.kind;
-    // (A Stage is not a task: its own button, + Stage, under the list.)
+    // (A Stage is not a task: its own row, Add a stage, ends the list.)
     const groups = ed.tasks.groups.map((g) => ({ ...g, types: ed.tasks.order.map((t) => ed.tasks.types.get(t))
         .filter((d) => d.group === g.key && d.kinds.includes(kind) && !d.stage) })).filter((g) => g.types.length);
     const TINT = { move: 'c-blue', look: 'c-teal', fight: 'c-red', act: 'c-violet', car: 'c-amber', body: 'c-green', wait: 'c-slate' };
