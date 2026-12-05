@@ -38,15 +38,15 @@ export const isTab = (id) => TABS.some((t) => t.id === id);
 const svg = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ICON = {
     back: svg(ICON_PATH.back, 2.4),
-    close: svg(ICON_PATH.close),
+    close: svg(ICON_PATH.close, 2.4),
     undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     redo: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
     plus: svg(ICON_PATH.plus, 2.4),
-    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
-    bin: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', 2),
+    search: svg(ICON_PATH.search, 2.4),
+    bin: svg(ICON_PATH.bin, 2.4),
     open: svg(ICON_PATH.forward, 2.4),
     box: svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>', 1.8),
-    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.8),
+    gear: svg(ICON_PATH.settings, 2.4),
 };
 
 /** The way back at a page's top, to the tab under it (`act` says which). */
@@ -1552,7 +1552,7 @@ function stageTitle(ed, w, k) {
 
 /** + Task inside an open stage: one more at the end of that stage (app.js task-add, ed.taskPickStage). */
 function stageAdd(w, k, room) {
-    return room ? `<div class="dr-btns"><button class="dr-btn primary" data-act="task-add" data-id="${e(w.id)}" data-stage="${e(k)}" title="A task at the end of this stage">+ Task</button></div>` : '';
+    return room ? `<div class="dr-btns"><button class="dr-btn dr-btn-tool primary" data-act="task-add" data-id="${e(w.id)}" data-stage="${e(k)}" title="A task at the end of this stage">${ICON.plus}Task</button></div>` : '';
 }
 
 /** A Stage's row: its name over the tasks after it, and (open) + Task for this stage and its fields. Check names it
@@ -1614,9 +1614,9 @@ function tasksGroup(ed, w, inTab) {
     if (!list.length) html += `<div class="dr-none">There are no tasks for this ${e(nounOf(w.kind))}</div>`;
     const stageDef = ed.tasks.order.map((t) => ed.tasks.types.get(t)).find((d) => d && d.stage && d.kinds.includes(w.kind));
     html += '<div class="dr-btns">'
-        + (room ? `<button class="dr-btn" data-act="task-add" data-id="${e(w.id)}">+ Task</button>` : '')
+        + (room ? `<button class="dr-btn dr-btn-tool" data-act="task-add" data-id="${e(w.id)}">${ICON.plus}Task</button>` : '')
         // A stage of its own, started by its own Start Tasks card: the tasks added after it are its.
-        + (room && stageDef && list.length ? `<button class="dr-btn" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">+ Stage</button>` : '')
+        + (room && stageDef && list.length ? `<button class="dr-btn dr-btn-tool" data-act="task-pick" data-id="${e(w.id)}" data-type="${e(stageDef.t)}" title="The tasks added after it are a stage of their own, which a Start Tasks card starts by its name">${ICON.plus}Stage</button>` : '')
         + `<button class="dr-btn" data-act="task-copy" data-id="${e(w.id)}" title="Another ${e(nounOf(w.kind))}'s tasks, copied onto this one">Copy existing</button>`
         + '</div>';
     if (list.length) {
@@ -1938,7 +1938,7 @@ function routeGroups(ed, w) {
         });
     });
     if (!pts.length) html += '<div class="dr-none">No points yet</div>';
-    if (pts.length < 24) html += `<div class="dr-btns"><button class="dr-btn" data-act="place-add" data-list="points" data-id="${e(w.id)}">+ Point</button></div>`;
+    if (pts.length < 24) html += `<div class="dr-btns"><button class="dr-btn dr-btn-tool" data-act="place-add" data-list="points" data-id="${e(w.id)}">${ICON.plus}Point</button></div>`;
     const d = 'def:' + w.id;
     html += groupHead('How it is walked')
         + segField(d, 'order', order === 'once' ? 'loop' : order, ORDERS, { label: 'Order', fallback: 'loop',
@@ -2611,7 +2611,7 @@ function multiTasks(ed, things) {
     return '<div class="dr-hint">A task added here goes on the end of each list. Its point is one point they all share.</div>'
         + rows
         + '<div class="dr-btns">'
-        + (room ? '<button class="dr-btn primary" data-act="multi-task-add">+ Task for all</button>' : '')
+        + (room ? '<button class="dr-btn dr-btn-tool primary" data-act="multi-task-add">' + ICON.plus + 'Task for all</button>' : '')
         + '<button class="dr-btn" data-act="multi-task-copy">Copy tasks from…</button>'
         + (any ? '<button class="dr-btn danger" data-act="multi-task-clear">Clear their tasks</button>' : '')
         + '</div>';
@@ -2798,7 +2798,7 @@ function varsTab(ed) {
             + `<div class="dr-btns"><button class="dr-btn danger" data-act="remove-var" data-id="${e(v.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`
             + '</div></div>';
     }).join('');
-    return '<div class="dr-btns"><button class="dr-btn" data-act="add-var">+ Variable</button></div>'
+    return '<div class="dr-btns"><button class="dr-btn dr-btn-tool" data-act="add-var">' + ICON.plus + 'Variable</button></div>'
         + '<div class="dr-hint">A variable starts at its value each time the scenario starts.</div>'
         + (rows || '<div class="dr-none">No variables</div>');
 }
@@ -2910,7 +2910,7 @@ function variantsGroup(ed, s, variants) {
         + `<button class="dr-ibtn" data-act="vorder-remove" data-i="${i}" aria-label="Take it out of the list">${uiIcon('close')}</button></div>`).join('') + '</div>';
     const left = variants.filter((v) => !order.includes(v.id));
     if (left.length) {
-        html += '<div class="dr-btns dr-btns-tight">' + left.map((v) => `<button class="dr-btn ghost" data-act="vorder-add" data-id="${e(v.id)}">+ ${numOf(v.id)} · ${e(nameOf(v.id))}</button>`).join('') + '</div>'
+        html += '<div class="dr-btns dr-btns-tight">' + left.map((v) => `<button class="dr-btn dr-btn-tool ghost" data-act="vorder-add" data-id="${e(v.id)}">${ICON.plus}${numOf(v.id)} · ${e(nameOf(v.id))}</button>`).join('') + '</div>'
             + '<div class="dr-hint">One left out of the list is never played.</div>';
     }
     return html;
@@ -3023,7 +3023,7 @@ function checkTab(ed) {
             const lit = !n && cards.length ? ` <span class="dr-prob-cards">${plural(cards.length, 'card')} lit</span>` : '';
             return `<div class="dr-prob ${p.severity === 'error' ? 'error' : 'warn'}${cards.length ? ' link' : ''}" data-act="goto-prob" data-i="${i}">`
                 + (n ? `<b>${e(def ? def.title : n.type)}</b> ` : '') + e(p.message) + lit
-                + (fix ? `<button class="dr-btn ghost dr-prob-fix" data-act="prob-fix" data-i="${i}">${e(fix)} →</button>` : '')
+                + (fix ? `<button class="dr-btn dr-btn-tool ghost dr-prob-fix" data-act="prob-fix" data-i="${i}">${e(fix)}${ICON.open}</button>` : '')
                 + '</div>';
         }).join('');
         // The other variants' own problems: said by variant, with a button to open it (an error in any stops it switching on).
@@ -3037,7 +3037,7 @@ function checkTab(ed) {
             html += `<div class="dr-prob ${errs ? 'error' : 'warn'}"><b>${e(v.name || `Variant ${i + 1}`)}</b> `
                 + `${errs ? plural(errs, 'error') : ''}${errs && mine.length > errs ? ', ' : ''}`
                 + `${mine.length > errs ? plural(mine.length - errs, 'warning') : ''}`
-                + `<button class="dr-btn ghost dr-prob-fix" data-act="variant-open" data-id="${e(v.id)}">Open it →</button></div>`;
+                + `<button class="dr-btn dr-btn-tool ghost dr-prob-fix" data-act="variant-open" data-id="${e(v.id)}">Open it${ICON.open}</button></div>`;
         }
     } else {
         html += '<div class="dr-hint">Check reads the scenario the way the server will run it. Errors stop it from being switched on; warnings do not.</div>';
