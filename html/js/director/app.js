@@ -4210,7 +4210,7 @@ export const builder = {
         if (!w || !thingIs(w.kind, 'remodel')) return 'That cannot change its model';
         if (w.kind === 'vehicle' && w.def.random) return 'A vehicle pool\'s models are on its page';
         // (Its model and parts are its animation's: shared/director/anim_props.lua.)
-        if (w.kind === 'prop' && w.def.anim) return 'An animated prop is its animation\'s model: place another from More';
+        if (w.kind === 'prop' && w.def.anim) return 'An animated prop is its animation\'s model: place another from Places';
         // (Its model follows its Gun: panels.js generalGroups, writeField.)
         if (w.kind === 'prop' && w.def.weapon) return 'A Remote Control Firearm is its gun\'s model: change its Gun';
         const model = pick && typeof pick.model === 'string' ? pick.model : '';
