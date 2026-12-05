@@ -24,8 +24,9 @@
 -- stays exactly where it was placed. It plays in a scene of its own, and a moment after it joins one, where GTA put it
 -- is measured: off where it was placed, that scene is made again moved by just what it was off by (kept for the entry,
 -- so its next beat starts right; said once in the console), so it is back there with its bones still playing. Until
--- the first measure of an entry it is not shown. Still off after a few goes, it is taken out of the scene, still, where
--- it was placed.
+-- the first measure of an entry it is not shown. Looked at again now and then while it plays: off again, it is measured
+-- again (said once in the console). Still off after a few goes, it is taken out of the scene, still, where it was
+-- placed. Its actor plays where the scene has it beside it (client/anim_prop_actor.lua THE PED'S PLACE).
 --
 -- REWOUND: GTA leaves a stopped clip's pose on a prop's bones (a container's doors stay open), so a prop and parts that
 -- played are first put on the first frame of the first clip that names them for a moment, then let go of, where they
@@ -41,6 +42,7 @@ local GRACE_S = 1.0    -- a beat counts as under way from this before its start 
 local PIN_M, PIN_DEG = 0.03, 2.0   -- THE PROP HELD: this far off where it was placed, it is put back
 local PIN_FRAMES = 2               -- measured this many frames after it joins a scene (GTA places it on its next update)
 local PIN_TRIES = 3                -- its scene moved this many times at most
+local PIN_WATCH_FRAMES = 30        -- held, looked at again this often while it plays
 local REWIND_FRAMES = 2            -- REWOUND: on its first frame this many frames before it is let go of
 
 local acts = {}        -- [wireId] = { [index] = { a, at, net, reset } }, as the server sent them
@@ -52,6 +54,7 @@ local loadingDict = {}
 local pinFix = {}      -- [entry id] = { x, y, z, h }: where GTA put that entry's pinned prop in its own scene's space
 local pinSaid = {}     -- [entry id] = true once its offset is said in the console
 local pinSeen = {}     -- [entry id] = true once its prop has been measured (not hidden for it again)
+local pinDrift = {}    -- [entry id] = true once its held prop moving off is said in the console
 local rewinding = {}   -- [prop or part entity] = the rewind that has it (a beat that takes it again lets it go: putScene)
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
@@ -259,6 +262,25 @@ local function pinCheck(st, e, sc, obj, piece, phase)
     sc.pin.tries = p.tries + 1
 end
 
+--- A held prop looked at again every PIN_WATCH_FRAMES while it plays: off where it was placed, measured again (pinCheck).
+local function pinWatch(st, sc, obj, piece)
+    local p = sc.pin
+    local frame = GetFrameCount()
+    if not p or p.check or frame < (p.watch or 0) then return end
+    p.watch = frame + PIN_WATCH_FRAMES
+    local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
+    local dx, dy, dz = c.x - piece.x, c.y - piece.y, c.z - piece.z
+    local off, turn = math.sqrt(dx * dx + dy * dy + dz * dz), yawOff(r.z, tonumber(piece.rz) or 0.0)
+    if off <= PIN_M and math.abs(turn) <= PIN_DEG then return end
+    local anim = st.act.a
+    if not pinDrift[anim] then
+        pinDrift[anim] = true
+        print(('[whip_core:animProps] %s: its prop moved %.2f m and %.0f deg off where it was held while it played: '
+            .. 'measured again'):format(anim, off, turn))
+    end
+    p.check = frame
+end
+
 --- A game scene where the beat is at `t` (the header's A GAME SCENE): the clip's own scene made once, at the scene's
 --- place on this game's copy of the prop, every participant it names put in it, its phase set. Its items: made while
 --- named, gone at the beat's end (`over`).
@@ -331,6 +353,7 @@ local function putScene(tg, e, st, t, over)
     SetSynchronizedScenePhase(sc.id, phase + 0.0)
     if sc.pin then
         SetSynchronizedScenePhase(sc.pin.id, phase + 0.0)
+        pinWatch(st, sc, obj, piece)
         pinCheck(st, e, sc, obj, piece, phase)
     end
     for key, it in pairs(st.items) do

@@ -19,6 +19,10 @@
 --     scenario  GTA's own use of the prop (TaskStartScenarioAtPosition at its spot: its own way in and its loop; a seat
 --               is sat into), and its own way out once its time is up
 --   A game that takes the ped over part-way starts what plays then, where it is.
+--   THE PED'S PLACE: a moment after a scene's clip starts, where GTA put the ped is looked at against where GTA says the
+--   clip has it (GetAnimInitialOffsetPosition, from the scene's place). Off, the clip is played again from the scene
+--   moved by just what it was off by (kept for the clip, so its next start is right; said once in the console), so the
+--   ped is where the scene has it: with the prop, which client/anim_props.lua holds where it was placed (THE PROP HELD).
 --   THE LOOP (shared/director/anim_props.lua): a scene's loop clip plays round and round as long as its act's `loop`
 --   says (p.loop); one told to stop looping (a Stop Animated Prop Loop card) goes on to its way out as the round under
 --   way ends: its game reads when from the prop's act here (AnimProps.exitAt). A scenario's time is its loop's.
@@ -37,6 +41,13 @@ local GAIT = { walk = 1.0, run = 2.0, sprint = 3.0 }
 local SCENE_FLAGS = 2 | 1024 | 4096
 local SCENE_LOOP_FLAGS = 1 | 1024 | 4096
 local FAR_WAIT_MS = 250                 -- waiting for a moment further off than a second, looked at this often
+local PLACE_M, PLACE_DEG = 0.05, 3.0    -- THE PED'S PLACE: this far off where its clip has it, the clip is played again
+local PLACE_FRAMES = 2                  -- looked at this many frames after its clip is under way (placed on its next update)
+local PLACE_WAIT_FRAMES = 30            -- a clip not under way by then is not looked at
+local PLACE_TRIES = 2                   -- played again this many times at most
+
+local placeFix = {}    -- ['dict:clip'] = { x, y, z, h }: what that clip's scene is moved by, in the scene's own space
+local placeSaid = {}   -- ['dict:clip'] = true once it is said in the console
 
 --- Put a ped on a spot, faded out and in (every game sees the fade). Waits.
 local function fadeOnto(ped, at)
@@ -151,15 +162,81 @@ local function playScenario(ped, e, p, startAt, endAt, still)
 end
 
 --- One clip of a beat, from `ph` (0..1) of it: in the scene's place for a scene, where the ped stands for the rest.
---- `looping`: THE LOOP's clip, round and round.
-local function playClip(ped, e, i, c, ph, scene, looping)
-    local blend = i == 1 and 8.0 or (tonumber(e.blendIn) or 4.0)
+--- `looping`: THE LOOP's clip, round and round. `instant`: no blend in (played again: THE PED'S PLACE).
+local function playClip(ped, e, i, c, ph, scene, looping, instant)
+    local blend = instant and 1000.0 or i == 1 and 8.0 or (tonumber(e.blendIn) or 4.0)
     if scene then
         TaskPlayAnimAdvanced(ped, e.dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
             (scene.heading or 0.0) + 0.0, blend, -4.0, -1, looping and SCENE_LOOP_FLAGS or SCENE_FLAGS, ph, 2, 0)
     else
         -- (Held at its end, AF_HOLD_LAST_FRAME: the next clip takes over from there, the last stays till the next step.)
         TaskPlayAnim(ped, e.dict, c.clip, blend, -4.0, -1, looping and 1 or 2, ph, false, false, false)
+    end
+end
+
+local function yawOff(a, b) return (a - b + 540.0) % 360.0 - 180.0 end
+
+--- (x, y) turned `deg` about the up axis (GTA's way: a heading's offsets into the world).
+local function turned(x, y, deg)
+    local r = math.rad(deg)
+    local c, s = math.cos(r), math.sin(r)
+    return x * c - y * s, x * s + y * c
+end
+
+--- THE PED'S PLACE: a scene's place `s` ({ x, y, z, heading }) moved by `f` ({ x, y, z, h } in its own space); `s`
+--- itself with none.
+local function moved(s, f)
+    if not f then return s end
+    local h = (tonumber(s.heading) or 0.0) + 0.0
+    local dx, dy = turned(f.x, f.y, h)
+    return { x = s.x + dx, y = s.y + dy, z = s.z + f.z, heading = h + f.h }
+end
+
+--- THE PED'S PLACE (the header): clip `c` (the beat's `i`th) just played in the scene as made (`scene`), moved by what
+--- was learnt for it. Once it is under way, where GTA put the ped is looked at; off where GTA says the clip has it, the
+--- scene's move is learnt from what it was off by and the clip played again from there. Waits.
+local function placeCheck(e, i, c, scene, looping, still)
+    local key = e.dict .. ':' .. c.clip
+    local h0 = (tonumber(scene.heading) or 0.0) + 0.0
+    for _ = 1, PLACE_TRIES do
+        local ped = nil
+        for _ = 1, PLACE_WAIT_FRAMES do
+            Wait(0)
+            ped = still()
+            if not ped then return end
+            if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then break end
+        end
+        if not IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then return end
+        for _ = 1, PLACE_FRAMES do Wait(0) end
+        ped = still()
+        if not ped or not IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then return end
+        local ph = GetEntityAnimCurrentTime(ped, e.dict, c.clip) + 0.0
+        local want = GetAnimInitialOffsetPosition(e.dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
+            h0, ph, 2)
+        local wantH = GetAnimInitialOffsetRotation(e.dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
+            h0, ph, 2).z
+        local now, nowH = GetEntityCoords(ped), GetEntityHeading(ped)
+        local dx, dy = now.x - want.x, now.y - want.y
+        local off, turn = math.sqrt(dx * dx + dy * dy), yawOff(nowH, wantH)
+        if off <= PLACE_M and math.abs(turn) <= PLACE_DEG then return end
+        -- Where GTA put it in the space of the scene it was played in (`at`), and the scene that puts it there where its
+        -- clip has it (`n`); kept as that scene's move from the scene as made.
+        local at = moved(scene, placeFix[key])
+        local atH = (tonumber(at.heading) or 0.0) + 0.0
+        local kx, ky = turned(now.x - at.x, now.y - at.y, -atH)
+        local nh = wantH - yawOff(nowH, atH)
+        local ox, oy = turned(kx, ky, nh)
+        local nx, ny, nz = want.x - ox, want.y - oy, want.z - (now.z - at.z)
+        local fx, fy = turned(nx - scene.x, ny - scene.y, -h0)
+        local f = { x = fx, y = fy, z = nz - scene.z, h = yawOff(nh, h0) }
+        placeFix[key] = f
+        if not placeSaid[key] then
+            placeSaid[key] = true
+            print(('[whip_core:animProps] %s %s: GTA put its ped %.2f m and %.0f deg off where its clip has it (its scene '
+                .. 'moved x %.3f, y %.3f, z %.3f, h %.1f): played there again'):format(e.dict, c.clip, off, turn, f.x, f.y,
+                f.z, f.h))
+        end
+        playClip(ped, e, i, c, ph, moved(scene, f), looping, true)
     end
 end
 
@@ -226,11 +303,13 @@ function AnimPropActor.play(ped, p, still)
                 local len = math.max(1, (tonumber(c.len) or 1) * 1000)
                 local ph = (Clock.now() - from()) / len
                 ph = i == loopK and ph % 1.0 or math.max(0.0, math.min(0.99, ph))
-                playClip(ped, e, i, c, ph, scene, i == loopK)
+                -- (A scene's place moved by what was learnt for this clip: THE PED'S PLACE.)
+                playClip(ped, e, i, c, ph, scene and moved(scene, placeFix[e.dict .. ':' .. c.clip]), i == loopK)
                 if ph > 0.02 then
                     Wait(0)
                     if still() then SetEntityAnimCurrentTime(ped, e.dict, c.clip, ph) end
                 end
+                if scene then placeCheck(e, i, c, scene, i == loopK, still) end
             end
         end
     end
