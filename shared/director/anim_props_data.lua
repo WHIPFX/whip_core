@@ -160,6 +160,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 20.500,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_vinewood/casino_general', 'dlc_vinewood/casino_slot_machines_01' },   -- (its clips' sounds' wave banks)
     },
     ch_card_swipe = {
         label = 'Card reader',
@@ -175,6 +176,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 4.133,
+        banks = { 'dlc_mpheist/heist_use_keypad' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'card', model = 'ch_prop_vault_key_card_01a' },
         },
@@ -280,6 +282,7 @@ DirectorAnimPropsData = {
         length = 24.200,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_heist3/heist_finale_steal_paintings' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'knife', model = 'w_me_switchblade' },
@@ -344,6 +347,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 1.000,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
     },
     h4_table_cash = {
         label = 'Cash on a table',
@@ -362,6 +366,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 16.700,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
         },
@@ -383,6 +388,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 19.367,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
             { key = 'cutter', model = 'h4_prop_h4_cutter_01a' },
@@ -405,6 +411,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 16.767,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'card', model = 'h4_prop_h4_card_hack_01a' },
             { key = 'phone', model = 'prop_phone_ing' },
@@ -425,6 +432,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 3.000,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'keys', model = 'h4_prop_h4_keys_jail_01a' },
         },
@@ -446,6 +454,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 13.900,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlchei4_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'bag', model = 'h4_p_h4_m_bag_var22_arm_s' },
         },
@@ -465,6 +474,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 11.600,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_hei4/dlc_hei4_sub_entry' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'cleaner', model = 'h4_prop_h4_powdercleaner_01a' },
         },
@@ -957,6 +967,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 12.933,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+        banks = { 'script/safehouse_trevor_drink_beer' },   -- (its clips' sounds' wave banks)
     },
     prop_burgerstand_01_stand_impatient = {
         label = 'Burger stand',
@@ -1023,6 +1034,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 10.700,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+        banks = { 'script/safehouse_michael_drink_whiskey' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'glass', model = 'ex_p_ex_tumbler_01_s' },
         },
@@ -1042,6 +1054,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 12.000,
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
+        banks = { 'script/safehouse_franklin_drink_wine' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'glass', model = 'prop_wine_glass' },
         },
@@ -1331,6 +1344,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 27.367,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'script/mp_apartment_shower_02' },   -- (its clips' sounds' wave banks)
     },
     home_tv_remote = {
         label = 'Sofa',
@@ -1560,6 +1574,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 6.500,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_cm2022/cm2022_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'crowbar', model = 'prop_ing_crowbar' },
         },
@@ -1580,6 +1595,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 7.433,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_cm2022/cm2022_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'can', model = 'xm3_prop_xm3_can_hl_01a' },
             { key = 'crowbar', model = 'prop_ing_crowbar' },
@@ -1600,6 +1616,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 6.833,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_mpsum2/mpsum2_generic' },   -- (its clips' sounds' wave banks)
     },
     gang_fuse_box = {
         label = 'Fuse box',
@@ -1653,6 +1670,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 8.833,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_mpsum2/mpsum2_generic' },   -- (its clips' sounds' wave banks)
     },
     tun_server_drive = {
         label = 'Server rack',
@@ -1668,6 +1686,7 @@ DirectorAnimPropsData = {
         },
         blendIn = 8.0,
         length = 3.533,
+        banks = { 'dlc_tuner/dlc_tuner_generic' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'drive', model = 'prop_cs_server_drive' },
@@ -1704,6 +1723,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 11.400,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_tuner/dlc_tuner_generic' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'lock', model = 'tr_prop_tr_lock_01a' },
             { key = 'grinder', model = 'tr_prop_tr_grinder_01a' },
@@ -1824,6 +1844,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 26.833,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_gtao/snacks' },   -- (its clips' sounds' wave banks)
     },
     auto_anim_amb_office_boardroom_crew_male_var_a_base = {
         label = 'Executive chair',

@@ -126,6 +126,21 @@ do
     check('the desk leaves the Perico pistol in the hand', A.weaponAtEnd('h4_golden_gun') == 'WEAPON_GADGETPISTOL')
     check('a bottle drunk from leaves no weapon', A.weaponAtEnd('home_beer') == nil)
     check('a scenario leaves no weapon', A.weaponAtEnd('t_scenario') == nil)
+    -- (The container's angle grinder is a sound in the Tuners' own bank, which the game does not keep loaded.)
+    local cut = DirectorAnimPropsData.tr_container_cut
+    local tuner = false
+    for _, b in ipairs(cut.banks or {}) do if b == 'dlc_tuner/dlc_tuner_generic' then tuner = true end end
+    check('the container\'s scene asks for the Tuners\' sounds', tuner)
+    local banksOk = true
+    for id, e in pairs(DirectorAnimPropsData) do
+        for _, b in ipairs(type(e) == 'table' and type(e.banks) == 'table' and e.banks or {}) do
+            if not (type(b) == 'string' and b:match('^[%w_]+/[%w_]+$') and not b:match('^resident/')) then
+                banksOk = false
+                print('    banks: ' .. id .. ' ' .. tostring(b))
+            end
+        end
+    end
+    check('each bank is a bank\'s name, never one the game keeps loaded', banksOk)
 end
 check('the data has the dumpster and more', real >= 1 and DirectorAnimPropsData.dumpster_bag ~= nil)
 print(('  %d real entries: %d scenario, %d scene, %d of their own, %d moving by themselves'):format(real,

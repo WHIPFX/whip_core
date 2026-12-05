@@ -44,6 +44,9 @@
 --                  Perico pistol out of the desk's drawer) is one, named for its world model (A.weaponAtEnd). One with `bone` has no clip (the game's own script holds it:
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
 --                  at that offset (rotation order 2) from `from` to `to` seconds into the beat
+--     banks        { name }: the wave banks the sounds its clips' audio tags play need, those the game does not keep
+--                  loaded (the container's angle grinder: dlc_tuner/dlc_tuner_generic). Every game asks for them while
+--                  the beat is near or under way there (client/anim_props.lua THE SOUNDS); without, those tags are silent
 --     back         its own clips leave the prop elsewhere (a laptop packed back into the bag): as the beat ends it goes
 --                  back where it was placed; without, it stays as its last clip left it (a trolley with its cash gone)
 --     pinned       its own clips never move it, only its bones (a desk's drawer, a shower's door): every game holds it

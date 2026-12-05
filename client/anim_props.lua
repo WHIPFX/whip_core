@@ -34,6 +34,10 @@
 -- completes (the act's `reset`): else it stays as the beat left it until it is taken back or the prop is cleared. A
 -- game that comes to a reset prop after its beat ended never plays it.
 --
+-- THE SOUNDS: a scene's clips carry GTA's own sounds (their audio tags: a grinder, a door's creak), which play here as
+-- the clips do, but only from wave banks that are loaded. The ones the game does not keep loaded (the entry's `banks`)
+-- are asked for from before the beat starts until it is over or taken back; several beats wanting one share it.
+--
 -- Every frame while a beat is under way here; four times a second else (a prop or an NPC that comes into range, a bag to
 -- hang again on an NPC that came back).
 
@@ -54,6 +58,8 @@ local pinFix = {}      -- [entry id] = { x, y, z, h }: where GTA put that entry'
 local pinSaid = {}     -- [entry id] = true once its offset is said in the console
 local pinSeen = {}     -- [entry id] = true once its prop has been measured (not hidden for it again)
 local rewinding = {}   -- [prop or part entity] = the rewind that has it (a beat that takes it again lets it go: putScene)
+local bankUsers = {}   -- THE SOUNDS: [bank] = how many beats here want it
+local bankHere = {}    -- [bank] = true once the game said it is loaded
 
 local function keyOf(wireId, index) return wireId .. ':' .. index end
 
@@ -197,6 +203,37 @@ local function itemsReady(e, st)
     return ready
 end
 
+--- THE SOUNDS (the header): the entry's banks wanted by this beat (once), and each asked for until the game says it is
+--- loaded (asked again each pass meanwhile: the game loads it on asking).
+local function holdBanks(e, st)
+    if not st.banks then
+        st.banks = {}
+        for _, b in ipairs(type(e.banks) == 'table' and e.banks or {}) do
+            if type(b) == 'string' and b ~= '' then
+                st.banks[#st.banks + 1] = b
+                bankUsers[b] = (bankUsers[b] or 0) + 1
+            end
+        end
+    end
+    for _, b in ipairs(st.banks) do
+        if not bankHere[b] and RequestScriptAudioBank(b, false) then bankHere[b] = true end
+    end
+end
+
+--- The beat's banks let go of: each once no beat here wants it.
+local function letBanksGo(st)
+    for _, b in ipairs(st.banks or {}) do
+        local n = (bankUsers[b] or 1) - 1
+        if n <= 0 then
+            bankUsers[b], bankHere[b] = nil, nil
+            ReleaseNamedScriptAudioBank(b)
+        else
+            bankUsers[b] = n
+        end
+    end
+    st.banks = nil
+end
+
 --- An entry's item model by its key, or nil.
 local function itemModel(e, key)
     for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
@@ -289,6 +326,9 @@ local function putScene(tg, e, st, t, over)
     st.items = st.items or {}
     if over then
         for key, it in pairs(st.items) do dropEntity(it); st.items[key] = nil end
+        letBanksGo(st)
+    else
+        holdBanks(e, st)   -- (THE SOUNDS: from before the beat starts, until it is over)
     end
     -- (Its dictionary and its items' models asked for from before the beat starts: itemsReady. Both let go of as the
     -- beat is taken back: resetScene.)
@@ -492,6 +532,7 @@ local function resetScene(tg, st)
         RemoveAnimDict(st.dict)
     end
     for hash in pairs(st.asked or {}) do SetModelAsNoLongerNeeded(hash) end   -- (its items' models: itemsReady)
+    letBanksGo(st)
     st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff, st.asked = nil, nil, nil, nil, nil, nil, nil
 end
 
@@ -688,4 +729,5 @@ AddEventHandler('onResourceStop', function(res)
             if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
         end
     end
+    for b in pairs(bankUsers) do ReleaseNamedScriptAudioBank(b) end   -- (THE SOUNDS)
 end)
