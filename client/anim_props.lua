@@ -19,7 +19,8 @@
 -- its parts (a fridge's door) comes off the prop while it plays and goes back on as the beat is taken back; an item is
 -- made while a clip of the beat names it and goes when none does, and at the beat's end. Its items' models are asked
 -- for from before the beat starts, and a clip's scene is made only once they are here, so every item is made with it. An item the game's own
--- script puts in the hand (a drill: it has no clip) is held on the actor's hand bone for its stretch of the beat.
+-- script puts in the hand (a drill: it has no clip) is held on the actor's hand bone for its stretch of the beat; one
+-- `shown` (each stack of a cash trolley, carried into the bag) is made once and seen only in its stretches.
 --
 -- THE PROP HELD: one its own clips never move (`pinned`: they turn its bones only, a desk's drawer, a shower's door)
 -- stays exactly where it was placed. It plays in a scene of its own, and a moment after it joins one, where GTA put it
@@ -186,17 +187,17 @@ end
 --- Are the models of the items an entry's scenes make here (each loaded in a thread of its own)? A scene is made only
 --- once they are, so each item is made with the scene that plays it: one made a few frames after its scene began was
 --- not seen in it (the first play of a shipping container's bag and grinder). One the game does not have is not waited
---- for; one held on a bone has no scene. Those asked for are kept on the beat (`st.asked`), let go of as it is taken
---- back (resetScene).
+--- for; one held on a bone has no scene to wait, but is asked for too, so it is here by its moment. Those asked for are
+--- kept on the beat (`st.asked`), let go of as it is taken back (resetScene).
 local function itemsReady(e, st)
     local ready = true
     for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
-        if type(it) == 'table' and it.bone == nil and type(it.model) == 'string' then
+        if type(it) == 'table' and type(it.model) == 'string' then
             local hash = GetHashKey(it.model)
             if IsModelInCdimage(hash) then
                 st.asked = st.asked or {}
                 st.asked[hash] = true
-                if not modelReady(hash) then ready = false end
+                if not modelReady(hash) and it.bone == nil then ready = false end
             end
         end
     end
@@ -414,15 +415,33 @@ local function putScene(tg, e, st, t, over)
     end
 end
 
+--- A held item's stretch of the beat (its `from` and `to`; one `shown`: its first moment to its last), and whether it
+--- is seen at `t` (one `shown`: inside one of its pairs).
+local function heldSpan(it)
+    local s = it.shown
+    if type(s) == 'table' and #s >= 2 then return tonumber(s[1]) or 0, tonumber(s[#s]) or 0 end
+    return tonumber(it.from) or 0, tonumber(it.to) or 0
+end
+local function heldSeen(it, t)
+    local s = it.shown
+    if type(s) ~= 'table' then return true end
+    for k = 1, #s - 1, 2 do
+        if t >= (tonumber(s[k]) or 0) and t < (tonumber(s[k + 1]) or 0) then return true end
+    end
+    return false
+end
+
 --- The items held in the actor's hand (an item with a `bone`: the game's own script puts it there, so it has no clip):
---- on that bone from its `from` to its `to` in the beat while this game has the actor (`ped`); gone else.
+--- on that bone for its stretch of the beat (heldSpan) while this game has the actor (`ped`), seen only while
+--- heldSeen says (a stack of cash, in the hand from the trolley to the bag, then the next); gone else.
 local function putHeld(e, st, t, ped, over)
     st.held = st.held or {}
     for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
         local bone = type(it) == 'table' and math.tointeger(tonumber(it.bone)) or nil
         if bone and type(it.key) == 'string' and type(it.model) == 'string' then
             local h = st.held[it.key]
-            if not ped or over or t < (tonumber(it.from) or 0) or t >= (tonumber(it.to) or 0) then
+            local from, to = heldSpan(it)
+            if not ped or over or t < from or t >= to then
                 if h then dropEntity(h.ent); st.held[it.key] = nil end
             else
                 if not h or not DoesEntityExist(h.ent) then
@@ -435,6 +454,13 @@ local function putHeld(e, st, t, ped, over)
                     AttachEntityToEntity(h.ent, ped, GetPedBoneIndex(ped, bone), (tonumber(it.x) or 0) + 0.0,
                         (tonumber(it.y) or 0) + 0.0, (tonumber(it.z) or 0) + 0.0, (tonumber(it.rx) or 0) + 0.0,
                         (tonumber(it.ry) or 0) + 0.0, (tonumber(it.rz) or 0) + 0.0, false, false, false, false, 2, true)
+                end
+                if h then
+                    local seen = heldSeen(it, t)
+                    if h.seen ~= seen then
+                        h.seen = seen
+                        SetEntityVisible(h.ent, seen, false)
+                    end
                 end
             end
         end

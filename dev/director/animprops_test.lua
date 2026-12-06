@@ -80,9 +80,16 @@ for id, e in pairs(DirectorAnimPropsData) do
             local heldOk = true
             for _, it in ipairs(A.items(id)) do
                 if it.bone ~= nil then
-                    local f, to = tonumber(it.from), tonumber(it.to)
-                    if not (math.tointeger(it.bone) and f and to and f >= 0 and f < to and to <= e.length + 0.002
-                        and tonumber(it.x) and tonumber(it.rz)) then heldOk = false end
+                    -- (One `shown`: its pairs one after another, each a stretch, inside the beat.)
+                    local s = type(it.shown) == 'table' and it.shown or { it.from, it.to }
+                    local last = 0.0
+                    if #s < 2 or #s % 2 ~= 0 then heldOk = false end
+                    for k = 1, #s - 1, 2 do
+                        local f, to = tonumber(s[k]), tonumber(s[k + 1])
+                        if not (f and to and f >= last and f < to and to <= e.length + 0.002) then heldOk = false break end
+                        last = to
+                    end
+                    if not (math.tointeger(it.bone) and tonumber(it.x) and tonumber(it.rz)) then heldOk = false end
                 end
             end
             check('a held item is on a bone for a stretch of the beat' .. where, heldOk)
@@ -97,6 +104,16 @@ end
 check('the golden gun desk is held where it was placed', DirectorAnimPropsData.h4_golden_gun.pinned == true)
 check('the shower is held where it was placed', DirectorAnimPropsData.home_shower.pinned == true)
 check('a bottle drunk from is not', DirectorAnimPropsData.home_beer.pinned == nil)
+-- (Each stack the trolley's clip takes away is in the left hand from the clip's own CASH_APPEAR to its
+-- RELEASE_CASH_DESTROY, 45 of them; the gold trolley's bars the same way.)
+local function shownOf(id, key)
+    for _, it in ipairs(A.items(id)) do if it.key == key then return it end end
+    return nil
+end
+local cash, gold = shownOf('hei_cash_trolley', 'cash'), shownOf('hei_gold_grab', 'gold')
+check('the cash trolley\'s stacks pass through the left hand', cash ~= nil and cash.bone == 60309
+    and cash.model == 'hei_prop_heist_cash_pile' and type(cash.shown) == 'table' and #cash.shown == 90)
+check('the gold trolley\'s bars too', gold ~= nil and gold.bone == 60309 and type(gold.shown) == 'table' and #gold.shown > 0)
 -- (GTA starts every clip of the desk's scene from the desk itself, its man where its clip's own start says: 0.92 m
 -- right and 1.05 m in front of it. Its camera starts 2.8 m off, so its own scene goes there.)
 do

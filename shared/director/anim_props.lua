@@ -43,7 +43,9 @@
 --                  beat names it, gone when none does. A weapon GTA's scene brings in as an object of its own (the
 --                  Perico pistol out of the desk's drawer) is one, named for its world model (A.weaponAtEnd). One with `bone` has no clip (the game's own script holds it:
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
---                  at that offset (rotation order 2) from `from` to `to` seconds into the beat
+--                  at that offset (rotation order 2) from `from` to `to` seconds into the beat. One with `shown`
+--                  instead ({ from, to, from, to, ... }: each stack of a cash trolley, from the clip's own mark that it
+--                  appears in the hand to the one it goes into the bag) is seen only in those stretches
 --     banks        { name }: the wave banks the sounds its clips' audio tags play need, those the game does not keep
 --                  loaded (the container's angle grinder: dlc_tuner/dlc_tuner_generic). Every game asks for them while
 --                  the beat is near or under way there (client/anim_props.lua THE SOUNDS); without, those tags are silent
