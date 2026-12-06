@@ -688,7 +688,8 @@ end
 
 define({
     type = 'prop.useAnim', v = 1, category = 'player', title = 'Player Uses Animated Prop',
-    desc = 'The player walks up to an animated prop and uses it: an ATM, a bench, a cash trolley, a safe. Only their camera, chat and the pause menu work while they do. Finished when it is over. With interaction points for the prop (its page\'s Place interaction point), it waits for one to be pressed, and whoever pressed it uses it.',
+    desc = 'The player uses an animated prop.',
+    help = 'With interaction points, whoever presses one uses it.',
     outputs = { 'done', 'failed', 'timeout' },
     labels = { done = 'Finished', failed = 'Could not' },
     latent = true, yields = true,
@@ -762,7 +763,7 @@ define({
 
 define({
     type = 'prop.animLoopEnd', v = 1, category = 'world', title = 'Stop Animated Prop Loop',
-    desc = 'Ends an animated prop\'s loop: it finishes the round, then plays its way out.',
+    desc = 'Ends an animated prop\'s loop after its round.',
     outputs = { 'out', 'failed' },
     labels = { out = 'Stopping', failed = 'Not looping' },
     props = {
