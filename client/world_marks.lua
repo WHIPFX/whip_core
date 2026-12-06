@@ -407,10 +407,21 @@ function WorldMarks.finish()
     end
     assignSlots(now)
 
+    -- Drawn only when on screen (client/world_view.lua): the ball round its disc, its words beside it (a named one's,
+    -- TEXT_W wide) and, on the ground, its stem. A near one off the screen keeps its slot all the same (assignSlots), so
+    -- its words never paint again as the camera turns back to it.
+    WorldView.frame()
+    local wordsAcross = 1.0 + TEXT_W / CELL
     local rx, ry, rz, ux, uy, uz = WorldQuad.billboardBasis()
     for i = 1, count do
         local m = list[i]
-        if m._show then drawMark(m, now, perM, perMax, rx, ry, rz, ux, uy, uz) end
+        if m._show then
+            local quad = quadAt(m._d, perM, perMax)
+            local r = (m._slot and quad * wordsAcross or quad) + (m.ground and STEM_M or 0.0)
+            if WorldView.sees(m.x, m.y, m.ground and m.z + STEM_M * 0.5 or m.z, r) then
+                drawMark(m, now, perM, perMax, rx, ry, rz, ux, uy, uz)
+            end
+        end
     end
 end
 

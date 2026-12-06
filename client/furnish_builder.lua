@@ -949,8 +949,22 @@ end
 local routes = {}                                  -- (this frame's routes: emptied each frame, not made again)
 local spotMarks = setmetatable({}, { __mode = 'k' })   -- [thing] = its spot's marker, filled in place each frame
 
+-- A thing's mark is worked out only while it could be seen (WorldView): its middle within MARK_REACH of the view (the
+-- mark over it, its words beside it), or within KEEP_NEAR of the camera, where a mark keeps its words' slot as the
+-- camera turns (client/world_marks.lua names within 12 m) so they never paint again as it comes back into view.
+local MARK_REACH = 3.0
+local KEEP_NEAR = 15.0
+
+--- Could this thing's mark be on screen this frame? One whose copy the preview plays has gone from its place: always.
+local function mayShow(it, selected)
+    if selected or it.playing then return true end
+    local seen, d2 = WorldView.sees(it.x, it.y, it.z, (it.dims and it.dims.r or 1.0) + MARK_REACH)
+    return seen or d2 <= KEEP_NEAR * KEEP_NEAR
+end
+
 function FurnishBuilder.frame()
     local cost = WhipCost.start()   -- /whipcost (lib/cost.lua): each part below is a row
+    WorldView.frame()
     WorldMarks.begin()
     local items, selected = ed.items(), ed.selected()
     cycleRandom(items, selected)
@@ -971,8 +985,11 @@ function FurnishBuilder.frame()
         if w and w.recording then
             if it.obj and DoesEntityExist(it.obj) then SetEntityLocallyInvisible(it.obj) end
         elseif not hasPrompt(it) and (not isPoint or routePoint or x.car == true or (owner ~= nil and x.of == owner)) then
-            local m = thingMark(it, ed.isSelected(i))
-            if m then WorldMarks.add(m) end
+            local sel = ed.isSelected(i)
+            if mayShow(it, sel) then
+                local m = thingMark(it, sel)
+                if m then WorldMarks.add(m) end
+            end
         end
     end
     if owner then drawPointLine(items, owner) end
