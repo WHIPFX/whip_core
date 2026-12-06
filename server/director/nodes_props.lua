@@ -694,8 +694,8 @@ define({
     latent = true, yields = true,
     props = {
         { key = 'prop', kind = 'world', worldKind = 'prop', animOnly = true, label = 'Animated prop', required = true },
-        { key = 'lineUp', kind = 'number', label = 'Lines up within', hint = 'seconds',
-          min = 2, max = 120, default = 15 },
+        { key = 'lineUp', kind = 'number', label = 'Lines up within', unit = 'seconds',
+          hint = 'Then they are put on its spot', min = 2, max = 120, default = 15 },
         { key = 'camera', kind = 'bool', label = 'Scene camera', default = true },
     },
     check = function(props, doc)
