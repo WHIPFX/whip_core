@@ -83,6 +83,14 @@ local function partOf(tg, key)
     return nil
 end
 
+--- The prop back at rest after a scene played it: still, and not solid where it was not before (a prop set's `nocol`
+--- piece; the world builder's copy, which would block its placement ray). A scene has its physics while it plays, so
+--- both are set again as it is put back.
+local function atRest(tg, obj, piece)
+    FreezeEntityPosition(obj, true)
+    if (piece and piece.nocol) or tg.noCollide then SetEntityCollision(obj, false, false) end
+end
+
 --- The NPC an act follows, while this game has it.
 local function actorOf(act)
     if not act.net or not NetworkDoesNetworkIdExist(act.net) then return nil end
@@ -301,7 +309,7 @@ local function pinCheck(st, e, sc, obj, piece, phase)
         sc.pin, st.pinOff = nil, true
         SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
         SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
-        FreezeEntityPosition(obj, true)
+        atRest(st.tg, obj, piece)
         showPinned(st, obj)
         return
     end
@@ -411,7 +419,7 @@ local function putScene(tg, e, st, t, over)
         StopSynchronizedEntityAnim(obj, -1000.0, true)
         SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
         SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
-        FreezeEntityPosition(obj, true)
+        atRest(tg, obj, piece)
     end
 end
 
@@ -482,13 +490,14 @@ local function putBack(tg, j, obj, piece)
     if j.key == 'self' then
         SetEntityCoordsNoOffset(obj, piece.x + 0.0, piece.y + 0.0, piece.z + 0.0, false, false, false)
         SetEntityRotation(obj, piece.rx + 0.0, piece.ry + 0.0, piece.rz + 0.0, 2, false)
-        FreezeEntityPosition(obj, true)
+        atRest(tg, obj, piece)
         return
     end
     local q = j.q
     AttachEntityToEntity(j.ent, obj, 0, (tonumber(q.x) or 0) + 0.0, (tonumber(q.y) or 0) + 0.0, (tonumber(q.z) or 0) + 0.0,
         (tonumber(q.rx) or 0) + 0.0, (tonumber(q.ry) or 0) + 0.0, (tonumber(q.rz) or 0) + 0.0,
         false, false, not piece.nocol and not tg.noCollide, false, 2, true)
+    if piece.nocol or tg.noCollide then SetEntityCollision(j.ent, false, false) end   -- (as it was made: atRest)
 end
 
 --- REWOUND (the header): `joins` ({ { key, ent, q? } }: the prop and parts that played) on their first frame for
