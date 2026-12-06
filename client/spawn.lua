@@ -17,9 +17,9 @@ local hasSpawnedInitial = false
 --- ShowCharacterSelect, and both read the SAME answer.
 local isRestart = NetworkIsSessionStarted()
 
---- Has CompleteJoinSpawn finished: the loading screen gone and the picture black? The restart
---- route waits for it before the landing page, which must not come up under the loading screen or
---- be blacked out by the spawn's fade. Declared up here so CompleteJoinSpawn can set it.
+--- Has CompleteJoinSpawn finished: the picture black, and the loading screen gone or held up over it to be handed
+--- over (client/loadscreen.lua)? The restart route waits for it before the landing page, which must not be blacked
+--- out by the spawn's fade. Declared up here so CompleteJoinSpawn can set it.
 local joinSpawnDone = false
 
 -- How far the ground is allowed to be from the position we were asked for before the snap below
@@ -179,18 +179,23 @@ end
 -- The join spawn, then character select
 -- ============================================
 
---- Complete FiveM's join handshake and dismiss the loading screen (what spawnmanager would do;
+--- Complete FiveM's join handshake and end the game's own loading screen (what spawnmanager would do;
 --- SpawnCharacterAt above owns the real work). Four natives and an event:
 ---
 ---     NetworkResurrectLocalPlayer   the handshake itself — without it the client never finishes
 ---                                   joining and sits on the camera reading "awaiting scripts"
 ---     ClearPedTasksImmediately      drop whatever the join left the ped doing
----     ShutdownLoadingScreen         dismiss whip_loadingscreen
+---     ShutdownLoadingScreen         end the game's own loading screen, and with it any loading screen
+---                                   without manual shutdown
 ---     TriggerEvent('playerSpawned') two listeners: below, and ApplyWeaponLock in inventory.lua
 ---
---- The loading screen covers the join, and the picture goes black UNDER it before it is dismissed (see
---- the end), so the spawn point is never on screen.
+--- The loading screen covers the join, and the picture goes black UNDER it before it ends (see the end),
+--- so the spawn point is never on screen. One with manual shutdown (whip_loadingscreen) stays up over
+--- the black, for the landing page to be built behind it and handed over to (client/loadscreen.lua).
 local function CompleteJoinSpawn()
+    -- Asked before the game's own loading screen ends (LoadScreen.isUp tells a restart by it).
+    local held = LoadScreen.isUp()
+
     local sp = Config.DefaultSpawn or vector4(-1023.03, -1660.96, 4.62, 44.92)
 
     -- + 0.0, as SpawnPlayer: natives read an integer in a float slot as raw bits.
@@ -226,7 +231,7 @@ local function CompleteJoinSpawn()
     SetPlayerControl(playerId, true, 0)
     PedHold.release('joinSpawn')
 
-    -- Black under the loading screen first, and only then the loading screen away. DoScreenFadeOut(0)
+    -- Black under the loading screen first, and only then the loading screen ended. DoScreenFadeOut(0)
     -- is not black in the frame it is called, so fading in the same frame the loading screen went (as
     -- this did, in the playerSpawned handler) put one frame of the spawn point on screen: the flash
     -- seen on joining. Waits for the fade to report black, and one frame more for it to be drawn;
@@ -241,6 +246,8 @@ local function CompleteJoinSpawn()
     -- The handler below also fades as its first statement (for a restart, where no loading screen
     -- covers anything); here the picture is black already. TriggerEvent is synchronous for local handlers.
     ShutdownLoadingScreen()
+    -- Not held: a loading screen with manual shutdown that LoadScreen did not hear goes now, with the game's.
+    if not held then ShutdownLoadingScreenNui() end
     TriggerEvent('playerSpawned', { x = x, y = y, z = z, heading = heading })
 
     -- After the event: its handler has taken the picture to black by now (its first statement).
@@ -282,15 +289,17 @@ end
 
 --- The landing page, then the character screen. What both routes below do: a fresh join sometimes
 --- takes the restart route (see isRestart), and a restart is a fresh login anyway.
---- The landing returns with the screen black; nothing when Config.Landing is switched off.
+--- The landing returns with the screen black; nothing when Config.Landing is switched off. A loading
+--- screen still up then (no landing page, or it failed) fades to black and goes.
 local function LandThenShowCharacterSelect()
     if Landing then Landing.Run() end
+    if LoadScreen.isUp() then LoadScreen.handOver(nil) end
     ShowCharacterSelect()
 end
 
 AddEventHandler('playerSpawned', function()
     -- Black, first statement, before any other test. CompleteJoinSpawn has already taken the picture to
-    -- black before the loading screen went; this holds it for any other caller of playerSpawned. It
+    -- black before the loading screen ended; this holds it for any other caller of playerSpawned. It
     -- runs even when the early returns below apply.
     DoScreenFadeOut(0)
 
@@ -300,8 +309,6 @@ AddEventHandler('playerSpawned', function()
     -- Only do this on the very first spawn (not respawns)
     if hasSpawnedInitial then return end
 
-    -- Player is fully spawned and has control
-    Wait(1000)
     LandThenShowCharacterSelect()
 end)
 

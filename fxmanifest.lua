@@ -280,6 +280,8 @@ client_scripts {
     'client/player_prefs.lua',
     -- the black screen, used by player.lua, spawn.lua and charselect.lua
     'client/curtain.lua',
+    -- the loading screen held up on joining, and its hand-over to the landing page (spawn.lua, landing.lua)
+    'client/loadscreen.lua',
     -- used by every screen below
     'client/focus.lua',
     'client/ped_hold.lua',

@@ -2093,7 +2093,7 @@ end)</code></pre>
 <tr><td>Death screen</td><td><code>Config.DeathScreen = false</code>, and draw your own from <code>whip_core:death:screenChanged</code> (<a href="#guide-death">Death &amp; Revive</a>)</td></tr>
 <tr><td>Phone</td><td>Stop <code>whip_phone</code> and run your own, using <code>SetScreenOpen</code>, <code>SetScreenArea</code> and <code>FreeHands</code></td></tr>
 <tr><td>Chat</td><td>Any chat resource that handles the stock chat's events</td></tr>
-<tr><td>Loading screen</td><td>Any FiveM loading screen; whip_core closes it when the player arrives</td></tr>
+<tr><td>Loading screen</td><td>Any FiveM loading screen; whip_core closes it when the player arrives. One with <code>loadscreen_manual_shutdown 'yes'</code> stays up until the landing page's shot is on the game's screen under it, and is sent <code>{ action: 'whip:land', cam, flyMs, holdMs, fadeMs }</code> (or <code>whip:black</code> without a landing page) to fade to it before it goes</td></tr>
 <tr><td>Status HUD, character select and creator, spawn picker, notifications, progress bar</td><td>A theme only</td></tr>
 </table>
 <h2 id="testing">Testing and performance</h2>

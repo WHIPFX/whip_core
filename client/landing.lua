@@ -5,6 +5,9 @@
 --   build    TakeFromGame: the curtain holds the black while the shot is built and streamed
 --   show     Uncover: the shot and the logo come up
 --   press    Cover: the curtain falls and stays down; ShowCharacterSelect carries on from there
+-- On joining, the loading screen is usually still up (client/loadscreen.lua): then it is the black instead of the
+-- curtain. The shot is built and streamed behind it, the game's fade lifted under it, and it hands over (its 3D map
+-- flies onto the shot and fades to it), the logo and the words coming up as it goes.
 -- Input is the page's (html/js/landing.js): it holds NUI focus, and a pad reaches it through
 -- client/controller.lua. Nothing here reads a control.
 
@@ -65,15 +68,27 @@ local function streamView(c, budget)
     end
 end
 
+--- The camera on the game's screen, as the loading screen's map lines up with it (client/loadscreen.lua).
+local function renderedCam()
+    local c, r = GetFinalRenderedCamCoord(), GetFinalRenderedCamRot(2)
+    return { x = c.x, y = c.y, z = c.z, rotX = r.x, rotY = r.y, rotZ = r.z, fov = GetFinalRenderedCamFov() }
+end
+
 --- The landing itself: shot up, shown, a press, black again. See Landing.Run.
 ---@param cfg table  Config.Landing
 local function run(cfg)
+    -- Behind the loading screen (see the top of this file)?
+    local held = LoadScreen.isUp()
+
     -- The ped stays at the join spawn, hidden and held still (client/ped_hold.lua) until character select takes over.
     PedHold.set('charselect', { frozen = true, hidden = true })
     DisplayRadar(false)
 
+    -- The spawn picker's map starts building now, so the character screen has less to wait for.
+    if Config.CharSelect and Config.CharSelect.spawnPicker ~= false then SendNUIMessage({ action = 'spawnselWarm' }) end
+
     -- If the page never answered, go straight on; GTA's fade still holds the black ShowCharacterSelect expects.
-    if not Curtain.TakeFromGame() then return end
+    if not held and not Curtain.TakeFromGame() then return end
 
     if cfg.look and WeatherLayer then WeatherLayer.set('landing', cfg.look) end
     startShot(cfg.camera)
@@ -81,14 +96,26 @@ local function run(cfg)
 
     _press = promise.new()
     _waiting = true
-    SendNUIMessage({ action = 'landingShow', prompt = cfg.prompt })
-    -- The spawn picker's map starts building now, so the character screen has less to wait for.
-    if Config.CharSelect and Config.CharSelect.spawnPicker ~= false then SendNUIMessage({ action = 'spawnselWarm' }) end
+    local function show() SendNUIMessage({ action = 'landingShow', prompt = cfg.prompt }) end
+    if held then
+        -- The shot on the game's screen under the loading screen (the join's fade lifted: bounded, as
+        -- Curtain.TakeFromGame's wait), one frame for it to be drawn, then the hand-over. The page comes up as the
+        -- loading screen goes.
+        DoScreenFadeIn(0)
+        local frames = 0
+        while IsScreenFadedOut() and frames < 10 do
+            Wait(0); frames = frames + 1
+        end
+        Wait(0)
+        LoadScreen.handOver(renderedCam(), show)
+    else
+        show()
+    end
     Focus.take('landing')
 
     -- One frame for the camera to arrive.
     Wait(0)
-    Curtain.Uncover(cfg.fadeIn or 800)
+    if not held then Curtain.Uncover(cfg.fadeIn or 800) end
 
     -- Focus back to the page once a second while it waits (REFOCUS_MS)
     local press = _press

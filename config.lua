@@ -1544,6 +1544,7 @@ Config.LockpickGame = 'ring'
 
 -- The landing page: the first thing a player sees after the loading screen, a camera shot with the whip logo and
 -- "Press any button to continue". Only when joining; /logout and a whip_core restart go straight to the character screen.
+-- whip_loadingscreen stays up until the shot is ready, then its 3D map flies onto the shot and fades to it.
 Config.Landing = {
     enabled = true,   -- false = straight to the character screen
 
@@ -1561,7 +1562,7 @@ Config.Landing = {
     -- while the player watches. look = nil to leave the sky alone.
     look = { weather = 'EXTRASUNNY', hour = 5, minute = 17, frozen = true, priority = 1000 },
 
-    fadeIn  = 800,   -- ms from black up to the shot
+    fadeIn  = 800,   -- ms from black up to the shot (when no loading screen hands over to it)
     fadeOut = 500,   -- ms down to black after a button is pressed
 
     -- The longest the game gets to load the view before it is shown, in ms. It shows as soon as the view is ready,

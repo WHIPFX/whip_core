@@ -82,11 +82,15 @@
 
 /* ---- The prompt ---- */
 
+/* Its height (4.4vh down, one 1.2 line of max(13px, 1.5vh)) sets where the logo sits: on joining, the loading screen's
+   logo settles on that spot before the page swaps (whip_loadingscreen's css/loading.css, --landing-lift). Change both
+   together. */
 #landing .ld-prompt {
     margin-top: 4.4vh;
     font-family: var(--ui-font);
     font-weight: 600;
     font-size: max(13px, 1.5vh);
+    line-height: 1.2;
     letter-spacing: 0.32em;
     /* The spacing trails the last letter too; this puts the words back in the middle. */
     padding-left: 0.32em;
