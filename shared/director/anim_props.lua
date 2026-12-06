@@ -53,6 +53,9 @@
 --                  back where it was placed; without, it stays as its last clip left it (a trolley with its cash gone)
 --     pinned       its own clips never move it, only its bones (a desk's drawer, a shower's door): every game holds it
 --                  exactly where it was placed while they play (client/anim_props.lua THE PROP HELD)
+--     rounds       how many rounds its loop plays as made (THE LOOP); without, once. A scenario GTA plays only for
+--                  its own peds (a film set's crew) is one of these: its base clip on its mark, round and round for the
+--                  scenario's time
 --   A SCENARIO (an ATM, a bench): GTA's own use of a prop it marks for use, played by the game itself:
 --     scenario     its name; the actor plays it from `stand` for `length` seconds, its own way in and its loop, then
 --                  its own way out.  sit  a seat: the actor comes to it from in front and sits into it
@@ -61,8 +64,9 @@
 --
 -- THE LOOP. A scene's clip with `loop` (between its way in and its way out, its last frame where its first is for the
 -- actor and everything in it: a drill's idle, a shower's wash) can play round and round; a scenario loops itself (GTA's
--- own loop). How long, the prop's page says, and its act carries (`loop`): nil as GTA made it (once round; a scenario
--- for its `length`), seconds (a scene: the whole rounds nearest them), or -1 until a Stop Animated Prop Loop card says
+-- own loop). How long, the prop's page says, and its act carries (`loop`): nil as GTA made it (once round, or its
+-- entry's `rounds`; a scenario for its `length`), seconds (a scene: the whole rounds nearest them), or -1 until a Stop
+-- Animated Prop Loop card says
 -- (the act's `exitAt`, server ms; it cuts a timed loop short too). The way out then starts as the round under way ends,
 -- so nothing snaps. Every time in a beat (`t`) is real; the entry's own (each clip's `at`, a held item's from and to)
 -- are as GTA made it, one round of the loop: A.authored and A.realOf go between them.
@@ -325,7 +329,8 @@ function A.loopSpan(id, loop, startAt, exitAt)
     local _, c = A.loopClip(id)
     if not c then return nil end
     local len = tonumber(c.len) or 1
-    local span = len
+    -- (As made: once round, or as many rounds as its entry says.)
+    local span = math.max(1, math.floor(tonumber(e.rounds) or 1)) * len
     if loop and loop > 0 then
         span = math.max(1, math.floor(loop / len + 0.5)) * len
     elseif loop == -1 then

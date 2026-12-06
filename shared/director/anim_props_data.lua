@@ -520,7 +520,7 @@ DirectorAnimPropsData = {
     auto_anim_scripted_submarine_ig28_submarine_turret_control_male = {
         label = 'Turret seat',
         group = 'Cayo Perico heist',
-        model = 'h4_prop_h4_chair_01a',
+        model = 'h4_int_lev_sub_chair_02',
         use = 'ambient',
         -- GTA's scene (anim@scripted@submarine@ig28_submarine_turret_control@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -907,30 +907,51 @@ DirectorAnimPropsData = {
         group = 'Film set',
         model = 'prop_dolly_01',
         use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_MOVIE_BULB',
+        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds: its base clip instead, on the game's mark on
+        -- its model, round and round.
+        scene = { x = -0.0565, y = -0.2782, z = 0.0114, h = -14.72 },
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
-        length = 20.000,
+        dict = 'amb@prop_human_movie_bulb@base',
+        clips = {
+            { clip = 'base', at = 0.000, len = 3.000, loop = true },
+        },
+        blendIn = 8.0,
+        length = 3.000,
+        rounds = 7,   -- (as made, its loop plays this many rounds)
     },
     m24_1_prop_m41_dolly_01a_movie_bulb = {
         label = 'Film dolly 2',
         group = 'Film set',
         model = 'm24_1_prop_m41_dolly_01a',
         use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_MOVIE_BULB',
+        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds: its base clip instead, on the game's mark on
+        -- its model, round and round.
+        scene = { x = -0.0565, y = -0.2782, z = 0.0114, h = -14.72 },
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
-        length = 20.000,
+        dict = 'amb@prop_human_movie_bulb@base',
+        clips = {
+            { clip = 'base', at = 0.000, len = 3.000, loop = true },
+        },
+        blendIn = 8.0,
+        length = 3.000,
+        rounds = 7,   -- (as made, its loop plays this many rounds)
     },
     prop_studio_light_02_movie_studio_light = {
         label = 'Studio light',
         group = 'Film set',
         model = 'prop_studio_light_02',
         use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model.
-        scenario = 'PROP_HUMAN_MOVIE_STUDIO_LIGHT',
+        -- GTA's PROP_HUMAN_MOVIE_STUDIO_LIGHT plays only for its own peds: its base clip instead, on the game's mark on
+        -- its model, round and round.
+        scene = { x = -0.0118, y = 0.0159, z = -0.0082, h = -1.99 },
         stand = { x = -0.3365, y = -0.3092, z = 0.8166, h = -50.00 },
-        length = 20.000,
+        dict = 'amb@prop_human_movie_studio_light@base',
+        clips = {
+            { clip = 'base', at = 0.000, len = 3.333, loop = true },
+        },
+        blendIn = 8.0,
+        length = 3.333,
+        rounds = 6,   -- (as made, its loop plays this many rounds)
     },
     prop_bbq_1_bbq = {
         label = 'Barbecue 1',

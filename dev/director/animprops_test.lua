@@ -97,6 +97,8 @@ for id, e in pairs(DirectorAnimPropsData) do
             local hasSelf = false
             for _, c in ipairs(e.clips) do if c.props and c.props.self then hasSelf = true end end
             check('held where it was placed only if a clip of its own plays' .. where, e.pinned == nil or (e.pinned == true and hasSelf))
+            check('its rounds, if any, a whole number with a loop to play them' .. where,
+                e.rounds == nil or (math.tointeger(e.rounds) ~= nil and e.rounds >= 1 and A.loopClip(id) ~= nil))
         end
     end
 end
@@ -114,6 +116,20 @@ local cash, gold = shownOf('hei_cash_trolley', 'cash'), shownOf('hei_gold_grab',
 check('the cash trolley\'s stacks pass through the left hand', cash ~= nil and cash.bone == 60309
     and cash.model == 'hei_prop_heist_cash_pile' and type(cash.shown) == 'table' and #cash.shown == 90)
 check('the gold trolley\'s bars too', gold ~= nil and gold.bone == 60309 and type(gold.shown) == 'table' and #gold.shown > 0)
+-- (GTA plays a film set's scenarios only for its film crew's peds: their base clip instead, on the game's mark, round
+-- and round for the scenario's 20 s as made.)
+for _, id in ipairs({ 'prop_dolly_01_movie_bulb', 'm24_1_prop_m41_dolly_01a_movie_bulb', 'prop_studio_light_02_movie_studio_light' }) do
+    local e = DirectorAnimPropsData[id]
+    check(id .. ' plays its base clip, not the scenario', e ~= nil and e.scenario == nil and A.kind(id) == 'scene'
+        and #e.clips == 1 and e.clips[1].clip == 'base' and A.loopClip(id) == 1)
+    local span = A.loopSpan(id, nil, 0, nil)
+    check(id .. ' loops for about the scenario\'s time as made', span ~= nil and span >= 18 and span <= 22
+        and A.lengthOf(id, span) == span)
+end
+check('a loop timed on the page is not changed by its rounds', A.loopSpan('prop_dolly_01_movie_bulb', 9, 0, nil) == 9.0)
+-- (The submarine's turret seat is the Kosatka's own swivel seat, not a lounge chair.)
+check('the turret seat is the submarine\'s seat',
+    DirectorAnimPropsData.auto_anim_scripted_submarine_ig28_submarine_turret_control_male.model == 'h4_int_lev_sub_chair_02')
 -- (GTA starts every clip of the desk's scene from the desk itself, its man where its clip's own start says: 0.92 m
 -- right and 1.05 m in front of it. Its camera starts 2.8 m off, so its own scene goes there.)
 do
@@ -229,10 +245,13 @@ for id in pairs(DirectorAnimPropsData) do
     if not id:match('^t_') and A.loopClip(id) then
         loopsReal = loopsReal + 1
         local i2 = A.loopClip(id)
-        check('a loop is between a way in and a way out: ' .. id, i2 > 1 and i2 < #DirectorAnimPropsData[id].clips)
+        -- (Or the only clip: a scenario GTA plays only for its own peds, its base clip on its mark.)
+        local clips = DirectorAnimPropsData[id].clips
+        check('a loop is between a way in and a way out, or the only clip: ' .. id, (i2 > 1 and i2 < #clips) or #clips == 1)
     end
 end
-check('twenty scenes have a loop (a drill, a shower, a slot machine spinning, an office chair...)', loopsReal == 20)
+check('twenty-three scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
+    loopsReal == 23)
 
 -- ---- a seat's Animations ----
 check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
