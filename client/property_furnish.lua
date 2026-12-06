@@ -2260,8 +2260,8 @@ FurnishBuilder.attach({
     unloadable = function() return unloadable end,
     selected   = function() return selected end,
     select     = function(i) selected, picked = i, {} end,
-    -- (Is row `i` selected: the one, or one of several.)
-    isSelected = function(i) return selectedRows[i] == true end,
+    -- (Every row selected: the one, or the several. The table is made again when the selection changes: ask each frame.)
+    selectedRows = function() return selectedRows end,
     padOn      = function() return padOn end,
     aim        = aimAt,
     isHit      = isHit,
