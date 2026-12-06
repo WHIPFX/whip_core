@@ -950,6 +950,7 @@ local routes = {}                                  -- (this frame's routes: empt
 local spotMarks = setmetatable({}, { __mode = 'k' })   -- [thing] = its spot's marker, filled in place each frame
 
 function FurnishBuilder.frame()
+    local cost = WhipCost.start()   -- /whipcost (lib/cost.lua): each part below is a row
     WorldMarks.begin()
     local items, selected = ed.items(), ed.selected()
     cycleRandom(items, selected)
@@ -982,6 +983,8 @@ function FurnishBuilder.frame()
         drawCone(items[selected])
         drawAim(items[selected])
     end
+    WhipCost.stop('world builder, part: the things\' marks and lines (every frame)', cost)
+    cost = WhipCost.start()
     -- A spot's marker where it stands: lit (set off) while selected or named by a card in the Blueprint window.
     for i = 1, #items do
         local it = items[i]
@@ -994,13 +997,20 @@ function FurnishBuilder.frame()
             DirectorSpotMarks.draw(s, ed.isSelected(i) or FurnishBuilder.isLit(it), 0.9, w and w.rgb or nil)
         end
     end
+    WhipCost.stop('world builder, part: spot markers (every frame)', cost)
 
     -- ---- the other builders with this scenario open: their cameras and names (client/director_room.lua) ----
+    cost = WhipCost.start()
     DirectorRoom.frame()
+    WhipCost.stop('world builder, part: the other builders (every frame)', cost)
 
     -- ---- the prompts a run will put up, as players will see them ----
+    cost = WhipCost.start()
     previewSync()
+    WhipCost.stop('world builder, part: prompt previews (every frame)', cost)
+    cost = WhipCost.start()
     WorldMarks.finish()
+    WhipCost.stop('world builder, part: drawing the marks (every frame)', cost)
 end
 
 -- ============================================
