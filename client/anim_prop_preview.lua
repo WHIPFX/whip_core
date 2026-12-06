@@ -15,8 +15,10 @@
 -- stops it for all (client/director.lua, server/director/room.lua).
 --
 -- One at a time: pressed again, it starts again. It stops with its Stop animation, with the builder
--- (client/director.lua) and with the resource. The builder's copy is always put back on its first frame (a container's
--- doors shut again), whatever its Reset after animation completes says: that is for runs.
+-- (client/director.lua) and with the resource. Its page's Loop plays as a run plays it (a seat sat in for its Timer's
+-- seconds); Until a Stop Animated Prop Loop card goes round until its Stop animation. The builder's copy is always put
+-- back on its first frame (a container's doors shut again), whatever its Reset after animation completes says: that is
+-- for runs.
 
 AnimPropPreview = {}
 
@@ -77,10 +79,10 @@ local function playRun(run)
     if not Clock.synced() then Clock.sync() end
     local startAt = run.startAt or (Clock.now() + LEAD_MS)
     run.beat = AnimProps.start(run.anim, startAt, {
-        obj = run.obj, piece = run.pose, parts = FurnishBuilder.animPartsOf(run.obj), noCollide = true })
+        obj = run.obj, piece = run.pose, parts = FurnishBuilder.animPartsOf(run.obj), noCollide = true }, run.loop)
     local function still() return current == run and DoesEntityExist(ped) and ped or nil end
     local look = AnimPropActor.play(ped, { anim = run.anim, at = at, startAt = startAt, scenario = run.variant,
-                                          scene = spot(DirectorAnimProps.sceneAt(run.anim, coords)) }, still)
+                                          scene = spot(DirectorAnimProps.sceneAt(run.anim, coords)), loop = run.loop }, still)
     if look.failed then return end
     while still() and look.check() ~= 'done' do
         AnimProps.step(run.beat, ped)
@@ -104,7 +106,8 @@ end
 --- is over, however it ends, and `placed()` (never waits) says where the copy is placed then ({ x, y, z, rx, ry, rz }:
 --- it goes back there; none, where it was as it started). `opts`: { startAt = the server's moment it starts (a co-op
 --- room's builders all play it from one: server/director/room.lua; none, LEAD_MS from now), variant = its page's
---- Animation (shared/director/anim_props.lua A.variants: a seat's scenario, or another scene of the prop's) }. true, or
+--- Animation (shared/director/anim_props.lua A.variants: a seat's scenario, or another scene of the prop's), loop = its
+--- page's Loop (A.loopOf: seconds, or -1, round and round until its Stop animation; none, as GTA made it) }. true, or
 --- false and why.
 function AnimPropPreview.play(obj, anim, done, placed, opts)
     opts = type(opts) == 'table' and opts or {}
@@ -112,13 +115,14 @@ function AnimPropPreview.play(obj, anim, done, placed, opts)
     -- (Another scene of the prop's picked on its page: that one plays, as a run plays it: A.beatOf.)
     local beat = type(anim) == 'string' and DirectorAnimProps.beatOf(anim, variant) or anim
     if beat ~= anim then anim, variant = beat, nil end
+    local loop = tonumber(opts.loop)
     if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
     if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
     finish(current)
     local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
     local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z },
                   done = type(done) == 'function' and done or nil, placed = type(placed) == 'function' and placed or nil,
-                  startAt = tonumber(opts.startAt), variant = variant }
+                  startAt = tonumber(opts.startAt), variant = variant, loop = loop }
     current = run
     CreateThread(function()
         local ok, err = pcall(playRun, run)

@@ -656,9 +656,10 @@ end
 AnimProps = {}
 
 --- A beat of entry `anim` from `startAt` (Clock ms) on `tg` = { obj, piece = { x, y, z, rx, ry, rz },
---- parts = { [key] = { ent, q = { x, y, z, rx, ry, rz } } }, noCollide }.
-function AnimProps.start(anim, startAt, tg)
-    return { act = { a = anim, at = startAt }, t = -1e9, tg = tg }
+--- parts = { [key] = { ent, q = { x, y, z, rx, ry, rz } } }, noCollide }, its loop playing as `actLoop` says (an act's
+--- loop: shared/director/anim_props.lua THE LOOP; nil as GTA made it).
+function AnimProps.start(anim, startAt, tg, actLoop)
+    return { act = { a = anim, at = startAt, loop = tonumber(actLoop) }, t = -1e9, tg = tg }
 end
 
 --- One frame of it, its actor `ped`: true while it is under way.

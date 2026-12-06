@@ -1107,8 +1107,8 @@ end)
 local previewId = nil   -- the thing whose preview plays here
 
 --- Play thing `id`'s preview here from server moment `at`, on this builder's copy (none here: nothing to play), with
---- the seat's Animation `variant` its page has.
-local function playPreview(id, at, variant)
+--- the seat's Animation `variant` and the Loop `loop` (A.loopOf: seconds, -1, nil as GTA made it) its page has.
+local function playPreview(id, at, variant, loop)
     local it = FurnishBuilder and FurnishBuilder.itemOf(id)
     if not it or not it.obj then return end
     -- (Playing, it is not moved here, as a Play here's copy (it.playing), and it goes back where it is placed by then.)
@@ -1120,7 +1120,7 @@ local function playPreview(id, at, variant)
         SendNUIMessage({ action = 'directorAnimPreviewState', id = false })
     end, function()
         return { x = it.x, y = it.y, z = it.z, rx = it.rx or 0.0, ry = it.ry or 0.0, rz = it.rz or 0.0 }
-    end, { startAt = at, variant = variant })
+    end, { startAt = at, variant = variant, loop = loop })
     if not ok then
         it.playing = nil
         if previewId == id then previewId = nil end
@@ -1142,7 +1142,11 @@ RegisterNUICallback('directorAnimPreview', function(d, cb)
     -- (Another builder in the room moving it: theirs until they let go.)
     if FurnishBuilder.lockedOut(it) then return end
     local variant = type(d.variant) == 'string' and #d.variant <= 64 and d.variant or ''
-    TriggerServerEvent('whip_core:server:directorAnimPreview', d.id, true, variant)
+    -- Its page's Loop, as a run has it (shared/director/anim_props.lua A.loopOf): seconds, -1 (until Stop animation), 0
+    -- as GTA made it.
+    local beat = DirectorAnimProps.beatOf(it.extra.anim, variant ~= '' and variant or nil)
+    local loop = DirectorAnimProps.loopOf(beat, { animLoop = d.loop, animLoopS = d.loopS }) or 0
+    TriggerServerEvent('whip_core:server:directorAnimPreview', d.id, true, variant, loop)
 end)
 
 --- Its Stop animation: stopped for the whole room, everything put back at once.
@@ -1153,16 +1157,18 @@ RegisterNUICallback('directorAnimPreviewStop', function(d, cb)
     if id then TriggerServerEvent('whip_core:server:directorAnimPreview', id, false) end
 end)
 
---- The room's word: thing `id`'s preview plays from server moment `at` (with the seat's Animation `variant`), or
---- (false) it stops.
-RegisterNetEvent('whip_core:client:directorAnimPreview', function(id, at, variant)
+--- The room's word: thing `id`'s preview plays from server moment `at` (with the seat's Animation `variant` and its
+--- page's Loop `loop`), or (false) it stops.
+RegisterNetEvent('whip_core:client:directorAnimPreview', function(id, at, variant, loop)
     if type(id) ~= 'string' or #id > 140 then return end
     if at == false then
         if previewId == id then AnimPropPreview.stop() end
         return
     end
     if not building or not tonumber(at) then return end
-    playPreview(id, tonumber(at), type(variant) == 'string' and variant ~= '' and variant or nil)
+    loop = tonumber(loop)
+    playPreview(id, tonumber(at), type(variant) == 'string' and variant ~= '' and variant or nil,
+        loop and loop ~= 0 and loop or nil)
 end)
 
 --- The skill check ring's settings at a difficulty (shared/skillcheck.lua), for the page to play itself.

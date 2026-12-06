@@ -2605,7 +2605,10 @@ async function onAct(act, el) {
             if (!w) return;
             commitField();
             if (ed.inBuilder && ed.animPreview === w.id) return nuiCallback('directorAnimPreviewStop', { id: w.id });
-            if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id, variant: typeof w.def.animVariant === 'string' ? w.def.animVariant : '' });
+            // (Its Loop as its page has it, as a run plays it: anim_props.lua A.loopOf.)
+            if (ed.inBuilder) return nuiCallback('directorAnimPreview', { id: w.id,
+                variant: typeof w.def.animVariant === 'string' ? w.def.animVariant : '',
+                loop: typeof w.def.animLoop === 'string' ? w.def.animLoop : '', loopS: w.def.animLoopS });
             return openBuilder(w.id);
         }
         // Progress's Simulate: its bar, for its length (try.js).
