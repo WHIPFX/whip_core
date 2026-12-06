@@ -998,15 +998,19 @@ function FurnishBuilder.frame()
             end
         end
     end
+    WhipCost.stop('world builder, part: the things\' marks (every frame)', cost)
+    cost = WhipCost.start()
     if owner then drawPointLine(items, owner) end
     for route in pairs(routes) do
         if route ~= owner then drawPointLine(items, route) end
     end
+    WhipCost.stop('world builder, part: route and task lines (every frame)', cost)
     if selected and items[selected] then
+        cost = WhipCost.start()
         drawCone(items[selected])
         drawAim(items[selected])
+        WhipCost.stop('world builder, part: the selection\'s cone and aim (while one is selected)', cost)
     end
-    WhipCost.stop('world builder, part: the things\' marks and lines (every frame)', cost)
     cost = WhipCost.start()
     -- A spot's marker where it stands: lit (set off) while selected or named by a card in the Blueprint window.
     for i = 1, #items do
