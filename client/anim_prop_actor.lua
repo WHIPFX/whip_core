@@ -154,12 +154,13 @@ end
 --- `looping`: THE LOOP's clip, round and round.
 local function playClip(ped, e, i, c, ph, scene, looping)
     local blend = i == 1 and 8.0 or (tonumber(e.blendIn) or 4.0)
+    local dict = DirectorAnimProps.clipDict(e, c)
     if scene then
-        TaskPlayAnimAdvanced(ped, e.dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
+        TaskPlayAnimAdvanced(ped, dict, c.clip, scene.x + 0.0, scene.y + 0.0, scene.z + 0.0, 0.0, 0.0,
             (scene.heading or 0.0) + 0.0, blend, -4.0, -1, looping and SCENE_LOOP_FLAGS or SCENE_FLAGS, ph, 2, 0)
     else
         -- (Held at its end, AF_HOLD_LAST_FRAME: the next clip takes over from there, the last stays till the next step.)
-        TaskPlayAnim(ped, e.dict, c.clip, blend, -4.0, -1, looping and 1 or 2, ph, false, false, false)
+        TaskPlayAnim(ped, dict, c.clip, blend, -4.0, -1, looping and 1 or 2, ph, false, false, false)
     end
 end
 
@@ -229,15 +230,23 @@ function AnimPropActor.play(ped, p, still)
                 playClip(ped, e, i, c, ph, scene, i == loopK)
                 if ph > 0.02 then
                     Wait(0)
-                    if still() then SetEntityAnimCurrentTime(ped, e.dict, c.clip, ph) end
+                    if still() then SetEntityAnimCurrentTime(ped, DirectorAnimProps.clipDict(e, c), c.clip, ph) end
                 end
             end
         end
     end
     CreateThread(function()
-        if not LoadAnimDict(e.dict, 3000) then look.failed = true return end
+        -- (Every dictionary its clips are in: a scenario's way in, its loop and its way out are three.)
+        local dicts = DirectorAnimProps.dicts(p.anim)
+        for n, dict in ipairs(dicts) do
+            if not LoadAnimDict(dict, 3000) then
+                for k = 1, n - 1 do RemoveAnimDict(dicts[k]) end
+                look.failed = true
+                return
+            end
+        end
         clips()
-        -- Its dictionary let go of once the ped plays none of its clips (it holds the last one until its next task),
+        -- Its dictionaries let go of once the ped plays none of its clips (it holds the last one until its next task),
         -- or it is let go of.
         local giveUpAt = endAt() + RELEASE_MAX_MS
         while Clock.now() < giveUpAt do
@@ -245,12 +254,12 @@ function AnimPropActor.play(ped, p, still)
             if not ped or not DoesEntityExist(ped) then break end
             local playing = false
             for _, c in ipairs(e.clips) do
-                if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then playing = true break end
+                if IsEntityPlayingAnim(ped, DirectorAnimProps.clipDict(e, c), c.clip, 3) then playing = true break end
             end
             if not playing and Clock.now() >= endAt() then break end
             Wait(500)
         end
-        RemoveAnimDict(e.dict)
+        for _, dict in ipairs(dicts) do RemoveAnimDict(dict) end
     end)
     return look
 end

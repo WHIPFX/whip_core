@@ -107,8 +107,9 @@ local function beatTime(act, e, ped, span, length)
         local k, lc = DirectorAnimProps.loopClip(act.a)
         for i = #e.clips, 1, -1 do
             local c = e.clips[i]
-            if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then
-                local ph = GetEntityAnimCurrentTime(ped, e.dict, c.clip)
+            local dict = DirectorAnimProps.clipDict(e, c)
+            if IsEntityPlayingAnim(ped, dict, c.clip, 3) then
+                local ph = GetEntityAnimCurrentTime(ped, dict, c.clip)
                 if i ~= k or not span then
                     return DirectorAnimProps.realOf(act.a, DirectorAnimProps.timeOf(act.a, i, ph), span)
                 end
@@ -277,7 +278,7 @@ local function pinJoin(st, sc, obj, piece, clip, dict, phase)
     PlaySynchronizedEntityAnim(obj, id, clip, dict, 1000.0, -1000.0, 0, 1000.0)
     SetSynchronizedScenePhase(id, phase + 0.0)
     local old = sc.pin
-    sc.pin = { id = id, at = { x = x, y = y, z = z, h = h }, clip = clip, check = GetFrameCount() + PIN_FRAMES,
+    sc.pin = { id = id, at = { x = x, y = y, z = z, h = h }, clip = clip, dict = dict, check = GetFrameCount() + PIN_FRAMES,
                tries = old and old.tries or 0 }
     if old then DisposeSynchronizedScene(old.id) end
     if not pinSeen[st.act.a] and not st.pinHidden then
@@ -324,7 +325,7 @@ local function pinCheck(st, e, sc, obj, piece, phase)
             .. 'y %.3f, z %.3f, h %.1f): held there'):format(anim, off, turn, fix.x, fix.y, fix.z, fix.h))
     end
     pinFix[anim] = fix
-    pinJoin(st, sc, obj, piece, p.clip, e.dict, phase)
+    pinJoin(st, sc, obj, piece, p.clip, p.dict or e.dict, phase)
     sc.pin.tries = p.tries + 1
 end
 
@@ -348,6 +349,15 @@ local function putScene(tg, e, st, t, over)
     local i, phase = DirectorAnimProps.clipAt(st.act.a, t)
     local obj, piece = pieceOf(tg)
     if not i or not obj or not piece then return end
+    -- (A clip in a dictionary of its own that plays something here: asked for as the beat gets to it, let go of with
+    -- the entry's.)
+    local props = type(e.clips[i].props) == 'table' and e.clips[i].props or {}
+    local cdict = DirectorAnimProps.clipDict(e, e.clips[i])
+    if cdict ~= e.dict and next(props) ~= nil then
+        st.dicts = st.dicts or {}
+        st.dicts[cdict] = true
+        if not dictReady(cdict) then return end
+    end
     st.scenes = st.scenes or {}
     local sc = st.scenes[i]
     if not sc then
@@ -371,7 +381,7 @@ local function putScene(tg, e, st, t, over)
         end
     end
     local named = {}
-    for key, clip in pairs(type(e.clips[i].props) == 'table' and e.clips[i].props or {}) do
+    for key, clip in pairs(props) do
         local ent = nil
         local part = key ~= 'self' and partOf(tg, key) or nil
         if key == 'self' then
@@ -398,9 +408,9 @@ local function putScene(tg, e, st, t, over)
                 st.partsPlayed[key] = true
             end
             if key == 'self' and e.pinned then
-                pinJoin(st, sc, obj, piece, clip, e.dict, phase)   -- (THE PROP HELD: a scene of its own)
+                pinJoin(st, sc, obj, piece, clip, cdict, phase)   -- (THE PROP HELD: a scene of its own)
             else
-                PlaySynchronizedEntityAnim(ent, sc.id, clip, e.dict, 1000.0, -1000.0, 0, 1000.0)
+                PlaySynchronizedEntityAnim(ent, sc.id, clip, cdict, 1000.0, -1000.0, 0, 1000.0)
             end
             sc.joined[key] = ent
         end
@@ -441,7 +451,8 @@ end
 
 --- The items held in the actor's hand (an item with a `bone`: the game's own script puts it there, so it has no clip):
 --- on that bone for its stretch of the beat (heldSpan) while this game has the actor (`ped`), seen only while
---- heldSeen says (a stack of cash, in the hand from the trolley to the bag, then the next); gone else.
+--- heldSeen says (a stack of cash, in the hand from the trolley to the bag, then the next); gone else, but one with
+--- `rest` stays where it was let go of until the beat ends.
 local function putHeld(e, st, t, ped, over)
     st.held = st.held or {}
     for _, it in ipairs(type(e.items) == 'table' and e.items or {}) do
@@ -449,7 +460,14 @@ local function putHeld(e, st, t, ped, over)
         if bone and type(it.key) == 'string' and type(it.model) == 'string' then
             local h = st.held[it.key]
             local from, to = heldSpan(it)
-            if not ped or over or t < from or t >= to then
+            if it.rest == true and h and t >= to and not over then
+                -- (Let go of where it is, a barbell back on its rack: there, still, until the beat ends.)
+                if not h.rested then
+                    h.rested = true
+                    DetachEntity(h.ent, false, false)
+                    FreezeEntityPosition(h.ent, true)
+                end
+            elseif not ped or over or t < from or t >= to then
                 if h then dropEntity(h.ent); st.held[it.key] = nil end
             else
                 if not h or not DoesEntityExist(h.ent) then
@@ -475,10 +493,13 @@ local function putHeld(e, st, t, ped, over)
     end
 end
 
---- The clip of an entry's beat that first names `key` (the prop: 'self', or one of its parts), or nil.
+--- The clip of an entry's beat that first names `key` (the prop: 'self', or one of its parts) and the dictionary it is
+--- in, or nil.
 local function firstClipOf(e, key)
     for _, c in ipairs(type(e.clips) == 'table' and e.clips or {}) do
-        if type(c.props) == 'table' and type(c.props[key]) == 'string' then return c.props[key] end
+        if type(c.props) == 'table' and type(c.props[key]) == 'string' then
+            return c.props[key], DirectorAnimProps.clipDict(e, c)
+        end
     end
     return nil
 end
@@ -501,18 +522,19 @@ local function putBack(tg, j, obj, piece)
 end
 
 --- REWOUND (the header): `joins` ({ { key, ent, q? } }: the prop and parts that played) on their first frame for
---- REWIND_FRAMES, then put back; the dictionary let go of after. In a thread of its own: its caller never waits.
-local function rewind(tg, e, anim, joins, obj, piece, dict)
+--- REWIND_FRAMES, then put back; the beat's dictionaries (`dicts`) let go of after. In a thread of its own: its caller
+--- never waits.
+local function rewind(tg, e, anim, joins, obj, piece, dicts)
     local token = {}
     for _, j in ipairs(joins) do rewinding[j.ent] = token end
     CreateThread(function()
         local ok, err = pcall(function()
             local x, y, z, h = DirectorAnimProps.sceneAt(anim, { x = piece.x, y = piece.y, z = piece.z, heading = piece.rz })
             local scenes, hidden = {}, false
-            if x and HasAnimDictLoaded(dict) then
+            if x then
                 for _, j in ipairs(joins) do
-                    local clip = firstClipOf(e, j.key)
-                    if clip and rewinding[j.ent] == token and DoesEntityExist(j.ent) then
+                    local clip, dict = firstClipOf(e, j.key)
+                    if clip and HasAnimDictLoaded(dict) and rewinding[j.ent] == token and DoesEntityExist(j.ent) then
                         local sx, sy, sz, sh = x, y, z, h
                         if j.key == 'self' and e.pinned then
                             sx, sy, sz, sh = pinSceneAt(piece, { x = x, y = y, z = z, h = h }, pinFix[anim])
@@ -527,7 +549,9 @@ local function rewind(tg, e, anim, joins, obj, piece, dict)
                         scenes[#scenes + 1] = id
                     end
                 end
-                for _ = 1, REWIND_FRAMES do Wait(0) end
+                if #scenes > 0 then
+                    for _ = 1, REWIND_FRAMES do Wait(0) end
+                end
             end
             for _, j in ipairs(joins) do
                 if rewinding[j.ent] == token then
@@ -539,7 +563,7 @@ local function rewind(tg, e, anim, joins, obj, piece, dict)
             for _, id in ipairs(scenes) do DisposeSynchronizedScene(id) end
         end)
         if not ok then print(('[whip_core:animProps] %s: its prop could not be rewound: %s'):format(anim, tostring(err))) end
-        RemoveAnimDict(dict)
+        for _, dict in ipairs(dicts) do RemoveAnimDict(dict) end
     end)
 end
 
@@ -561,14 +585,19 @@ local function resetScene(tg, st)
         if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
     end
     local e = DirectorAnimProps.get(st.act.a)
+    -- (The dictionaries it asked for: the entry's, and any a clip of its own that played something here is in.)
+    local dicts = {}
+    if st.dict then dicts[1] = st.dict end
+    for dict in pairs(st.dicts or {}) do dicts[#dicts + 1] = dict end
     if #joins > 0 and e and st.dict and obj and piece then
-        rewind(tg, e, st.act.a, joins, obj, piece, st.dict)   -- (it lets go of the dictionary)
-    elseif st.dict then
-        RemoveAnimDict(st.dict)
+        rewind(tg, e, st.act.a, joins, obj, piece, dicts)   -- (it lets go of the dictionaries)
+    else
+        for _, dict in ipairs(dicts) do RemoveAnimDict(dict) end
     end
     for hash in pairs(st.asked or {}) do SetModelAsNoLongerNeeded(hash) end   -- (its items' models: itemsReady)
     letBanksGo(st)
     st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff, st.asked = nil, nil, nil, nil, nil, nil, nil
+    st.dicts = nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and

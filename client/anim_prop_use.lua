@@ -50,7 +50,8 @@ end
 local function playingClip(e, ped)
     for i = #e.clips, 1, -1 do
         local c = e.clips[i]
-        if IsEntityPlayingAnim(ped, e.dict, c.clip, 3) then return i, GetEntityAnimCurrentTime(ped, e.dict, c.clip) end
+        local dict = DirectorAnimProps.clipDict(e, c)
+        if IsEntityPlayingAnim(ped, dict, c.clip, 3) then return i, GetEntityAnimCurrentTime(ped, dict, c.clip) end
     end
     return nil
 end
@@ -79,7 +80,7 @@ local function camFrame(u, anim, e, scene)
             SetSynchronizedSceneRate(sid, 0.0)   -- (where it is, the player's clip says)
             cs.scenes[i] = sid
         end
-        PlaySynchronizedCamAnim(cs.cam, sid, c.cam, e.dict)
+        PlaySynchronizedCamAnim(cs.cam, sid, c.cam, DirectorAnimProps.clipDict(e, c))
         if not cs.shown then RenderScriptCams(true, true, CAM_IN_MS, true, false) end
         cs.shown = i
     end
@@ -110,7 +111,7 @@ local function stopClips(anim)
     if not e or type(e.clips) ~= 'table' then return end
     local ped = PlayerPedId()
     for _, c in ipairs(e.clips) do
-        local dict = type(c.dict) == 'string' and c.dict or e.dict
+        local dict = DirectorAnimProps.clipDict(e, c)
         if type(dict) == 'string' and type(c.clip) == 'string' and IsEntityPlayingAnim(ped, dict, c.clip, 3) then
             StopAnimTask(ped, dict, c.clip, 2.0)
         end

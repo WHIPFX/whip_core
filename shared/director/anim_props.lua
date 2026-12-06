@@ -25,7 +25,9 @@
 --                  (server/prop_sets.lua `loop`), and by the world builder's copy
 --   A BEAT OF ITS OWN (the dumpster), made from generic clips:
 --     dict, clips  the actor's clips, each { clip, at (when it starts), len (its own length), play? (how long it plays,
---                  when that is less) }, one after another;  blendIn  GTA's blend-in speed for each after the first
+--                  when that is less), dict? (its own dictionary, when it is not the entry's: a scenario's way in, its
+--                  loop and its way out are three: A.clipDict) }, one after another;  blendIn  GTA's blend-in speed for
+--                  each after the first
 --     lid          { part, sign, open, curve = { t, deg, t, deg, ... } }: a part's angle over the beat, turned `sign`
 --                  times that about its own x; after the curve's last row it stays there
 --     bag          { model, bone, clip, track = { { phase, x, y, z, rx, ry, rz } } }: what appears in the actor's hand:
@@ -45,7 +47,9 @@
 --                  a drill): { key, model, bone, x, y, z, rx, ry, rz, from, to }, attached to that bone of the actor
 --                  at that offset (rotation order 2) from `from` to `to` seconds into the beat. One with `shown`
 --                  instead ({ from, to, from, to, ... }: each stack of a cash trolley, from the clip's own mark that it
---                  appears in the hand to the one it goes into the bag) is seen only in those stretches
+--                  appears in the hand to the one it goes into the bag) is seen only in those stretches. One with
+--                  `rest` is let go of at its `to` and stays where it is until the beat ends (a barbell put back on
+--                  its rack)
 --     banks        { name }: the wave banks the sounds its clips' audio tags play need, those the game does not keep
 --                  loaded (the container's angle grinder: dlc_tuner/dlc_tuner_generic). Every game asks for them while
 --                  the beat is near or under way there (client/anim_props.lua THE SOUNDS); without, those tags are silent
@@ -231,6 +235,24 @@ function A.plays(id)
     if not e or not tonumber(e.length) or tonumber(e.length) <= 0 then return false end
     if type(e.scenario) == 'string' then return e.scenario ~= '' end
     return type(e.dict) == 'string' and type(e.clips) == 'table' and #e.clips > 0
+end
+
+--- The dictionary clip `c` of entry `e` is in: its own, else the entry's.
+function A.clipDict(e, c)
+    return type(c) == 'table' and type(c.dict) == 'string' and c.dict or e.dict
+end
+
+--- Every dictionary an entry's clips are in, the entry's first: { name }; {} for one with no clips of its own.
+function A.dicts(id)
+    local e = A.get(id)
+    local out, seen = {}, {}
+    if not e or type(e.dict) ~= 'string' or type(e.clips) ~= 'table' then return out end
+    out[1], seen[e.dict] = e.dict, true
+    for _, c in ipairs(e.clips) do
+        local d = A.clipDict(e, c)
+        if not seen[d] then out[#out + 1], seen[d] = d, true end
+    end
+    return out
 end
 
 --- The clip one that moves by itself plays round and round: dict, clip; nil for any other.
