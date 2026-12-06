@@ -311,7 +311,7 @@ function thingsField(ed, node, f, lab) {
             + (free.length ? `<optgroup label="${e(things)}">${free.map((w) => `<option value="${e(w.id)}">${e(w.label || w.id)}</option>`).join('')}</optgroup>` : '')
             + '</select></div>';
     } else if (!v.length) {
-        html += f.weaponsOnly ? '<div class="dr-hint">Place a Remote Control Firearm from the world builder\'s More first.</div>'
+        html += f.weaponsOnly ? '<div class="dr-hint">Place a Remote Control Firearm from the world builder\'s Places first.</div>'
             : `<div class="dr-hint">Place ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${e(noun)} in the World tab first.</div>`;
     }
     return html;
@@ -811,7 +811,7 @@ function fieldHtml(ed, node, f, t, v, lab) {
             const takes = f.withTakes === true;
             const opts = worldOptions(ed, f.worldKind, f.weaponsOnly === true)
                 .filter(([id]) => !takes || id === v || takesOf(findWorld(ed.doc, id)).length > 0);
-            const hint = opts.length ? '' : f.weaponsOnly ? 'place a Remote Control Firearm from the world builder\'s More'
+            const hint = opts.length ? '' : f.weaponsOnly ? 'place a Remote Control Firearm from the world builder\'s Places'
                 : takes ? 'record one on a vehicle\'s page: Scripted Driving Events' : `make one in the World tab`;
             return selectField(t, f.key, v, opts, { label: lab, hint, none: '— pick a placed thing —' });
         }
@@ -1473,7 +1473,7 @@ function taskFields(ed, w, def, s, i, count, n) {
             // (`animOnly`: Use Animated Prop's prop, one of the animated props placed from the world builder's More.)
             const opts = worldOptions(ed, f.worldKind, false, f.animOnly === true);
             html += selectField(t, f.key, v, opts, { label: f.label, none: '— pick a placed thing —',
-                why: f.animOnly && !opts.length ? 'Place one from the world builder\'s More, Animated props' : '' });
+                why: f.animOnly && !opts.length ? 'Place one from the world builder\'s Places, Animated props' : '' });
         } else if (f.kind === 'take') {
             const takes = takesOf(w);
             html += selectField(t, f.key, v == null ? '' : String(v), takes.map((k) => [String(k.id), takeText(k)]),
