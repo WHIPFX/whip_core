@@ -458,10 +458,12 @@ local function previewSync()
             pv.seen = previewTurn
             local dx, dy, dz = x - cx, y - cy, z - cz
             local see = tonumber(it.extra.prompt.see) or seeFrom
-            local far = dx * dx + dy * dy + dz * dz > see * see
+            local d2 = dx * dx + dy * dy + dz * dz
+            local far = d2 > see * see
             -- Out of the prompt's own range: the engine draws nothing, so its mark stands for it. Not while it is
-            -- selected: the engine shows it up close then, wherever it is (previewPin).
-            if far and i ~= selected then
+            -- selected: the engine shows it up close then, wherever it is (previewPin). Past the marks' own range,
+            -- none (it would not be drawn).
+            if far and i ~= selected and d2 <= WorldMarks.FAR * WorldMarks.FAR then
                 WorldMarks.add(promptMark(it, x, y, z, false))
             end
         end
@@ -950,16 +952,20 @@ local routes = {}                                  -- (this frame's routes: empt
 local spotMarks = setmetatable({}, { __mode = 'k' })   -- [thing] = its spot's marker, filled in place each frame
 
 -- A thing's mark is worked out only while it could be seen (WorldView): its middle within MARK_REACH of the view (the
--- mark over it, its words beside it), or within KEEP_NEAR of the camera, where a mark keeps its words' slot as the
--- camera turns (client/world_marks.lua names within 12 m) so they never paint again as it comes back into view.
+-- mark over it, its words beside it) and of the marks' range (WorldMarks.FAR), or within KEEP_NEAR of the camera, where
+-- a mark keeps its words' slot as the camera turns (client/world_marks.lua names within 12 m) so they never paint again
+-- as it comes back into view.
 local MARK_REACH = 3.0
 local KEEP_NEAR = 15.0
 
 --- Could this thing's mark be on screen this frame? One whose copy the preview plays has gone from its place: always.
 local function mayShow(it, selected)
     if selected or it.playing then return true end
-    local seen, d2 = WorldView.sees(it.x, it.y, it.z, (it.dims and it.dims.r or 1.0) + MARK_REACH)
-    return seen or d2 <= KEEP_NEAR * KEEP_NEAR
+    local reach = (it.dims and it.dims.r or 1.0) + MARK_REACH
+    local seen, d2 = WorldView.sees(it.x, it.y, it.z, reach)
+    if d2 <= KEEP_NEAR * KEEP_NEAR then return true end
+    local far = WorldMarks.FAR + reach
+    return seen and d2 <= far * far
 end
 
 function FurnishBuilder.frame()

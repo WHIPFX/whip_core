@@ -17,8 +17,9 @@
 -- half a second while no spot is near, and draws every frame while one is.
 --
 -- EVERY FRAME, FOR EVERY SPOT, so nothing here is made or worked out again while a spot holds still: a spot off the
--- screen is not drawn (WorldView); its keys are worked out when its shape changes, the ground under it and its corners
--- when it moves; one on ground flat or evenly sloped under it is one quad, not a grid of patches.
+-- screen or past DRAW_M is not drawn (WorldView); its keys are worked out when its shape changes, the ground under it
+-- and its corners when it moves; one on ground flat or evenly sloped under it is one quad, not a grid of patches, and
+-- so is one on uneven ground far off (lifted over it).
 
 DirectorSpotMarks = {}
 
@@ -34,6 +35,10 @@ local STILL_MS = 1.0              -- metres a second: a car slower than this is 
 
 local PAINT_SAME_M = 5.0          -- a shape this long or longer looks the same at any size (paintSize)
 local FLAT_M = 0.02               -- ground within this of one plane under a shape: drawn as one quad (under LIFT_M)
+local DRAW_M = 150.0              -- drawn within this many metres of its nearest edge (the world builder's marks' range)
+local FAR_QUAD_M = 60.0           -- past this from its nearest edge, a shape on uneven ground is one quad, lifted over it,
+local FAR_RISE_M = 1.0            -- ...when the ground under it rises no more than this over its corners
+local FAR_LIFT_M = 0.1            -- ...and lifted this much more: the ground is looked up only at its patches' corners
 
 local slots = {}                  -- [slot] = { key, used, look, w, l }: the shape each slot holds (a symbol: no look), the
                                   -- frame it was last drawn from
@@ -115,7 +120,8 @@ local function groundAt(x, y, refZ)
 end
 
 --- Lay a shape's corners: a grid of patches, each corner at the ground's height (`look`: looked up now, else as last
---- looked up), and whether that ground is one plane under it (g.flat: one quad draws it the same).
+--- looked up); whether that ground is one plane under it (g.flat: one quad draws it the same); else how far it rises
+--- over its four outer corners (g.rise), and those four lifted that much (g.far*: one quad over it, for far off).
 local function layCorners(s, g, look)
     local na, nb, dz, corners = g.na, g.nb, g.dz, g.corners
     local h = math.rad(s.heading or 0.0)
@@ -131,24 +137,37 @@ local function layCorners(s, g, look)
             corners[n] = vector3(cx, cy, refZ + (dz[n] or 0.0) + LIFT_M)
         end
     end
-    -- One plane: the outer four corners nearly on one, and every other corner where they put it
+    -- Every corner against where the outer four put it. One plane: each within FLAT_M of that, and the quad's two
+    -- triangles (split corner to corner) within half of it at its middle.
     local last = nb * (na + 1)
     local d00, d10, d01, d11 = dz[0] or 0.0, dz[na] or 0.0, dz[last] or 0.0, dz[last + na] or 0.0
-    local flat = math.abs(d00 + d11 - d10 - d01) <= FLAT_M * 2
+    local twist = math.abs(d00 + d11 - d10 - d01) * 0.25
+    local off, rise = 0.0, 0.0
     for j = 0, nb do
-        if not flat then break end
         local v = j / nb
         for i = 0, na do
             local u = i / na
-            local want = (1 - u) * (1 - v) * d00 + u * (1 - v) * d10 + (1 - u) * v * d01 + u * v * d11
-            if math.abs((dz[j * (na + 1) + i] or 0.0) - want) > FLAT_M then flat = false break end
+            local d = (dz[j * (na + 1) + i] or 0.0)
+                - ((1 - u) * (1 - v) * d00 + u * (1 - v) * d10 + (1 - u) * v * d01 + u * v * d11)
+            if math.abs(d) > off then off = math.abs(d) end
+            if d > rise then rise = d end
         end
     end
-    g.flat = flat
+    g.flat = off <= FLAT_M and twist <= FLAT_M * 0.5
+    g.rise = rise + twist
+    if not g.flat then
+        local up = g.rise + FAR_LIFT_M
+        local c00, c10, c01, c11 = corners[0], corners[na], corners[last], corners[last + na]
+        g.farTl = vector3(c00.x, c00.y, c00.z + up)
+        g.farTr = vector3(c10.x, c10.y, c10.z + up)
+        g.farBl = vector3(c01.x, c01.y, c01.z + up)
+        g.farBr = vector3(c11.x, c11.y, c11.z + up)
+    end
 end
 
---- A circle or a square on the ground for one frame. `tint`: { r, g, b } it wears instead of white.
-local function drawZone(s, lit, alpha, tint)
+--- A circle or a square on the ground for one frame. `tint`: { r, g, b } it wears instead of white. `far`: past
+--- FAR_QUAD_M, where uneven ground under it is not worth its patches.
+local function drawZone(s, lit, alpha, tint, far)
     if not page:ensure() or not page:up() then return end
     keysOf(s)
     local k = slotFor(s._slotKey, s.look, s._pw, s._pl) or likeSlot(s.look, s._pw, s._pl)
@@ -184,6 +203,10 @@ local function drawZone(s, lit, alpha, tint)
         local last = nb * (na + 1)
         WorldQuad.drawCorners(TXD, TEX, corners[0], corners[na], corners[last], corners[last + na],
             u0, v0, u0 + 0.5, v1, a8, cr, cg, cb)
+        return
+    end
+    if far and g.rise <= FAR_RISE_M then
+        WorldQuad.drawCorners(TXD, TEX, g.farTl, g.farTr, g.farBl, g.farBr, u0, v0, u0 + 0.5, v1, a8, cr, cg, cb)
         return
     end
     for j = 0, nb - 1 do
@@ -256,10 +279,15 @@ local keptAt = -1   -- the frame the browser was last kept for a spot off the sc
 
 --- A marker for one frame, after WorldView.frame() this frame: s = { look, x, y, z, heading, w, l, id?, icon? }; `lit`
 --- set off; `alpha` 0..1; `tint` { r, g, b } it wears instead of white (another builder on that spot: the world
---- builder's). Off the screen it is not drawn, and its browser is kept for when it is looked at again.
+--- builder's). Past DRAW_M from its nearest edge it is not drawn; off the screen neither, and its browser is kept for
+--- when it is looked at again.
 function DirectorSpotMarks.draw(s, lit, alpha, tint)
     local w, l = s.w or 4.0, s.l or 4.0
-    if not WorldView.sees(s.x, s.y, s.z, math.sqrt(w * w + l * l) * 0.5 + 1.0) then
+    local reach = math.sqrt(w * w + l * l) * 0.5
+    local seen, d2 = WorldView.sees(s.x, s.y, s.z, reach + 1.0)
+    local edge = math.sqrt(d2) - reach   -- its nearest edge, about
+    if edge > DRAW_M then return end
+    if not seen then
         if keptAt ~= WorldView.at then
             keptAt = WorldView.at
             page:used()
@@ -272,7 +300,7 @@ function DirectorSpotMarks.draw(s, lit, alpha, tint)
         return
     end
     if s.look == 'circle' or s.look == 'square' then
-        drawZone(s, lit, alpha or 1.0, tint)
+        drawZone(s, lit, alpha or 1.0, tint, edge > FAR_QUAD_M)
         if s.icon then drawSymbol(s, lit, alpha or 1.0, tint) end
     end
 end

@@ -103,6 +103,8 @@ WorldMarks.GROUND_TOP = STEM_M + DISC_M * 0.5
 WorldMarks.GROUND_DISC = STEM_M
 --- A floating mark (an NPC, a car, selected up close) stands this far over the top of the thing.
 WorldMarks.FLOAT_LIFT = 0.45
+--- A mark further than this from the camera is not drawn: a caller need not work one out (furnish_builder.lua).
+WorldMarks.FAR = FAR
 local OVER_GAP = 0.12         -- a mark stood over another: this much of a cell between them
 
 -- The words' lines, in shares of a cell (marks.html NAME, DETAIL, LINE, GAP): how many rows a mark's words need.
