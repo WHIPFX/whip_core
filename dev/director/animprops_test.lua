@@ -130,6 +130,17 @@ check('a loop timed on the page is not changed by its rounds', A.loopSpan('prop_
 -- (The submarine's turret seat is the Kosatka's own swivel seat, not a lounge chair.)
 check('the turret seat is the submarine\'s seat',
     DirectorAnimPropsData.auto_anim_scripted_submarine_ig28_submarine_turret_control_male.model == 'h4_int_lev_sub_chair_02')
+-- (Each is the model whose skeleton has the bones its own clip moves: on another, nothing opens.)
+check('the hatch, the container and the chests are the models their clips open',
+    DirectorAnimPropsData.h4_scope_hatch.model == 'h4_prop_h4_hatch_tower_01a'
+    and DirectorAnimPropsData.fm_container_open.model == 'm23_1_prop_m31_container_01a'
+    and DirectorAnimPropsData.hunt_chest_hatchet.model == 'ba_prop_battle_chest_closed'
+    and DirectorAnimPropsData.hunt_chest_revolver.model == 'xm_prop_x17_chest_closed')
+-- (A later DLC's copy of the yacht's armchair is not a tile of its own.)
+check('one yacht armchair', DirectorAnimPropsData.apa_mp_h_yacht_strip_chair_01_seat_strip_watch ~= nil
+    and DirectorAnimPropsData.h4_mp_h_yacht_strip_chair_01_seat_strip_watch == nil
+    and DirectorAnimPropsData.sf_mp_h_yacht_strip_chair_01_seat_strip_watch == nil
+    and DirectorAnimPropsData.sum_mp_h_yacht_strip_chair_01_seat_strip_watch == nil)
 -- (GTA starts every clip of the desk's scene from the desk itself, its man where its clip's own start says: 0.92 m
 -- right and 1.05 m in front of it. Its camera starts 2.8 m off, so its own scene goes there.)
 do
@@ -338,8 +349,10 @@ check('the picked one plays; anything else plays its own',
     A.beatOf('auto_anim_amb_office_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base') == 'auto_anim_amb_office_laptops_male_var_a_base'
     and A.beatOf('auto_anim_amb_office_boss_male', 'hei_cash_trolley') == 'auto_anim_amb_office_boss_male'
     and A.beatOf('auto_anim_amb_office_boss_male', '') == 'auto_anim_amb_office_boss_male'
-    and A.beatOf('hunt_chest_hatchet', 'hunt_chest_revolver') == 'hunt_chest_revolver'
-    and A.beatOf('hunt_chest_revolver', 'hunt_chest_hatchet') == 'hunt_chest_revolver'
+    and A.beatOf('money_grab_case', 'money_grab_duffel') == 'money_grab_duffel'
+    and A.beatOf('money_grab_duffel', 'money_grab_case') == 'money_grab_duffel'
+    -- (Each treasure hunt has its own chest, the one its clip opens: two props, not two Animations of one.)
+    and A.beatOf('hunt_chest_hatchet', 'hunt_chest_revolver') == 'hunt_chest_hatchet'
     and A.beatOf('prop_bench_10_seat_bench', 'PROP_HUMAN_SEAT_BENCH_FOOD') == 'prop_bench_10_seat_bench')
 for id, e in pairs(DirectorAnimPropsData) do
     if e.of then

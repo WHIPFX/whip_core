@@ -462,7 +462,7 @@ DirectorAnimPropsData = {
     h4_scope_hatch = {
         label = 'Hatch',
         group = 'Cayo Perico heist',
-        model = 'h4_prop_h4_hatch_01a',
+        model = 'h4_prop_h4_hatch_tower_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig19_scope_hatch@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1731,7 +1731,7 @@ DirectorAnimPropsData = {
     fm_container_open = {
         label = 'Shipping container 1',
         group = 'Missions',
-        model = 'm23_2_prop_m32_container_01a',
+        model = 'm23_1_prop_m31_container_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@freemode@ig1_open_container@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0003, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1767,11 +1767,10 @@ DirectorAnimPropsData = {
         },
     },
     hunt_chest_hatchet = {
-        label = 'Treasure chest',
+        label = 'Treasure chest 1',
         group = 'Missions',
-        model = 'prop_ld_gold_chest',
+        model = 'ba_prop_battle_chest_closed',
         use = 'interact',
-        choice = 'Open it, take the hatchet',
         -- GTA's scene (anim@treasurehunt@hatchet@action), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0465, y = -0.7786, z = 1.0117, h = 0.00 },
@@ -1787,12 +1786,10 @@ DirectorAnimPropsData = {
         },
     },
     hunt_chest_revolver = {
-        label = 'Treasure chest',
+        label = 'Treasure chest 2',
         group = 'Missions',
-        model = 'prop_ld_gold_chest',
+        model = 'xm_prop_x17_chest_closed',
         use = 'interact',
-        of = 'hunt_chest_hatchet',   -- (one of that tile's Animations on its page)
-        choice = 'Open it, take the revolver',
         -- GTA's scene (anim@treasurehunt@doubleaction@action), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
         stand = { x = -0.0422, y = -1.3571, z = 1.0000, h = 0.00 },
@@ -3602,39 +3599,6 @@ DirectorAnimPropsData = {
         label = 'Yacht armchair',
         group = 'Seats',
         model = 'apa_mp_h_yacht_strip_chair_01',
-        use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
-        sit = true,
-        stand = { x = 0.0018, y = -0.1539, z = 0.5000, h = -180.00 },
-        length = 30.000,
-    },
-    h4_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (Cayo Perico)',
-        group = 'Seats',
-        model = 'h4_mp_h_yacht_strip_chair_01',
-        use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
-        sit = true,
-        stand = { x = 0.0018, y = -0.1539, z = 0.5000, h = -180.00 },
-        length = 30.000,
-    },
-    sum_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (Summer)',
-        group = 'Seats',
-        model = 'sum_mp_h_yacht_strip_chair_01',
-        use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
-        sit = true,
-        stand = { x = 0.0018, y = -0.1539, z = 0.5000, h = -180.00 },
-        length = 30.000,
-    },
-    sf_mp_h_yacht_strip_chair_01_seat_strip_watch = {
-        label = 'Yacht armchair (The Contract)',
-        group = 'Seats',
-        model = 'sf_mp_h_yacht_strip_chair_01',
         use = 'ambient',
         -- GTA's own use of it, from the game's mark on its model (the seat).
         scenario = 'PROP_HUMAN_SEAT_STRIP_WATCH',
