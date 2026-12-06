@@ -856,7 +856,8 @@ html[data-input="pad"] #furnisher.fz-director #fz-stepchip { display: inline-fle
 .fz-found:empty { display: none; }
 
 /* The groups: the creator's cards, small, in one row (flex, not a grid: the creator's rule, below), the one open blue
-   with a white ring. */
+   with a white ring. When they all fit, they share the row's whole width; when they don't, each keeps 66px and the row
+   slides. */
 .fz-clusters {
     display: flex;
     flex: 0 0 auto;
@@ -866,7 +867,7 @@ html[data-input="pad"] #furnisher.fz-director #fz-stepchip { display: inline-fle
 
 .fz-cluster {
     position: relative;
-    flex: 0 0 66px;
+    flex: 1 0 66px;
     min-width: 0;
     box-sizing: border-box;
     height: 68px;
