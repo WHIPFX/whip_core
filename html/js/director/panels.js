@@ -15,9 +15,9 @@ import { plural, dateTime, clock, money } from '../wp/format.js';
 import { GLYPHS } from '../furnisher-data.js';
 import { uiIcon, ICON_PATH } from '../ui-icons.js';
 import { getItemDefs } from '../core/item-defs.js';
-import { groupCards } from './search.js';
+import { groupCards, CATEGORY_TITLE } from './search.js';
 import { findNode, findWorld, usesOfWorld, usesOfVar, problemCards, variantList } from './doc.js';
-import { pinLabel, pinsOf, couldNot } from './canvas.js';
+import { pinLabel, pinsOf, couldNot, stepsOf, wiredCards } from './canvas.js';
 import { holds, whenKeys } from './when.js';
 import { thingIs } from './things-data.js';
 import { GROUP, groupName, groupOfThing, expandThings } from './refs.js';
@@ -44,6 +44,9 @@ export const ICON = {
     plus: svg(ICON_PATH.plus, 2.4),
     search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
     bin: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>', 2),
+    copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', 2),
+    play: svg('<path d="M8 5l11 7-11 7z"/>', 2),
+    eye: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2),
     open: svg(ICON_PATH.forward, 2.4),
     box: svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>', 1.8),
     stage: svg('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', 2),
@@ -96,13 +99,13 @@ function textField(t, k, value, o = {}) {
     return `<div class="dr-row">${label(o.label || k, o.hint)}${box}${noteHtml(o)}</div>`;
 }
 
-/** A number box. `unit`: said after the box ("s", "kg"). */
+/** A number box. `unit`: said after the box ("s", "kg"). On a card's page it sits right of its label (.num). */
 function numberField(t, k, value, o = {}) {
     const v = typeof value === 'number' ? String(value) : '';
     const box = `<input class="dr-field" type="number" value="${e(v)}"`
         + ` data-t="${e(t)}" data-k="${e(k)}" data-f="number"${o.min !== undefined ? ` min="${o.min}"` : ''}`
         + `${o.max !== undefined ? ` max="${o.max}"` : ''} placeholder="${e(o.placeholder || '')}">`;
-    return `<div class="dr-row">${label(o.label || k, o.hint)}${o.unit ? `<div class="dr-num">${box}<em>${e(o.unit)}</em></div>` : box}${noteHtml(o)}</div>`;
+    return `<div class="dr-row num">${label(o.label || k, o.hint)}${o.unit ? `<div class="dr-num">${box}<em>${e(o.unit)}</em></div>` : box}${noteHtml(o)}</div>`;
 }
 
 /** A length of time, saved in seconds: a box a unit, its number and its letter ("8h", "42m", "5s"), typed, or picked
@@ -388,7 +391,7 @@ export function lootContainer(ed, node) {
  *  hold; the picked slot's list under them; or one roll of them all. */
 function lootEditor(ed, node) {
     const lc = lootContainer(ed, node);
-    if (!lc) return groupHead('What it holds') + '<div class="dr-hint">Pick its container first: its slots are laid out here.</div>';
+    if (!lc) return '<div class="dr-hint">Pick its container first: its slots are laid out here.</div>';
     const { c, slots } = lc;
     const id = e(node.id);
     const sim = ed.lootSim && ed.lootSim.node === node.id ? ed.lootSim.items : null;
@@ -420,8 +423,7 @@ function lootEditor(ed, node) {
         }
         grid += `<button class="${cls}" data-act="loot-slot" data-id="${id}" data-slot="${s}" title="Slot ${s}"${sim ? ' disabled' : ''}>${inner}</button>`;
     }
-    let html = groupHead('What it holds')
-        + '<div class="inv-col-right dr-loot-inv"><div class="inv-panel inv-container-panel">'
+    let html = '<div class="inv-col-right dr-loot-inv"><div class="inv-panel inv-container-panel">'
         + `<div class="inv-panel-header"><div class="inv-panel-title"><div>${e(c.label || c.id)}`
         + `<div class="inv-panel-subtitle">${slots} slots · holds ${e(String(Number(c.def.maxWeight) || 100))} kg</div></div></div></div>`
         + `<div class="inv-slots-grid">${grid}</div></div></div>`
@@ -453,33 +455,36 @@ function lootEditor(ed, node) {
         html += (used < 100 ? `<button class="dr-add" data-act="loot-add" data-id="${id}" data-slot="${sel}">${ICON.plus}Add an item to slot ${sel}</button>` : '')
             + `<div class="dr-hint">${used >= 100 ? 'Never empty: its chances make 100%.' : `Empty ${100 - Math.min(100, used)}% of the time.`}</div>`;
     }
-    return html + `<div class="dr-btns"><button class="dr-btn" data-act="loot-sim" data-id="${id}">Simulate randomness</button></div>`;
+    // (Simulate is the toolbar's: cardAction.)
+    return html;
 }
 
-/** What a card shows of itself under its fields (its def's ui.page: server/director/nodes.lua): Play skill check,
- *  Simulate, a preview, its slots. */
+/** What a card shows of itself under its fields (its def's ui.page: server/director/nodes.lua), as a part of its page
+ *  (cardFolds): a preview, its slots, a phone game's line, several doors' buttons. */
 function cardTry(ed, node) {
     const def = ed.cards.get(node.type);
-    const page = def && def.ui && PAGES[def.ui.page];
-    return page ? page(ed, node, node.props || {}, e(node.id)) : '';
+    const name = def && def.ui && def.ui.page;
+    const page = name && PAGES[name];
+    const body = page ? page(ed, node, node.props || {}, e(node.id)) : '';
+    // (Its own group, open until folded: what it looks like, what it holds.)
+    return body ? [{ title: PAGE_TITLES[name] || null, body, sum: PAGE_SUMS[name] ? PAGE_SUMS[name](ed, node) : '', open: true }] : [];
 }
 
-// ---- a card's own part of its page, by the name its ui.page gives ----
+/** Another resource's skill game (the phone's) plays where it lives, on the player's phone: Test runs it there. */
+const phoneGame = (p) => typeof p.game === 'string' && p.game !== '' && p.game !== 'ring';
+/** Lock / Unlock Door's doors, placed. */
+const cardDoors = (ed, p) => worldsOf({ props: p }, 'door').map((id) => findWorld(ed.doc, id)).filter(Boolean);
 
+// ---- a card's own part of its page, by the name its ui.page gives (its button is the toolbar's: cardAction) ----
+
+const PAGE_TITLES = { objectivePreview: 'How it looks', loot: 'What it holds' };
+const PAGE_SUMS = {
+    objectivePreview: () => 'The objective on screen',
+    loot: (ed, node) => { const lc = lootContainer(ed, node); return lc ? `${lc.c.label || lc.c.id} · ${plural(lc.slots, 'slot')}` : 'No container yet'; },
+};
 const PAGES = {
     loot: (ed, node) => lootEditor(ed, node),
-    skillTry: (ed, node, p, id) => {
-        // Another resource's game (the phone's) plays where it lives, on the player's phone: Test runs it there.
-        // (Just the button: no Try it heading or explaining.)
-        if (typeof p.game === 'string' && p.game && p.game !== 'ring') {
-            return '<div class="dr-hint">Plays on the phone: run a Test to try it.</div>';
-        }
-        return '<div class="dr-try">'
-            + `<button class="dr-btn primary" data-act="try-skill" data-id="${id}">Play skill check</button>`
-            + `<span class="dr-try-out" data-try-out="${id}"></span></div>`;
-    },
-    progressTry: (ed, node, p, id) => '<div class="dr-try">'
-        + `<button class="dr-btn primary" data-act="try-progress" data-id="${id}">Simulate</button></div>`,
+    skillTry: (ed, node, p) => (phoneGame(p) ? '<div class="dr-hint">Plays on the phone: run a Test to try it.</div>' : ''),
     objectivePreview: (ed, node, p, id) => {
         const all = glyphTable();
         const icon = typeof p.icon === 'string' && all[p.icon] ? p.icon : 'objective';
@@ -490,20 +495,19 @@ const PAGES = {
         const row = own
             ? `<span class="ob-name" data-preview="node:${id}|sub" data-empty="">${e(sub)}</span>`
             : `<span class="ob-name">${e(sub)}</span>`;
-        return groupHead('How it looks') + '<div class="dr-preview dr-preview-ob">'
+        return '<div class="dr-preview dr-preview-ob">'
             + `<div class="sh-capsule ob-card visible${!own && !sub ? ' no-row' : ''}"><div class="sh-stat dt-disc"><div class="sh-disc"><div class="sh-fill"></div></div>`
             + `<div class="sh-icon">${all[icon] || ''}</div></div>`
             + `<div class="dt-body"><div class="dt-title" data-preview="node:${id}|text" data-empty="What to do next">${e(text)}</div>`
             + `<div class="dt-row">${row}<span class="ob-clock"></span></div></div></div></div>`;
     },
     doorLook: (ed, node, p) => {
-        // Its doors, looked at: in the world builder, the camera to one; from here, the builder opened on it.
-        const doors = worldsOf({ props: p }, 'door').map((id) => findWorld(ed.doc, id)).filter(Boolean);
-        if (!doors.length) return '';
-        const say = (d) => (doors.length > 1 ? `${ed.inBuilder ? 'Look at' : 'Show'} ${d.label || d.id}`
-            : ed.inBuilder ? 'Look at the door' : 'Show the door in the world');
-        return '<div class="dr-btns">' + doors.map((d) => `<button class="dr-btn" data-act="look-world" data-id="${e(d.id)}">${e(say(d))}</button>`).join('')
-            + '</div>';
+        // Its doors, looked at: in the world builder, the camera to one; from here, the builder opened on it. (One door:
+        // the toolbar's button.)
+        const doors = cardDoors(ed, p);
+        if (doors.length < 2) return '';
+        return '<div class="dr-btns">' + doors.map((d) => `<button class="dr-btn" data-act="look-world" data-id="${e(d.id)}">`
+            + `${ed.inBuilder ? 'Look at' : 'Show'} ${e(d.label || d.id)}</button>`).join('') + '</div>';
     },
 };
 
@@ -641,19 +645,37 @@ export function writeValue(ed, t, k, v) {
  *  and the world builder's Blueprint window's (renderCards). */
 export function renderCards(ed) { return cardsTab(ed); }
 
+/** How many a column tab holds, said on it (app.js drawColumn): the cards to add, the things placed, the variables. */
+export function tabCount(ed, tab) {
+    if (!ed.doc) return '';
+    if (tab === 'cards') return String(ed.cards.size);
+    if (tab === 'world') return String(ed.doc.world.length);
+    if (tab === 'vars') return String(ed.doc.vars.length);
+    return '';
+}
+
+/** THE CARD LIST: a search, then the cards by group, each group folding to its name and how many (the first open until
+ *  folded, remembered on this PC; a search opens every group it finds cards in, and says how many). A row adds its card
+ *  (a press, or dragged onto the grid: app.js); the one under the pointer says what it does in the strip at the foot. */
 function cardsTab(ed) {
-    const groups = groupCards(ed.cards, ed.paletteQuery);
-    const all = groupCards(ed.cards, '');
-    const kind = (g) => e(g.tint || g.cat);
-    const rows = groups.map((g) => `<div class="dr-cat line kind-${kind(g)}" data-cat="${e(g.cat)}">${e(g.title)}</div>`
-        + g.cards.map((def) => `<div class="dr-pal-row line${def.locked ? ' locked' : ''}" data-type="${e(def.type)}"><b>${e(def.title)}</b></div>`).join('')).join('');
-    const total = all.reduce((n, g) => n + g.cards.length, 0);
+    const q = String(ed.paletteQuery || '').trim();
+    const groups = groupCards(ed.cards, q);
+    const total = ed.cards.size;
+    const found = groups.reduce((n, g) => n + g.cards.length, 0);
+    const rows = groups.map((g, i) => {
+        const id = q ? '' : 'pal:' + g.cat;
+        const saved = folds(ed)[id];
+        const open = q !== '' || (saved === undefined ? i === 0 : saved === true);
+        const body = g.cards.map((def) => `<div class="dr-pal-row line${def.locked ? ' locked' : ''}" data-type="${e(def.type)}">`
+            + `<b>${e(def.title)}</b><span class="dr-pal-add" aria-hidden="true">${ICON.plus}Add</span></div>`).join('');
+        return foldSection(id, g.title, String(g.cards.length), body, open, { cls: `dr-pal-fold kind-${e(g.tint || g.cat)}` });
+    }).join('');
     return '<div class="dr-pal-top">'
         + `<div class="dr-search-box">${ICON.search}<input class="dr-field dr-pal-search" type="text" placeholder="Search ${total} cards" value="${e(ed.paletteQuery || '')}" spellcheck="false" aria-label="Search cards"></div>`
-        + '<div class="dr-chips">' + groups.map((g) => `<button class="dr-chip kind-${kind(g)}" data-act="pal-jump" data-cat="${e(g.cat)}">${e(g.title)} <em>${g.cards.length}</em></button>`).join('') + '</div>'
+        + (q ? `<div class="dr-pick-count">${plural(found, 'card')}, by name and by what ${found === 1 ? 'it does' : 'they do'}</div>` : '')
         + '</div>'
         + `<div class="dr-pal-list">${rows || '<div class="dr-none">No card matches</div>'}</div>`
-        + '<div class="dr-pal-strip"><b></b><p></p></div>';
+        + '<div class="dr-pal-strip"><b>Add a card</b><p>Point at one to see what it does. Click it to put it in the middle of the grid, or drag it where it goes.</p></div>';
 }
 
 /** The scenario's placed things for a picker: each its picture (an NPC's ped, a lore character's own, a car) and a line
@@ -700,7 +722,8 @@ function propField(ed, node, f) {
     const hear = f.ui === 'hearLink'
         ? `<div class="dr-btns dr-btns-tight"><button class="dr-btn" data-act="lore-hear" data-id="${e(node.id)}">Play it at you</button></div>`
         : '';
-    return (f.hint ? html + `<div class="dr-hint dr-field-hint">${e(f.hint)}</div>` : html) + hear;
+    // (A hint: the page's Hints switch hides it.)
+    return (f.hint ? html + `<div class="dr-line">${e(f.hint)}</div>` : html) + hear;
 }
 
 // ---- a card's numbered sets (its `repeats`: a Dialog Line's answers, NPC /me's alternatives: server/director/nodes.lua) ----
@@ -775,10 +798,10 @@ function fieldHtml(ed, node, f, t, v, lab) {
                 return sliderField(t, f.key, typeof v === 'number' ? v : undefined, { label: lab, min: f.min, max: f.max,
                     step: f.step || 1, unit: f.unit || '', fallback: typeof f.default === 'number' ? f.default : f.min });
             }
-            // A duration's unit is seconds; said once, so not again when its label says it already.
+            // A duration's unit is seconds; said once after its box, so not when its label says it already.
             const unit = f.unit || (f.kind === 'duration' ? 'seconds' : '');
             const said = unit && String(f.label || '').toLowerCase().includes(unit.toLowerCase());
-            return numberField(t, f.key, v, { label: lab, min: f.min, max: f.max, hint: said ? '' : unit, placeholder: dflt });
+            return numberField(t, f.key, v, { label: lab, min: f.min, max: f.max, unit: said ? '' : unit, placeholder: dflt });
         }
         case 'bool':
             return switchField(t, f.key, v, { label: lab, fallback: f.default === true });
@@ -1069,28 +1092,38 @@ function entriesField(ed, node, f, v, lab) {
     return html;
 }
 
-/** A card's fields in its order, a head wherever its `group` changes: each only while its `when` holds (when.js), and
- *  of a numbered set (its `repeats`: a Dialog Line's answers) the ones written and an Add button for the next. */
+/** A card's fields in its order, as parts ({ title, body, sum, open }, cardFolds): those before its first `group`, then
+ *  one part wherever its `group` changes. Each field only while its `when` holds (when.js), and of a numbered set (its
+ *  `repeats`: a Dialog Line's answers) the ones written and an Add button for the next. A group opens by itself while
+ *  something in it is set or needed. */
 function cardFields(ed, node, def) {
-    let html = '', inGroup = null;
+    const parts = [{ title: null, body: '', says: [], open: false }];
+    let part = parts[0];
+    const shown = (f) => {
+        part.body += propField(ed, node, f);
+        const say = fieldSay(ed, node, f);
+        if (say) part.says.push(say);
+        const v = node.props[f.key];
+        if (f.required || (v !== undefined && v !== null && v !== '' && v !== f.default)) part.open = true;
+    };
     for (const f of def.props || []) {
-        if (f.group && f.group !== inGroup) {
-            inGroup = f.group;
-            html += groupHead(f.group);
+        if (f.group && f.group !== part.title) {
+            part = { title: f.group, body: '', says: [], open: false };
+            parts.push(part);
         }
         const rp = repeatOf(def, f.key);
         if (rp) {
             const upTo = repeatShown(ed, node, def, rp.r);
-            if (rp.n <= upTo && holds(f.when, node.props, def.props)) html += propField(ed, node, f);
+            if (rp.n <= upTo && holds(f.when, node.props, def.props)) shown(f);
             // (Its Add after the set's very last field, shown or not: with `filled`, once the last set shown is.)
             const lastKey = rp.rep.keys[rp.rep.keys.length - 1].replace('%d', rp.rep.to);
             if (f.key === lastKey && upTo < rp.rep.to && (!rp.rep.filled || setFilled(node, rp.rep, upTo))) {
-                html += `<button class="dr-add" data-act="repeat-add" data-id="${e(node.id)}" data-r="${rp.r}">${ICON.plus}${e(rp.rep.add)}</button>`;
+                part.body += `<button class="dr-add" data-act="repeat-add" data-id="${e(node.id)}" data-r="${rp.r}">${ICON.plus}${e(rp.rep.add)}</button>`;
             }
             continue;
         }
         if (!holds(f.when, node.props, def.props)) continue;
-        html += propField(ed, node, f);
+        shown(f);
     }
     // A card a Haggle agrees the price of (its def.haggle; the Haggle names it in its card field): said, so its own
     // amount is not taken for the last word.
@@ -1100,10 +1133,50 @@ function cardFields(ed, node, def) {
     }) : [];
     if (haggles.length) {
         const by = (ed.cards.get(haggles[0].type) || {}).title || 'Haggle';
-        html += `<div class="dr-hint">What it pays, charges or gives is the price agreed in ${haggles.length === 1 ? 'a ' + by : plural(haggles.length, by)}`
+        parts[0].body += `<div class="dr-hint">What it pays, charges or gives is the price agreed in ${haggles.length === 1 ? 'a ' + by : plural(haggles.length, by)}`
             + ' once the scenario agrees one; until then, its own.</div>';
     }
-    return html;
+    for (const p of parts) p.sum = p.says.slice(0, 3).join(' · ');
+    return parts;
+}
+
+/** What a field is set to, in a few words, for its group's folded line: "Only once: off", "Team of 4", "Vault door".
+ *  '' when there is nothing to say. */
+function fieldSay(ed, node, f) {
+    const v = node.props[f.key];
+    const set = v !== undefined && v !== null && v !== '';
+    const val = set ? v : f.default;
+    const name = f.label || f.key;
+    switch (f.kind) {
+        case 'bool': return `${name}: ${val === true ? 'on' : 'off'}`;
+        case 'number':
+        case 'duration': {
+            if (typeof val !== 'number') return '';
+            const unit = f.unit || (f.kind === 'duration' ? 's' : '');
+            return `${name}: ${val}${unit ? (unit.length > 2 ? ' ' : '') + unit : ''}`;
+        }
+        case 'select':
+        case 'players': {
+            const labels = f.optionLabels && typeof f.optionLabels === 'object' ? f.optionLabels : {};
+            return val === undefined || val === null || val === '' ? '' : String(labels[val] || val);
+        }
+        case 'text': {
+            const s = typeof v === 'string' ? v.trim() : '';
+            return s ? (s.length > 28 ? s.slice(0, 27) + '…' : s) : '';
+        }
+        case 'world': { const w = set && findWorld(ed.doc, v); return w ? (w.label || w.id) : ''; }
+        case 'worlds': {
+            const list = worldsOf(node, f.key);
+            if (!list.length) return '';
+            const first = findWorld(ed.doc, list[0]);
+            const one = groupName(list[0]) ? 'Group: ' + groupName(list[0]) : first ? first.label || first.id : list[0];
+            return list.length === 1 ? one : `${one} and ${list.length - 1} more`;
+        }
+        case 'item':
+        case 'runItem': return set ? itemLabel(v) : '';
+        case 'var': { const x = set && ed.doc.vars.find((y) => y.id === v); return x ? x.label || x.id : ''; }
+        default: return '';
+    }
 }
 
 /** A card as a choice in a list: its title and what it is set to now (a Pay's amount, a Give Item's how many). */
@@ -1118,18 +1191,158 @@ function cardChoice(ed, n) {
     return (def ? def.title : n.type) + (what ? ` · ${what}` : '');
 }
 
-/** The selected card's page (over the tab it was picked from); Esc or the way back unselects it. */
-function cardTab(ed) {
-    const ids = [...ed.selected];
-    const back = backRow(ed, 'page-back');
-    if (ids.length === 0) return back;
-    if (ids.length > 1) {
-        return back + `<div class="dr-title2">${ids.length} cards selected</div>`
-            + '<div class="dr-btns"><button class="dr-btn" data-act="dup-sel">Duplicate</button>'
-            + '<button class="dr-btn danger" data-act="del-sel">Delete</button></div>';
+// ---- A CARD'S PAGE: the full editor's panel on the right (app.js drawSide), the world builder's Card panel ----
+// Its head painted in the card's Board colour (its group and id, its name, its step on the Board), Hints and close in
+// its top row; its wiring straight under it, folded to a line; ONE toolbar (the card's own button first, Duplicate and
+// Delete a pair at its end); then its words, what Check found, and its fields, each group folding to a line.
+
+/** A card's colour class, as its Board card wears it (canvas.js cardHtml). */
+const kindOf = (def) => 'kind-' + (def ? (def.tint || def.category) : 'unknown');
+/** A card's group, as the card list names it. */
+const groupWord = (def) => CATEGORY_TITLE[def.category] || def.categoryTitle || def.category || 'Card';
+/** A card's step on the Board ('07'), '' for one no wire reaches. */
+const stepText = (steps, id) => (steps.has(id) ? String(steps.get(id)).padStart(2, '0') : '');
+
+/** The Hints switch: every page's hints shown or hidden, on this PC (app.js 'hints'). */
+function hintsButton(ed) {
+    const off = hintsHidden(ed);
+    return `<button class="dr-hints-btn" type="button" role="switch" data-act="hints" aria-checked="${!off}">`
+        + `Hints<span class="dr-switch${off ? '' : ' on'}"></span></button>`;
+}
+
+/** One card's coloured head: its group and id, then (`top`: the page's first) Hints and the close button in its top
+ *  row, in its ink; under them its name, its step at the end. No close in the world builder: its panel has its own. */
+function cardHeadOne(ed, n, def, steps, top, hints) {
+    const close = top && !ed.inBuilder
+        ? `<button class="dr-card-x" data-act="page-back" aria-label="Close" title="Close (Esc)">${ICON.close}</button>` : '';
+    const step = stepText(steps, n.id);
+    return `<div class="dr-card-top ${kindOf(def)}"><div class="dr-card-top-row">`
+        + `<span class="dr-card-kind">${e(def ? groupWord(def) : 'Not on this server')} · ${e(n.id)}</span>`
+        + (hints ? hintsButton(ed) : '') + close + '</div>'
+        + `<div class="dr-card-name"><b>${e(def ? def.title : n.type)}</b>${step ? `<span class="dr-card-step">${step}</span>` : ''}</div></div>`;
+}
+
+/** The head over the picked card's page: its own, or the first two of several and how many more. app.js drawSide puts
+ *  it in the panel's head, where it stays as the page scrolls; the world builder's panel has it at the page's top. */
+export function cardHead(ed) {
+    const nodes = [...ed.selected].map((id) => findNode(ed.doc, id)).filter(Boolean);
+    if (!nodes.length) return '';
+    const steps = stepsOf(ed.doc);
+    const one = nodes.length === 1;
+    return nodes.slice(0, 2).map((n, i) => {
+        const def = ed.cards.get(n.type);
+        return cardHeadOne(ed, n, def, steps, i === 0, one && !!def);
+    }).join('') + (nodes.length > 2 ? `<div class="dr-card-more">and ${plural(nodes.length - 2, 'more card')}</div>` : '');
+}
+
+/** A card the wiring names: a button that goes to it (app.js goto-node), its step in its group's colour. */
+function wireChip(ed, n, steps) {
+    const def = ed.cards.get(n.type);
+    return `<button class="dr-wiring-chip ${kindOf(def)}" data-act="goto-node" data-id="${e(n.id)}">`
+        + `<span>${stepText(steps, n.id)}</span>${e(def ? def.title : n.type)}</button>`;
+}
+
+/** THE WIRING, under the head: what leads into the card and where each of its outcomes goes (through any Reroute dots:
+ *  canvas.js wiredCards), folded to one line, remembered on this PC for every card. An outcome that means it did not
+ *  happen is red, as the Board paints it; one with nothing after it amber. */
+function wiringFold(ed, node, def, steps) {
+    const from = wiredCards(ed.doc, node.id, 'in');
+    const hasIn = !def || (def.inputs || []).length > 0;
+    const outs = pinsOf(ed.doc, node, def).outputs.map((p) => ({ p, to: wiredCards(ed.doc, node.id, 'out', p.pin) }));
+    const named = (n) => { const s = stepText(steps, n.id), d = ed.cards.get(n.type); return (s ? s + ' ' : '') + (d ? d.title : n.type); };
+    const wired = outs.filter((o) => o.to.length).length;
+    const sum = (from.length ? 'From ' + from.map(named).join(', ') : hasIn ? 'Nothing leads to it' : 'It starts by itself')
+        + ' · ' + (outs.length ? `${wired} of ${plural(outs.length, 'outcome')} wired` : 'no outcomes');
+    const none = (text, warn) => `<span class="dr-wiring-none${warn ? ' warn' : ''}">${e(text)}</span>`;
+    const row = (key, cls, to) => `<div class="dr-wiring-row"><span class="dr-wiring-k${cls}">${e(key)}</span><span class="dr-wiring-to">${to}</span></div>`;
+    const body = row('From', ' in', from.length ? from.map((n) => wireChip(ed, n, steps)).join('')
+        : none(hasIn ? 'Nothing leads to it' : 'Nothing: it starts by itself', hasIn))
+        + outs.map((o) => row(o.p.label || 'Then', o.p.tone === 'bad' ? ' bad' : '',
+            o.to.length ? o.to.map((n) => wireChip(ed, n, steps)).join('') : none('Not wired', true))).join('');
+    return foldSection('card:wiring', 'Wiring', sum, body, folds(ed)['card:wiring'] === true, { cls: 'dr-wiring' });
+}
+
+/** A card's own button, first in its page's toolbar (its def's ui.page): Play skill check, Simulate, Show the door,
+ *  Simulate randomness. '' when it has none, or when its part sits under its fields (cardTry: a phone game's line,
+ *  several doors' buttons, a roll being shown). */
+function cardAction(ed, node) {
+    const def = ed.cards.get(node.type);
+    const page = def && def.ui && def.ui.page;
+    const p = node.props || {}, id = e(node.id);
+    if (page === 'skillTry') {
+        // (Its line says how the ring went: app.js try-skill.)
+        return phoneGame(p) ? '' : `<button class="dr-btn primary" data-act="try-skill" data-id="${id}">${ICON.play}Play skill check</button>`
+            + `<span class="dr-try-out" data-try-out="${id}"></span>`;
     }
-    const node = findNode(ed.doc, ids[0]);
-    if (!node) return back;
+    if (page === 'progressTry') return `<button class="dr-btn primary" data-act="try-progress" data-id="${id}">${ICON.play}Simulate</button>`;
+    if (page === 'doorLook') {
+        const doors = cardDoors(ed, p);
+        return doors.length === 1 ? `<button class="dr-btn primary" data-act="look-world" data-id="${e(doors[0].id)}">${ICON.eye}`
+            + `${ed.inBuilder ? 'Look at the door' : 'Show the door'}</button>` : '';
+    }
+    if (page === 'loot') {
+        const roll = ed.lootSim && ed.lootSim.node === node.id;
+        return lootContainer(ed, node) && !roll ? `<button class="dr-btn primary" data-act="loot-sim" data-id="${id}">${ICON.play}Simulate</button>` : '';
+    }
+    return '';
+}
+
+/** The page's ONE toolbar: the card's own button first (cardAction), Duplicate and Delete a pair at its end. The
+ *  scenario's start is not copied, nor, the last of it, deleted (it is where the scenario's settings are); a card kept
+ *  to a permission is not copied. */
+function cardTools(ed, node, def) {
+    const start = node.type === 'scenario.started';
+    const lastStart = start && ed.doc.nodes.filter((x) => x.type === node.type).length === 1;
+    const pair = (def && (def.locked || start) ? '' : `<button class="dr-btn" data-act="dup-sel">${ICON.copy}Duplicate</button>`)
+        + (lastStart ? '' : `<button class="dr-btn danger" data-act="del-sel">${ICON.bin}Delete</button>`);
+    const act = def ? cardAction(ed, node) : '';
+    if (!act && !pair) return '<div class="dr-tools dr-card-tools"><span class="dr-tools-say">The scenario\'s start: it is not copied or deleted</span></div>';
+    return `<div class="dr-tools dr-card-tools">${act}<span class="dr-tools-end">${pair}</span></div>`;
+}
+
+/** Several cards picked: their toolbar, and each by its step and name, a button to it alone. */
+function manyPage(ed, nodes) {
+    const steps = stepsOf(ed.doc);
+    const both = nodes.length === 2 ? 'both' : 'all ' + nodes.length;
+    return '<div class="dr-tools dr-card-tools"><span class="dr-tools-say">' + e(plural(nodes.length, 'card')) + ' picked</span>'
+        + `<span class="dr-tools-end"><button class="dr-btn" data-act="dup-sel">${ICON.copy}Duplicate ${both}</button>`
+        + `<button class="dr-btn danger" data-act="del-sel">${ICON.bin}Delete ${both}</button></span></div>`
+        + '<div class="dr-card-list">' + nodes.map((n) => {
+            const def = ed.cards.get(n.type);
+            return `<button class="dr-card-li ${kindOf(def)}" data-act="goto-node" data-id="${e(n.id)}"><i class="dr-dot"></i>`
+                + `<b>${e(def ? def.title : n.type)}</b><span>${stepText(steps, n.id)}</span></button>`;
+        }).join('') + '</div>'
+        + '<div class="dr-line">Drag one on the grid to move them all; pick one here to change its fields.</div>';
+}
+
+/** A description: two lines, then More (a button, so the pad reaches it), kept open for this session (app.js
+ *  desc-more). */
+function descHtml(ed, text) {
+    const long = text.length > 110;
+    return `<div class="dr-card-desc${long && !ed.descOpen ? ' clamp' : ''}">${e(text)}</div>`
+        + (long ? `<button class="dr-more" type="button" data-act="desc-more">${ed.descOpen ? 'Less' : 'More'}</button>` : '');
+}
+
+/** A card's groups as its page draws them: its fields with no group first, as they are; then each group, folding to
+ *  its head and a one-line summary, open while something in it is set or needed until folded (remembered on this PC
+ *  for every card's group of that name). */
+function cardFolds(ed, parts) {
+    return parts.filter((g) => g.body).map((g) => {
+        if (!g.title) return `<div class="dr-solo">${g.body}</div>`;
+        const id = 'card:' + g.title;
+        const saved = folds(ed)[id];
+        return foldSection(id, g.title, g.sum || '', g.body, saved === undefined ? g.open === true : saved === true);
+    }).join('');
+}
+
+/** The selected card's page (over the tab it was picked from); Esc or the way back unselects it. In the full editor its
+ *  head is the panel's own (cardHead), so the page under it is the rest. */
+function cardTab(ed) {
+    const nodes = [...ed.selected].map((id) => findNode(ed.doc, id)).filter(Boolean);
+    if (!nodes.length) return '';
+    const head = ed.sidePage ? '' : `<div class="dr-card-inhead">${cardHead(ed)}</div>`;
+    if (nodes.length > 1) return head + manyPage(ed, nodes);
+    const node = nodes[0];
     const def = ed.cards.get(node.type);
     const mine = ed.problemList.filter((p) => p.node === node.id);
     if (!def) {
@@ -1138,28 +1351,26 @@ function cardTab(ed) {
         const why = from
             ? `This card comes from <b>${e(from)}</b>, which is not running: start it, and the card is back. It is kept as it is.`
             : 'This card type is not on this server (a resource that adds it may be stopped). It is kept as it is.';
-        return back + `<div class="dr-title2">${e(node.type)}</div>`
-            + `<div class="dr-prob error">${why}</div>`
-            + '<div class="dr-btns"><button class="dr-btn danger" data-act="del-sel">Delete</button></div>';
+        return head + cardTools(ed, node, null) + `<div class="dr-prob error">${why}</div>`;
     }
     const other = def.owner && def.owner !== 'whip_core';
     // A card kept to a permission this builder has not got: to look at, not to change (the server holds
     // its fields to the revision they began from).
-    // Scenario Enabled's page is the scenario's settings (how a run starts, its limits, its name: doc.settings), and the
-    // last one of it stays (it is where they are).
-    const start = node.type === 'scenario.started';
-    const lastStart = start && ed.doc.nodes.filter((x) => x.type === node.type).length === 1;
-    const fields = start ? scenarioSettings(ed) : cardFields(ed, node, def);
-    return back + `<div class="dr-title2"><i class="dr-dot kind-${e(def.tint || def.category)}"></i>${e(def.title)}<span class="dr-idtag">${e(node.id)}</span></div>`
+    // Scenario Enabled's page is the scenario's settings (how a run starts, its limits, its name: doc.settings). A
+    // card's own part (how it looks, what it holds) comes straight after its fields with no group, before its groups.
+    let parts;
+    if (node.type === 'scenario.started') parts = scenarioSettings(ed);
+    else { parts = cardFields(ed, node, def); parts.splice(1, 0, ...cardTry(ed, node)); }
+    const fields = cardFolds(ed, parts);
+    return head + wiringFold(ed, node, def, stepsOf(ed.doc)) + cardTools(ed, node, def)
+        + `<div class="dr-card-page${hintsHidden(ed) ? ' hints-off' : ''}">`
+        + (def.desc ? descHtml(ed, def.desc) : '')
         + (other ? `<div class="dr-hint dr-owner">From <b>${e(def.owner)}</b>, another resource</div>` : '')
-        + (def.desc ? `<div class="dr-hint">${e(def.desc)}</div>` : '')
-        + (def.help ? `<div class="dr-hint dr-help">${e(def.help)}</div>` : '')
+        + (def.help ? `<div class="dr-line dr-help">${e(def.help)}</div>` : '')
         + (def.locked ? `<div class="dr-prob warn">It needs the permission <b>${e(def.permission || '?')}</b>: you can look at it, not change it.</div>` : '')
         + problemsHtml(mine, 'node:' + node.id)
         + (def.locked ? `<fieldset class="dr-lockset" disabled>${fields}</fieldset>` : fields)
-        + cardTry(ed, node)
-        + '<div class="dr-btns">' + (def.locked || start ? '' : '<button class="dr-btn" data-act="dup-sel">Duplicate</button>')
-        + (lastStart ? '' : '<button class="dr-btn danger" data-act="del-sel">Delete</button>') + '</div>';
+        + '</div>';
 }
 
 function coordsText(c) {
@@ -1230,17 +1441,17 @@ function worldInfo(ed, w) {
         + (!placed ? `<span class="dr-pill ${broken ? 'err' : 'warn'}">Not placed</span>`
             : (broken ? '<span class="dr-pill err">Needs work</span>' : '')) + '</div>';
     const hasPills = standing || !placed || broken;
-    return { placed, kindText, runOnly, mine, pills, hasPills };
+    return { placed, kindText, runOnly, mine, pills, hasPills, standing, broken };
 }
 
-/** A placed thing in the World list: a click opens its page. */
+/** A placed thing in the World list, one line: its picture, its name, what it is, and whether it is placed (amber, or
+ *  red with an error); a press opens its page. */
 function worldRow(ed, w) {
     const i = worldInfo(ed, w);
-    return '<div class="dr-item">'
-        + `<div class="dr-item-head" data-act="world-open" data-id="${e(w.id)}">`
-        + worldArt(w)
-        + `<div class="dr-item-main"><b>${e(w.label || w.id)}</b><span>${e(i.kindText)} · ${e(w.id)}</span></div>`
-        + i.pills + '</div></div>';
+    const state = !i.placed ? `<em class="${i.broken ? 'err' : 'warn'}">not placed</em>` : i.broken ? '<em class="err">needs work</em>' : '';
+    return `<button class="dr-wrow" type="button" data-act="world-open" data-id="${e(w.id)}">${worldArt(w)}`
+        + `<span class="dr-wrow-main"><b>${e(w.label || w.id)}</b><span>${e(i.kindText)}${i.standing ? ', always present' : ''}`
+        + `${state ? ' · ' + state : ''}</span></span></button>`;
 }
 
 // ============================================================
@@ -2548,13 +2759,21 @@ function groupsHtml(ed, w, groups, flat) {
         const id = `${w.kind}:${g.key}`;
         const saved = folds(ed)[id];
         const open = g.force === true || (saved === undefined ? n === 0 || g.open === true : saved === true);
-        // (Held open for an open item, `data-held`: folding it shuts that item too, app.js 'fold'.)
-        return `<section class="dr-fold${open ? ' open' : ''}"${g.force === true ? ' data-held="1"' : ''}>`
-            + `<div class="dr-fold-h"><button class="dr-fold-t" type="button" data-act="fold" data-fold="${e(id)}" aria-expanded="${open}">`
-            + `<svg class="dr-fold-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATH.forward}</svg>`
-            + `<b>${e(g.title)}</b><span class="dr-fold-sum">${e(g.sum || '')}</span></button>${g.lead || ''}</div>`
-            + `<div class="dr-fold-b">${g.body}</div></section>`;
+        return foldSection(id, g.title, g.sum || '', g.body, open, { held: g.force === true, lead: g.lead });
     }).join('');
+}
+
+/** One group that folds to its head and a one-line summary (app.js 'fold' opens and shuts it in place, remembering `id`
+ *  on this PC; an empty `id` is not remembered). `o.lead`: a switch of its own beside the head's button; `o.held`: held
+ *  open for an open item, so folding it shuts that item too; `o.cls`: a class of its own; `o.count`: how many it holds,
+ *  beside its name. */
+function foldSection(id, title, sum, body, open, o = {}) {
+    return `<section class="dr-fold${o.cls ? ' ' + o.cls : ''}${open ? ' open' : ''}"${o.held ? ' data-held="1"' : ''}>`
+        + `<div class="dr-fold-h"><button class="dr-fold-t" type="button" data-act="fold" data-fold="${e(id)}" aria-expanded="${open}">`
+        + `<svg class="dr-fold-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATH.forward}</svg>`
+        + `<b>${e(title)}</b>${o.count !== undefined ? `<em class="dr-fold-n">${e(String(o.count))}</em>` : ''}`
+        + `<span class="dr-fold-sum">${e(sum)}</span></button>${o.lead || ''}</div>`
+        + `<div class="dr-fold-b">${body}</div></section>`;
 }
 
 /** What a thing is made from, for its head's line under its name: its model, how many points or models, its item. */
@@ -2578,15 +2797,12 @@ function thingHead(ed, w, i) {
     const name = w.label || '';
     const sub = [i.kindText, thingModel(ed, w)].filter(Boolean).join(' · ');
     const meta = w.kind === 'route' ? routeWalkers(ed, w) : '';
-    const off = hintsHidden(ed);
     return `<div class="dr-page-head dr-thing-head">${worldArt(w)}<div class="dr-thing-id">`
         + '<div class="dr-row dr-name"><div class="dr-label">Name</div>'
         + `<span class="dr-name-box"><span class="dr-name-sz" aria-hidden="true">${e(name || w.id)}</span>`
         + `<input class="dr-name-in" type="text" size="1" value="${e(name)}" placeholder="${e(w.id)}" maxlength="60" spellcheck="false"`
         + ` data-t="world:${e(w.id)}" data-k="label" data-f="text" aria-label="Name"></span>${PEN}</div>`
-        + `<div class="dr-thing-line"><span class="dr-thing-sub">${e(sub)}</span>`
-        + `<button class="dr-hints-btn" type="button" role="switch" data-act="hints" aria-checked="${!off}">`
-        + `Hints<span class="dr-switch${off ? '' : ' on'}"></span></button></div>`
+        + `<div class="dr-thing-line"><span class="dr-thing-sub">${e(sub)}</span>${hintsButton(ed)}</div>`
         + `${meta ? `<span class="dr-thing-sub">${e(meta)}</span>` : ''}</div></div>`;
 }
 
@@ -3010,16 +3226,19 @@ function worldTab(ed) {
     // The world builder saves by itself every five minutes while there is something to save, unless this says not
     // (this player's choice, kept on this PC: app.js autosaveOn).
     const auto = ed.autosaveOn ? ed.autosaveOn() : true;
-    return '<div class="dr-btns"><button class="dr-btn primary" data-act="build-open" title="The world builder: props, NPCs, vehicles, spots, containers and doors">Place in the world</button></div>'
-        + `<button class="dr-sw" role="switch" aria-checked="${auto}" data-act="autosave">`
-        + '<span class="dr-sw-name">Auto-save in the world builder<small>Every 5 minutes, while there is something to save</small></span>'
-        + `<span class="dr-switch${auto ? ' on' : ''}"></span></button>`
-        + '<div class="dr-hint">Always present things are there whenever the scenario is on (a quest giver, the crates in the warehouse). Things that only activate via card are made by a card while the scenario plays (Spawn NPC, Place Item, Spawn Vehicle, Create Container, Show Prop) and go when it ends; the scenario holds a door with Lock / Unlock Door and gives it back as it was. A spot is just a place: for a blip, a waypoint, a drop-off or an area. A route is points an NPC walks (More, Route).</div>'
-        + (ed.doc.world.length ? ed.doc.world.map((w) => worldRow(ed, w)).join('') : '<div class="dr-none">Nothing placed yet: Place in the world</div>');
+    return '<div class="dr-tools dr-card-tools"><button class="dr-btn primary" data-act="build-open" title="The world builder: props, NPCs, vehicles, spots, containers and doors">Place in the world</button>'
+        + `<button class="dr-hints-btn dr-tools-end" type="button" role="switch" aria-checked="${auto}" data-act="autosave"`
+        + ' title="The world builder saves by itself every 5 minutes, while there is something to save">'
+        + `Auto-save<span class="dr-switch${auto ? ' on' : ''}"></span></button></div>`
+        + '<div class="dr-line">Always present things are there whenever the scenario is on. The rest a card makes while it plays (Spawn NPC, Create Container, Show Prop), and they go when it ends. A spot is just a place; a route is points an NPC walks.</div>'
+        + (ed.doc.world.length ? '<div class="dr-wrows">' + ed.doc.world.map((w) => worldRow(ed, w)).join('') + '</div>'
+            : '<div class="dr-none">Nothing placed yet: Place in the world</div>');
 }
 
+/** THE VARIABLES: Add first, then each variable folding to its name and what it holds and starts as (the first open
+ *  until folded, remembered on this PC). */
 function varsTab(ed) {
-    const rows = ed.doc.vars.map((v) => {
+    const rows = ed.doc.vars.map((v, i) => {
         const t = 'var:' + v.id;
         const uses = usesOfVar(ed.doc, ed.cards, v.id).length;
         const def = v.type === 'bool'
@@ -3027,15 +3246,19 @@ function varsTab(ed) {
             : v.type === 'number'
                 ? numberField(t, 'default', v.default, { label: 'Starts as', placeholder: '0' })
                 : textField(t, 'default', v.default, { label: 'Starts as', max: 100 });
-        return '<div class="dr-item open"><div class="dr-world-edit">'
-            + `<div class="dr-row">${label('Name', 'cards name it by this')}<input class="dr-field" type="text" value="${e(v.id)}" data-act-change="rename-var" data-id="${e(v.id)}" spellcheck="false"></div>`
+        const holds = (VAR_TYPES.find(([k]) => k === v.type) || VAR_TYPES[0])[1];
+        const starts = v.type === 'bool' ? (v.default === true ? 'yes' : 'no')
+            : v.default === undefined || v.default === null || v.default === '' ? (v.type === 'number' ? '0' : 'empty') : String(v.default);
+        const body = `<div class="dr-row">${label('Name', 'cards name it by this')}<input class="dr-field" type="text" value="${e(v.id)}" data-act-change="rename-var" data-id="${e(v.id)}" spellcheck="false"></div>`
             + segField(t, 'type', v.type, VAR_TYPES, { label: 'Holds', fallback: 'text' })
             + def
-            + `<div class="dr-btns"><button class="dr-btn danger" data-act="remove-var" data-id="${e(v.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`
-            + '</div></div>';
+            + `<div class="dr-btns"><button class="dr-btn danger" data-act="remove-var" data-id="${e(v.id)}">Remove${uses ? ` (used by ${uses})` : ''}</button></div>`;
+        const id = 'var:' + v.id;
+        const saved = folds(ed)[id];
+        return foldSection(id, v.id, `${holds} · starts at ${starts}`, body, saved === undefined ? i === 0 : saved === true, { cls: 'dr-var-fold' });
     }).join('');
-    return '<div class="dr-btns"><button class="dr-btn" data-act="add-var">+ Variable</button></div>'
-        + '<div class="dr-hint">A variable starts at its value each time the scenario starts.</div>'
+    return '<div class="dr-tools dr-card-tools"><button class="dr-btn" data-act="add-var">' + ICON.plus + 'Variable</button></div>'
+        + '<div class="dr-line">A variable starts at its value each time the scenario starts; cards name it by its name.</div>'
         + (rows || '<div class="dr-none">No variables</div>');
 }
 
@@ -3131,8 +3354,7 @@ function variantsGroup(ed, s, variants) {
         const i = variants.findIndex((v) => v.id === id);
         return i < 0 ? null : (variants[i].name || `Variant ${i + 1}`);
     };
-    let html = groupHead('Variants')
-        + segField('settings', 'variantPick', s.variantPick, VARIANT_PICKS, { label: 'A run plays', fallback: 'sequential' })
+    let html = segField('settings', 'variantPick', s.variantPick, VARIANT_PICKS, { label: 'A run plays', fallback: 'sequential' })
         + `<div class="dr-hint">${e(VARIANT_PICK_SAYS[pick])}</div>`;
     if (pick !== 'order') return html;
     const order = Array.isArray(s.variantOrder) ? s.variantOrder.filter((id) => nameOf(id)) : [];
@@ -3158,13 +3380,21 @@ function scenarioSettings(ed) {
     const longest = typeof s.maxRunSec === 'number' ? s.maxRunSec : 3600;
     const variants = variantList(ed.doc);
     const many = variants.length > 1;
-    let html = groupHead('How it starts')
-        + selectField('start', 'mode', st.mode || 'admin', START_MODES, { label: 'It starts', none: '— pick one —' })
-        + startFields(ed, st)
-        + (many ? '<div class="dr-hint">The same for every variant: one start, and what is always present.</div>' : '');
-    if (many) html += variantsGroup(ed, s, variants);
-    html += groupHead('Limits')
-        + '<div class="dr-pair">'
+    // Its groups as a card's (cardFolds): how it starts and its limits open, the rest folded until opened.
+    const parts = [];
+    const mode = START_MODES.find(([v]) => v === (st.mode || 'admin'));
+    const at = typeof st.world === 'string' && findWorld(ed.doc, st.world);
+    parts.push({ title: 'How it starts', open: true, sum: mode[1] + (at ? ': ' + (at.label || at.id) : ''),
+        body: selectField('start', 'mode', st.mode || 'admin', START_MODES, { label: 'It starts', none: '— pick one —' })
+            + startFields(ed, st)
+            + (many ? '<div class="dr-hint">The same for every variant: one start, and what is always present.</div>' : '') });
+    if (many) {
+        const pick = VARIANT_PICKS.find(([v]) => v === s.variantPick) || VARIANT_PICKS[0];
+        parts.push({ title: 'Variants', open: true, sum: pick[1], body: variantsGroup(ed, s, variants) });
+    }
+    const runs = typeof s.maxConcurrentRuns === 'number' ? s.maxConcurrentRuns : many ? variants.length : 1;
+    const team = typeof s.teamSize === 'number' ? s.teamSize : 16;
+    let html = '<div class="dr-pair">'
         // (With variants: one run per variant at most, and empty is one each.)
         + numberField('settings', 'maxConcurrentRuns', s.maxConcurrentRuns, many
             ? { label: 'Runs at once', hint: 'one per variant', min: 1, max: variants.length, placeholder: String(variants.length) }
@@ -3181,30 +3411,33 @@ function scenarioSettings(ed) {
         + selectField('settings', 'cooldownWho', s.cooldownWho === 'starter' ? 'starter' : 'everyone',
             [['everyone', 'Everyone in the job'], ['starter', 'Only who started it']], { label: 'Cooldown is for', noEmpty: true })
         + '<div class="dr-hint">How long a player waits before they can do this job again. Put a <b>Scenario Started By Player</b> card where the job really begins (once they accept it): the cooldown counts only from there, so a player who just talks and walks away is not held up.</div>';
+    parts.push({ title: 'Limits', open: true, body: html,
+        sum: `${runs} at once · team of ${team} · ${minutes(longest)}` });
     // What other resources are told about it (the Director API): a police script hears a heist start, and where. Only
     // when it starts from a script, or one of them is set already (nothing set is ever hidden).
     const kinds = typeof s.kinds === 'string' ? s.kinds : (Array.isArray(s.kinds) ? s.kinds.join(', ') : '');
     if (st.mode === 'script' || kinds || s.where || s.scriptSwitch === true) {
         const placedThings = ed.doc.world.map((w) => [w.id, w.label || w.id]);
-        html += groupHead('For scripts')
-            + textField('settings', 'kinds', kinds, { label: 'Kind', hint: 'commas between', max: 160, placeholder: 'heist, crime' })
-            + selectField('settings', 'where', s.where, placedThings, { label: 'Where it happens', hint: 'not where it starts', none: '— where it starts —' })
-            + switchField('settings', 'scriptSwitch', s.scriptSwitch === true, { label: 'Scripts may switch it on and off' });
+        parts.push({ title: 'For scripts', open: true, sum: kinds || 'Nothing told',
+            body: textField('settings', 'kinds', kinds, { label: 'Kind', hint: 'commas between', max: 160, placeholder: 'heist, crime' })
+                + selectField('settings', 'where', s.where, placedThings, { label: 'Where it happens', hint: 'not where it starts', none: '— where it starts —' })
+                + switchField('settings', 'scriptSwitch', s.scriptSwitch === true, { label: 'Scripts may switch it on and off' }) });
     }
-    html += groupHead('The scenario')
-        + textField('doc', 'name', ed.doc.name, { label: 'Name', max: 80 })
-        + textField('doc', 'description', ed.doc.description, { label: 'Description', max: 500, big: true });
-    html += groupHead('Saved revisions');
+    parts.push({ title: 'The scenario', sum: ed.doc.name || '',
+        body: textField('doc', 'name', ed.doc.name, { label: 'Name', max: 80 })
+            + textField('doc', 'description', ed.doc.description, { label: 'Description', max: 500, big: true }) });
+    let revs;
     if (!ed.revisions) {
-        html += '<div class="dr-btns"><button class="dr-btn" data-act="history">Show revisions</button></div>';
+        revs = '<div class="dr-btns"><button class="dr-btn" data-act="history">Show revisions</button></div>';
     } else if (!ed.revisions.length) {
-        html += '<div class="dr-none">None</div>';
+        revs = '<div class="dr-none">None</div>';
     } else {
-        html += ed.revisions.map((r) => `<div class="dr-rev"><div><b>Revision ${r.rev}</b>`
+        revs = ed.revisions.map((r) => `<div class="dr-rev"><div><b>Revision ${r.rev}</b>`
             + `<span>${e(r.editedBy || 'someone')} · ${e(dateTime(r.createdAt, ''))}${r.note ? ' · ' + e(r.note) : ''}</span></div>`
             + `<button class="dr-btn ghost" data-act="load-rev" data-rev="${r.rev}">Open</button></div>`).join('');
     }
-    return html;
+    parts.push({ title: 'Saved revisions', sum: `Draft r${ed.baseRev}`, body: revs });
+    return parts;
 }
 
 const OUTCOME = {
@@ -3246,22 +3479,15 @@ function checkTab(ed) {
     const dirty = ed.history.isDirty(ed.doc);
     const errors = ed.problemList.filter((p) => p.severity === 'error');
     const warns = ed.problemList.filter((p) => p.severity !== 'error');
-    let html = backRow(ed, 'page-back') + '<div class="dr-title2">Check and switch on</div>';
+    // Its title and Check again on one line; then the errors and the warnings, each a group folding to how many.
+    let html = backRow(ed, 'page-back')
+        + '<div class="dr-check-head"><div class="dr-title2">Check</div><button class="dr-btn" data-act="check">Check again</button></div>';
     if (ed.checkedAt) {
-        html += errors.length || warns.length
-            ? `<div class="dr-sum ${errors.length ? 'error' : 'warn'}">${plural(errors.length, 'error')}, ${plural(warns.length, 'warning')}</div>`
-            : '<div class="dr-sum ok">No problems</div>';
-        html += ed.problemList.map((p, i) => {
-            const n = p.node && findNode(ed.doc, p.node);
-            const def = n && ed.cards.get(n.type);
-            const cards = problemCards(p).filter((id) => findNode(ed.doc, id));
-            const fix = p.tab === 'world' && p.world ? 'World tab' : (p.tab === 'settings' ? 'Scenario Enabled' : null);
-            const lit = !n && cards.length ? ` <span class="dr-prob-cards">${plural(cards.length, 'card')} lit</span>` : '';
-            return `<div class="dr-prob ${p.severity === 'error' ? 'error' : 'warn'}${cards.length ? ' link' : ''}" data-act="goto-prob" data-i="${i}">`
-                + (n ? `<b>${e(def ? def.title : n.type)}</b> ` : '') + e(p.message) + lit
-                + (fix ? `<button class="dr-btn ghost dr-prob-fix" data-act="prob-fix" data-i="${i}">${e(fix)} →</button>` : '')
-                + '</div>';
-        }).join('');
+        const steps = stepsOf(ed.doc);
+        const rows = (list) => list.map((p) => probRow(ed, p, ed.problemList.indexOf(p), steps)).join('');
+        if (!errors.length && !warns.length) html += '<div class="dr-sum ok">No problems</div>';
+        if (errors.length) html += foldSection('', 'Errors', '', rows(errors), true, { cls: 'dr-check-fold error', count: errors.length });
+        if (warns.length) html += foldSection('', 'Warnings', '', rows(warns), true, { cls: 'dr-check-fold warn', count: warns.length });
         // The other variants' own problems: said by variant, with a button to open it (an error in any stops it switching on).
         const open = ed.doc.variantOpen || 'v1';
         const variants = variantList(ed.doc);
@@ -3278,21 +3504,36 @@ function checkTab(ed) {
     } else {
         html += '<div class="dr-hint">Check reads the scenario the way the server will run it. Errors stop it from being switched on; warnings do not.</div>';
     }
-    html += '<div class="dr-btns"><button class="dr-btn" data-act="check">Check again</button></div>';
     html += lastTestHtml(ed);
-    html += groupHead('In the world');
-    if (ed.on) {
-        html += `<div class="dr-sum ok">On, at revision ${ed.onRev}</div>`;
-        if (ed.onRev !== ed.baseRev) html += `<div class="dr-hint">Revision ${ed.baseRev} is newer: switch it on to put it live.</div>`;
-    } else {
-        html += '<div class="dr-sum">Off</div>';
-    }
-    html += '<div class="dr-btns">'
+    // In the world: on or off, and switching it on (a saved revision, passing its check: the server says if not).
+    html += '<div class="dr-live"><div class="dr-live-head"><b>In the world</b>'
+        + (ed.on ? `<span class="dr-pill ok">On · r${ed.onRev}</span>` : '<span class="dr-pill">Off</span>') + '</div>'
+        + '<div class="dr-btns">'
         + `<button class="dr-btn primary" data-act="activate"${dirty ? ' disabled' : ''}>Switch on revision ${ed.baseRev}</button>`
         + (ed.on ? '<button class="dr-btn" data-act="deactivate">Switch off</button><button class="dr-btn" data-act="start-run">Start a run</button>' : '')
         + '</div>'
-        + (dirty ? '<div class="dr-hint">Save first: what is switched on is a saved revision.</div>' : '');
+        + (dirty ? '<div class="dr-hint">Save first: what is switched on is a saved revision.</div>'
+            : errors.length ? `<div class="dr-hint">Fix the ${plural(errors.length, 'error')} first: a scenario that does not pass its check stays off.</div>`
+                : ed.on && ed.onRev !== ed.baseRev ? `<div class="dr-hint">Revision ${ed.baseRev} is newer: switch it on to put it live.</div>` : '')
+        + '</div>';
     return html;
+}
+
+/** One problem Check found: its card's name and step (or the placed thing's, and where it is fixed), what is wrong, and
+ *  Show: the card picked and in view, or where it is fixed (the World tab, Scenario Enabled's page). */
+function probRow(ed, p, i, steps) {
+    const n = p.node && findNode(ed.doc, p.node);
+    const def = n && ed.cards.get(n.type);
+    const w = !n && p.world ? findWorld(ed.doc, p.world) : null;
+    const cards = problemCards(p).filter((id) => findNode(ed.doc, id));
+    const fix = p.tab === 'world' && p.world ? 'World tab' : p.tab === 'settings' ? 'Scenario Enabled' : null;
+    const name = n ? (def ? def.title : n.type) : w ? (w.label || w.id) : '';
+    const where = n ? (steps.has(n.id) ? 'Step ' + stepText(steps, n.id) : '') : fix || (cards.length ? plural(cards.length, 'card') : '');
+    const act = fix ? 'prob-fix' : cards.length ? 'goto-prob' : '';
+    return `<div class="dr-prow ${p.severity === 'error' ? 'error' : 'warn'}"><i class="dr-prow-ic" aria-hidden="true"></i><div class="dr-prow-main">`
+        + (name ? `<b>${e(name)}</b>` : '') + (where ? `<span>${name ? ' · ' : ''}${e(where)}</span>` : '')
+        + `<p>${e(p.message)}</p></div>`
+        + (act ? `<button class="dr-btn ghost dr-prow-go" data-act="${act}" data-i="${i}">Show${ICON.open}</button>` : '') + '</div>';
 }
 
 export function renderTab(ed) {

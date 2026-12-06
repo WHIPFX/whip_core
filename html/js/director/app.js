@@ -26,7 +26,7 @@ import { TABS, isTab, ICON, renderTab, writeField, writeSeg, writeValue, refresh
          tasksOf, pointNumbers, taskPoints, sliderPct, sliderText, renderCards, takesOf, rollLoot, worldsOf,
          dhmsChoices, carModels, MAX_CAR_MODELS, problemsFor, outfitRandom, defaultLore, FREEMODE, lookOf, repeatShown,
          MANY, multiThings, sharedOf, lootContainer, thingTabText, isStage, taskCount, FIRST_STAGE,
-         setFold, hintsHidden, setHintsHidden } from './panels.js';
+         setFold, hintsHidden, setHintsHidden, cardHead, tabCount } from './panels.js';
 import { initTutorial, tutorialOpened, tutorialKey, tutorialMenu, tutorialRunning } from './tutorial.js';
 import { initPad, padAnalog, padNav, padHints, padHide } from './pad.js';
 import { trySkillCheck, tryProgress } from './try.js';
@@ -95,6 +95,7 @@ const ed = {
 let root, colEl, sideEl, canvas, statusTimer = null;
 let drawnView = '';   // the tab or page the column last drew (drawColumn keeps its scroll while it stays)
 let sideView = '';    // the same for the card's page on the right (drawSide)
+let sideHead = '';    // its head as last drawn (drawSide)
 let shown = false, away = false;
 let framePending = false;   // the scenario was opened out of sight: its grid is framed once the page shows
 let modal = null;   // { resolve }
@@ -1689,7 +1690,12 @@ function drawColumn() {
         if (list) list.scrollTop = ed.palScroll;
     }
     const tabs = colEl.querySelector('.dr-tabs');
-    tabs.querySelectorAll('.dr-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === ed.homeTab));
+    tabs.querySelectorAll('.dr-tab').forEach((t) => {
+        t.classList.toggle('on', t.dataset.tab === ed.homeTab);
+        const count = tabCount(ed, t.dataset.tab);
+        const em = t.querySelector('em');
+        if (em && em.textContent !== count) em.textContent = count;
+    });
     showUses(false);
     // The world builder's panel draws the same page (builder.page), and hears what changed.
     drawPane();
@@ -1724,7 +1730,7 @@ function drawSide() {
     const body = sideEl.querySelector('.dr-side-body');
     root.classList.toggle('side-open', on);
     if (!on) {
-        if (!sideEl.hidden) { sideEl.hidden = true; body.innerHTML = ''; sideView = ''; }
+        if (!sideEl.hidden) { sideEl.hidden = true; body.innerHTML = ''; sideView = ''; sideHead = ''; }
         return;
     }
     sideEl.hidden = false;
@@ -1732,11 +1738,23 @@ function drawSide() {
     const scroll = view === sideView ? body.scrollTop : 0;
     sideView = view;
     body.classList.toggle('split', !!ed.picker);
-    // (No way back at its top: its X is.)
+    // The card's head stays at the top as its page (or the item picker over it) scrolls. (No way back at its top: its
+    // X is.)
+    const head = cardHead(ed);
+    if (sideHead !== head) { sideEl.querySelector('.dr-side-head').innerHTML = head; sideHead = head; }
     ed.sidePage = true;
     body.innerHTML = renderTab(ed);
     ed.sidePage = false;
     body.scrollTop = scroll;
+    fitMore(body);
+}
+
+/** A card's description's More only where its two lines cut it short (panels.js descHtml). */
+function fitMore(body) {
+    for (const d of body.querySelectorAll('.dr-card-desc.clamp')) {
+        const more = d.nextElementSibling;
+        if (more && more.dataset.act === 'desc-more') more.hidden = d.scrollHeight <= d.clientHeight + 1;
+    }
 }
 
 // ---- THE COLUMN AWAY (the full editor): the blueprint the whole screen ----
@@ -2167,7 +2185,7 @@ async function onAct(act, el) {
             ed.changed();
             return;
         }
-        // Simulate randomness: one roll of every slot in place of the layout (Roll again), until Return to edit.
+        // Simulate (the card's toolbar): one roll of every slot in place of the layout (Roll again), until Return to edit.
         case 'loot-sim': {
             const n = findNode(ed.doc, el.dataset.id);
             // (Laid out on the one of its containers with the most slots: panels.js lootContainer.)
@@ -2202,15 +2220,6 @@ async function onAct(act, el) {
             if (changed && follows) followEach(ed.doc, n, def, before);
             closePicker();
             if (changed) ed.changed();
-            return;
-        }
-        // The card list's chips: the list scrolled to that kind.
-        case 'pal-jump': {
-            // (The list beside these chips: the column's, or the Blueprint window's in the world builder.)
-            const top = el.closest('.dr-pal-top');
-            const list = (top && top.parentNode.querySelector('.dr-pal-list')) || colEl.querySelector('.dr-pal-list');
-            const head = list && list.querySelector(`.dr-cat[data-cat="${CSS.escape(el.dataset.cat)}"]`);
-            if (head) list.scrollTop = head.offsetTop - 4;   // the list is the heads' offset parent
             return;
         }
         // A Dialog Line answer's rules (panels.js ruleField): open one at a time, or take them off.
@@ -2265,7 +2274,8 @@ async function onAct(act, el) {
             const open = !sec.classList.contains('open');
             sec.classList.toggle('open', open);
             el.setAttribute('aria-expanded', String(open));
-            setFold(ed, el.dataset.fold, open);
+            // (One with no name, the card list's while a search opens them all, is not remembered.)
+            if (el.dataset.fold) setFold(ed, el.dataset.fold, open);
             // (Folded with one of its items open, a route's point or a start point: that item shuts too, else the next
             // draw opens the group again to show it: panels.js groupsHtml's `force`.)
             if (!open && sec.dataset.held === '1' && ed.taskOpen) {
@@ -2275,15 +2285,24 @@ async function onAct(act, el) {
             }
             return;
         }
-        // Its head's Hints switch: every thing's hints shown or hidden, on this PC (why a control is off still shows).
+        // A head's Hints switch (a thing's, a card's): every page's hints shown or hidden, on this PC (why a control is
+        // off still shows). In place, on every page up (a card's head is outside its page: the panel's own).
         case 'hints': {
             const off = !hintsHidden(ed);
             setHintsHidden(ed, off);
-            const page = el.closest('.dr-thing');
-            if (page) page.classList.toggle('hints-off', off);
-            el.setAttribute('aria-checked', String(!off));
-            const sw = el.querySelector('.dr-switch');
-            if (sw) sw.classList.toggle('on', !off);
+            document.querySelectorAll('.dr-thing, .dr-card-page').forEach((p) => p.classList.toggle('hints-off', off));
+            document.querySelectorAll('.dr-hints-btn[data-act="hints"]').forEach((b) => {
+                b.setAttribute('aria-checked', String(!off));
+                const sw = b.querySelector('.dr-switch');
+                if (sw) sw.classList.toggle('on', !off);
+            });
+            return;
+        }
+        // A card's description past two lines: all of it, or two again (kept for this session).
+        case 'desc-more': {
+            ed.descOpen = !ed.descOpen;
+            document.querySelectorAll('.dr-card-desc').forEach((d) => d.classList.toggle('clamp', !ed.descOpen));
+            document.querySelectorAll('[data-act="desc-more"]').forEach((b) => { b.textContent = ed.descOpen ? 'Less' : 'More'; });
             return;
         }
         // ---- another resource's button on a thing's page (panels.js thingButtons) ----
@@ -2593,7 +2612,8 @@ async function onAct(act, el) {
             const f = def && (def.props || []).find((x) => x.key === 'difficulty');
             const difficulty = typeof n.props.difficulty === 'string' && n.props.difficulty ? n.props.difficulty : (f && f.default) || 'hard';
             // (The page may be up twice: the editor's column and the world builder's panel.)
-            const out = (text) => document.querySelectorAll(`[data-try-out="${CSS.escape(n.id)}"]`).forEach((o) => { o.textContent = text; });
+            // (Its line sits in the toolbar, cut short when long: its tooltip has all of it.)
+            const out = (text) => document.querySelectorAll(`[data-try-out="${CSS.escape(n.id)}"]`).forEach((o) => { o.textContent = text; o.title = text; });
             out('');
             nuiCallback('directorSkillLevel', { difficulty }).then((r) => {
                 if (!r || !r.ok) { out((r && r.why) || 'The ring could not be drawn'); return; }
@@ -2800,6 +2820,7 @@ async function onAct(act, el) {
         case 'add-var': {
             const id = freeId(new Set(ed.doc.vars.map((v) => v.id)), 'var');
             ed.doc.vars.push({ id, type: 'number', default: 0 });
+            setFold(ed, 'var:' + id, true);   // (open, to be named: panels.js varsTab)
             return ed.changed();
         }
         case 'remove-var': {
@@ -3479,7 +3500,9 @@ function openItemPicker(t, k, label, required, el) {
     // the card's page let go of (the card stays picked).
     if (sideOn() && el && colEl.contains(el)) ed.tab = ed.homeTab;
     const page = pageBody();
-    const head = page.querySelector('.dr-title2, .dr-page-head .dr-item-main b');
+    // (A card's name is its head's: the panel's own on the right, the page's top in the world builder.)
+    const head = page.querySelector('.dr-title2, .dr-page-head .dr-item-main b, .dr-card-name b')
+        || (page === sideEl.querySelector('.dr-side-body') ? sideEl.querySelector('.dr-card-name b') : null);
     const words = head ? [...head.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
     const tab = TABS.find((x) => x.id === ed.homeTab);
     // (`only`: a field for the scenario's own items: the list is those it places or gives, panels.js scenarioItems.)
@@ -3866,6 +3889,7 @@ function drawPane() {
     body.classList.toggle('split', !!ed.picker);
     body.innerHTML = renderTab(ed);
     body.scrollTop = scroll;
+    fitMore(body);
     if (pane.hooks && pane.hooks.title) {
         // (Several selected: their own pickers are MANY's.)
         const mine = (v) => v === (ed.multi ? MANY : thing && thing.id);
@@ -4496,6 +4520,7 @@ function renameField(el) {
         ed.doc.vars.find((v) => v.id === old).id = id;
         // (Every variant's cards: the variables are the scenario's.)
         for (const nodes of [ed.doc.nodes, ...otherVariantNodes()]) renameVar({ nodes }, ed.cards, old, id);
+        setFold(ed, 'var:' + id, true);   // (still open under its new name: panels.js varsTab)
     }
     ed.changed();
 }
@@ -4652,14 +4677,18 @@ function bindPanel(pane, bodyOf, render = () => renderTab(ed)) {
             }
         }
     });
-    // The card list: the card under the pointer (the mouse's, or the pad's circle, which moves it too) says
-    // what it does in the strip under the list; and where the list is scrolled to is kept for a redraw.
+    // The card list: the card under the pointer (the mouse's, or the pad's circle, which moves it too) shows its Add
+    // (.pointed: the pad's circle makes no :hover) and says what it does in the strip under the list; and where the
+    // list is scrolled to is kept for a redraw.
     pane.addEventListener('mousemove', (ev) => {
         const row = ev.target.closest && ev.target.closest('.dr-pal-row.line:not([data-act])');
         const strip = row && pane.querySelector('.dr-pal-strip');
         if (!strip || strip.dataset.type === row.dataset.type) return;
         const def = ed.cards.get(row.dataset.type);
         if (!def) return;
+        const was = pane.querySelector('.dr-pal-row.pointed');
+        if (was) was.classList.remove('pointed');
+        row.classList.add('pointed');
         strip.dataset.type = row.dataset.type;
         strip.querySelector('b').textContent = def.title;
         strip.querySelector('p').textContent = def.desc || '';
@@ -4839,12 +4868,12 @@ function build() {
     root.className = 'dr-root';
     root.innerHTML = '<div class="dr-field-host"></div>'
         + '<div class="dr-col"><div class="dr-head"></div><div class="dr-bar tools"></div>'
-        + `<div class="dr-tabs chips">${TABS.map((t) => `<button class="dr-tab" data-tab="${t.id}">${e(t.label)}</button>`).join('')}</div>`
+        // (Each tab says how many it holds: drawColumn.)
+        + `<div class="dr-tabs under">${TABS.map((t) => `<button class="dr-tab" data-tab="${t.id}">${e(t.label)}<em></em></button>`).join('')}</div>`
         + '<div class="dr-body"></div><div class="dr-foot"></div></div>'
-        // A card's page, on the right (drawSide); its X lets the card go, as Esc does.
-        + '<div class="dr-side" hidden><div class="dr-side-head"><span class="dr-side-title">Card</span>'
-        + `<button class="dr-icon" data-act="page-back" aria-label="Close" title="Close (Esc)">${ICON.close}</button></div>`
-        + '<div class="dr-side-body"></div></div>'
+        // A card's page, on the right (drawSide): its head the card's (its X lets the card go, as Esc does), the page
+        // under it.
+        + '<div class="dr-side" hidden><div class="dr-side-head"></div><div class="dr-side-body"></div></div>'
         + '<div class="dr-dock"></div>'
         // The column away (its X): what brings it back, and what it would say (drawColHidden).
         + `<div class="dr-colback"><button class="dr-dock-btn dr-colback-btn" data-act="col-show" title="The card list, and the rest of the panel">${ICON.plus}Add card</button></div>`

@@ -220,7 +220,6 @@
 .kind-c-violet { --kind: var(--dr-tint-violet); --kind-tint: var(--dr-tint-violet-bg); --kind-solid: var(--dr-solid-violet); }
 .kind-c-slate  { --kind: var(--dr-tint-slate);  --kind-tint: var(--dr-tint-slate-bg);  --kind-solid: var(--dr-solid-slate); }
 .dr-owner b { color: var(--ui-text); font-weight: 600; }
-.dr-field-hint { margin: -4px 0 8px; }
 /* A card kept to a permission this builder has not got: marked, its fields read-only. */
 .dr-lockset { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.6; }
 .dr-card.locked .dr-card-title::after { content: ' · locked'; color: var(--ui-text-mid); font-weight: normal; }
@@ -787,31 +786,16 @@
     from { transform: translateX(32px); opacity: 0; }
     to   { transform: none; opacity: 1; }
 }
-.dr-side-head {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-sp-4);
-    padding: 30px var(--dr-pad) 14px;
-}
-.dr-side-title {
-    flex: 1;
-    min-width: 0;
-    font-family: var(--dr-display);
-    font-size: var(--ui-fs-display);
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
-    color: var(--ui-pill);
-}
-.dr-side-head .dr-icon { align-self: center; }
+/* Its head is the card's (.dr-card-top, below), staying as the page under it scrolls; the page starts with the card's
+   wiring, edge to edge. */
+.dr-side-head { flex: none; }
 .dr-side-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 6px var(--dr-pad) var(--dr-pad);
-    border-top: 1px solid var(--ui-border);
+    padding: 0 var(--dr-pad) var(--dr-pad);
 }
-.dr-side-body.split { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.dr-side-body.split { display: flex; flex-direction: column; overflow: hidden; padding-top: 12px; padding-bottom: 0; }
 .dr-root.side-open .dr-dock { right: calc(384px + 24px); }
 .dr-root.side-open .dr-variants { right: calc(384px + 24px); }
 
@@ -2389,8 +2373,8 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 
 /* ---- a card's icon, and trying a card here (js/director/panels.js glyphField, cardTry; try.js) ----
    An icon field: the one picked and Change; open, every glyph as a key (a segmented key's, the picked one the
-   pill), the Director's own first. Under some cards, Play skill check or Simulate (the ring and the bar, played on
-   this page) and how their card or prompt looks. */
+   pill), the Director's own first. In some cards' toolbar, Play skill check or Simulate (the ring and the bar, played
+   on this page); under their fields, how their card or prompt looks. */
 .dr-glyph-row { display: flex; align-items: center; gap: var(--ui-sp-4); }
 .dr-glyph-now { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px;
     padding: 6px; box-sizing: border-box; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--ui-text); }
@@ -2407,8 +2391,6 @@ textarea.dr-field { resize: vertical; line-height: 1.45; }
 .dr-glyph-head { margin-top: 10px; font-size: var(--ui-fs-sm); color: var(--ui-text-label); }
 .dr-btns.dr-btns-tight { margin-top: 6px; }
 
-.dr-try { display: flex; align-items: center; gap: var(--ui-sp-5); margin-top: 10px; }
-.dr-try-out { font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
 /* The ring's dot follows the mouse while it is played: the pointer would only be in the way. While either is
    tried, the layer the ring and the bar are on (#ui-layer, ui.css) is over this screen (9550), not under it as
    in the game's own order. */
@@ -2813,3 +2795,169 @@ button.inv-slot.dr-loot-slot:disabled { cursor: default; }
 .dr-item-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--ui-border); }
 /* Add a stage, a task list's last row (panels.js taskGroups): a step down from the Add a task over it, its line firmer. */
 .dr-add.dr-add-stage { margin-top: 18px; border-color: var(--ui-slot-line-hover); color: var(--ui-text); }
+
+/* ====================================================================================================================
+   A CARD'S PAGE (director/panels.js cardTab; app.js drawSide puts its head in the panel's own, where it stays as the
+   page scrolls). The head painted in the card's Board colour, its words in the Board head's dark ink: its group and
+   id, Hints and close in its top row, its name and its step under them. Straight under it the card's wiring, on a
+   lighter band across the page, folded to a line. Then ONE toolbar (the card's own button first, Duplicate and Delete
+   a pair at its end) and the page: two lines of its description, what Check found, its fields, each group folding as
+   a placed thing's do (.dr-fold). A number or a two-way choice sits right of its label; text and lists under theirs.
+   ==================================================================================================================== */
+.dr-card-top { padding: 16px 18px 16px var(--dr-pad); background: var(--kind-solid); color: var(--ui-pill-ink); }
+/* (At a page's top, the world builder's Card panel: edge to edge, as in the editor's own panel.) */
+.dr-card-inhead { margin: 0 calc(-1 * var(--dr-pad)); }
+.dr-card-top + .dr-card-top { margin-top: 2px; }
+.dr-card-top-row { display: flex; align-items: center; gap: var(--ui-sp-4); min-height: 30px; }
+.dr-card-kind { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px;
+    font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+/* Hints and close in the head's ink: whip's white switch would vanish on a light group colour. */
+.dr-card-top .dr-hints-btn { padding: 0 8px; background: rgba(10, 12, 18, 0.1); color: var(--ui-pill-ink); }
+.dr-card-top .dr-hints-btn:hover { background: rgba(10, 12, 18, 0.18); color: var(--ui-pill-ink); }
+.dr-card-top .dr-switch { border-color: transparent; background: rgba(10, 12, 18, 0.25); }
+.dr-card-top .dr-switch::after { background: var(--ui-pill-ink); }
+.dr-card-top .dr-switch.on { background: var(--ui-pill-ink); }
+.dr-card-top .dr-switch.on::after { background: var(--kind-solid); }
+.dr-card-x { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+    border: 0; border-radius: 50%; background: rgba(10, 12, 18, 0.12); color: var(--ui-pill-ink); cursor: pointer; }
+.dr-card-x:hover { background: rgba(10, 12, 18, 0.22); }
+.dr-card-x svg { width: 14px; height: 14px; }
+.dr-card-name { display: flex; align-items: flex-end; gap: var(--ui-sp-5); margin-top: 4px; padding-right: 10px; }
+.dr-card-name b { flex: 1 1 auto; min-width: 0; font-family: var(--ui-font-display); font-size: 25px; font-weight: 800;
+    line-height: 1.05; letter-spacing: -0.3px; overflow-wrap: anywhere; }
+.dr-card-step { flex: none; font-family: var(--ui-font-display); font-size: 36px; font-weight: 800; line-height: 0.9; opacity: 0.55;
+    font-variant-numeric: tabular-nums; }
+.dr-card-more { padding: 8px var(--dr-pad); border-bottom: 1px solid var(--ui-border); font-size: var(--ui-fs-caption);
+    color: var(--ui-text-mid); }
+/* The wiring: a lighter band across the page, its line saying where the card sits in the run, folded or open. */
+.dr-fold.dr-wiring { margin: 0 calc(-1 * var(--dr-pad)); padding: 0 var(--dr-pad); background: rgba(255, 255, 255, 0.02); }
+.dr-wiring .dr-fold-t { height: 42px; gap: var(--ui-sp-4); }
+.dr-wiring .dr-fold-t b { font-size: 13px; font-weight: 800; }
+.dr-wiring .dr-fold-sum { text-align: left; font-size: 12.5px; }
+.dr-wiring.open .dr-fold-sum { visibility: visible; }
+.dr-wiring .dr-fold-b { padding-bottom: 10px; }
+.dr-wiring-row { display: flex; align-items: flex-start; gap: var(--ui-sp-5); padding: 4px 0; }
+.dr-wiring-k { flex: 0 0 92px; padding-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px;
+    font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
+.dr-wiring-k.bad { color: var(--ui-error); }
+.dr-wiring-k.in { padding-top: 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text-label); }
+.dr-wiring-to { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+/* A card it is wired to: its step in its group's colour; a press goes to it. */
+.dr-wiring-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; padding: 0 8px 0 4px; border: 0;
+    border-radius: 7px; background: rgba(255, 255, 255, 0.06); color: var(--ui-text); font-family: var(--ui-font); font-size: 12px;
+    font-weight: var(--ui-fw-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.dr-wiring-chip:hover { background: rgba(255, 255, 255, 0.12); }
+.dr-wiring-chip span { flex: none; display: flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 3px;
+    box-sizing: border-box; border-radius: 4px; background: var(--kind-solid); color: var(--ui-pill-ink); font-family: var(--ui-font-display);
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dr-wiring-chip span:empty { display: none; }
+.dr-wiring-none { padding-top: 4px; font-size: 12px; font-weight: var(--ui-fw-semibold); color: var(--ui-text-label); }
+.dr-wiring-none.warn { color: var(--ui-warning); font-weight: var(--ui-fw-bold); }
+/* ONE toolbar: never wrapping, the card's own button first, the pair at its end. */
+.dr-card-tools { flex-wrap: nowrap; align-items: center; }
+.dr-card-tools .dr-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dr-card-tools .dr-btn svg { flex: none; width: 14px; height: 14px; }
+.dr-tools-end { flex: none; display: flex; gap: var(--ui-sp-3); margin-left: auto; }
+.dr-tools-say { font-size: var(--ui-fs-caption); color: var(--ui-text-mid); }
+.dr-try-out { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-fs-sm);
+    font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
+/* The page: its description in two lines and More; its groups as a thing's. */
+.dr-card-page { padding-top: 4px; }
+.dr-card-desc { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--ui-text-mid); }
+.dr-card-desc.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dr-more { display: block; margin-top: 3px; padding: 0; border: 0; background: none; color: var(--ui-text); font-family: var(--ui-font);
+    font-size: 12px; font-weight: var(--ui-fw-bold); cursor: pointer; }
+.dr-more:hover { text-decoration: underline; }
+.dr-more[hidden] { display: none; }
+.dr-card-page > .dr-solo:first-of-type { padding-top: 6px; }
+.dr-card-page > .dr-solo + .dr-fold { border-top: 1px solid var(--ui-border); margin-top: 12px; }
+.dr-card-page .dr-fold:last-child { border-bottom: 0; }
+.dr-card-page.hints-off .dr-line, .dr-card-page.hints-off .dr-sw-hint { display: none; }
+/* A number sits right of its label (its unit after its box); its hint under both. */
+.dr-card-page .dr-solo > .dr-row.num, .dr-card-page .dr-fold-b > .dr-row.num { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 0 var(--ui-sp-6); }
+.dr-card-page .dr-row.num > .dr-label { flex: 1 1 0; min-width: 0; margin: 0; }
+.dr-card-page .dr-row.num > .dr-field, .dr-card-page .dr-row.num > .dr-num { flex: 0 0 150px; }
+.dr-card-page .dr-row.num > .dr-line, .dr-card-page .dr-row.num > .dr-why { flex: 1 0 100%; }
+/* Several picked: each by its step and name, a press to it alone. */
+.dr-card-list { margin-top: 4px; }
+.dr-card-li { display: flex; align-items: center; gap: var(--ui-sp-5); width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ui-border);
+    background: none; color: var(--ui-text); font-family: var(--ui-font); font-size: var(--ui-fs-md); text-align: left; cursor: pointer; }
+.dr-card-li:hover b { color: var(--ui-pill); }
+.dr-card-li b { flex: 1 1 auto; min-width: 0; font-weight: var(--ui-fw-semibold); }
+.dr-card-li span { flex: none; font-family: var(--ui-font-display); font-weight: 800; color: var(--ui-text-label); font-variant-numeric: tabular-nums; }
+
+/* ====================================================================================================================
+   THE COLUMN (app.js build, director/panels.js cardsTab, worldTab, varsTab, checkTab): its tabs an underline across
+   it, each saying how many it holds; the card list's groups folding to their name and how many, the card under the
+   pointer showing Add and saying what it does in the strip at the foot; the World list one line a thing; each
+   variable folding to a line; Check's errors and warnings each a group, every problem with its step and Show.
+   ==================================================================================================================== */
+.dr-tabs.under { flex-wrap: nowrap; gap: 0; margin: 0 var(--dr-pad); padding: 0; border-bottom: 1px solid var(--ui-border); }
+.dr-tabs.under .dr-tab { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px;
+    margin-bottom: -1px; padding: 0 4px; border-bottom: 2px solid transparent; font-family: var(--ui-font); font-size: 14px;
+    font-weight: var(--ui-fw-bold); letter-spacing: 0; line-height: 1; color: var(--ui-text-mid); }
+.dr-tabs.under .dr-tab::after { display: none; }
+.dr-tabs.under .dr-tab:hover { color: var(--ui-text); }
+.dr-tabs.under .dr-tab.on { color: var(--ui-text); border-bottom-color: var(--ui-pill); }
+.dr-tabs.under .dr-tab em { padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); font-style: normal; font-size: 11px;
+    font-weight: var(--ui-fw-bold); color: var(--ui-text-mid); font-variant-numeric: tabular-nums; }
+.dr-tabs.under .dr-tab em:empty { display: none; }
+.dr-tabs.under .dr-tab.on em { background: var(--ui-surface-hover-strong); color: var(--ui-text); }
+.dr-tabs.under + .dr-body { border-top: 0; padding-top: 12px; }
+/* The card list's groups: its colour's dot, its name, how many (said open or folded). */
+.dr-pal-fold .dr-fold-t { height: 44px; }
+.dr-pal-fold .dr-fold-t b { display: inline-flex; align-items: center; gap: 10px; }
+.dr-pal-fold .dr-fold-t b::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--kind); }
+.dr-pal-fold.open .dr-fold-sum { visibility: visible; }
+.dr-pal-fold .dr-fold-b { padding-bottom: 8px; }
+.dr-pal-fold .dr-pal-row.line { display: flex; align-items: center; gap: var(--ui-sp-4); padding-left: 27px; }
+.dr-pal-fold .dr-pal-row.line b { flex: 1 1 auto; min-width: 0; }
+/* Add, on the card under the pointer (the whole row adds it). */
+.dr-pal-row .dr-pal-add { display: none; flex: none; align-items: center; gap: 4px; height: 22px; margin: 0; padding: 0 8px; border-radius: 6px;
+    background: var(--ui-pill); color: var(--ui-pill-ink); font-size: 11.5px; font-weight: var(--ui-fw-bold); line-height: 1; }
+.dr-pal-row .dr-pal-add svg { width: 12px; height: 12px; }
+.dr-pal-row.line:hover .dr-pal-add, .dr-pal-row.line.pointed .dr-pal-add { display: inline-flex; }
+.dr-pal-row.line.locked .dr-pal-add { visibility: hidden; }
+/* The World list: one line a thing, its state at the line's end (amber not placed, red needs work). */
+.dr-wrows { margin-top: 8px; }
+.dr-wrow { display: flex; align-items: center; gap: var(--ui-sp-5); width: 100%; min-height: 48px; padding: 6px 0; border: 0;
+    border-bottom: 1px solid var(--ui-border); background: none; color: var(--ui-text); font-family: var(--ui-font); text-align: left; cursor: pointer; }
+.dr-wrow > .dr-world-art { width: 32px; height: 32px; border-radius: 7px; }
+.dr-wrow > .dr-world-art.dr-world-glyph { width: 32px; }
+.dr-wrow > .dr-world-art svg, .dr-wrow > .dr-world-art .dr-world-glyph svg { width: 20px; height: 20px; }
+.dr-wrow-main { flex: 1 1 auto; min-width: 0; font-size: var(--ui-fs-caption); line-height: 1.35; color: var(--ui-text-mid); }
+.dr-wrow-main b { margin-right: 6px; font-size: 14px; font-weight: var(--ui-fw-semibold); color: var(--ui-text); }
+.dr-wrow:hover .dr-wrow-main b { color: var(--ui-pill); }
+.dr-wrow-main em { font-style: normal; font-weight: var(--ui-fw-semibold); }
+.dr-wrow-main em.warn { color: var(--ui-warning); }
+.dr-wrow-main em.err { color: var(--ui-error); }
+/* A variable's group: its name, what it holds and starts as. */
+.dr-var-fold .dr-fold-t b { font-size: 14px; }
+/* Check: its title and Check again; each problem's disc, its card and step, what is wrong, Show. */
+.dr-check-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-5); }
+.dr-check-head .dr-title2 { margin: 0; }
+.dr-fold-n { flex: none; font-style: normal; font-size: 12px; font-weight: var(--ui-fw-bold); }
+.dr-check-fold.error .dr-fold-n { color: var(--ui-error); }
+.dr-check-fold.warn .dr-fold-n { color: var(--ui-warning); }
+.dr-check-fold .dr-fold-b { padding-bottom: 6px; }
+.dr-prow { display: flex; align-items: flex-start; gap: var(--ui-sp-4); padding: 9px 0; border-top: 1px solid var(--ui-border);
+    font-size: 13px; line-height: 1.35; }
+.dr-prow-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-top: 1px;
+    border-radius: 50%; background: var(--ui-error); color: var(--ui-pill-ink); font-style: normal; font-size: var(--ui-fs-xs);
+    font-weight: var(--ui-fw-bold); line-height: 1; }
+.dr-prow-ic::before { content: '\2715'; }
+.dr-prow.warn .dr-prow-ic { background: var(--ui-warning); font-size: var(--ui-fs-sm); }
+.dr-prow.warn .dr-prow-ic::before { content: '!'; }
+.dr-prow-main { flex: 1 1 auto; min-width: 0; }
+.dr-prow-main b { font-weight: var(--ui-fw-bold); }
+.dr-prow-main span { color: var(--ui-text-mid); }
+.dr-prow-main p { margin: 2px 0 0; color: var(--ui-text-mid); }
+.dr-prow-go { flex: none; display: inline-flex; align-items: center; gap: 3px; margin: -4px -8px 0 0; padding: 4px 8px; color: var(--ui-text);
+    font-size: 12px; font-weight: var(--ui-fw-bold); }
+.dr-prow-go svg { width: 12px; height: 12px; }
+/* In the world: on or off beside its name, switching it on under. */
+.dr-live { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ui-border); }
+.dr-live-head { display: flex; align-items: center; gap: var(--ui-sp-4); }
+.dr-live-head b { font-size: 15px; font-weight: var(--ui-fw-bold); }
+.dr-live .dr-btns { margin: 10px 0 4px; }

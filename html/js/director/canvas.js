@@ -232,6 +232,58 @@ function pinPoint(node, pins, side, pin, geo, defs) {
     };
 }
 
+/** The Board's step numbers: the order a run reaches the cards in, ONE PATH AT A TIME. From each card nothing leads
+ *  into (top to bottom), a path is followed to its end before its branches are, each card's next ones taken as they
+ *  sit on the board (the top one first), so a run's main line counts 01, 02, 03 with no gaps and the other
+ *  starting cards' paths come after. (Level by level, it was, the paths' numbers took turns and skipped.) A Reroute
+ *  is passed through, unnumbered; a card no wire reaches (a Fail Condition) has none. Map: card id -> number. The
+ *  cards and their pages (panels.js cardHead) both count by it. */
+export function stepsOf(doc) {
+    const byId = new Map(doc.nodes.map((n) => [n.id, n]));
+    const into = new Set(), next = new Map();
+    for (const l of doc.links) {
+        into.add(l.to.node);
+        if (!next.has(l.from.node)) next.set(l.from.node, []);
+        next.get(l.from.node).push(l.to.node);
+    }
+    const byPlace = (a, b) => (a.y - b.y) || (a.x - b.x);
+    const starts = doc.nodes.filter((n) => !into.has(n.id) && next.has(n.id)).sort(byPlace);
+    const seen = new Set();
+    const steps = new Map();
+    for (const start of starts) {
+        const stack = [start];
+        while (stack.length) {
+            const n = stack.pop();
+            // (Two wires into the same card, or a loop back: it is numbered once, the first time it is reached.)
+            if (seen.has(n.id)) continue;
+            seen.add(n.id);
+            if (n.type !== REROUTE) steps.set(n.id, steps.size + 1);
+            const outs = (next.get(n.id) || []).map((id) => byId.get(id)).filter(Boolean).sort(byPlace);
+            for (let i = outs.length - 1; i >= 0; i--) if (!seen.has(outs[i].id)) stack.push(outs[i]);
+        }
+    }
+    return steps;
+}
+
+/** The cards a card's outcome `pin` goes on to (`dir` 'out'), or the cards that lead into it (`dir` 'in', any pin),
+ *  through any Reroute dots between: each card once, in the order the wires were made. */
+export function wiredCards(doc, id, dir, pin) {
+    const out = [], seen = new Set([id]);
+    const hop = (from, ok) => {
+        for (const l of doc.links) {
+            const near = dir === 'out' ? l.from : l.to, far = dir === 'out' ? l.to : l.from;
+            if (near.node !== from || !ok(near) || seen.has(far.node)) continue;
+            seen.add(far.node);
+            const n = findNode(doc, far.node);
+            if (!n) continue;
+            if (n.type === REROUTE) hop(n.id, () => true);
+            else out.push(n);
+        }
+    };
+    hop(id, (end) => dir === 'in' || end.pin === pin);
+    return out;
+}
+
 function wirePath(a, b) {
     const dx = Math.max(48, Math.abs(b.x - a.x) * 0.5);
     return `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
@@ -447,38 +499,6 @@ export class Canvas {
         this.render();
     }
 
-    /** The Board's step numbers: the order a run reaches the cards in, ONE PATH AT A TIME. From each card nothing leads
-     *  into (top to bottom), a path is followed to its end before its branches are, each card's next ones taken as they
-     *  sit on the board (the top one first), so a run's main line counts 01, 02, 03 with no gaps and the other
-     *  starting cards' paths come after. (Level by level, it was, the paths' numbers took turns and skipped.) A Reroute
-     *  is passed through, unnumbered; a card no wire reaches (a Fail Condition) has none. Map: card id -> number. */
-    stepsOf(doc) {
-        const byId = new Map(doc.nodes.map((n) => [n.id, n]));
-        const into = new Set(), next = new Map();
-        for (const l of doc.links) {
-            into.add(l.to.node);
-            if (!next.has(l.from.node)) next.set(l.from.node, []);
-            next.get(l.from.node).push(l.to.node);
-        }
-        const byPlace = (a, b) => (a.y - b.y) || (a.x - b.x);
-        const starts = doc.nodes.filter((n) => !into.has(n.id) && next.has(n.id)).sort(byPlace);
-        const seen = new Set();
-        const steps = new Map();
-        for (const start of starts) {
-            const stack = [start];
-            while (stack.length) {
-                const n = stack.pop();
-                // (Two wires into the same card, or a loop back: it is numbered once, the first time it is reached.)
-                if (seen.has(n.id)) continue;
-                seen.add(n.id);
-                if (n.type !== REROUTE) steps.set(n.id, steps.size + 1);
-                const outs = (next.get(n.id) || []).map((id) => byId.get(id)).filter(Boolean).sort(byPlace);
-                for (let i = outs.length - 1; i >= 0; i--) if (!seen.has(outs[i].id)) stack.push(outs[i]);
-            }
-        }
-        return steps;
-    }
-
     /** Where a wire really comes from, back through any Reroute dots: { node, pin } (the Board colours it by that card). */
     sourceOf(link) {
         const doc = this.ed.doc;
@@ -581,7 +601,7 @@ export class Canvas {
         // (Not while a comment's name is being typed: its box would go from under the caret, and the keys to the game.
         // Its finish draws them once the name is kept or dropped.)
         if (!this.renaming) this.renderNotes();
-        this.steps = this.style === 'board' ? this.stepsOf(doc) : null;
+        this.steps = this.style === 'board' ? stepsOf(doc) : null;
         this.cardsEl.innerHTML = doc.nodes.map((n) => this.cardHtml(n)).join('');
         // Far out each card shows its name alone, as large as fits the card as drawn (its face is as tall as what it
         // says, not the boxes' room for it). Measured once per draw; while the page is out of sight (0 tall) the
