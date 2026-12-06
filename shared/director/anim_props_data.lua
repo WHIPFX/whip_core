@@ -308,14 +308,14 @@ DirectorAnimPropsData = {
         length = 24.267,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         items = {
-            { key = 'drill', model = 'ch_prop_vault_drill_01a' },
+            { key = 'drill', model = 'ch_prop_ch_heist_drill' },
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
         },
     },
     h4_cash_dig = {
         label = 'Buried box',
         group = 'Cayo Perico heist',
-        model = 'hei_prop_heist_ammo_box',
+        model = 'h4_prop_h4_box_ammo_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@heist@ig8_cash_dig@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.3240, y = -0.0203, z = -0.2199, h = 152.01 },
@@ -907,16 +907,17 @@ DirectorAnimPropsData = {
         group = 'Film set',
         model = 'prop_dolly_01',
         use = 'ambient',
-        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds: its base clip instead, on the game's mark on
-        -- its model, round and round.
+        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds (MOVIE_SET): played as a
+        -- scene of its own clips instead, its loop on the game's mark on its model.
         scene = { x = -0.0565, y = -0.2782, z = 0.0114, h = -14.72 },
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         dict = 'amb@prop_human_movie_bulb@base',
         clips = {
             { clip = 'base', at = 0.000, len = 3.000, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267 },
         },
         blendIn = 8.0,
-        length = 3.000,
+        length = 4.267,
         rounds = 7,   -- (as made, its loop plays this many rounds)
     },
     m24_1_prop_m41_dolly_01a_movie_bulb = {
@@ -924,16 +925,17 @@ DirectorAnimPropsData = {
         group = 'Film set',
         model = 'm24_1_prop_m41_dolly_01a',
         use = 'ambient',
-        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds: its base clip instead, on the game's mark on
-        -- its model, round and round.
+        -- GTA's PROP_HUMAN_MOVIE_BULB plays only for its own peds (MOVIE_SET): played as a
+        -- scene of its own clips instead, its loop on the game's mark on its model.
         scene = { x = -0.0565, y = -0.2782, z = 0.0114, h = -14.72 },
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         dict = 'amb@prop_human_movie_bulb@base',
         clips = {
             { clip = 'base', at = 0.000, len = 3.000, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267 },
         },
         blendIn = 8.0,
-        length = 3.000,
+        length = 4.267,
         rounds = 7,   -- (as made, its loop plays this many rounds)
     },
     prop_studio_light_02_movie_studio_light = {
@@ -941,16 +943,17 @@ DirectorAnimPropsData = {
         group = 'Film set',
         model = 'prop_studio_light_02',
         use = 'ambient',
-        -- GTA's PROP_HUMAN_MOVIE_STUDIO_LIGHT plays only for its own peds: its base clip instead, on the game's mark on
-        -- its model, round and round.
+        -- GTA's PROP_HUMAN_MOVIE_STUDIO_LIGHT plays only for its own peds (MOVIE_SET): played as a
+        -- scene of its own clips instead, its loop on the game's mark on its model.
         scene = { x = -0.0118, y = 0.0159, z = -0.0082, h = -1.99 },
         stand = { x = -0.3365, y = -0.3092, z = 0.8166, h = -50.00 },
         dict = 'amb@prop_human_movie_studio_light@base',
         clips = {
             { clip = 'base', at = 0.000, len = 3.333, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_studio_light@exit', at = 3.333, len = 2.000 },
         },
         blendIn = 8.0,
-        length = 3.333,
+        length = 5.333,
         rounds = 6,   -- (as made, its loop plays this many rounds)
     },
     prop_bbq_1_bbq = {
@@ -1149,22 +1152,44 @@ DirectorAnimPropsData = {
         group = 'Gym',
         model = 'prop_pris_bench_01',
         use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS_PRISON',
-        sit = true,
-        stand = { x = 0.0164, y = -0.5214, z = -0.2610, h = -180.00 },
-        length = 20.000,
+        -- GTA's PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS_PRISON holds a prop of its own (prop_barbell_02) and has its ped attached to the prop: played as a
+        -- scene of its own clips instead, its loop on the game's mark on its model.
+        scene = { x = 0.0000, y = -0.4195, z = -0.7527, h = 0.00 },
+        stand = { x = 0.0252, y = -1.8854, z = 0.2473, h = -2.19 },
+        dict = 'amb@prop_human_seat_muscle_bench_press@idle_a',
+        clips = {
+            { clip = 'enter', dict = 'amb@prop_human_seat_muscle_bench_press@enter', at = 0.000, len = 12.133 },
+            { clip = 'idle_a', at = 12.133, len = 9.433, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_seat_muscle_bench_press@exit', at = 21.566, len = 9.300 },
+        },
+        blendIn = 8.0,
+        length = 30.866,
+        rounds = 2,   -- (as made, its loop plays this many rounds)
+        items = {
+            { key = 'prop', model = 'prop_barbell_02', bone = 28422, x = 0.0000, y = 0.0000, z = 0.0000, rx = 0.00, ry = 0.00, rz = 0.00, from = 11.133, to = 26.366, rest = true },
+        },
     },
     prop_muscle_bench_03_seat_muscle_bench_press = {
         label = 'Weight bench',
         group = 'Gym',
         model = 'prop_muscle_bench_03',
         use = 'ambient',
-        -- GTA's own use of it, from the game's mark on its model (the seat).
-        scenario = 'PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS',
-        sit = true,
-        stand = { x = 0.0200, y = -0.1500, z = -0.2600, h = -180.00 },
-        length = 20.000,
+        -- GTA's PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS holds a prop of its own (prop_barbell_02) and has its ped attached to the prop: played as a
+        -- scene of its own clips instead, its loop on the game's mark on its model.
+        scene = { x = 0.0036, y = -0.0482, z = -0.7518, h = 0.00 },
+        stand = { x = 0.0288, y = -1.5141, z = 0.2482, h = -2.19 },
+        dict = 'amb@prop_human_seat_muscle_bench_press@idle_a',
+        clips = {
+            { clip = 'enter', dict = 'amb@prop_human_seat_muscle_bench_press@enter', at = 0.000, len = 12.133 },
+            { clip = 'idle_a', at = 12.133, len = 9.433, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_seat_muscle_bench_press@exit', at = 21.566, len = 9.300 },
+        },
+        blendIn = 8.0,
+        length = 30.866,
+        rounds = 2,   -- (as made, its loop plays this many rounds)
+        items = {
+            { key = 'prop', model = 'prop_barbell_02', bone = 28422, x = 0.0000, y = 0.0000, z = 0.0000, rx = 0.00, ry = 0.00, rz = 0.00, from = 11.133, to = 26.366, rest = true },
+        },
     },
     money_grab_case = {
         label = 'Cash pile',
@@ -1612,7 +1637,7 @@ DirectorAnimPropsData = {
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
         banks = { 'dlc_cm2022/cm2022_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
-            { key = 'crowbar', model = 'prop_ing_crowbar' },
+            { key = 'crowbar', model = 'w_me_crowbar' },
         },
     },
     trn_crate_loot = {
@@ -1634,7 +1659,7 @@ DirectorAnimPropsData = {
         banks = { 'dlc_cm2022/cm2022_generic_01' },   -- (its clips' sounds' wave banks)
         items = {
             { key = 'can', model = 'xm3_prop_xm3_can_hl_01a' },
-            { key = 'crowbar', model = 'prop_ing_crowbar' },
+            { key = 'crowbar', model = 'w_me_crowbar' },
         },
     },
     ulp_paperwork = {
@@ -1714,8 +1739,8 @@ DirectorAnimPropsData = {
         model = 'm24_2_prop_m42_server_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@player@mission@tun_bunk_ig1_hdd_server@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = -0.0001, z = 0.0000, h = 0.00 },
-        stand = { x = -0.0601, y = -0.9226, z = 0.3267, h = 0.00 },
+        scene = { x = 0.0000, y = -0.3701, z = 0.6733, h = 0.00 },
+        stand = { x = -0.0601, y = -1.2926, z = 1.0000, h = 0.00 },
         dict = 'anim@scripted@player@mission@tun_bunk_ig1_hdd_server@male@',
         clips = {
             { clip = 'action', at = 0.000, len = 3.533, props = { bag = 'action_bag', drive = 'action_drive' } },

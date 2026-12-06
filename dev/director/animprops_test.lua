@@ -116,17 +116,36 @@ local cash, gold = shownOf('hei_cash_trolley', 'cash'), shownOf('hei_gold_grab',
 check('the cash trolley\'s stacks pass through the left hand', cash ~= nil and cash.bone == 60309
     and cash.model == 'hei_prop_heist_cash_pile' and type(cash.shown) == 'table' and #cash.shown == 90)
 check('the gold trolley\'s bars too', gold ~= nil and gold.bone == 60309 and type(gold.shown) == 'table' and #gold.shown > 0)
--- (GTA plays a film set's scenarios only for its film crew's peds: their base clip instead, on the game's mark, round
--- and round for the scenario's 20 s as made.)
+-- A SCENARIO PLAYED AS A SCENE: GTA's own play of it does not work for a ped told to play it at a place, so its own
+-- clips are played instead, each from its own dictionary: its loop on the game's mark, round and round for the
+-- scenario's 20 s as made, then its way out.
+-- (A film set's scenarios play only for its film crew's peds.)
 for _, id in ipairs({ 'prop_dolly_01_movie_bulb', 'm24_1_prop_m41_dolly_01a_movie_bulb', 'prop_studio_light_02_movie_studio_light' }) do
     local e = DirectorAnimPropsData[id]
-    check(id .. ' plays its base clip, not the scenario', e ~= nil and e.scenario == nil and A.kind(id) == 'scene'
-        and #e.clips == 1 and e.clips[1].clip == 'base' and A.loopClip(id) == 1)
+    check(id .. ' plays its base clip and its way out, not the scenario', e ~= nil and e.scenario == nil
+        and A.kind(id) == 'scene' and #e.clips == 2 and e.clips[1].clip == 'base' and A.loopClip(id) == 1
+        and e.clips[2].clip == 'exit' and type(e.clips[2].dict) == 'string' and e.clips[2].dict ~= e.dict)
     local span = A.loopSpan(id, nil, 0, nil)
     check(id .. ' loops for about the scenario\'s time as made', span ~= nil and span >= 18 and span <= 22
-        and A.lengthOf(id, span) == span)
+        and math.abs(A.lengthOf(id, span) - (span + e.clips[2].len)) < 0.002)
 end
 check('a loop timed on the page is not changed by its rounds', A.loopSpan('prop_dolly_01_movie_bulb', 9, 0, nil) == 9.0)
+-- (A bench press holds a barbell of its own and has its ped attached to the bench: lie down, press, get up, the barbell
+-- in the hands from the clips' own mark that makes it to the one that lets it go, where it rests.)
+for _, id in ipairs({ 'prop_muscle_bench_03_seat_muscle_bench_press', 'prop_pris_bench_01_seat_muscle_bench_press_prison' }) do
+    local e = DirectorAnimPropsData[id]
+    check(id .. ' is its way in, its press and its way out', e ~= nil and e.scenario == nil and #e.clips == 3
+        and e.clips[1].clip == 'enter' and e.clips[2].clip == 'idle_a' and e.clips[3].clip == 'exit' and A.loopClip(id) == 2)
+    local dicts = A.dicts(id)
+    check(id .. ' plays from three dictionaries, its loop\'s the entry\'s', #dicts == 3 and dicts[1] == e.dict
+        and A.clipDict(e, e.clips[2]) == e.dict and A.clipDict(e, e.clips[1]) == e.clips[1].dict
+        and A.clipDict(e, e.clips[1]) ~= A.clipDict(e, e.clips[3]))
+    local bar = shownOf(id, 'prop')
+    check(id .. ' holds its barbell from the way in to the way out', bar ~= nil and bar.model == 'prop_barbell_02'
+        and bar.bone == 28422 and bar.rest == true and bar.from > e.clips[1].at and bar.from < e.clips[2].at
+        and bar.to > e.clips[3].at and bar.to < e.length)
+end
+check('an entry of one dictionary has one', #A.dicts('hei_cash_trolley') == 1 and #A.dicts('prop_atm_01_atm') == 0)
 -- (The submarine's turret seat is the Kosatka's own swivel seat, not a lounge chair.)
 check('the turret seat is the submarine\'s seat',
     DirectorAnimPropsData.auto_anim_scripted_submarine_ig28_submarine_turret_control_male.model == 'h4_int_lev_sub_chair_02')
@@ -136,6 +155,18 @@ check('the hatch, the container and the chests are the models their clips open',
     and DirectorAnimPropsData.fm_container_open.model == 'm23_1_prop_m31_container_01a'
     and DirectorAnimPropsData.hunt_chest_hatchet.model == 'ba_prop_battle_chest_closed'
     and DirectorAnimPropsData.hunt_chest_revolver.model == 'xm_prop_x17_chest_closed')
+check('the cash dig\'s box, the vault\'s drill and the crates\' crowbar too',
+    DirectorAnimPropsData.h4_cash_dig.model == 'h4_prop_h4_box_ammo_01a'
+    and shownOf('ch_vault_drill', 'drill').model == 'ch_prop_ch_heist_drill'
+    and shownOf('trn_crate_loot', 'crowbar').model == 'w_me_crowbar'
+    and shownOf('trn_crate_empty', 'crowbar').model == 'w_me_crowbar')
+-- (A rack that stands on the floor has no clip of its own: it stands under its actor's feet, a standing ped's place a
+-- metre over them, its front face where the hand takes the drive out.)
+do
+    local rack = DirectorAnimPropsData.tun_server_drive
+    check('the server rack stands on the floor its actor stands on', math.abs(rack.stand.z - 1.0) < 0.001
+        and rack.stand.y < -1.0 and rack.scene.z > 0.5)
+end
 -- (A later DLC's copy of the yacht's armchair is not a tile of its own.)
 check('one yacht armchair', DirectorAnimPropsData.apa_mp_h_yacht_strip_chair_01_seat_strip_watch ~= nil
     and DirectorAnimPropsData.h4_mp_h_yacht_strip_chair_01_seat_strip_watch == nil
@@ -256,13 +287,15 @@ for id in pairs(DirectorAnimPropsData) do
     if not id:match('^t_') and A.loopClip(id) then
         loopsReal = loopsReal + 1
         local i2 = A.loopClip(id)
-        -- (Or the only clip: a scenario GTA plays only for its own peds, its base clip on its mark.)
+        -- (A scenario played as a scene may have no way in: its loop is then its first clip, its way out after it.)
         local clips = DirectorAnimPropsData[id].clips
-        check('a loop is between a way in and a way out, or the only clip: ' .. id, (i2 > 1 and i2 < #clips) or #clips == 1)
+        local first = DirectorAnimPropsData[id].rounds ~= nil
+        check('a loop is between a way in and a way out, or a scenario\'s first clip: ' .. id,
+            (i2 > 1 and i2 < #clips) or (first and i2 == 1))
     end
 end
-check('twenty-three scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
-    loopsReal == 23)
+check('twenty-five scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
+    loopsReal == 25)
 
 -- ---- a seat's Animations ----
 check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
