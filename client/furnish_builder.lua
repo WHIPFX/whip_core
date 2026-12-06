@@ -299,7 +299,8 @@ local function dressAnim(it, ent)
             if IsModelInCdimage(hash) and LoadModel(hash) and animParts[ent] == list and DoesEntityExist(ent) then
                 local o, r = q.offset, q.rot
                 local c = GetOffsetFromEntityInWorldCoords(ent, o.x, o.y, o.z)
-                local e = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, false)
+                -- (`doorFlag` true: a door's model made as a plain object, as the copy is: property_furnish.lua)
+                local e = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, true)
                 if e and e ~= 0 then
                     SetEntityCollision(e, false, false)   -- (as the copy: it would block the placement ray)
                     SetEntityAsMissionEntity(e, true, true)
@@ -1414,7 +1415,7 @@ function FurnishBuilder.turnGhost(id, heading, done)
     local fresh = ghost == nil
     if fresh then
         local p = GetEntityCoords(obj)
-        local ent = CreateObjectNoOffset(GetEntityModel(obj), p.x, p.y, p.z, false, false, false)
+        local ent = CreateObjectNoOffset(GetEntityModel(obj), p.x, p.y, p.z, false, false, true)   -- (a door's model too)
         if not ent or ent == 0 then return end
         FreezeEntityPosition(ent, true)
         SetEntityCollision(ent, false, false)

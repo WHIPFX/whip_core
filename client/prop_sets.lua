@@ -217,7 +217,7 @@ local function makeParts(obj, p)
             local model = LoadModel(hash)
             if model and partEnts[obj] == list and DoesEntityExist(obj) then
                 local c = GetOffsetFromEntityInWorldCoords(obj, q.x + 0.0, q.y + 0.0, q.z + 0.0)
-                local e = CreateObjectNoOffset(model, c.x, c.y, c.z, false, false, false)
+                local e = CreateObjectNoOffset(model, c.x, c.y, c.z, false, false, true)   -- (a plain object: spawn)
                 if e and e ~= 0 then
                     SetEntityAsMissionEntity(e, true, true)
                     if p.nocol then SetEntityCollision(e, false, false) end
@@ -257,7 +257,9 @@ local function spawn(p)
     if not model then return end
     -- Loading waited: the set may have gone, or another pass made it.
     if pieces[key] ~= p or ents[key] then release(model) return end
-    local obj = CreateObjectNoOffset(model, p.x, p.y, p.z, false, false, false)
+    -- (`doorFlag` true: a door's model, a gate or a vault door, made as a plain object; as a door the game does not make
+    -- it here, and an animated one is swung by its clip.)
+    local obj = CreateObjectNoOffset(model, p.x, p.y, p.z, false, false, true)
     release(model)
     if not obj or obj == 0 then return end
     SetEntityRotation(obj, p.rx + 0.0, p.ry + 0.0, p.rz + 0.0, 2, false)

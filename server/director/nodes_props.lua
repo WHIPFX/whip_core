@@ -126,7 +126,8 @@ end)
 --- its handle ({ physProp = id, netId }), or nil and why.
 function DirectorNodes.makePhysical(tag, bucket, id, piece)
     local c, r = piece.coords, piece.rot
-    local ent = CreateObjectNoOffset(GetHashKey(piece.model), c.x + 0.0, c.y + 0.0, c.z + 0.0, true, true, false)
+    -- (`doorFlag` true: a door's model made as a plain object, as every game makes the rest: client/prop_sets.lua.)
+    local ent = CreateObjectNoOffset(GetHashKey(piece.model), c.x + 0.0, c.y + 0.0, c.z + 0.0, true, true, true)
     if not ent or ent == 0 then return nil, 'its object could not be made' end
     bucket = bucket or 0
     SetEntityRoutingBucket(ent, bucket)   -- at birth: an isolated tester's own world

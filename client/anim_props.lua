@@ -156,7 +156,7 @@ local function makeItem(model, near)
     local hash = GetHashKey(model)
     if not IsModelInCdimage(hash) or not modelReady(hash) then return nil end
     local c = GetEntityCoords(near)
-    local o = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, false)
+    local o = CreateObjectNoOffset(hash, c.x, c.y, c.z, false, false, true)   -- (a door's model too: a plain object)
     SetModelAsNoLongerNeeded(hash)
     if not o or o == 0 then return nil end
     SetEntityCollision(o, false, false)

@@ -529,8 +529,9 @@ local function spawnWorking(it)
     local hash = GetHashKey(it.model)
     if not IsModelInCdimage(hash) or not loadModel(hash) then return nil end
 
-    -- No offset, as the room's own copies: CreateObject lifts some models on Z.
-    local obj = CreateObjectNoOffset(hash, it.x, it.y, it.z, false, false, false)
+    -- No offset, as the room's own copies: CreateObject lifts some models on Z. `doorFlag` true: a door's model (a gate,
+    -- a vault door: archetype flag 0x4000000) made as a plain object; as a door the game does not make it here.
+    local obj = CreateObjectNoOffset(hash, it.x, it.y, it.z, false, false, true)
     SetModelAsNoLongerNeeded(hash)
     if not obj or obj == 0 then return nil end
 
