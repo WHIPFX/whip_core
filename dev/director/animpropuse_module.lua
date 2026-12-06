@@ -236,8 +236,9 @@ RegisterTestModule({
             assertTrue(none == nil and type(why) == 'string', 'no such prop: why')
         end },
         { name = 'A prop with several scenes plays the one its page picks; Stop Animated Prop Loop asks about that one', fn = function()
-            local HEAD, LAPTOP, BOARD = 'auto_anim_amb_office_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base',
-                'auto_anim_amb_office_boardroom_boss_male'
+            -- (The second executive chair: its own scene the boardroom's boss, its laptops and its crew its others.)
+            local HEAD, LAPTOP, BOARD = 'auto_anim_amb_office_boardroom_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base',
+                'auto_anim_amb_office_boardroom_crew_male_var_a_base'
             local function placed(variant)
                 return { thing = { id = 'thing', kind = 'prop', def = { anim = HEAD, animVariant = variant,
                     coords = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 } } } }

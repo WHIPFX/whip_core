@@ -541,7 +541,7 @@ DirectorAnimPropsData = {
     auto_anim_amb_clubhouse_boardroom_boss_male_base_l = {
         label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
-        model = 'bkr_prop_biker_boardchair01',
+        model = 'bkr_prop_clubhouse_chair_01',
         use = 'ambient',
         choice = 'Boss',
         -- GTA's scene (anim@amb@clubhouse@boardroom@boss@male@base_l@), as it was made: its origin on the prop, and where the actor starts.
@@ -560,7 +560,7 @@ DirectorAnimPropsData = {
     auto_anim_amb_clubhouse_boardroom_crew_male_var_a_base_l = {
         label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
-        model = 'bkr_prop_biker_boardchair01',
+        model = 'bkr_prop_clubhouse_chair_01',
         use = 'ambient',
         of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
         choice = 'Crew 1',
@@ -580,7 +580,7 @@ DirectorAnimPropsData = {
     auto_anim_amb_clubhouse_boardroom_crew_male_var_b_base_l = {
         label = 'Clubhouse boardroom chair',
         group = 'Clubhouse',
-        model = 'bkr_prop_biker_boardchair01',
+        model = 'bkr_prop_clubhouse_chair_01',
         use = 'ambient',
         of = 'auto_anim_amb_clubhouse_boardroom_boss_male_base_l',   -- (one of that tile's Animations on its page)
         choice = 'Crew 2',
@@ -1694,7 +1694,7 @@ DirectorAnimPropsData = {
     ulp_broken_laptop = {
         label = 'Laptop 2',
         group = 'Missions',
-        model = 'm23_1_prop_m31_laptop_01a',
+        model = 'reh_prop_reh_laptop_01a',
         use = 'interact',
         -- GTA's scene (anim@scripted@ulp_missions@broken_laptop@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1847,7 +1847,7 @@ DirectorAnimPropsData = {
     auto_anim_amb_nightclub_peds = {
         label = 'Nightclub office chair',
         group = 'Nightclub',
-        model = 'ba_prop_battle_club_chair_01',
+        model = 'ex_prop_offchair_exec_01',
         use = 'ambient',
         -- GTA's scene (anim@amb@nightclub@peds@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1860,31 +1860,12 @@ DirectorAnimPropsData = {
         length = 24.667,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
-    auto_anim_amb_office_boardroom_boss_male = {
-        label = 'Executive chair',
-        group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
-        use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
-        choice = 'Boardroom boss',
-        -- GTA's scene (anim@amb@office@boardroom@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
-        stand = { x = 0.0284, y = -0.0746, z = -0.0963, h = 180.00 },
-        dict = 'anim@amb@office@boardroom@boss@male@',
-        clips = {
-            { clip = 'base', at = 0.000, len = 26.833, props = { self = 'base_chair' } },
-        },
-        blendIn = 8.0,
-        length = 26.833,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-        banks = { 'dlc_gtao/snacks' },   -- (its clips' sounds' wave banks)
-    },
     auto_anim_amb_office_boardroom_crew_male_var_a_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 1',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1904,9 +1885,9 @@ DirectorAnimPropsData = {
     auto_anim_amb_office_boardroom_crew_male_var_b_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 2',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1926,9 +1907,9 @@ DirectorAnimPropsData = {
     auto_anim_amb_office_boardroom_crew_male_var_c_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Boardroom crew 3',
         -- GTA's scene (anim@amb@office@boardroom@crew@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1945,31 +1926,12 @@ DirectorAnimPropsData = {
             { key = 'cigar', model = 'ex_prop_exec_cigar_01' },
         },
     },
-    auto_anim_amb_office_boss_male = {
-        label = 'Executive chair',
-        group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
-        use = 'ambient',
-        choice = 'At the computer',
-        -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
-        stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
-        dict = 'anim@amb@office@boss@male@',
-        clips = {
-            { clip = 'computer_enter', at = 0.000, len = 5.900, props = { self = 'computer_enter_chair' } },
-            { clip = 'base', at = 5.900, len = 25.067, props = { self = 'base_chair' }, loop = true },
-            { clip = 'computer_exit', at = 30.967, len = 2.667, props = { self = 'computer_exit_chair' } },
-        },
-        blendIn = 8.0,
-        length = 33.633,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-    },
     auto_anim_amb_office_laptops_male_var_a_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 1',
         -- GTA's scene (anim@amb@office@laptops@male@var_a@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -1987,9 +1949,9 @@ DirectorAnimPropsData = {
     auto_anim_amb_office_laptops_male_var_b_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 2',
         -- GTA's scene (anim@amb@office@laptops@male@var_b@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -2007,9 +1969,9 @@ DirectorAnimPropsData = {
     auto_anim_amb_office_laptops_male_var_c_base = {
         label = 'Executive chair',
         group = 'Office',
-        model = 'ex_prop_offchair_exec_01',
+        model = 'ex_prop_offchair_exec_02',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
+        of = 'auto_anim_amb_office_boardroom_boss_male',   -- (one of that tile's Animations on its page)
         choice = 'Laptop 3',
         -- GTA's scene (anim@amb@office@laptops@male@var_c@base@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
@@ -2024,13 +1986,47 @@ DirectorAnimPropsData = {
         length = 20.333,
         pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
     },
-    auto_anim_amb_office_pa_male = {
-        label = 'Executive chair',
+    auto_anim_amb_office_boss_male = {
+        label = 'Executive chair 1',
         group = 'Office',
         model = 'ex_prop_offchair_exec_01',
         use = 'ambient',
-        of = 'auto_anim_amb_office_boss_male',   -- (one of that tile's Animations on its page)
-        choice = 'Greeting',
+        -- GTA's scene (anim@amb@office@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
+        stand = { x = -0.1375, y = 0.0488, z = 0.3824, h = -109.04 },
+        dict = 'anim@amb@office@boss@male@',
+        clips = {
+            { clip = 'computer_enter', at = 0.000, len = 5.900, props = { self = 'computer_enter_chair' } },
+            { clip = 'base', at = 5.900, len = 25.067, props = { self = 'base_chair' }, loop = true },
+            { clip = 'computer_exit', at = 30.967, len = 2.667, props = { self = 'computer_exit_chair' } },
+        },
+        blendIn = 8.0,
+        length = 33.633,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+    },
+    auto_anim_amb_office_boardroom_boss_male = {
+        label = 'Executive chair 2',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_02',
+        use = 'ambient',
+        choice = 'Boardroom boss',
+        -- GTA's scene (anim@amb@office@boardroom@boss@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
+        stand = { x = 0.0284, y = -0.0746, z = -0.0963, h = 180.00 },
+        dict = 'anim@amb@office@boardroom@boss@male@',
+        clips = {
+            { clip = 'base', at = 0.000, len = 26.833, props = { self = 'base_chair' } },
+        },
+        blendIn = 8.0,
+        length = 26.833,
+        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
+        banks = { 'dlc_gtao/snacks' },   -- (its clips' sounds' wave banks)
+    },
+    auto_anim_amb_office_pa_male = {
+        label = 'Executive chair 3',
+        group = 'Office',
+        model = 'ex_prop_offchair_exec_03',
+        use = 'ambient',
         -- GTA's scene (anim@amb@office@pa@male@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0055, y = -0.0146, z = 0.0002, h = 0.00 },
         stand = { x = 0.0334, y = -0.1564, z = 0.3973, h = -166.58 },

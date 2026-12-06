@@ -334,21 +334,27 @@ for _, row in ipairs(A.list()) do
     end
 end
 check('Wine is Wine', listed.home_wine.label == 'Wine')
-local exec = A.variants('auto_anim_amb_office_boss_male')
-check('the executive chair is one tile with nine Animations, its own first', exec ~= nil and #exec == 9
-    and exec[1].key == '' and exec[1].label == 'At the computer' and exec[1].loops == true)
-local laptop, boardroom = nil, nil
+-- (An office has three executive chairs, each scene made for one: the boardroom's and the laptops' are the second's.)
+local EXEC2 = 'auto_anim_amb_office_boardroom_boss_male'
+local exec = A.variants(EXEC2)
+check('the second executive chair is one tile with seven Animations, its own first', exec ~= nil and #exec == 7
+    and exec[1].key == '' and exec[1].label == 'Boardroom boss' and exec[1].loops == false)
+local laptop, crew = nil, nil
 for _, v in ipairs(exec or {}) do
     if v.key == 'auto_anim_amb_office_laptops_male_var_a_base' then laptop = v end
-    if v.key == 'auto_anim_amb_office_boardroom_boss_male' then boardroom = v end
+    if v.key == 'auto_anim_amb_office_boardroom_crew_male_var_a_base' then crew = v end
 end
-check('each Animation says whether it loops', laptop ~= nil and laptop.loops == true and boardroom ~= nil and boardroom.loops == false)
-check('the others are not tiles of their own', listed.auto_anim_amb_office_laptops_male_var_a_base.of == 'auto_anim_amb_office_boss_male'
-    and A.firstOf('auto_anim_amb_office_boss_male') == nil and listed.home_wine.of == nil)
+check('each Animation says whether it loops', laptop ~= nil and laptop.loops == true and crew ~= nil and crew.loops == false)
+check('the others are not tiles of their own', listed.auto_anim_amb_office_laptops_male_var_a_base.of == EXEC2
+    and A.firstOf(EXEC2) == nil and listed.home_wine.of == nil)
+check('the computer\'s and the greeting\'s chairs are tiles of their own', A.variants('auto_anim_amb_office_boss_male') == nil
+    and DirectorAnimPropsData.auto_anim_amb_office_boss_male.model == 'ex_prop_offchair_exec_01'
+    and DirectorAnimPropsData[EXEC2].model == 'ex_prop_offchair_exec_02'
+    and DirectorAnimPropsData.auto_anim_amb_office_pa_male.model == 'ex_prop_offchair_exec_03')
 check('the picked one plays; anything else plays its own',
-    A.beatOf('auto_anim_amb_office_boss_male', 'auto_anim_amb_office_laptops_male_var_a_base') == 'auto_anim_amb_office_laptops_male_var_a_base'
-    and A.beatOf('auto_anim_amb_office_boss_male', 'hei_cash_trolley') == 'auto_anim_amb_office_boss_male'
-    and A.beatOf('auto_anim_amb_office_boss_male', '') == 'auto_anim_amb_office_boss_male'
+    A.beatOf(EXEC2, 'auto_anim_amb_office_laptops_male_var_a_base') == 'auto_anim_amb_office_laptops_male_var_a_base'
+    and A.beatOf(EXEC2, 'hei_cash_trolley') == EXEC2
+    and A.beatOf(EXEC2, '') == EXEC2
     and A.beatOf('money_grab_case', 'money_grab_duffel') == 'money_grab_duffel'
     and A.beatOf('money_grab_duffel', 'money_grab_case') == 'money_grab_duffel'
     -- (Each treasure hunt has its own chest, the one its clip opens: two props, not two Animations of one.)
