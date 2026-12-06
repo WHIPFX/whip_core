@@ -161,7 +161,7 @@ function source(tab = fzTab) {
    (director/app.js builder.lore: each { key, name, model, picture, pictureFrame }). One picked is placed as that
    character: its ped, its name, def.lore (client/furnish_builder.lua pick, app.js newWorldThing). */
 const LORE_CLUSTER = { key: 'lore', label: 'Lore characters', glyph: 'star' };
-/* THE NPCs' GROUP CARDS as pictures: People's and Story Mode Characters' one face, its head and shoulders as the
+/* THE NPCs' GROUP CARDS as pictures: People's and Story Mode's one face, its head and shoulders as the
    selection's picture shows one (fitAttrs `head`); Animals' a pug, whole (wider than tall). The Lore characters' card
    keeps its star. */
 const PED_CLUSTER_ART = {
