@@ -1107,6 +1107,28 @@ html[data-input="pad"] #furnisher.fz-director #fz-stepchip { display: inline-fle
     white-space: normal;
     line-height: 1.25;
 }
+/* A VEHICLE'S NAME FILLS THE ROOM UNDER ITS PICTURE (furnisher.js fitNames): as big as fits, on one line or two, in the
+   middle of that room. The room is the same on every tile, so every tile stays one height. */
+.fz-tile[data-kind="vehicle"] .fz-tile-name {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.fz-tile-fit {
+    max-width: 100%;
+    line-height: 1.08;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+/* (While fitNames tries a size: the whole name, not cut at two lines.) */
+#fz-grid.fz-fitting .fz-tile-fit { display: block; overflow: visible; -webkit-line-clamp: none; }
+/* The vehicle pool's dice in a vehicle picture's height, so its name has the same room. */
+.fz-tile-input[data-kind="vehicle"] .fz-tile-art { height: 66px; }
+
 /* The line under it (furnisher.js tileSub): what a place or an action is for, or a search hit's category. */
 .fz-tile-sub {
     width: 100%;

@@ -775,9 +775,9 @@ local function firearmTile()
     end
     local props = {}
     if pick then
-        -- (`sub`: what it is for, under its name on the tile.)
+        -- (`sub`: what it is for, under its name on the tile; `image`: its picture, a rifle, html/img/places.)
         props[1] = { model = model, kind = 'prop', weapon = pick, category = 'marks', name = 'Remote Control Firearm', glyph = 'rifle',
-                     sub = 'A gun cards fire' }
+                     hasImage = true, image = 'img/places/firearm.webp', sub = 'A gun cards fire' }
     end
     firearmTileList, firearmTileAt = { categories = {}, props = props }, WeaponCatalog.version
     return firearmTileList
