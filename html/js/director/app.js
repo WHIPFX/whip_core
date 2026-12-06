@@ -2233,12 +2233,6 @@ async function onAct(act, el) {
             try { localStorage.setItem(AUTOSAVE_KEY, autosaveOn() ? 'off' : 'on'); } catch (_) { /* no storage: it stays on */ }
             return drawColumn();
         }
-        case 'card-style': {
-            const style = el.dataset.style === 'classic' ? 'classic' : 'board';
-            try { localStorage.setItem(CARD_STYLE_KEY, style); } catch (_) { /* no storage: for this time only */ }
-            canvas.setStyle(style);
-            return drawColumn();
-        }
         case 'build': {
             const w = findWorld(ed.doc, el.dataset.id);
             if (building && w && putInBuilder(w)) return;
@@ -3550,14 +3544,6 @@ function autosaveOn() {
 }
 ed.autosaveOn = autosaveOn;
 
-// How the cards look on the grid: the Board (the heist board, the default) or Classic, the Cards tab's choice (canvas.js
-// STYLES). This player's choice, kept on this PC.
-const CARD_STYLE_KEY = 'whip_director_card_style';
-function cardStyle() {
-    try { return localStorage.getItem(CARD_STYLE_KEY) === 'classic' ? 'classic' : 'board'; } catch (_) { return 'board'; }
-}
-ed.cardStyle = cardStyle;
-
 /** A new thing of a kind from the builder, as + NPC, + Car and the rest made one: what it is, and how
  *  it starts (an NPC standing, free to move and nothing else, a car locked, a container of 10 slots...). */
 function newWorldThing(kind, t, id) {
@@ -4866,7 +4852,8 @@ function build() {
     colEl = root.querySelector('.dr-col');
     sideEl = root.querySelector('.dr-side');
     canvas = new Canvas(root.querySelector('.dr-field-host'), ed);
-    canvas.setStyle(cardStyle());
+    // (The Director's cards are the Board's: canvas.js STYLES.)
+    canvas.setStyle('board');
     // The variant buttons over the grid (drawVariants): in its host, so the Blueprint window carries them too.
     const strip = document.createElement('div');
     strip.className = 'dr-variants';
@@ -5340,7 +5327,7 @@ export function message(d) {
         // The test window (testwin.js): on and off with the test, its mouse, and the run's steps as they come.
         case 'directorTestWindow':
         case 'directorTestFlow':
-            testWindowMessage(d, ed, cardStyle());
+            testWindowMessage(d, ed);
             if (d.action === 'directorTestWindow' && typeof d.on === 'boolean') {
                 roomTesting = d.on;
                 roomSay();

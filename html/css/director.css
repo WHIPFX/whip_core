@@ -436,7 +436,7 @@
     overflow-wrap: anywhere;
 }
 
-/* ---- THE BOARD: the other card style (each builder's pick, kept on their PC: app.js cardStyle) ----
+/* ---- THE BOARD: the Director's cards (canvas.js setStyle('board')); the rules above alone are the Systems Creator's ----
    A heist board: each card's head painted in its kind's colour, the title in dark ink and its step in the run
    (canvas.js stepsOf) at the end; the outcomes plain words, the bad ones red; the fields small labels over their
    values; the wires in the colour of the card they leave (red dots from an outcome that went wrong); navy cards

@@ -45,9 +45,9 @@ import { groupName } from './refs.js';
 import { getItemDefs } from '../core/item-defs.js';
 
 export const GEO = { W: 236, W_WIDE: 284, HEAD: 30, PAD: 6, ROW: 22, SNAP: 16, DOT_W: 32, DOT_H: 24 };
-// THE CARD STYLES (each builder's own pick, kept on their PC: app.js cardStyle; Canvas.setStyle). Each has its own head,
-// pin row and padding, which its CSS matches, so a wire still ends on its pin; BODY, WHO and QUOTE are the room its face
-// takes in boxes (cardHeight). Classic is GEO's own; Board is the heist board look (css .dr-board).
+// THE CARD STYLES (Canvas.setStyle). Each has its own head, pin row and padding, which its CSS matches, so a wire still
+// ends on its pin; BODY, WHO and QUOTE are the room its face takes in boxes (cardHeight). Board, the heist board look
+// (css .dr-board), is the Director's (app.js, testwin.js); Classic, GEO's own, is the Systems Creator's.
 export const STYLES = {
     classic: { HEAD: GEO.HEAD, PAD: GEO.PAD, ROW: GEO.ROW, BODY: 40, WHO: 26, QUOTE: 17 },
     board: { HEAD: 42, PAD: 8, ROW: 26, BODY: 96, WHO: 36, QUOTE: 18 },
@@ -438,7 +438,7 @@ export class Canvas {
         }));
     }
 
-    /** The cards' look: 'classic' or 'board' (STYLES; the CSS is .dr-board's). Draws everything again. */
+    /** The cards' look: 'board' (the Director's) or 'classic' (STYLES; the CSS is .dr-board's). Draws everything again. */
     setStyle(name) {
         this.style = STYLES[name] ? name : 'classic';
         this.geo = STYLES[this.style];

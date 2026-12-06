@@ -648,13 +648,9 @@ function cardsTab(ed) {
     const rows = groups.map((g) => `<div class="dr-cat line kind-${kind(g)}" data-cat="${e(g.cat)}">${e(g.title)}</div>`
         + g.cards.map((def) => `<div class="dr-pal-row line${def.locked ? ' locked' : ''}" data-type="${e(def.type)}"><b>${e(def.title)}</b></div>`).join('')).join('');
     const total = all.reduce((n, g) => n + g.cards.length, 0);
-    // How the cards look on the grid: this player's choice, kept on this PC (app.js cardStyle).
-    const style = ed.cardStyle ? ed.cardStyle() : 'board';
-    const styleKey = (v, text) => `<button class="dr-seg-key${style === v ? ' on' : ''}" data-act="card-style" data-style="${v}">${text}</button>`;
     return '<div class="dr-pal-top">'
         + `<div class="dr-search-box">${ICON.search}<input class="dr-field dr-pal-search" type="text" placeholder="Search ${total} cards" value="${e(ed.paletteQuery || '')}" spellcheck="false" aria-label="Search cards"></div>`
         + '<div class="dr-chips">' + groups.map((g) => `<button class="dr-chip kind-${kind(g)}" data-act="pal-jump" data-cat="${e(g.cat)}">${e(g.title)} <em>${g.cards.length}</em></button>`).join('') + '</div>'
-        + `<div class="dr-row inline">${label('Card style')}<div class="dr-seg">${styleKey('board', 'Board')}${styleKey('classic', 'Classic')}</div></div>`
         + '</div>'
         + `<div class="dr-pal-list">${rows || '<div class="dr-none">No card matches</div>'}</div>`
         + '<div class="dr-pal-strip"><b></b><p></p></div>';
