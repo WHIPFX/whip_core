@@ -202,7 +202,7 @@ function DirectorTasks.animPropPlan(world, id, p)
     local anim = def and def.anim
     if def and DirectorAnimProps.kind(anim) == 'idle' then return nil, 'Animated prop: it moves by itself, nobody uses it' end
     if not (def and w.kind == 'prop' and DirectorAnimProps.plays(anim)) then
-        return nil, 'Animated prop: that prop has no animation (place one from the world builder\'s More, Animated props)'
+        return nil, 'Animated prop: that prop has no animation (place one from the world builder\'s Places, Animated props)'
     end
     local c = coords(def.coords)
     if not c then return nil, 'Animated prop: it is not placed in the world' end
