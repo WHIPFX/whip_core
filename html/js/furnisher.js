@@ -41,9 +41,8 @@ import { directorBuilder } from './director-loader.js';
    the world shows them), shown whole. `sub`: a few words under its name on the tile, what it is for (NUI draws no title
    tooltips).
    THE DIRECTOR'S ANIMATED PROPS are one tile here (an `open` tile: ANIMS_TILE), which opens their own list, laid out
-   as the Props tab is (its group cards Player Ambient, Player Interact and Animated Prop, their categories, search): the 'anims' list,
-   client/director.lua animSource. While
-   it is open the More tab stays lit, and pressing More goes back. */
+   as the Props tab is (its group cards Player Ambient, Player Interact and Animated Prop, their categories, search): the
+   'anims' list, client/director.lua animSource. While it is open the More tab stays lit, and pressing More goes back. */
 const MORE = {
     flat: true,
     clusters: [{ key: 'places', label: 'Places', glyph: 'pin' }],
@@ -67,7 +66,7 @@ const MORE = {
 };
 /* More's Animated props tile (furnishOpen adds it, after the firearm, when the session has any): it opens the 'anims'
    list. Its picture is the list's first prop. */
-const ANIMS_TILE = { model: '', open: 'anims', category: 'marks', name: 'Animated props', sub: 'NPCs play these' };
+const ANIMS_TILE = { model: '', open: 'anims', category: 'marks', name: 'Animated props', sub: 'Players and NPCs use these' };
 
 let fzOpen = false;
 /* THE WORLD BUILDER (the Director's World tab): the same screen opened by
