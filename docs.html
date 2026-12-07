@@ -10845,7 +10845,7 @@ local passed, why = Whip.core:SkillCheck(source, 'hard', { game = 'phone.safecra
 
 <h3>Admin and testing<span class="owner-tag">Server owners</span></h3>
 <ul>
-<li><strong><code>/whip</code> → Phones</strong> lists every number. Open one to see whose it is and what it holds, change it, give yourself its SIM card, delete it, or read its messages and calls (<a href="#guide-devtools">Dev Tools</a>).</li>
+<li><strong><code>/whip</code> → Players → Phones</strong> lists every number. Open one to see whose it is and what it holds, change it, give yourself its SIM card, delete it, or read its messages and calls (<a href="#guide-devtools">Dev Tools</a>).</li>
 <li>The <strong>Skill Check Tester</strong> app shows on your phone while developer mode is on (<code>/w</code>). It plays the ring or any phone game at any level, with numbers you change for the test and never saved.</li>
 <li><code>/lorecall &lt;recording&gt;</code>, with developer mode on, has a lore character phone you with a recording, to hear the voice bot (<a href="#voice-lore-calls">Lore phone calls</a>).</li>
 </ul>
@@ -10855,7 +10855,7 @@ local passed, why = Whip.core:SkillCheck(source, 'hard', { game = 'phone.safecra
 <tr><th>It says</th><th>Do</th></tr>
 <tr><td>You need a phone</td><td>Give the player a <code>phone</code>. It has to be on them, not in a stash or a car</td></tr>
 <tr><td>No SIM card · SIM locked</td><td>Put a SIM in the phone's SIM tray, or unlock the number in <strong>Settings &gt; SIM</strong> on its owner's phone</td></tr>
-<tr><td>This SIM does not work</td><td>Its number was deleted in <code>/whip</code> → Phones. Give the player a new SIM</td></tr>
+<tr><td>This SIM does not work</td><td>Its number was deleted in <code>/whip</code> → Players → Phones. Give the player a new SIM</td></tr>
 <tr><td>Voice connection failed, is the voice resource started?</td><td>Start whip_voice. <code>/voicecheck</code> says what's wrong with it (<a href="#voice-setup">Setting up whip_voice</a>)</td></tr>
 <tr><td>You can't use your phone right now</td><td>The player is down. The phone opens again once they're back up</td></tr>
 </table>
@@ -10919,7 +10919,7 @@ local passed, why = Whip.core:SkillCheck(source, 'hard', { game = 'phone.safecra
 <li>A contact card's picture passes <code>CheckPicture</code>, so it takes the same sites as a lore character's (<em>Picture links accepted</em> in <code>/whip</code> → Settings → Config → Server).</li>
 <li>Names on the phone are the characters' (<code>GetCharacterNames</code>), so a rename reaches it.</li>
 <li>The Skill Check Tester shows only with developer mode on: <code>HasDevTools</code> and <code>whip_core:devtools:modeChanged</code> on the client, and <code>HasDevTools</code> again on the server for every request it makes. <code>/lorecall</code> is a <code>Whip.command</code> with <code>dev = true</code>.</li>
-<li><code>/whip</code> → Phones is whip_core's panel. It edits whip_phone's tables by number, then tells whip_phone to read them again, which refreshes every open phone.</li>
+<li><code>/whip</code> → Players → Phones is whip_core's panel. It edits whip_phone's tables by number, then tells whip_phone to read them again, which refreshes every open phone.</li>
 </ul>
 
 <h3 id="phone-files">Where to look</h3>
