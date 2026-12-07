@@ -913,8 +913,8 @@ DirectorAnimPropsData = {
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         dict = 'amb@prop_human_movie_bulb@base',
         clips = {
-            { clip = 'base', at = 0.000, len = 3.000, loop = true },
-            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267 },
+            { clip = 'base', at = 0.000, len = 3.000, from = { x = -1.2626, y = -0.0359, z = 0.8172, h = -75.28 }, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267, from = { x = -1.2626, y = -0.0359, z = 0.8172, h = -75.28 } },
         },
         blendIn = 8.0,
         length = 4.267,
@@ -931,8 +931,8 @@ DirectorAnimPropsData = {
         stand = { x = -1.2867, y = 0.0079, z = 0.8286, h = -90.00 },
         dict = 'amb@prop_human_movie_bulb@base',
         clips = {
-            { clip = 'base', at = 0.000, len = 3.000, loop = true },
-            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267 },
+            { clip = 'base', at = 0.000, len = 3.000, from = { x = -1.2626, y = -0.0359, z = 0.8172, h = -75.28 }, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_bulb@exit', at = 3.000, len = 1.267, from = { x = -1.2626, y = -0.0359, z = 0.8172, h = -75.28 } },
         },
         blendIn = 8.0,
         length = 4.267,
@@ -949,8 +949,8 @@ DirectorAnimPropsData = {
         stand = { x = -0.3365, y = -0.3092, z = 0.8166, h = -50.00 },
         dict = 'amb@prop_human_movie_studio_light@base',
         clips = {
-            { clip = 'base', at = 0.000, len = 3.333, loop = true },
-            { clip = 'exit', dict = 'amb@prop_human_movie_studio_light@exit', at = 3.333, len = 2.000 },
+            { clip = 'base', at = 0.000, len = 3.333, from = { x = -0.3132, y = -0.3362, z = 0.8248, h = -48.01 }, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_movie_studio_light@exit', at = 3.333, len = 2.000, from = { x = -0.3132, y = -0.3362, z = 0.8248, h = -48.01 } },
         },
         blendIn = 8.0,
         length = 5.333,
@@ -1010,12 +1010,12 @@ DirectorAnimPropsData = {
         use = 'interact',
         -- Made with it and attached to it, each where the scene has it as it starts.
         parts = {
-            { key = 'doorL', model = 'v_ilev_mm_fridge_l', x = 0.6870, y = 0.0000, z = 0.0000, rz = -180.00 },
-            { key = 'doorR', model = 'v_ilev_mm_fridge_r', x = -0.6870, y = 0.0000, z = 0.0000, rz = -180.00 },
+            { key = 'doorL', model = 'v_ilev_mm_fridge_l', x = -0.6870, y = -0.5497, z = -0.0153, rz = 0.00 },
+            { key = 'doorR', model = 'v_ilev_mm_fridge_r', x = 0.6870, y = -0.5497, z = -0.0153, rz = 0.00 },
         },
         -- GTA's scene (timetable@jimmy@ig_4@base), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.1188, y = 0.9606, z = -0.1095, h = -180.00 },
-        stand = { x = -0.0244, y = 1.0693, z = -0.1095, h = -180.00 },
+        scene = { x = 0.1188, y = -1.5103, z = -0.1248, h = 0.00 },
+        stand = { x = 0.0244, y = -1.6191, z = -0.1248, h = 0.00 },
         dict = 'timetable@jimmy@ig_4@base',
         clips = {
             { clip = 'base', at = 0.000, len = 5.000, props = { doorL = 'base_fridge_l', doorR = 'base_fridge_r' } },
@@ -1147,28 +1147,6 @@ DirectorAnimPropsData = {
         stand = { x = -1.3944, y = 0.1374, z = 0.9646, h = -180.00 },
         length = 20.000,
     },
-    prop_pris_bench_01_seat_muscle_bench_press_prison = {
-        label = 'Prison weight bench',
-        group = 'Gym',
-        model = 'prop_pris_bench_01',
-        use = 'ambient',
-        -- GTA's PROP_HUMAN_SEAT_MUSCLE_BENCH_PRESS_PRISON holds a prop of its own (prop_barbell_02) and has its ped attached to the prop: played as a
-        -- scene of its own clips instead, its loop on the game's mark on its model.
-        scene = { x = 0.0000, y = -0.4195, z = -0.7527, h = 0.00 },
-        stand = { x = 0.0252, y = -1.8854, z = 0.2473, h = -2.19 },
-        dict = 'amb@prop_human_seat_muscle_bench_press@idle_a',
-        clips = {
-            { clip = 'enter', dict = 'amb@prop_human_seat_muscle_bench_press@enter', at = 0.000, len = 12.133 },
-            { clip = 'idle_a', at = 12.133, len = 9.433, loop = true },
-            { clip = 'exit', dict = 'amb@prop_human_seat_muscle_bench_press@exit', at = 21.566, len = 9.300 },
-        },
-        blendIn = 8.0,
-        length = 30.866,
-        rounds = 2,   -- (as made, its loop plays this many rounds)
-        items = {
-            { key = 'prop', model = 'prop_barbell_02', bone = 28422, x = 0.0000, y = 0.0000, z = 0.0000, rx = 0.00, ry = 0.00, rz = 0.00, from = 11.133, to = 26.366, rest = true },
-        },
-    },
     prop_muscle_bench_03_seat_muscle_bench_press = {
         label = 'Weight bench',
         group = 'Gym',
@@ -1180,9 +1158,9 @@ DirectorAnimPropsData = {
         stand = { x = 0.0288, y = -1.5141, z = 0.2482, h = -2.19 },
         dict = 'amb@prop_human_seat_muscle_bench_press@idle_a',
         clips = {
-            { clip = 'enter', dict = 'amb@prop_human_seat_muscle_bench_press@enter', at = 0.000, len = 12.133 },
-            { clip = 'idle_a', at = 12.133, len = 9.433, loop = true },
-            { clip = 'exit', dict = 'amb@prop_human_seat_muscle_bench_press@exit', at = 21.566, len = 9.300 },
+            { clip = 'enter', dict = 'amb@prop_human_seat_muscle_bench_press@enter', at = 0.000, len = 12.133, from = { x = 0.0252, y = -1.4659, z = 1.0000, h = -2.19 } },
+            { clip = 'idle_a', at = 12.133, len = 9.433, from = { x = 0.0164, y = -0.1018, z = 0.4918, h = -180.00 }, loop = true },
+            { clip = 'exit', dict = 'amb@prop_human_seat_muscle_bench_press@exit', at = 21.566, len = 9.300, from = { x = 0.0164, y = -0.1018, z = 0.4918, h = 180.00 } },
         },
         blendIn = 8.0,
         length = 30.866,
@@ -1202,8 +1180,8 @@ DirectorAnimPropsData = {
         stand = { x = -0.0333, y = 0.7337, z = 0.9727, h = 176.67 },
         dict = 'anim@heists@money_grab@briefcase',
         clips = {
-            { clip = 'enter', at = 0.000, len = 2.067, props = { case = 'enter_case', cash = 'enter_cash', cash2 = 'enter_cash_a' } },
-            { clip = 'loop', at = 2.067, len = 6.200, props = { case = 'loop_case', cash = 'loop_cash', cash2 = 'loop_cash_a' } },
+            { clip = 'enter', at = 0.000, len = 2.067, props = { case = 'enter_case', cash = 'enter_cash', cash2 = 'enter_cash_a' }, starts = { cash = { x = -0.0768, y = 0.0451, z = 0.0296, h = 21.56 }, cash2 = { x = 0.1713, y = 0.0040, z = 0.0290, h = -63.08 } } },
+            { clip = 'loop', at = 2.067, len = 6.200, props = { case = 'loop_case', cash = 'loop_cash', cash2 = 'loop_cash_a' }, starts = { cash = { x = -0.0768, y = 0.0450, z = 0.0316, h = 21.56 }, cash2 = { x = 0.1713, y = 0.0039, z = 0.0500, h = -63.09 } } },
             { clip = 'exit', at = 8.267, len = 2.667, props = { case = 'exit_case' } },
         },
         blendIn = 8.0,
@@ -1227,7 +1205,7 @@ DirectorAnimPropsData = {
         dict = 'anim@heists@money_grab@duffel',
         clips = {
             { clip = 'enter', at = 0.000, len = 2.500, props = { bag = 'enter_bag' } },
-            { clip = 'loop', at = 2.500, len = 6.200, props = { bag = 'loop_bag', cash = 'loop_cash', cash2 = 'loop_cash_a' } },
+            { clip = 'loop', at = 2.500, len = 6.200, props = { bag = 'loop_bag', cash = 'loop_cash', cash2 = 'loop_cash_a' }, starts = { cash = { x = -0.4703, y = 0.2348, z = 0.1318, h = -101.44, rx = 57.97, ry = -21.42 } } },
             { clip = 'exit', at = 8.700, len = 3.867, props = { bag = 'exit_bag' } },
         },
         blendIn = 8.0,
@@ -1357,8 +1335,8 @@ DirectorAnimPropsData = {
         model = 'hei_prop_hei_securitypanel',
         use = 'interact',
         -- GTA's scene (anim@heists@ornate_bank@hack), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 0.0839, y = 0.0681, z = 0.0797, h = 4.84 },
-        stand = { x = 0.0296, y = -0.7165, z = -0.3256, h = 0.00 },
+        scene = { x = -0.0161, y = 0.0681, z = 0.0097, h = 4.84 },
+        stand = { x = -0.0704, y = -0.7165, z = -0.3956, h = 0.00 },
         dict = 'anim@heists@ornate_bank@hack',
         clips = {
             { clip = 'hack_enter', at = 0.000, len = 8.333, props = { bag = 'hack_enter_bag', card = 'hack_enter_card', laptop = 'hack_enter_laptop' } },
@@ -1413,8 +1391,8 @@ DirectorAnimPropsData = {
         model = 'hei_heist_stn_sofa3seat_02',
         use = 'interact',
         -- GTA's scene (anim@heists@heist_safehouse_intro@variations@male@tv), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = -0.4395, y = -0.6264, z = 1.0412, h = 174.61 },
-        stand = { x = -2.1210, y = -0.5594, z = 1.0000, h = -90.14 },
+        scene = { x = -0.4395, y = -0.8264, z = 1.0412, h = 174.61 },
+        stand = { x = -2.1210, y = -0.7594, z = 1.0000, h = -90.14 },
         dict = 'anim@heists@heist_safehouse_intro@variations@male@tv',
         clips = {
             { clip = 'tv_part_one', at = 0.000, len = 7.633, props = { remote = 'tv_part_one_remote' }, cam = 'tv_part_one_cam', camAt = { x = 8.8800, y = 1.7752, z = -5.8512, h = -174.61 } },

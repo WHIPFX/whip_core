@@ -99,6 +99,17 @@ for id, e in pairs(DirectorAnimPropsData) do
             check('held where it was placed only if a clip of its own plays' .. where, e.pinned == nil or (e.pinned == true and hasSelf))
             check('its rounds, if any, a whole number with a loop to play them' .. where,
                 e.rounds == nil or (math.tointeger(e.rounds) ~= nil and e.rounds >= 1 and A.loopClip(id) ~= nil))
+            -- (A clip with no start of its own: a place in the scene for the actor's, and for each thing it plays.)
+            local startsOk = true
+            for _, c in ipairs(e.clips) do
+                if c.from ~= nil and not (type(c.from) == 'table' and tonumber(c.from.x) and tonumber(c.from.h)) then startsOk = false end
+                if c.starts ~= nil and type(c.starts) ~= 'table' then startsOk = false end
+                for key, s in pairs(type(c.starts) == 'table' and c.starts or {}) do
+                    if not (type(c.props) == 'table' and c.props[key] and type(s) == 'table' and tonumber(s.x)
+                        and tonumber(s.h)) then startsOk = false end
+                end
+            end
+            check('a clip told where to start says a place in the scene, for what it plays' .. where, startsOk)
         end
     end
 end
@@ -119,9 +130,21 @@ check('the gold trolley\'s bars too', gold ~= nil and gold.bone == 60309 and typ
 -- A SCENARIO PLAYED AS A SCENE: GTA's own play of it does not work for a ped told to play it at a place, so its own
 -- clips are played instead, each from its own dictionary: its loop on the game's mark, round and round for the
 -- scenario's 20 s as made, then its way out.
+-- Its clips carry no start of their own, and GTA starts such a clip exactly where it is told: each says where (its
+-- `from`), the first where the actor stands, never the scene's origin (the prop's own, where the actor was put).
+local function startsOnItsStand(id)
+    local at = { x = 10.0, y = 20.0, z = 30.0, heading = 40.0 }
+    local sx, sy, sz, sh = A.sceneAt(id, at)
+    local fx, fy, fz, fh = A.clipFrom(id, 1, { x = sx, y = sy, z = sz, heading = sh })
+    local tx, ty, tz, th = A.standAt(id, at)
+    return near(fx, tx, 0.002) and near(fy, ty, 0.002) and near(fz, tz, 0.002)
+        and math.abs((fh - th + 180.0) % 360.0 - 180.0) < 0.02
+        and math.abs(fx - sx) + math.abs(fy - sy) + math.abs(fz - sz) > 0.3
+end
 -- (A film set's scenarios play only for its film crew's peds.)
 for _, id in ipairs({ 'prop_dolly_01_movie_bulb', 'm24_1_prop_m41_dolly_01a_movie_bulb', 'prop_studio_light_02_movie_studio_light' }) do
     local e = DirectorAnimPropsData[id]
+    check(id .. ' is told to start where its actor stands', startsOnItsStand(id) and e.clips[2].from ~= nil)
     check(id .. ' plays its base clip and its way out, not the scenario', e ~= nil and e.scenario == nil
         and A.kind(id) == 'scene' and #e.clips == 2 and e.clips[1].clip == 'base' and A.loopClip(id) == 1
         and e.clips[2].clip == 'exit' and type(e.clips[2].dict) == 'string' and e.clips[2].dict ~= e.dict)
@@ -132,10 +155,15 @@ end
 check('a loop timed on the page is not changed by its rounds', A.loopSpan('prop_dolly_01_movie_bulb', 9, 0, nil) == 9.0)
 -- (A bench press holds a barbell of its own and has its ped attached to the bench: lie down, press, get up, the barbell
 -- in the hands from the clips' own mark that makes it to the one that lets it go, where it rests.)
-for _, id in ipairs({ 'prop_muscle_bench_03_seat_muscle_bench_press', 'prop_pris_bench_01_seat_muscle_bench_press_prison' }) do
+for _, id in ipairs({ 'prop_muscle_bench_03_seat_muscle_bench_press' }) do
     local e = DirectorAnimPropsData[id]
     check(id .. ' is its way in, its press and its way out', e ~= nil and e.scenario == nil and #e.clips == 3
         and e.clips[1].clip == 'enter' and e.clips[2].clip == 'idle_a' and e.clips[3].clip == 'exit' and A.loopClip(id) == 2)
+    -- (The way in starts in front of the bench; the press and the way out on it, 1.4 m on and turned round.)
+    local f1, f2, f3 = e.clips[1].from, e.clips[2].from, e.clips[3].from
+    check(id .. ' walks in from where its actor stands, and presses on the bench', startsOnItsStand(id)
+        and f2 ~= nil and f3 ~= nil and math.abs(f2.y - f1.y) > 1.0 and near(f2.x, f3.x, 0.002) and near(f2.y, f3.y, 0.002)
+        and near(f2.z, f3.z, 0.002))
     local dicts = A.dicts(id)
     check(id .. ' plays from three dictionaries, its loop\'s the entry\'s', #dicts == 3 and dicts[1] == e.dict
         and A.clipDict(e, e.clips[2]) == e.dict and A.clipDict(e, e.clips[1]) == e.clips[1].dict
@@ -146,6 +174,35 @@ for _, id in ipairs({ 'prop_muscle_bench_03_seat_muscle_bench_press', 'prop_pris
         and bar.to > e.clips[3].at and bar.to < e.length)
 end
 check('an entry of one dictionary has one', #A.dicts('hei_cash_trolley') == 1 and #A.dicts('prop_atm_01_atm') == 0)
+check('the weight bench is the one bench press', DirectorAnimPropsData.prop_pris_bench_01_seat_muscle_bench_press_prison == nil)
+-- (A money grab's cash carries no start of its own either: each stack plays in a scene of its own where its mover
+-- starts, on the pile; a clip that carries its start plays in the beat's scene, and is told nothing.)
+do
+    local scene = { x = 1.0, y = 2.0, z = 3.0, heading = 90.0 }
+    local x, y, z, h, rx, ry = A.propFrom('money_grab_case', 1, 'cash', scene)
+    local s = DirectorAnimPropsData.money_grab_case.clips[1].starts.cash
+    check('a stack of the money grab starts on the pile, in a scene of its own', x ~= nil and near(x, 1.0 - s.y, 0.002)
+        and near(y, 2.0 + s.x, 0.002) and near(z, 3.0 + s.z, 0.002) and near(h, (90.0 + s.h) % 360.0, 0.02) and rx == 0.0 and ry == 0.0
+        and math.abs(s.x) + math.abs(s.y) < 0.3)
+    check('its case, which carries its start, plays in the beat\'s scene', A.propFrom('money_grab_case', 1, 'case', scene) == nil
+        and A.propFrom('hei_cash_trolley', 2, 'self', scene) == nil)
+    local t = DirectorAnimPropsData.money_grab_duffel.clips[2].starts.cash
+    local _, _, _, _, trx, try = A.propFrom('money_grab_duffel', 2, 'cash', scene)
+    check('a stack that starts tilted in the hand says its pitch and roll', tonumber(t.rx) ~= nil and trx == t.rx and try == t.ry
+        and math.abs(t.rx) > 10)
+    local fx, fy, fz, fh = A.clipFrom('hei_cash_trolley', 1, scene)
+    check('an actor\'s clip that carries its start is told the scene\'s place', fx == 1.0 and fy == 2.0 and fz == 3.0 and fh == 90.0)
+end
+-- (The fridge's cabinet is where GTA's own map has it: its doors 0.55 m in front of its back wall, on its open side,
+-- its actor 1.07 m in front of them.)
+do
+    local f = DirectorAnimPropsData.home_fridge
+    local doors = 0
+    for _, p in ipairs(f.parts) do
+        if near(p.y, -0.5497, 0.002) and near(p.rz or 0, 0.0, 0.02) and near(math.abs(p.x), 0.687, 0.002) then doors = doors + 1 end
+    end
+    check('the fridge\'s doors are on its open side', doors == 2 and f.stand.y < -1.5 and near(f.stand.h, 0.0, 0.02))
+end
 -- (The submarine's turret seat is the Kosatka's own swivel seat, not a lounge chair.)
 check('the turret seat is the submarine\'s seat',
     DirectorAnimPropsData.auto_anim_scripted_submarine_ig28_submarine_turret_control_male.model == 'h4_int_lev_sub_chair_02')
@@ -298,8 +355,8 @@ for id in pairs(DirectorAnimPropsData) do
             (i2 > 1 and i2 < #clips) or (first and i2 == 1))
     end
 end
-check('twenty-five scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
-    loopsReal == 25)
+check('twenty-four scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
+    loopsReal == 24)
 
 -- ---- a seat's Animations ----
 check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
