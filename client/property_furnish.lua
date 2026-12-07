@@ -2542,6 +2542,22 @@ function Furnisher.setExtra(id, extra, model)
     pushState()
 end
 
+--- The builder's copy of the scenario's thing `id` made again where it is placed, as it was first made: one a GTA scene
+--- has played (an animated prop's Preview animation: client/director.lua), which the game may go on holding where the
+--- scene left it, so it could not be moved after.
+---@param id string
+function Furnisher.remake(id)
+    if not (FurnishModeActive and session and session.page) then return end
+    for i = 1, #items do
+        local it = items[i]
+        if type(it.extra) == 'table' and it.extra.id == id and not it.door and not it.world and not it.mark then
+            if it.obj and DoesEntityExist(it.obj) then DeleteEntity(it.obj) end
+            it.obj = spawnWorking(it)
+        end
+    end
+    pushState()
+end
+
 --- One the builder placed that the scenario had not got (client/director.lua directorBuilderId): this copy is that thing from now on.
 ---@param index number  its row in the builder
 ---@param id string     its id in the scenario

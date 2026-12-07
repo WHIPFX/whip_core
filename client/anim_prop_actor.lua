@@ -150,8 +150,8 @@ local function playScenario(ped, e, p, startAt, endAt, still)
     if ped then ClearPedTasks(ped) end   -- (its own way out)
 end
 
---- One clip of a beat, from `ph` (0..1) of it: in the scene's place for a scene, where the ped stands for the rest.
---- `looping`: THE LOOP's clip, round and round.
+--- One clip of a beat, from `ph` (0..1) of it: at `scene` for a scene (the scene's place, or the clip's own in it:
+--- A.clipFrom), where the ped stands for the rest. `looping`: THE LOOP's clip, round and round.
 local function playClip(ped, e, i, c, ph, scene, looping)
     local blend = i == 1 and 8.0 or (tonumber(e.blendIn) or 4.0)
     local dict = DirectorAnimProps.clipDict(e, c)
@@ -227,7 +227,13 @@ function AnimPropActor.play(ped, p, still)
                 local len = math.max(1, (tonumber(c.len) or 1) * 1000)
                 local ph = (Clock.now() - from()) / len
                 ph = i == loopK and ph % 1.0 or math.max(0.0, math.min(0.99, ph))
-                playClip(ped, e, i, c, ph, scene, i == loopK)
+                -- (A clip with no start of its own in the scene, a scenario's: played from its own place there.)
+                local at = scene
+                if scene then
+                    local x, y, z, h = DirectorAnimProps.clipFrom(p.anim, i, scene)
+                    at = { x = x, y = y, z = z, heading = h }
+                end
+                playClip(ped, e, i, c, ph, at, i == loopK)
                 if ph > 0.02 then
                     Wait(0)
                     if still() then SetEntityAnimCurrentTime(ped, DirectorAnimProps.clipDict(e, c), c.clip, ph) end

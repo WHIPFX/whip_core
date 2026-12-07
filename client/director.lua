@@ -1112,15 +1112,20 @@ local previewId = nil   -- the thing whose preview plays here
 --- Play thing `id`'s preview here from server moment `at`, on this builder's copy (none here: nothing to play), with
 --- the seat's Animation `variant` and the Loop `loop` (A.loopOf: seconds, -1, nil as GTA made it) its page has.
 local function playPreview(id, at, variant, loop)
+    -- (One playing ends first: its copy is made again as it does, so this one's is read after.)
+    if previewId then AnimPropPreview.stop() end
     local it = FurnishBuilder and FurnishBuilder.itemOf(id)
     if not it or not it.obj then return end
     -- (Playing, it is not moved here, as a Play here's copy (it.playing), and it goes back where it is placed by then.)
     it.playing = true
     previewId = id
-    local ok, why = AnimPropPreview.play(it.obj, type(it.extra) == 'table' and it.extra.anim or nil, function()
+    local ok, why = AnimPropPreview.play(it.obj, type(it.extra) == 'table' and it.extra.anim or nil, function(stopping)
         it.playing = nil
         if previewId == id then previewId = nil end
         SendNUIMessage({ action = 'directorAnimPreviewState', id = false })
+        -- Its copy made again where it is placed: the game may go on holding one a scene played where the scene left
+        -- it, and it could not be moved after. (Not as the builder closes or the resource stops: nothing is made then.)
+        if building and not stopping then Furnisher.remake(id) end
     end, function()
         return { x = it.x, y = it.y, z = it.z, rx = it.rx or 0.0, ry = it.ry or 0.0, rz = it.rz or 0.0 }
     end, { startAt = at, variant = variant, loop = loop })

@@ -377,6 +377,9 @@ local function putScene(tg, e, st, t, over)
                 local endPh = math.min(1.0, (tonumber(cj.play) or cj.len) / cj.len) + 0.0
                 SetSynchronizedScenePhase(prev.id, endPh)
                 if prev.pin then SetSynchronizedScenePhase(prev.pin.id, endPh) end
+                if prev.own then
+                    for _, id in pairs(prev.own) do SetSynchronizedScenePhase(id, endPh) end
+                end
             end
         end
     end
@@ -407,8 +410,20 @@ local function putScene(tg, e, st, t, over)
                 st.partsPlayed = st.partsPlayed or {}
                 st.partsPlayed[key] = true
             end
+            local ox, oy, oz, oh, orx, ory = DirectorAnimProps.propFrom(st.act.a, i, key,
+                { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = sc.at.h })
             if key == 'self' and e.pinned then
                 pinJoin(st, sc, obj, piece, clip, cdict, phase)   -- (THE PROP HELD: a scene of its own)
+            elseif ox then
+                -- A clip with no start of its own in the scene (a money grab's cash): GTA starts it where it is told,
+                -- so it plays in a scene of its own where its mover starts (A.propFrom).
+                local id = CreateSynchronizedScene(ox + 0.0, oy + 0.0, oz + 0.0, orx + 0.0, ory + 0.0, oh + 0.0, 2)
+                SetSynchronizedSceneHoldLastFrame(id, true)
+                SetSynchronizedSceneRate(id, 0.0)
+                PlaySynchronizedEntityAnim(ent, id, clip, cdict, 1000.0, -1000.0, 0, 1000.0)
+                sc.own = sc.own or {}
+                if sc.own[key] then DisposeSynchronizedScene(sc.own[key]) end
+                sc.own[key] = id
             else
                 PlaySynchronizedEntityAnim(ent, sc.id, clip, cdict, 1000.0, -1000.0, 0, 1000.0)
             end
@@ -416,6 +431,9 @@ local function putScene(tg, e, st, t, over)
         end
     end
     SetSynchronizedScenePhase(sc.id, phase + 0.0)
+    if sc.own then
+        for _, id in pairs(sc.own) do SetSynchronizedScenePhase(id, phase + 0.0) end
+    end
     if sc.pin then
         SetSynchronizedScenePhase(sc.pin.id, phase + 0.0)
         pinCheck(st, e, sc, obj, piece, phase)
@@ -493,12 +511,12 @@ local function putHeld(e, st, t, ped, over)
     end
 end
 
---- The clip of an entry's beat that first names `key` (the prop: 'self', or one of its parts) and the dictionary it is
---- in, or nil.
+--- The clip of an entry's beat that first names `key` (the prop: 'self', or one of its parts), the dictionary it is
+--- in and the number of the beat's clip that names it, or nil.
 local function firstClipOf(e, key)
-    for _, c in ipairs(type(e.clips) == 'table' and e.clips or {}) do
+    for i, c in ipairs(type(e.clips) == 'table' and e.clips or {}) do
         if type(c.props) == 'table' and type(c.props[key]) == 'string' then
-            return c.props[key], DirectorAnimProps.clipDict(e, c)
+            return c.props[key], DirectorAnimProps.clipDict(e, c), i
         end
     end
     return nil
@@ -533,15 +551,20 @@ local function rewind(tg, e, anim, joins, obj, piece, dicts)
             local scenes, hidden = {}, false
             if x then
                 for _, j in ipairs(joins) do
-                    local clip, dict = firstClipOf(e, j.key)
+                    local clip, dict, n = firstClipOf(e, j.key)
                     if clip and HasAnimDictLoaded(dict) and rewinding[j.ent] == token and DoesEntityExist(j.ent) then
-                        local sx, sy, sz, sh = x, y, z, h
+                        local sx, sy, sz, sh, srx, sry = x, y, z, h, 0.0, 0.0
+                        -- (One with no start of its own in the scene: from its own place there, as it played.)
+                        local ox, oy, oz, oh, orx, ory = DirectorAnimProps.propFrom(anim, n, j.key,
+                            { x = x, y = y, z = z, heading = h })
+                        if ox then sx, sy, sz, sh, srx, sry = ox, oy, oz, oh, orx, ory end
                         if j.key == 'self' and e.pinned then
                             sx, sy, sz, sh = pinSceneAt(piece, { x = x, y = y, z = z, h = h }, pinFix[anim])
+                            srx, sry = 0.0, 0.0
                             -- (Never measured: where GTA puts it is not known, so it is not seen meanwhile.)
                             if not pinSeen[anim] then SetEntityVisible(j.ent, false, false); hidden = true end
                         end
-                        local id = CreateSynchronizedScene(sx + 0.0, sy + 0.0, sz + 0.0, 0.0, 0.0, sh + 0.0, 2)
+                        local id = CreateSynchronizedScene(sx + 0.0, sy + 0.0, sz + 0.0, srx + 0.0, sry + 0.0, sh + 0.0, 2)
                         SetSynchronizedSceneHoldLastFrame(id, true)
                         SetSynchronizedSceneRate(id, 0.0)
                         PlaySynchronizedEntityAnim(j.ent, id, clip, dict, 1000.0, -1000.0, 0, 1000.0)
@@ -583,6 +606,7 @@ local function resetScene(tg, st)
     for _, sc in pairs(st.scenes or {}) do
         DisposeSynchronizedScene(sc.id)
         if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
+        for _, id in pairs(sc.own or {}) do DisposeSynchronizedScene(id) end
     end
     local e = DirectorAnimProps.get(st.act.a)
     -- (The dictionaries it asked for: the entry's, and any a clip of its own that played something here is in.)
@@ -792,6 +816,7 @@ AddEventHandler('onResourceStop', function(res)
         for _, sc in pairs(st.scenes or {}) do
             DisposeSynchronizedScene(sc.id)
             if sc.pin then DisposeSynchronizedScene(sc.pin.id) end
+            for _, id in pairs(sc.own or {}) do DisposeSynchronizedScene(id) end
         end
     end
     for b in pairs(bankUsers) do ReleaseNamedScriptAudioBank(b) end   -- (THE SOUNDS)

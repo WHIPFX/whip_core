@@ -28,15 +28,12 @@ local REST_MS   = 1500    -- after the beat, held on its last frame this long be
 
 local current = nil       -- { obj, pose, anim, ped, beat, over, done }
 
---- Everything put back as it was. Safe twice; never waits.
-local function finish(run)
+--- Everything put back as it was, then its end told (`done(stopping)`: last, so what it is told to do with the copy
+--- finds the beat already taken back; `stopping` as the resource stops). Safe twice; never waits.
+local function finish(run, stopping)
     if not run or run.over then return end
     run.over = true
     if current == run then current = nil end
-    if run.done then
-        local ok, err = pcall(run.done)
-        if not ok then print(('[whip_core:animPropPreview] its end could not be told: %s'):format(tostring(err))) end
-    end
     -- (Where it is placed now: another builder in the room may have moved it meanwhile. The same table the beat
     -- rewinds it to.)
     local okP, now = pcall(run.placed or function() return nil end)
@@ -55,6 +52,10 @@ local function finish(run)
     if DoesEntityExist(o) then
         SetEntityCoordsNoOffset(o, p.x, p.y, p.z, false, false, false)
         SetEntityRotation(o, p.rx, p.ry, p.rz, 2, false)
+    end
+    if run.done then
+        local ok, err = pcall(run.done, stopping == true)
+        if not ok then print(('[whip_core:animPropPreview] its end could not be told: %s'):format(tostring(err))) end
     end
 end
 
@@ -102,9 +103,9 @@ local function playRun(run)
     end
 end
 
---- Play animated prop entry `anim` on the builder's copy `obj`, there and then; `done` (never waits) is called once it
---- is over, however it ends, and `placed()` (never waits) says where the copy is placed then ({ x, y, z, rx, ry, rz }:
---- it goes back there; none, where it was as it started). `opts`: { startAt = the server's moment it starts (a co-op
+--- Play animated prop entry `anim` on the builder's copy `obj`, there and then; `done(stopping)` (never waits) is called
+--- once it is over and all put back, however it ends (`stopping`: as the resource stops), and `placed()` (never waits)
+--- says where the copy is placed then ({ x, y, z, rx, ry, rz }: it goes back there; none, where it was as it started). `opts`: { startAt = the server's moment it starts (a co-op
 --- room's builders all play it from one: server/director/room.lua; none, LEAD_MS from now), variant = its page's
 --- Animation (shared/director/anim_props.lua A.variants: a seat's scenario, or another scene of the prop's), loop = its
 --- page's Loop (A.loopOf: seconds, or -1, round and round until its Stop animation; none, as GTA made it) }. true, or
@@ -117,8 +118,9 @@ function AnimPropPreview.play(obj, anim, done, placed, opts)
     if beat ~= anim then anim, variant = beat, nil end
     local loop = tonumber(opts.loop)
     if type(anim) ~= 'string' or not DirectorAnimProps.plays(anim) then return false, 'It has no animation to play' end
-    if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
+    -- (One playing ends first: what its end is told to do may make its copy again, so `obj` is looked at after.)
     finish(current)
+    if not obj or obj == 0 or not DoesEntityExist(obj) then return false, 'Place it in the world first' end
     local c, r = GetEntityCoords(obj), GetEntityRotation(obj, 2)
     local run = { obj = obj, anim = anim, pose = { x = c.x, y = c.y, z = c.z, rx = r.x, ry = r.y, rz = r.z },
                   done = type(done) == 'function' and done or nil, placed = type(placed) == 'function' and placed or nil,
@@ -136,5 +138,5 @@ end
 function AnimPropPreview.stop() finish(current) end
 
 AddEventHandler('onResourceStop', function(res)
-    if res == GetCurrentResourceName() then finish(current) end
+    if res == GetCurrentResourceName() then finish(current, true) end
 end)

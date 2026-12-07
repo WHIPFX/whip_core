@@ -40,7 +40,12 @@
 --                  the same moment in the same place: 'self' the prop itself, one of its parts (a fridge's door), or
 --                  one of its items; and `cam`, the camera move GTA made for that clip (a player using it sees it:
 --                  client/anim_prop_use.lua), with `camAt` ({ x, y, z, h } in the scene's space) when GTA starts that
---                  camera from somewhere else: its own scene goes there (A.camSceneAt)
+--                  camera from somewhere else: its own scene goes there (A.camSceneAt).
+--                  A CLIP WITH NO START OF ITS OWN: GTA starts a clip that carries an initial offset there in the
+--                  scene, and one that carries none (a scenario's clips, a money grab's cash) exactly where it is told,
+--                  whatever its mover's first frame says. Such a clip says where it is to be told: `from` ({ x, y, z,
+--                  h } in the scene's space) for the actor's clip, `starts` ({ [key] = { x, y, z, h, rx?, ry? } })
+--                  for what plays beside it, each in a scene of its own there (A.clipFrom, A.propFrom)
 --     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
 --                  beat names it, gone when none does. A weapon GTA's scene brings in as an object of its own (the
 --                  Perico pistol out of the desk's drawer) is one, named for its world model (A.weaponAtEnd). One with `bone` has no clip (the game's own script holds it:
@@ -526,6 +531,29 @@ function A.camSceneAt(id, i, scene)
     local at = c and type(c.camAt) == 'table' and c.camAt or nil
     if not at then return scene.x, scene.y, scene.z, tonumber(scene.heading) or 0.0 end
     return onProp(at, scene)
+end
+
+--- Where the actor's clip number `i` is played from, for a scene placed at `scene` ({ x, y, z, heading }: A.sceneAt):
+--- x, y, z and heading in the world. The scene's own place unless the clip has no start of its own (its `from`).
+function A.clipFrom(id, i, scene)
+    local e = A.get(id)
+    local c = e and type(e.clips) == 'table' and e.clips[i] or nil
+    local at = c and type(c.from) == 'table' and c.from or nil
+    if not at then return scene.x, scene.y, scene.z, tonumber(scene.heading) or 0.0 end
+    return onProp(at, scene)
+end
+
+--- Where what clip number `i` plays as `key` (the prop, a part, an item) is played from in a scene of its own, for the
+--- beat's scene placed at `scene`: x, y, z and heading in the world, then its pitch and roll there (a stack of cash
+--- that starts tilted in a hand: its `rx`, `ry`, the game's rotation order 2 with its heading; 0 for most). nil when
+--- it plays in the beat's own scene (its clip has a start of its own there).
+function A.propFrom(id, i, key, scene)
+    local e = A.get(id)
+    local c = e and type(e.clips) == 'table' and e.clips[i] or nil
+    local at = c and type(c.starts) == 'table' and c.starts[key] or nil
+    if type(at) ~= 'table' then return nil end
+    local x, y, z, h = onProp(at, scene)
+    return x, y, z, h, tonumber(at.rx) or 0.0, tonumber(at.ry) or 0.0
 end
 
 local SEAT_FRONT_M = 0.8   -- a seat is walked up to this far in front of it
