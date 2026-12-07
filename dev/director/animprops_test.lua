@@ -160,6 +160,10 @@ check('the cash dig\'s box, the vault\'s drill and the crates\' crowbar too',
     and shownOf('ch_vault_drill', 'drill').model == 'ch_prop_ch_heist_drill'
     and shownOf('trn_crate_loot', 'crowbar').model == 'w_me_crowbar'
     and shownOf('trn_crate_empty', 'crowbar').model == 'w_me_crowbar')
+check('the fuse box, the briefcase and the wine glass too',
+    DirectorAnimPropsData.gang_fuse_box.model == 'xm_prop_x17_powerbox_01'
+    and shownOf('money_grab_case', 'case').model == 'hei_p_attache_case_01b_s'
+    and shownOf('home_wine', 'glass').model == 'lts_prop_wine_glass_s2')
 -- (A rack that stands on the floor has no clip of its own: it stands under its actor's feet, a standing ped's place a
 -- metre over them, its front face where the hand takes the drive out.)
 do

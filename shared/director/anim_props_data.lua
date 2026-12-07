@@ -1080,7 +1080,7 @@ DirectorAnimPropsData = {
         back = true,   -- (its own clips leave it elsewhere: it goes back where it was placed)
         banks = { 'script/safehouse_franklin_drink_wine' },   -- (its clips' sounds' wave banks)
         items = {
-            { key = 'glass', model = 'prop_wine_glass' },
+            { key = 'glass', model = 'lts_prop_wine_glass_s2' },
         },
     },
     prop_a_base_bars_01_muscle_chin_ups_army = {
@@ -1209,7 +1209,7 @@ DirectorAnimPropsData = {
         blendIn = 8.0,
         length = 10.933,
         items = {
-            { key = 'case', model = 'prop_ld_case_01' },
+            { key = 'case', model = 'hei_p_attache_case_01b_s' },
             { key = 'cash', model = 'hei_prop_heist_cash_pile' },
             { key = 'cash2', model = 'hei_prop_heist_cash_pile' },
         },
@@ -1682,7 +1682,7 @@ DirectorAnimPropsData = {
     gang_fuse_box = {
         label = 'Fuse box',
         group = 'Missions',
-        model = 'ch_prop_ch_fuse_box_01a',
+        model = 'xm_prop_x17_powerbox_01',
         use = 'interact',
         -- GTA's scene (anim@gangops@hanger@fuse_box@), as it was made: its origin on the prop, and where the actor starts.
         scene = { x = 0.0000, y = 0.0000, z = 0.0000, h = 0.00 },
