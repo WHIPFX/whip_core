@@ -288,30 +288,6 @@ DirectorAnimPropsData = {
             { key = 'knife', model = 'w_me_switchblade' },
         },
     },
-    ch_vault_drill = {
-        label = 'Vault door',
-        group = 'Casino heist',
-        model = 'ch_prop_ch_vaultdoor01x',
-        use = 'interact',
-        -- GTA's scene (anim_heist@hs3f@ig9_vault_drill@drill@), as it was made: its origin on the prop, and where the actor starts.
-        scene = { x = 2.6129, y = -0.1281, z = -0.3180, h = -180.00 },
-        stand = { x = 2.7765, y = 0.4695, z = -0.5523, h = 180.00 },
-        dict = 'anim_heist@hs3f@ig9_vault_drill@drill@',
-        clips = {
-            { clip = 'intro', at = 0.000, len = 7.900, props = { bag = 'bag_intro', drill = 'intro_drill_bit', self = 'intro_ch_prop_ch_vaultdoor01x' }, cam = 'intro_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
-            { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { bag = 'bag_drill_straight_start', drill = 'drill_straight_start_drill_bit', self = 'drill_straight_start_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_start_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
-            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit', self = 'drill_straight_idle_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_idle_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 }, loop = true },
-            { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { bag = 'bag_drill_straight_end', drill = 'drill_straight_end_drill_bit', self = 'drill_straight_end_ch_prop_ch_vaultdoor01x' }, cam = 'drill_straight_end_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
-            { clip = 'exit', at = 19.433, len = 4.833, props = { bag = 'bag_exit', drill = 'exit_drill_bit', self = 'exit_ch_prop_ch_vaultdoor01x' }, cam = 'exit_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
-        },
-        blendIn = 8.0,
-        length = 24.267,
-        pinned = true,   -- (its own clips never move it, only its bones: it stays where it was placed)
-        items = {
-            { key = 'drill', model = 'ch_prop_ch_heist_drill' },
-            { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
-        },
-    },
     h4_cash_dig = {
         label = 'Buried box',
         group = 'Cayo Perico heist',
@@ -1349,6 +1325,58 @@ DirectorAnimPropsData = {
             { key = 'laptop', model = 'hei_prop_hst_laptop' },
             { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
             { key = 'card', model = 'hei_prop_heist_card_hack_02' },
+        },
+    },
+    ch_vault_drill = {
+        label = 'Vault door',
+        group = 'Heists',
+        model = 'm26_1_prop_m61_vaultdoor_02a',
+        use = 'interact',
+        of = 'kortz_vault_open',   -- (one of that tile's Animations on its page)
+        choice = 'Drill the lock',
+        -- GTA's scene (anim_heist@hs3f@ig9_vault_drill@drill@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -2.6133, y = 0.1279, z = -0.3175, h = 0.00 },
+        stand = { x = -2.7768, y = -0.4697, z = -0.5518, h = 0.00 },
+        dict = 'anim_heist@hs3f@ig9_vault_drill@drill@',
+        clips = {
+            { clip = 'intro', at = 0.000, len = 7.900, props = { bag = 'bag_intro', drill = 'intro_drill_bit' }, cam = 'intro_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'drill_straight_start', at = 7.900, len = 4.000, props = { bag = 'bag_drill_straight_start', drill = 'drill_straight_start_drill_bit' }, cam = 'drill_straight_start_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'drill_straight_idle', at = 11.900, len = 3.533, props = { bag = 'bag_drill_straight_idle', drill = 'drill_straight_idle_drill_bit' }, cam = 'drill_straight_idle_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 }, loop = true },
+            { clip = 'drill_straight_end', at = 15.433, len = 4.000, props = { bag = 'bag_drill_straight_end', drill = 'drill_straight_end_drill_bit' }, cam = 'drill_straight_end_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+            { clip = 'exit', at = 19.433, len = 4.833, props = { bag = 'bag_exit', drill = 'exit_drill_bit' }, cam = 'exit_cam', camAt = { x = 6.7213, y = -10.1129, z = -1.1565, h = 0.00 } },
+        },
+        blendIn = 8.0,
+        length = 24.267,
+        items = {
+            { key = 'drill', model = 'ch_prop_ch_heist_drill' },
+            { key = 'bag', model = 'hei_p_m_bag_var22_arm_s' },
+        },
+    },
+    kortz_vault_open = {
+        label = 'Vault door',
+        group = 'Heists',
+        model = 'm26_1_prop_m61_vaultdoor_02a',
+        use = 'interact',
+        choice = 'Hack it open',
+        -- Made with it and attached to it, each where the scene has it as it starts.
+        parts = {
+            { key = 'keypad', model = 'm26_1_prop_m61_biometrickeypad_01a', x = -2.6956, y = 0.1578, z = -0.2268, rz = 0.00 },
+        },
+        -- GTA's scene (anim@scripted@kortz@ig6_attach_device@male@), as it was made: its origin on the prop, and where the actor starts.
+        scene = { x = -2.6956, y = 0.1578, z = -0.2268, h = 0.00 },
+        stand = { x = -2.7413, y = -0.4221, z = -0.5594, h = -2.51 },
+        dict = 'anim@scripted@kortz@ig6_attach_device@male@',
+        clips = {
+            { clip = 'enter_player', at = 0.000, len = 7.500, props = { device = 'enter_hack_device', keypad = 'enter_keypad', tool = 'enter_clip_removal_tool' } },
+            { clip = 'idle_player', at = 7.500, len = 5.300, props = { device = 'idle_hack_device', keypad = 'idle_keypad', tool = 'idle_clip_removal_tool' }, loop = true },
+            { clip = 'exit_player', at = 12.800, len = 2.300, props = { device = 'exit_hack_device', keypad = 'exit_keypad', tool = 'exit_clip_removal_tool' } },
+            { at = 15.100, len = 5.800, props = { self = 'open_vault_door' }, starts = { self = { x = 2.6956, y = -0.1578, z = 0.2268, h = 0.00 } }, aside = { x = -1.5942, y = -0.6699, z = -0.3326, h = -70.56 } },
+        },
+        blendIn = 8.0,
+        length = 20.900,
+        items = {
+            { key = 'device', model = 'm26_1_prop_m61_hackdevice_01a' },
+            { key = 'tool', model = 'm26_1_prop_m61_tool_clipremoval_01a' },
         },
     },
     home_doorbell = {

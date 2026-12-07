@@ -110,8 +110,69 @@ for id, e in pairs(DirectorAnimPropsData) do
                 end
             end
             check('a clip told where to start says a place in the scene, for what it plays' .. where, startsOk)
+            -- (A row the prop plays alone: no clip for the actor, something to play, after the actor's last clip, never
+            -- the loop.)
+            local aloneOk, alone = true, false
+            for i, c in ipairs(e.clips) do
+                if c.clip == nil then
+                    alone = true
+                    if i == 1 or c.loop or c.from ~= nil or c.cam ~= nil or type(c.props) ~= 'table' or next(c.props) == nil then
+                        aloneOk = false
+                    end
+                elseif type(c.clip) ~= 'string' or c.clip == '' or alone or c.aside ~= nil then
+                    aloneOk = false
+                end
+                if c.aside ~= nil and not (type(c.aside) == 'table' and tonumber(c.aside.x) and tonumber(c.aside.y)
+                    and tonumber(c.aside.z) and tonumber(c.aside.h) and type(c.props) == 'table' and c.props.self) then
+                    aloneOk = false
+                end
+            end
+            check('each row has the actor\'s clip, or is the prop\'s alone after them' .. where, aloneOk)
         end
     end
+end
+-- A VAULT DOOR IS OPENED: its keypad hacked (the keypad a part on the door), then the door swung open by a clip of its
+-- own, alone: the actor has none there. Drilling its lock is its other Animation.
+do
+    local id = 'kortz_vault_open'
+    local e = DirectorAnimPropsData[id]
+    local n = e and #e.clips or 0
+    local last = e and e.clips[n] or {}
+    check('the vault door is opened: its last row is the door\'s alone', e ~= nil and e.label == 'Vault door' and n == 4
+        and e.clips[1].clip == 'enter_player' and e.clips[3].clip == 'exit_player' and last.clip == nil
+        and last.props.self == 'open_vault_door' and A.loopClip(id) == 2)
+    check('the beat lasts through the door\'s swing', e ~= nil and near(e.length, last.at + last.len, 0.002)
+        and last.len > 5 and A.lengthOf(id, 3 * e.clips[2].len) > e.length + 10)
+    check('the beat is in a row of the door\'s alone only there', A.alone(id, last.at + 0.5) and A.alone(id, e.length + 9)
+        and not A.alone(id, last.at - 0.1) and not A.alone(id, 0) and not A.alone(id, -5) and not A.alone('hei_cash_trolley', 99))
+    -- (GTA opens the door in a scene of its own where the door stands: told there, the scene's origin being the keypad.)
+    local at = { x = 100.0, y = 200.0, z = 30.0, heading = 70.0 }
+    local sx, sy, sz, sh = A.sceneAt(id, at)
+    local dx, dy, dz, dh = A.propFrom(id, n, 'self', { x = sx, y = sy, z = sz, heading = sh })
+    check('the door opens from where it was placed', dx ~= nil and near(dx, at.x, 0.002) and near(dy, at.y, 0.002)
+        and near(dz, at.z, 0.002) and math.abs((dh - at.heading + 180.0) % 360.0 - 180.0) < 0.02)
+    -- (The door swings out through where the keypad was hacked: the actor walks clear of it as that row starts, past
+    -- the door's free edge, on its front, and turns to it.)
+    local ax, ay, az, ah = A.asideAt(id, n, { x = sx, y = sy, z = sz, heading = sh })
+    local tx, ty, tz = A.standAt(id, at)
+    local reach = ax and math.sqrt((ax - at.x) ^ 2 + (ay - at.y) ^ 2) or 0
+    check('the actor steps clear of the door\'s swing', ax ~= nil and reach > 3.7 + 0.5 and reach < 5.5
+        and near(az, tz, 0.01) and math.sqrt((ax - tx) ^ 2 + (ay - ty) ^ 2) > 1.0 and tonumber(ah) ~= nil)
+    check('only a row of the prop\'s alone has the actor step aside', A.asideAt(id, 1, { x = sx, y = sy, z = sz, heading = sh }) == nil
+        and A.asideAt('hei_cash_trolley', 2, { x = 0, y = 0, z = 0, heading = 0 }) == nil)
+    local pad = A.part(id, 'keypad')
+    check('its keypad is on the door, where the hack\'s scene is', pad ~= nil and near(pad.x, e.scene.x, 0.002)
+        and near(pad.y, e.scene.y, 0.002) and near(pad.z, e.scene.z, 0.002) and pad.x < -2 and pad.x > -3.5)
+    check('it stays open, and is not held where it was placed', e.back == nil and e.pinned == nil)
+    local drill = DirectorAnimPropsData.ch_vault_drill
+    check('drilling its lock is the door\'s other Animation', drill ~= nil and drill.of == id and drill.model == e.model
+        and drill.parts == nil and A.firstOf('ch_vault_drill') == id and A.firstOf(id) == nil)
+    local v = A.variants(id) or {}
+    check('the door\'s page offers both, opening it first', #v == 2 and v[1].key == '' and v[1].label == 'Hack it open'
+        and v[2].key == 'ch_vault_drill' and v[2].label == 'Drill the lock')
+    local drilled = true
+    for _, c in ipairs(drill and drill.clips or {}) do if c.props.self ~= nil or c.clip == nil then drilled = false end end
+    check('the drill\'s clips play nothing on the door', drilled and drill ~= nil and #drill.clips == 5)
 end
 -- (Their own clips only open a drawer and a door: neither is carried off where it was placed.)
 check('the golden gun desk is held where it was placed', DirectorAnimPropsData.h4_golden_gun.pinned == true)
@@ -355,8 +416,8 @@ for id in pairs(DirectorAnimPropsData) do
             (i2 > 1 and i2 < #clips) or (first and i2 == 1))
     end
 end
-check('twenty-four scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
-    loopsReal == 24)
+check('twenty-five scenes have a loop (a drill, a shower, a slot machine spinning, an office chair, a film dolly...)',
+    loopsReal == 25)
 
 -- ---- a seat's Animations ----
 check('a bench offers a coffee, a beer and food', A.variants('prop_bench_10_seat_bench') ~= nil and #A.variants('prop_bench_10_seat_bench') == 4
@@ -457,8 +518,9 @@ check('the picked one plays; anything else plays its own',
 for id, e in pairs(DirectorAnimPropsData) do
     if e.of then
         local first = DirectorAnimPropsData[e.of]
-        check('an Animation of a tile shares its model and has no parts: ' .. id, first ~= nil and first.model == e.model
-            and first.of == nil and not e.parts and not first.parts and A.firstOf(id) == e.of)
+        -- (The tile's own parts are made with the prop whichever Animation plays: a vault door's keypad.)
+        check('an Animation of a tile shares its model and has no parts of its own: ' .. id, first ~= nil
+            and first.model == e.model and first.of == nil and not e.parts and A.firstOf(id) == e.of)
     end
 end
 check('the police station bench is one seat (its eating and sitting up are its Animations)',
