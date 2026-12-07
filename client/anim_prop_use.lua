@@ -51,7 +51,10 @@ local function playingClip(e, ped)
     for i = #e.clips, 1, -1 do
         local c = e.clips[i]
         local dict = DirectorAnimProps.clipDict(e, c)
-        if IsEntityPlayingAnim(ped, dict, c.clip, 3) then return i, GetEntityAnimCurrentTime(ped, dict, c.clip) end
+        -- (A row the prop plays alone has no clip of the player's.)
+        if type(c.clip) == 'string' and IsEntityPlayingAnim(ped, dict, c.clip, 3) then
+            return i, GetEntityAnimCurrentTime(ped, dict, c.clip)
+        end
     end
     return nil
 end

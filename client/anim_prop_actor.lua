@@ -15,7 +15,9 @@
 --     clips     on its spot exactly, then each clip at its moment, the last held at its end
 --     scene     on its spot, then each clip played in the game's scene as it was made (p.scene: the scene's place in the
 --               world; TaskPlayAnimAdvanced from the clip's own start there), so the ped is exactly where the scene has
---               it, and the prop and its items on every game follow it; the last held at its end
+--               it, and the prop and its items on every game follow it; the last held at its end, through any row
+--               the prop plays alone after it; one that moves the prop through the ped (a vault door swinging open)
+--               has the ped walk clear of it first (the row's `aside`)
 --     scenario  GTA's own use of the prop (TaskStartScenarioAtPosition at its spot: its own way in and its loop; a seat
 --               is sat into), and its own way out once its time is up
 --   A game that takes the ped over part-way starts what plays then, where it is.
@@ -220,7 +222,8 @@ function AnimPropActor.play(ped, p, still)
                 local t = DirectorAnimProps.realOf(p.anim, tonumber(nxt.at) or 0, span())
                 return t == math.huge and math.huge or startAt + math.floor(t * 1000)
             end
-            if Clock.now() < to() then
+            -- (A row the prop plays alone has no clip for the ped: it holds where its last one left it.)
+            if type(c.clip) == 'string' and Clock.now() < to() then
                 if not waitFor(from, still) then return end
                 ped = still()
                 if not ped then return end
@@ -237,6 +240,16 @@ function AnimPropActor.play(ped, p, still)
                 if ph > 0.02 then
                     Wait(0)
                     if still() then SetEntityAnimCurrentTime(ped, DirectorAnimProps.clipDict(e, c), c.clip, ph) end
+                end
+            elseif type(c.clip) ~= 'string' and scene and Clock.now() < to() then
+                -- A row the prop plays alone that moves it through where the ped stands (a vault door swinging open):
+                -- the ped walks clear of it as the row starts, and faces it.
+                local x, y, z, h = DirectorAnimProps.asideAt(p.anim, i, scene)
+                if x then
+                    if not waitFor(from, still) then return end
+                    ped = still()
+                    if not ped then return end
+                    TaskGoStraightToCoord(ped, x + 0.0, y + 0.0, z + 0.0, 1.0, -1, h + 0.0, 0.1)
                 end
             end
         end
@@ -260,7 +273,10 @@ function AnimPropActor.play(ped, p, still)
             if not ped or not DoesEntityExist(ped) then break end
             local playing = false
             for _, c in ipairs(e.clips) do
-                if IsEntityPlayingAnim(ped, DirectorAnimProps.clipDict(e, c), c.clip, 3) then playing = true break end
+                if type(c.clip) == 'string' and IsEntityPlayingAnim(ped, DirectorAnimProps.clipDict(e, c), c.clip, 3) then
+                    playing = true
+                    break
+                end
             end
             if not playing and Clock.now() >= endAt() then break end
             Wait(500)

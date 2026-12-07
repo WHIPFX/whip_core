@@ -12,7 +12,8 @@
 --           player does something to it once (presses it, picks it up, opens it); one that moves by itself has none
 --   of, choice  one of several scenes on the same prop under one name (the executive chair's laptop, its boardroom):
 --           only the first is a tile, and the others (`of` naming it) are its page's Animation, each called its
---           `choice` (A.variants, A.beatOf). They share the first's model and have no parts.
+--           `choice` (A.variants, A.beatOf). They share the first's model and its parts (made with the prop whichever
+--           plays: a vault door's keypad), and have none of their own.
 --   parts   { { key, model, x, y, z, rx?, ry?, rz? } }: models made with it and attached to it, each one's origin at
 --           that spot in the prop's own space (a dumpster's two lids, on their hinges)
 --   stand   { x, y, z, h }: where the actor starts, in the prop's own space (the ped's own position, about a metre above
@@ -45,7 +46,15 @@
 --                  scene, and one that carries none (a scenario's clips, a money grab's cash) exactly where it is told,
 --                  whatever its mover's first frame says. Such a clip says where it is to be told: `from` ({ x, y, z,
 --                  h } in the scene's space) for the actor's clip, `starts` ({ [key] = { x, y, z, h, rx?, ry? } })
---                  for what plays beside it, each in a scene of its own there (A.clipFrom, A.propFrom)
+--                  for what plays beside it, each in a scene of its own there (A.clipFrom, A.propFrom). One GTA
+--                  plays in a scene of its own says where that scene is the same way (a vault door, opened where it
+--                  stands).
+--                  A ROW THE PROP PLAYS ALONE has no `clip`: the actor holds where its last clip left it while what
+--                  the row names plays (a vault door swinging open once its keypad is hacked). Only after the actor's
+--                  last clip; timed by the server's clock, there being no clip of the actor's to follow (A.alone).
+--                  One that moves the prop through where the actor was left says where the actor walks clear of it
+--                  as the row starts: `aside` ({ x, y, z, h } in the scene's space: A.asideAt).
+--                  A part with no clip in a row where the prop's own moves it rides the prop (that door's keypad)
 --     items        { { key, model } }: what the actor brings (a bag, a card): made by every game while a clip of the
 --                  beat names it, gone when none does. A weapon GTA's scene brings in as an object of its own (the
 --                  Perico pistol out of the desk's drawer) is one, named for its world model (A.weaponAtEnd). One with `bone` has no clip (the game's own script holds it:
@@ -437,6 +446,15 @@ function A.clipAt(id, t)
     return i, math.max(0.0, math.min(play, t - (tonumber(c.at) or 0))) / len
 end
 
+--- Is the beat, `t` seconds in, in a row its prop plays alone (the header's A ROW THE PROP PLAYS ALONE: no clip of the
+--- actor's there)? After the beat it is still in its last row.
+function A.alone(id, t)
+    local e = A.get(id)
+    local i = A.clipAt(id, t)
+    local c = i and e and e.clips[i] or nil
+    return c ~= nil and type(c.clip) ~= 'string'
+end
+
 --- How far into the beat clip number `i` at `phase` is, in seconds.
 function A.timeOf(id, i, phase)
     local e = A.get(id)
@@ -554,6 +572,16 @@ function A.propFrom(id, i, key, scene)
     if type(at) ~= 'table' then return nil end
     local x, y, z, h = onProp(at, scene)
     return x, y, z, h, tonumber(at.rx) or 0.0, tonumber(at.ry) or 0.0
+end
+
+--- Where the actor walks to as clip number `i` starts, a row its prop plays alone, to be clear of the prop (the row's
+--- `aside`): x, y, z, heading in the world for a scene at `scene`. nil for a row with none.
+function A.asideAt(id, i, scene)
+    local e = A.get(id)
+    local c = e and type(e.clips) == 'table' and e.clips[i] or nil
+    local at = c and type(c.clip) ~= 'string' and type(c.aside) == 'table' and c.aside or nil
+    if not at then return nil end
+    return onProp(at, scene)
 end
 
 local SEAT_FRONT_M = 0.8   -- a seat is walked up to this far in front of it

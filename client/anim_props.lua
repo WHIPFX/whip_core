@@ -104,11 +104,13 @@ local function beatTime(act, e, ped, span, length)
     local clock = (Clock.now() - act.at) / 1000.0
     -- (A scenario has no clips of its own to follow: GTA plays it.)
     if ped and type(e.clips) == 'table' then
+        -- (A row the prop plays alone, a vault door swinging open: the NPC has no clip there to go by.)
+        if DirectorAnimProps.alone(act.a, DirectorAnimProps.authored(act.a, clock, span)) then return clock end
         local k, lc = DirectorAnimProps.loopClip(act.a)
         for i = #e.clips, 1, -1 do
             local c = e.clips[i]
             local dict = DirectorAnimProps.clipDict(e, c)
-            if IsEntityPlayingAnim(ped, dict, c.clip, 3) then
+            if type(c.clip) == 'string' and IsEntityPlayingAnim(ped, dict, c.clip, 3) then
                 local ph = GetEntityAnimCurrentTime(ped, dict, c.clip)
                 if i ~= k or not span then
                     return DirectorAnimProps.realOf(act.a, DirectorAnimProps.timeOf(act.a, i, ph), span)
@@ -409,6 +411,7 @@ local function putScene(tg, e, st, t, over)
                 DetachEntity(ent, false, false)
                 st.partsPlayed = st.partsPlayed or {}
                 st.partsPlayed[key] = true
+                if st.riding then st.riding[key] = nil end   -- (in a clip of its own again: rideParts)
             end
             local ox, oy, oz, oh, orx, ory = DirectorAnimProps.propFrom(st.act.a, i, key,
                 { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = sc.at.h })
@@ -539,6 +542,35 @@ local function putBack(tg, j, obj, piece)
     if piece.nocol or tg.noCollide then SetEntityCollision(j.ent, false, false) end   -- (as it was made: atRest)
 end
 
+--- A part that played a clip of its own and has none in the beat's clip at `t`, while the prop's own clip there moves
+--- the prop: back on the prop where it was made, to ride it (a vault door's keypad as the door swings open; without,
+--- it would stay where its last clip left it, in the air where the door was). It keeps the pose that clip left it.
+local function rideParts(tg, e, st, t)
+    if not st.partsPlayed or e.pinned or not st.scenes then return end
+    local i = DirectorAnimProps.clipAt(st.act.a, t)
+    local props = i and st.scenes[i] and type(e.clips[i].props) == 'table' and e.clips[i].props or nil
+    if not props or not props.self then return end
+    local obj, piece = pieceOf(tg)
+    if not obj or not piece then return end
+    for key in pairs(st.partsPlayed) do
+        if not props[key] and not (st.riding and st.riding[key]) then
+            local ent, q = partOf(tg, key)
+            if ent and q then
+                for _, sc in pairs(st.scenes) do
+                    sc.joined[key] = nil
+                    if sc.own and sc.own[key] then
+                        DisposeSynchronizedScene(sc.own[key])
+                        sc.own[key] = nil
+                    end
+                end
+                putBack(tg, { key = key, ent = ent, q = q }, obj, piece)
+                st.riding = st.riding or {}
+                st.riding[key] = true
+            end
+        end
+    end
+end
+
 --- REWOUND (the header): `joins` ({ { key, ent, q? } }: the prop and parts that played) on their first frame for
 --- REWIND_FRAMES, then put back; the beat's dictionaries (`dicts`) let go of after. In a thread of its own: its caller
 --- never waits.
@@ -601,7 +633,11 @@ local function resetScene(tg, st)
     if st.selfPlayed and obj and piece then joins[#joins + 1] = { key = 'self', ent = obj } end
     for key in pairs(st.partsPlayed or {}) do
         local ent, q = partOf(tg, key)
-        if ent and q and obj and piece then joins[#joins + 1] = { key = key, ent = ent, q = q } end
+        if ent and q and obj and piece then
+            -- (One riding the prop comes off it to be rewound, as one still in its clip is: rideParts.)
+            if st.riding and st.riding[key] then DetachEntity(ent, false, false) end
+            joins[#joins + 1] = { key = key, ent = ent, q = q }
+        end
     end
     for _, sc in pairs(st.scenes or {}) do
         DisposeSynchronizedScene(sc.id)
@@ -621,7 +657,7 @@ local function resetScene(tg, st)
     for hash in pairs(st.asked or {}) do SetModelAsNoLongerNeeded(hash) end   -- (its items' models: itemsReady)
     letBanksGo(st)
     st.scenes, st.selfPlayed, st.selfBack, st.partsPlayed, st.dict, st.pinOff, st.asked = nil, nil, nil, nil, nil, nil, nil
-    st.dicts = nil
+    st.dicts, st.riding = nil, nil
 end
 
 --- The item in the NPC's hand where the beat has it at `t`: from where it appears, on its track; gone before then, and
@@ -686,6 +722,7 @@ local function step(st, ped)
     putBag(e, st, ta, ped)
     if type(e.scene) == 'table' then
         putScene(st.tg, e, st, ta, st.t >= length)
+        rideParts(st.tg, e, st, ta)
         putHeld(e, st, ta, ped, st.t >= length)
     end
     return st.t > -GRACE_S and st.t < length + GRACE_S
