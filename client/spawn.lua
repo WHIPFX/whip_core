@@ -193,7 +193,7 @@ end
 --- so the spawn point is never on screen. One with manual shutdown (whip_loadingscreen) stays up over
 --- the black, for the landing page to be built behind it and handed over to (client/loadscreen.lua).
 local function CompleteJoinSpawn()
-    -- Asked before the game's own loading screen ends (LoadScreen.isUp tells a restart by it).
+    -- Held up for the landing page to be handed over to (client/loadscreen.lua)?
     local held = LoadScreen.isUp()
 
     local sp = Config.DefaultSpawn or vector4(-1023.03, -1660.96, 4.62, 44.92)

@@ -16,10 +16,11 @@
 -- loading screen that knows nothing of this simply goes at the end. Without a landing page it fades to black
 -- (handOver(nil)) and the character screen carries on from the black, as it always has.
 --
--- IS IT UP? FiveM's SendLoadingScreenMessage answers false once the loading screen's page has gone: a loading screen
--- without manual shutdown is gone before whip's scripts run, and on a whip_core restart it went long ago (asked then,
--- FiveM prints a line about it, so a restart, told by the session already running and the game's own loading screen
--- gone, is not asked). Once false it stays false.
+-- IS IT UP? FiveM's SendLoadingScreenMessage answers false once the loading screen's page has gone (and prints a line
+-- in the client console about it). Without a resource that holds it up (`loadscreen_manual_shutdown` beside its
+-- `loadscreen`, as FiveM reads it), it is gone before whip's scripts run, so it is not asked. With one, it is asked:
+-- on a join it is up; on a whip_core restart or a reconnect it has gone, and FiveM prints its line once. Once false it
+-- stays false.
 --
 --   LoadScreen.isUp()              still up?
 --   LoadScreen.handOver(cam, show) yields: fly onto cam ({ x, y, z, rotX, rotY, rotZ, fov }, the game's picture under
@@ -47,12 +48,25 @@ local function send(msg)
     return SendLoadingScreenMessage(json.encode(msg)) == true
 end
 
+--- Does a resource hold the loading screen up after the game has loaded? FiveM reads `loadscreen_manual_shutdown`
+--- only on a resource that also has a `loadscreen`.
+---@return boolean
+local function manualShutdown()
+    for i = 0, GetNumResources() - 1 do
+        local res = GetResourceByFindIndex(i)
+        if res and GetResourceMetadata(res, 'loadscreen', 0) and GetResourceMetadata(res, 'loadscreen_manual_shutdown', 0) then
+            return true
+        end
+    end
+    return false
+end
+
 --- Is a loading screen still up?
 ---@return boolean
 function LoadScreen.isUp()
     if _up == false then return false end
-    if _up == nil and NetworkIsSessionStarted() and not GetIsLoadingScreenActive() then
-        _up = false   -- a restart: nothing to ask
+    if _up == nil and not manualShutdown() then
+        _up = false   -- none held up: gone already, nothing to ask
         return false
     end
     _up = send({ action = 'whip:hello' })
