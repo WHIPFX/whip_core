@@ -379,6 +379,22 @@ exports('SetVehicleRevRange', function(vehicle, engine)
     return true
 end)
 
+--- A vehicle's rev range as its dial has it on this client, in thousands of rpm: GTA's own revs
+--- (GetVehicleCurrentRpm) run 0.2 at `idle` to 1.0 at `max`, the limiter, and `redline` is where the red zone
+--- starts. It goes by the engine (its own, or the one SetVehicleRevRange says it carries) and is worked out, not
+--- read off the page: the same with the dial hidden or switched off.
+---@param vehicle number|WhipVehicleRef
+---@return { max: number, redline: number, idle: number }|false range
+---@return string|nil why
+exports('GetVehicleRevRange', function(vehicle)
+    local entity = Vehicles.refEntity(vehicle)
+    if type(entity) ~= 'number' or entity == 0 or not DoesEntityExist(entity) or GetEntityType(entity) ~= 2 then
+        return false, 'no such vehicle'
+    end
+    local max, redline, idle = revRange(entity)
+    return { max = max, redline = redline, idle = idle }
+end)
+
 --- Is this vehicle's engine electric (its own, or the one SetVehicleRevRange says it carries)? False for a
 --- vehicle that is not here, and on a game build without the flag.
 ---@param vehicle number|WhipVehicleRef
