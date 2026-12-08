@@ -2103,7 +2103,7 @@ function takesGroups(ed, w) {
     const placed = w.def.coords && typeof w.def.coords.x === 'number';
     // (How recording goes is said while it is under way: client/director_takes.lua. Only why the button is off is said
     // here. With none yet, recording one is the tab's one main step.)
-    html += `<div class="dr-btns"><button class="dr-btn${takes.length ? '' : ' primary'}" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>+ Record a Scripted Driving Event</button></div>`
+    html += `<div class="dr-btns"><button class="dr-btn dr-btn-tool${takes.length ? '' : ' primary'}" data-act="take-record" data-id="${e(w.id)}"${placed && w.def.model ? '' : ' disabled'}>${ICON.plus}Record a Scripted Driving Event</button></div>`
         + (placed ? '' : '<div class="dr-why">Place the vehicle first</div>');
     const start = w.def.driveStart && w.def.driveStart.at && typeof w.def.driveStart.at.x === 'number';
     return [{ key: 'drives', title: 'Scripted Driving Events', bare: true, body: html,

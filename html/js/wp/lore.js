@@ -1296,7 +1296,7 @@ WhipPanel.registerSection({
     order: 30,
     render(root) {
         root.appendChild(WP.toolbar({
-            left: [WP.btn('New lore character', 'wlNew', 'primary'), WP.btn('Refresh', 'wlRefresh', 'ghost')],
+            left: [WP.addBtn('New lore character', 'wlNew', 'primary'), WP.btn('Refresh', 'wlRefresh', 'ghost')],
             search: { inputAction: 'wlSearch', placeholder: 'Search lore characters…' },
         }));
         const split = WP.el('div', 'wp-split');

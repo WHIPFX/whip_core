@@ -622,7 +622,7 @@ export const VERB_GLYPHS = {
     burst: STROKE + '<path d="M12 2.8l1.9 5 5.2-1.6-2.6 4.7 4.7 2.6-5.2 1 .8 5.3L12 16.2l-4.8 3.6.8-5.3-5.2-1 4.7-2.6-2.6-4.7 5.2 1.6z"/></svg>',
     tyre: STROKE + '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v5.2M12 15.2v5.2M3.6 12h5.2M15.2 12h5.2"/></svg>',
     fling: STROKE + '<path d="M12 17.5V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M5 20.2h14"/></svg>',
-    trash: uiIcon('bin'),
+    trash: STROKE + ICON_PATH.bin + '</svg>',
     wrench: STROKE + '<path d="M15.5 4.2a4.3 4.3 0 0 0-4.6 5.6l-6.6 6.6a1.8 1.8 0 0 0 2.6 2.6l6.6-6.6a4.3 4.3 0 0 0 5.6-4.6l-2.7 2.7-2.6-.6-.6-2.6z"/></svg>',
 };
 
