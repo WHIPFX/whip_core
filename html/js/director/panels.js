@@ -2798,7 +2798,7 @@ function toolIcon(key) {
 
 const FOLDS_KEY = 'whip_dr_folds';
 const HINTS_KEY = 'whip_dr_hints';
-const PEN = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 2);
+const PEN = svg(ICON_PATH.edit, 2.4);
 
 /** Which of a thing's groups are open, by kind and group ('npc:combat'), as this PC last left them. */
 function folds(ed) {
