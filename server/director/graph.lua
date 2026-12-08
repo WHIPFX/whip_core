@@ -269,7 +269,7 @@ local function checkWorld(doc, world, problems)
         if w.kind == 'prop' and def.anim ~= nil and def.weapon == nil and not DirectorAnimProps.get(def.anim) then
             -- An animated prop (the world builder's More): its animation is one this server has
             -- (shared/director/anim_props.lua), or it is only its model, and nothing plays.
-            worldProblem(problems, 'error', ('"%s": its animation "%s" is not one this server has (place it again from the world builder\'s More)')
+            worldProblem(problems, 'error', ('"%s": its animation "%s" is not one this server has (place it again from the world builder\'s Places)')
                 :format(name, tostring(def.anim)), id, uses, 'world')
         end
         if w.kind == 'npc' then
@@ -452,6 +452,15 @@ local function checkWorld(doc, world, problems)
             local car = world[def.keyOf]
             if not (car and car.kind == 'vehicle') then
                 worldProblem(problems, 'warning', ('"%s" is the key spot of a vehicle that is not here any more'):format(name), id, uses, 'world')
+            end
+        end
+        -- An animated prop's interaction point (def.useProp: nodes_props.lua): of one still here that a player can use.
+        if w.kind == 'prompt' and def.useProp ~= nil then
+            local p = type(def.useProp) == 'string' and world[def.useProp] or nil
+            local anim = p and p.kind == 'prop' and type(p.def) == 'table' and p.def.anim or nil
+            if not (anim and DirectorAnimProps.plays(anim) and DirectorAnimProps.kind(anim) ~= 'idle') then
+                worldProblem(problems, 'warning', ('"%s" is the interaction point of an animated prop that is not here any more')
+                    :format(name), id, uses, 'world')
             end
         end
         if w.kind == 'vehicle' then

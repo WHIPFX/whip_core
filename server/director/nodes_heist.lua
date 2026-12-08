@@ -56,11 +56,12 @@ end
 -- Wait for Press
 -- ============================================
 
---- A CARD'S PROMPTS, one on each of its places (Wait for Press, Interaction Menu): put up for the run's players (anyone
---- before there is a crew, the first to press joins: main.lua Director.claim), each the crew's as it changes, and all
---- taken down when the card ends. `spec(i)` is place i's RuntimePoints spec (at, label, reach...: its tag, audience
---- and onUse are added here); a press emits point.used with `place` = i. Answers drop(i), which takes one down.
-local function putPrompts(ctx, count, spec, what)
+--- A CARD'S PROMPTS, one on each of its places (Wait for Press, Interaction Menu, Player Uses Animated Prop): put up for
+--- the run's players (anyone before there is a crew, the first to press joins: main.lua Director.claim), each the
+--- crew's as it changes, and all taken down when the card ends. `spec(i)` is place i's RuntimePoints spec (at, label,
+--- reach...: its tag, audience and onUse are added here); a press emits point.used with `place` = i, unless `refuse`
+--- (the source) answers why not, which the player is told. Answers drop(i), which takes one down.
+local function putPrompts(ctx, count, spec, what, refuse)
     local run, node = ctx.run, ctx.node
     local ids = {}
     local function drop(i)
@@ -76,6 +77,8 @@ local function putPrompts(ctx, count, spec, what)
             s.tag = ctx:tag()
             if not run.open then s.audience = { people = ctx:players() } end
             s.onUse = function(source, use)
+                local no = refuse and refuse(source)
+                if no then return false, no end
                 if run.open then
                     local ok, cwhy = Director.claim(run, source)
                     if not ok then return false, cwhy end
@@ -99,13 +102,17 @@ local function putPrompts(ctx, count, spec, what)
     return drop
 end
 
+-- (Shared with Player Uses Animated Prop, whose prop's interaction points it puts up: nodes_props.lua.)
+DirectorNodes.promptSpec = promptSpec
+DirectorNodes.putPrompts = putPrompts
+
 -- (One of several pressed: an outcome for each, unless One for all. Each one pressed: the one.) Version 4: it presses
 -- interaction points, each with its own words, look and ranges; one saved before named spots and things, with its words
 -- on the card: doc.lua turned those into points (pressToPoints), and the words go from here.
 define(DirectorNodes.eachOutcome({
     type = 'point.press', v = 4, category = 'world', title = 'Wait for Press',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Puts up the interaction points picked (a keypad, a safe: their words, look and ranges are on their own pages) for the scenario\'s players, and goes on when one of them presses one (each with its own outcome, or all with one), or once every one has been pressed.',
+    desc = 'Waits for a player to press an interaction point.',
     outputs = { 'used', 'timeout' },
     labels = { used = 'Pressed', timeout = 'Too late' },
     latent = true,
@@ -261,7 +268,7 @@ end
 define({
     type = 'point.menu', v = 2, category = 'world', title = 'Interaction Menu',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A prompt with a menu on each placed thing, NPC, vehicle or container picked (the same menu on all of them). Each choice is an output; choices can nest three deep.',
+    desc = 'A prompt with a menu; each choice is an outcome.',
     upgrade = function(props) return DirectorNodes.toList(props, 'at') end,
     outputs = { 'item1', 'item2', 'item3', 'item4', 'item5', 'item6', 'item7', 'item8', 'timeout' },
     labels = { item1 = 'Choice 1', item2 = 'Choice 2', item3 = 'Choice 3', item4 = 'Choice 4', item5 = 'Choice 5',
@@ -410,8 +417,8 @@ define({
     type = 'player.skillCheck', v = 1, category = 'player', title = 'Skill Check',
     ui = { page = 'skillTry' },   -- (its page has Play skill check)
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A skill check for the player who pressed: the ring, or a game on their phone. Running out of time is a miss.',
-    help = 'Couldn\'t start: a phone game, and they have no phone.',
+    desc = 'A skill check for the player who pressed.',
+    help = 'Couldn\'t start: they have no phone.',
     outputs = { 'passed', 'failed', 'timeout', 'notStarted' },
     labels = { failed = 'Missed', timeout = 'No answer', notStarted = 'Couldn\'t start' },
     -- No answer: never now (a skill check always gets an answer). A player's own clock running
@@ -507,7 +514,7 @@ define({
     type = 'player.progress', v = 1, category = 'player', title = 'Progress',
     ui = { page = 'progressTry' },   -- (its page has Simulate)
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'A bar on the player\'s screen that the server times (a drill, a hack): done only if it really ran its length.',
+    desc = 'A progress bar on the player\'s screen.',
     outputs = { 'done', 'stopped', 'timeout' },
     labels = { stopped = 'Stopped', timeout = 'No answer' },
     latent = true, yields = true, retrigger = 'ignore',
@@ -559,7 +566,7 @@ local DOOR_WHO = { 'nobody (only the cards)', 'the run\'s players' }
 define({
     type = 'door.set', v = 2, category = 'world', title = 'Lock / Unlock Door',
     ui = { page = 'doorLook' },   -- (its page has Look at the door)
-    desc = 'Locks or unlocks the doors picked from the World tab for the scenario. Each goes back to how it was when the scenario ends.',
+    desc = 'Locks or unlocks the doors picked.',
     outputs = { 'out', 'failed' },
     labels = { out = 'Done' },
     upgrade = function(props) return DirectorNodes.toList(props, 'door') end,
@@ -661,7 +668,7 @@ end
 define({
     type = 'container.create', v = 2, category = 'world', title = 'Create Container', givesItems = true, giveUp = 15,
     ui = { page = 'loot' },   -- (its page is its slots, each with their chances: panels.js lootEditor)
-    desc = 'Makes the containers picked from the World tab with what they hold, each rolled on its own. Gone when the scenario ends; what players take is theirs.',
+    desc = 'Makes the containers picked, with their loot.',
     outputs = { 'made', 'failed', 'timeout' },
     latent = true, yields = true, heavy = true,
     upgrade = function(props) return DirectorNodes.toList(props, 'container') end,
@@ -743,7 +750,7 @@ define({
 -- (Several: an outcome for each container, unless One for all.)
 define(DirectorNodes.eachOutcome({
     type = 'container.opened', v = 3, category = 'events', title = 'Container Opened',
-    desc = 'When a player in the scenario opens one of the containers picked (each with its own outcome, or all with one).',
+    desc = 'When a player opens a container picked.',
     outputs = { 'out' },
     upgrade = function(props) return DirectorNodes.toList(props, 'container') end,
     props = {
@@ -779,7 +786,7 @@ define(DirectorNodes.eachOutcome({
 define(DirectorNodes.eachOutcome({
     type = 'area.entered', v = 3, category = 'world', title = 'Player Arrives',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'Waits until a player in the scenario (or every player in it) gets within a distance of one of the placed things picked (each with its own outcome, or all with one).',
+    desc = 'When a player gets near a placed thing.',
     outputs = { 'entered', 'timeout' },
     labels = { timeout = 'Too late' },
     latent = true,
@@ -834,7 +841,7 @@ define(DirectorNodes.eachOutcome({
 define({
     type = 'area.left', v = 2, category = 'world', title = 'Player Leaves',
     once = false,   -- (the run waits here for a player: never Only Once, nodes.lua)
-    desc = 'When a player who was near the placed things picked goes further than the distance from all of them (or every player has).',
+    desc = 'When a player moves away from the placed things.',
     outputs = { 'left', 'timeout' },
     labels = { timeout = 'Too late' },
     latent = true,

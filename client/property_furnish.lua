@@ -529,8 +529,9 @@ local function spawnWorking(it)
     local hash = GetHashKey(it.model)
     if not IsModelInCdimage(hash) or not loadModel(hash) then return nil end
 
-    -- No offset, as the room's own copies: CreateObject lifts some models on Z.
-    local obj = CreateObjectNoOffset(hash, it.x, it.y, it.z, false, false, false)
+    -- No offset, as the room's own copies: CreateObject lifts some models on Z. `doorFlag` true: a door's model (a gate,
+    -- a vault door: archetype flag 0x4000000) made as a plain object; as a door the game does not make it here.
+    local obj = CreateObjectNoOffset(hash, it.x, it.y, it.z, false, false, true)
     SetModelAsNoLongerNeeded(hash)
     if not obj or obj == 0 then return nil end
 
@@ -1819,6 +1820,7 @@ local function modeLoop()
             if PlayerIsDead or not PlayerLoaded then
                 exitFurnish(true)
             else
+                local cost = WhipCost.start()   -- /whipcost (lib/cost.lua): the whole frame, and its parts below
                 -- The keys read here are held off by the KEYS_BLOCK control block, so they are disabled reads.
 
                 -- ---- right mouse: the camera ----
@@ -1861,7 +1863,9 @@ local function modeLoop()
                         chevron(sel)
                     end
                 end
+                local part = WhipCost.start()
                 hoverFrame()
+                WhipCost.stop('world builder, part: what is under the pointer (every frame)', part)
 
                 -- ---- the world builder's marker things and prompts (client/furnish_builder.lua) ----
                 FurnishBuilder.frame()
@@ -1870,7 +1874,9 @@ local function modeLoop()
 
                 -- ---- the camera and the selection, for the markers ----
                 -- Outside the typing guard (not a key read): the markers follow the camera while the search box has focus.
+                part = WhipCost.start()
                 pushView()
+                WhipCost.stop('world builder, part: the camera to the page (every frame)', part)
 
                 -- Every key below is dead while a text field has focus (KeepInput), and on a pad, where these controls
                 -- are its buttons. The pad's presses come from the page.
@@ -1892,6 +1898,7 @@ local function modeLoop()
                         deleteSelected()
                     end
                 end
+                WhipCost.stop('world builder: a frame (every frame)', cost)
             end
             Wait(0)
         end
@@ -2254,8 +2261,8 @@ FurnishBuilder.attach({
     unloadable = function() return unloadable end,
     selected   = function() return selected end,
     select     = function(i) selected, picked = i, {} end,
-    -- (Is row `i` selected: the one, or one of several.)
-    isSelected = function(i) return selectedRows[i] == true end,
+    -- (Every row selected: the one, or the several. The table is made again when the selection changes: ask each frame.)
+    selectedRows = function() return selectedRows end,
     padOn      = function() return padOn end,
     aim        = aimAt,
     isHit      = isHit,
@@ -2532,6 +2539,22 @@ function Furnisher.setExtra(id, extra, model)
     end
     if not any then return end
     if named then pushItems() end
+    pushState()
+end
+
+--- The builder's copy of the scenario's thing `id` made again where it is placed, as it was first made: one a GTA scene
+--- has played (an animated prop's Preview animation: client/director.lua), which the game may go on holding where the
+--- scene left it, so it could not be moved after.
+---@param id string
+function Furnisher.remake(id)
+    if not (FurnishModeActive and session and session.page) then return end
+    for i = 1, #items do
+        local it = items[i]
+        if type(it.extra) == 'table' and it.extra.id == id and not it.door and not it.world and not it.mark then
+            if it.obj and DoesEntityExist(it.obj) then DeleteEntity(it.obj) end
+            it.obj = spawnWorking(it)
+        end
+    end
     pushState()
 end
 

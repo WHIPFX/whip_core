@@ -248,8 +248,11 @@ local function resolverFor(ctx, here, car, selfNet, takeAt)
             elseif d and d.animPlay then
                 -- An animated prop's beat (Use Animated Prop, its NPC on its spot now): its moment, the NPC's clips
                 -- played from it by the NPC's game, the prop's lid and bag by every game (nodes_props.lua).
+                -- (One prop, one beat at a time: someone else at it, this NPC's beat is skipped.)
+                local net = selfNet and selfNet() or nil
+                if DirectorNodes.animPropInUse(run, p.prop, net) then return nil, 'someone else is using its animated prop' end
                 p.startAt = GetGameTimer() + PLAY_LEAD_MS
-                local ok, why = DirectorNodes.playAnimProp(ctx, p.prop, { a = p.anim, at = p.startAt, net = selfNet and selfNet() or nil })
+                local ok, why = DirectorNodes.playAnimProp(ctx, p.prop, { a = p.anim, at = p.startAt, net = net })
                 if not ok then ctx:log('%s: its animation plays without the prop moving: %s', tostring(p.prop), tostring(why)) end
             elseif DirectorSteps.waitsOnCard(step.t, p) then
                 -- A Wait for a card: done once the card gives one of the outcomes picked, counted from now (its game
@@ -690,7 +693,7 @@ end
 
 define({
     type = 'tasks.start', v = 1, category = 'world', title = 'Start Tasks',
-    desc = 'Starts the tasks of NPCs, vehicles and props this scenario made, all at once: their first stage, or the stage picked. Finished: all done. Stopped: something else took them first.',
+    desc = 'Starts the tasks of NPCs, vehicles and props.',
     outputs = { 'out', 'done', 'failed', 'stopped' },
     labels = { out = 'Started', done = 'Finished', failed = 'Could not', stopped = 'Stopped' },
     -- (Stopped is the card that stopped them's to follow on from: it need not be wired.)
@@ -736,7 +739,7 @@ define({
             for _, wid in ipairs(list) do
                 local w = worldOf(doc, wid)
                 if w and DirectorTasks.has(w) and not DirectorTasks.stage(w.def.tasks, stage) then
-                    return ('"%s" has no stage called "%s" (its page: Tasks, + Stage)'):format(tostring(w.label or w.id), stage)
+                    return ('"%s" has no stage called "%s" (its page: Tasks, Add a stage)'):format(tostring(w.label or w.id), stage)
                 end
             end
         end
@@ -772,7 +775,7 @@ define({
 
 define({
     type = 'tasks.stop', v = 2, category = 'world', title = 'Stop Tasks',
-    desc = 'Stops the tasks of the things (or groups) picked. An NPC goes back to its idle where it was, or stays where it got to. Start Tasks can pick them up from there.',
+    desc = 'Stops the tasks of the things picked.',
     outputs = { 'out' },
     upgrade = function(props) return DirectorNodes.toList(props, 'what') end,
     props = {
@@ -995,7 +998,7 @@ end
 
 define({
     type = 'vehicle.playTake', v = 1, category = 'world', title = 'Play Scripted Driving Event',
-    desc = 'Drives one or more vehicles at the same moment, each exactly as one of its recorded Scripted Driving Events, with whoever rides in it, from where it is: within 50 m of where it was recorded from, it slides onto the line. Ride along puts the player at the wheel of the first.',
+    desc = 'Drives vehicles as their recorded driving events.',
     outputs = { 'done', 'failed', 'timeout' },
     labels = { done = 'Finished', failed = 'Could not' },
     latent = true, yields = true, heavy = true,
@@ -1045,8 +1048,8 @@ define({
             list[#list + 1] = { key = tk, kind = 'take', of = ck, label = 'Driving event ' .. i, required = true,
                                 when = { key = ck, set = true } }
         end
-        list[#list + 1] = { key = 'riders', kind = 'bool', label = 'Their riders too', default = true, hint = 'The NPCs each vehicle\'s page seats in it, made in their seats' }
-        list[#list + 1] = { key = 'ride', kind = 'bool', label = 'Ride along', default = false, hint = 'The player is put at the wheel of the first vehicle in place of any NPC driver, with only the camera, chat and pause working until it ends. A vehicle this card makes has its key in the ignition' }
+        list[#list + 1] = { key = 'riders', kind = 'bool', label = 'Their riders too', default = true, hint = 'Each vehicle\'s NPCs, in their seats' }
+        list[#list + 1] = { key = 'ride', kind = 'bool', label = 'Ride along', default = false, hint = 'The player drives the first vehicle' }
         list[#list + 1] = { key = 'ending', kind = 'select', label = 'When each ends', options = ENDINGS, default = ENDINGS[1] }
         return list
     end)(),
