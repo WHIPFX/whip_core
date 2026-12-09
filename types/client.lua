@@ -1681,6 +1681,13 @@ function whip_core:SetVehicleRevRange(vehicle, engine) end
 ---@return string|nil why Why not
 function whip_core:GetVehicleRevRange(vehicle) end
 
+--- The rev range an engine runs to, by its model alone, in thousands of rpm: what GetVehicleRevRange answers for
+--- a vehicle carrying that engine, with no vehicle needed (a list of engines to choose from, a swap not fitted yet).
+---@param engine string A vehicle model's spawn name
+---@return { max: number, redline: number, idle: number }|false range
+---@return string|nil why Why not
+function whip_core:GetEngineRevRange(engine) end
+
 --- Is this vehicle's engine electric? GTA's own flag on its engine's model (its own, or the one
 --- SetVehicleRevRange says it carries). False for a vehicle that is not here, or a build without the flag.
 ---@param vehicle WhipVehicleRef|number { entity = veh } or a vehicleId

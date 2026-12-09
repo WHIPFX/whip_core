@@ -6291,6 +6291,19 @@ if range then
 end</code></pre>
 </div></div>
 
+<div class="export-card" id="getenginerevrange" data-search="getenginerevrange engine rev range rpm limiter redline idle model swap list">
+<div class="export-header"><span class="export-name">GetEngineRevRange(engine)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+  <p>The rev range an engine runs to, by its model alone: what <code>GetVehicleRevRange</code> answers for a vehicle carrying that engine, with no vehicle needed. For a list of engines to choose from, or a swap not fitted yet.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>engine</td><td>string</td><td>A vehicle model's spawn name</td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>table|false, string|nil</code>: <code>{ max, redline, idle }</code> in thousands of rpm; why not is not a vehicle model</div>
+<pre><code class="lang-lua">local range = exports.whip_core:GetEngineRevRange('formula')
+if range then
+    local limiterRpm = range.max * 1000
+end</code></pre>
+</div></div>
+
 <div class="export-card" id="isvehicleelectric" data-search="isvehicleelectric electric engine motor ev battery fuel">
 <div class="export-header"><span class="export-name">IsVehicleElectric(vehicle)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
