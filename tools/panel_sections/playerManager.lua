@@ -109,6 +109,7 @@ RegisterNUICallback('alTeleport', function(data, cb)
     local x, y, z = tonumber(data.x), tonumber(data.y), tonumber(data.z)
     if not x or not y or not z then return end
     WhipPanelClose()
+    ReportStaffTeleport('panel')
     SetPedCoordsKeepVehicle(PlayerPedId(), x, y, z + 0.5)
 end)
 

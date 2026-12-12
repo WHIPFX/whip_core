@@ -149,6 +149,7 @@ RegisterNUICallback('pcGo', function(data, cb)
     cb('ok')
     local p = defOf(data)
     if not p then return end
+    ReportStaffTeleport('panel')
     local ped = PlayerPedId()
     local s = p.sign
     if data.where == 'entry' and s then

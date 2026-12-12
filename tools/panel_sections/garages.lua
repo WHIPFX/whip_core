@@ -209,6 +209,7 @@ RegisterNUICallback('gmTeleportSpot', function(data, cb)
     local s = (GetGarageSpotDefs and GetGarageSpotDefs() or {})[tonumber(data and data.spotId) or -1]
     if s then
         local ped = PlayerPedId()
+        ReportStaffTeleport('panel')
         SetEntityCoords(ped, s.x, s.y, s.z, false, false, false, true)
         SetEntityHeading(ped, s.heading or 0.0)
     end
@@ -226,6 +227,7 @@ RegisterNUICallback('gmTeleportGarage', function(data, cb)
     local g = defs[data.garageKey]
     if g then
         local ped = PlayerPedId()
+        ReportStaffTeleport('panel')
         SetEntityCoords(ped, g.x, g.y, g.z, false, false, false, true)
         SetEntityHeading(ped, g.heading or 0.0)
     end
@@ -287,6 +289,7 @@ RegisterNUICallback('gwTeleport', function(data, cb)
     local x, y, z = tonumber(data and data.x), tonumber(data and data.y), tonumber(data and data.z)
     if x and y and z then
         local ped = PlayerPedId()
+        ReportStaffTeleport('panel')
         SetEntityCoords(ped, x, y, z, false, false, false, true)
         SetEntityHeading(ped, tonumber(data.heading) or 0.0)
     end
