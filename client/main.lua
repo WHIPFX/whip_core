@@ -46,6 +46,19 @@ RegisterNetEvent('whip_core:client:receiveCharacters', function(chars, maxChars)
     end)
 end)
 
+-- Server Dev Mode's fast load-in (server/server_dev.lua): the server is taking them straight into a character, so no
+-- list is coming. The character's load answers next, or a refusal with the list behind it, as for a picked one.
+RegisterNetEvent('whip_core:client:fastLoading', function()
+    charsAnswered = true
+    Curtain.Loading()
+end)
+
+-- Refused, and the list could not be read either: ask again. With the character screen up, it handles its own
+-- refusals (client/charselect.lua).
+RegisterNetEvent('whip_core:client:loadRefused', function(_, listFollows)
+    if not listFollows and not CharSelect.IsActive() then RequestCharacterList() end
+end)
+
 -- Hide the NUI when a character loads
 
 RegisterNetEvent('whip_core:client:playerLoaded', function()

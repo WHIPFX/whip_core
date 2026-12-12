@@ -1818,6 +1818,16 @@ Config.Experimental = {
 }
 
 
+-- 12c. Server Dev Mode: shortcuts for a server you are building on. Leave it off on a server people play on.
+-- Also in /whip > Settings > Server Dev Mode.
+
+Config.ServerDev = {
+    enabled     = false,   -- the switch for all of it: while this is false, the lines below do nothing
+    autoDevMode = true,    -- an admin (whip.devtools) is in developer mode as soon as they join, without the /w switch
+    fastLoad    = true,    -- everyone joins straight into the character they last played, where they left it
+}
+
+
 -- 13. Advanced: you should not normally need to touch these.
 
 -- Where WHIP's pictures and videos come from when their media pack is not installed: WHIP's CDN, which serves the

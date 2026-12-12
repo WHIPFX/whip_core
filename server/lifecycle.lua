@@ -23,7 +23,8 @@
 --    5  end what runs on its own: the Director's runs (director/main), the Systems (systems/main),
 --       and write down what the run containers held (containers)
 --   10  stop being ready (player_lifecycle), freeze the stats cache (player_lifecycle), take back
---       temporary dev tools (devtools), the test seams (testseams)
+--       temporary dev tools (devtools), the test seams (testseams), note the satellites stopping too
+--       (satellites_back) and who is in which character (server_dev)
 --   15  delete what whip_core made in the world: held props (held_props), NPCs (npcs)
 --   20  hand back what exists only in memory: open panels (panels), shop baskets (shops), money held for
 --       a metered service — a pump's fill (money_holds)
