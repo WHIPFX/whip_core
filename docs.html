@@ -3008,6 +3008,19 @@ if not ok then exports.whip_core:NotifyPlayer(source, why, 'error') end</code></
 })</code></pre>
 </div></div>
 
+<div class="export-card" id="finishnewcharacter" data-search="finishnewcharacter creator character creator new character appearance handoff own creator replace">
+<div class="export-header"><span class="export-name">FinishNewCharacter(look)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+  <p>Ends a new character made by your own creator, set in <code>Config.Creator.resource</code>. WHIP hands the character over with <code>whip_core:appearance:creatorHandoff</code> instead of opening its creator. Claim the screen with <code>SetScreenOpen</code> while yours is up (WHIP counts no screen of its own meanwhile); shut your screen and camera, then call this. The look is checked and kept as the creator's Save keeps it, and the player goes into the world as from WHIP's creator. Only that resource, while it has the character. If it stops first, WHIP's creator opens on the look it was handed.</p>
+  <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code></div>
+<pre><code class="lang-lua">AddEventHandler('whip_core:appearance:creatorHandoff', function(d)
+    if d.resource ~= GetCurrentResourceName() then return end
+    OpenMyCreator(d.appearance, function(look)   -- your creator's Save
+        exports.whip_core:FinishNewCharacter(look)
+    end)
+end)</code></pre>
+</div></div>
+
 <div class="export-card" data-search="getappearancechanges store shop clothing barber tattoo price changed appearance">
 <div class="export-header"><span class="export-name">GetAppearanceChanges(who, look, only?)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
@@ -12171,7 +12184,7 @@ end</code></pre>
 <tr><td><code>Landing</code></td><td>table</td><td>The screen after loading: a camera shot, the WHIP logo and "Press any button to continue". <code>enabled = false</code> skips it. Also <code>camera</code>, <code>prompt</code>, <code>look</code> (sky and clock), fades, <code>streamMs</code>. <code>/logout</code> skips it</td></tr>
 <tr><td><code>CharSelect</code></td><td>table</td><td>The character screen. <code>slots</code>: a hero shot per character place (<code>camera</code>, <code>pos</code>, a <code>scenario</code>/<code>anim</code>/<code>emote</code>, <code>look</code>, <code>props</code>); a place without one reuses another, and shot 1 must exist. <code>quietBucket</code> (no traffic or people), <code>preloadShots</code>, <code>spawnPicker</code> (pick where to arrive on the 3D map; <code>false</code>: fade to black, as dead and new characters always get). Fades: <code>Config.CharSelectFades</code></td></tr>
 <tr><td><code>SpawnPoints</code></td><td>table</td><td>Extra spawn picker places, beside the last position and the character's properties: <code>{ id, label, pos }</code>, <code>pos</code> a <code>vector4</code>. Server only. A resource adds its own with <a href="#registerspawnpoint"><code>RegisterSpawnPoint</code></a></td></tr>
-<tr><td><code>Creator</code></td><td>table</td><td>Where a new character is made (<code>spawn</code>), <code>look</code>, fades and holds; saving sends them to <code>DefaultSpawn</code>. <code>maxOutfits</code> (20, up to 100): saved outfits per character (clothes and accessories only)</td></tr>
+<tr><td><code>Creator</code></td><td>table</td><td>Where a new character is made (<code>spawn</code>), <code>look</code>, fades and holds; saving sends them to <code>DefaultSpawn</code>. <code>maxOutfits</code> (20, up to 100): saved outfits per character (clothes and accessories only). <code>resource</code> (false): another resource that makes new characters instead, while it is started; see <a href="#finishnewcharacter"><code>FinishNewCharacter</code></a></td></tr>
 <tr><td><code>ArrivalScenes</code></td><td>table</td><td>A GTA character-switch scene as the picture returns after picking a character. <code>enabled = false</code>: a plain fade</td></tr>
 </table>
 <details class="more"><summary>ArrivalScenes in full</summary>
@@ -12784,6 +12797,7 @@ end)</code></pre>
 <tr><td>whip_core:player:died</td><td><code>{ reconnected, respawnRefused }</code></td><td>Died. <code>reconnected</code>: loaded in already dead. <code>respawnRefused</code>: a respawn came too soon, so the same death is back after a <code>revived</code></td></tr>
 <tr><td>whip_core:player:revived</td><td><code>{ how }</code></td><td><code>'revived'</code> (where they lay) or <code>'respawned'</code> (at a hospital)</td></tr>
 <tr><td>whip_core:player:logout</td><td><code>{ charId }</code></td><td>Logging out to character select</td></tr>
+<tr><td>whip_core:appearance:creatorHandoff</td><td><code>{ resource, appearance, gender }</code></td><td>A new character goes to <code>Config.Creator.resource</code> (named in <code>resource</code>) instead of WHIP's creator, on the default <code>appearance</code>, behind the black. That resource opens its own creator and ends it with <a href="#finishnewcharacter"><code>FinishNewCharacter</code></a>. Again at the next load until it does</td></tr>
 <tr><td>whip_core:appearance:modelChanged</td><td><code>{}</code></td><td>The ped was rebuilt with a new model (the load, <code>/charedit</code>). It starts with the default walk, clipset and face: put yours back here</td></tr>
 <tr><td>whip_core:devtools:modeChanged</td><td><code>{ on }</code></td><td>Developer mode on or off. Off at every join; <code>HasDevTools()</code> says where it is. For what only developers see; the server checks again</td></tr>
 <tr><td>whip_core:permission:changed</td><td><code>{ permission, granted }</code></td><td>This account gained or lost a <a href="#permissions">permission</a>. WHIP shows nothing: tell them yourself</td></tr>

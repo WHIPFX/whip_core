@@ -211,6 +211,14 @@ function whip_core:EnterCharacter(opts) end
 ---@async
 function whip_core:EditAppearance(opts) end
 
+--- End a new character made by Config.Creator.resource (handed over with whip_core:appearance:creatorHandoff): the
+--- look is kept as the creator's Save keeps it, and the player goes into the world. Only that resource, while it has
+--- the character; shut its screen and camera first.
+---@param look table  the finished appearance (with its model)
+---@return boolean ok
+---@return string|nil why
+function whip_core:FinishNewCharacter(look) end
+
 --- Get the current character ID.
 ---@return number|nil charId Nil if not loaded
 function whip_core:GetCharId() end
