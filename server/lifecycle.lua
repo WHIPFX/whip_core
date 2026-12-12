@@ -28,6 +28,7 @@
 --   15  delete what whip_core made in the world: held props (held_props), NPCs (npcs)
 --   20  hand back what exists only in memory: open panels (panels), shop baskets (shops), money held for
 --       a metered service — a pump's fill (money_holds)
+--   30  note the seat everyone is in (events_vehicles), while the cars are still there
 --   40  mark what moved: players (player), cars (vehicles)
 --   60  send every owed write — stores, rows, car stats, log rows (player_lifecycle — Stores.dispatchOwed)
 --   90  anything that waits on the database: the world clock (time)

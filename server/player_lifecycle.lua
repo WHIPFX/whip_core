@@ -848,6 +848,9 @@ local function loadCharacterInner(source, charId, isNewCharacter, claim, pending
     end
     player.accountNumber = defaultAccount and defaultAccount.accountNumber or nil
 
+    -- Going back to where they left, in a car that is not back in the world yet (a load just after a start): wait for it.
+    if not spawnAt and not openCreator then Vehicles.awaitLastSeat(player) end
+
     -- Move from pending to active. Last chance to notice the session left: everything above
     -- yielded, and this is the first write that can't be taken back.
     LoadingCharIds[player.charId] = nil

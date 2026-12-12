@@ -12164,7 +12164,7 @@ end</code></pre>
 <ul>
 <li><strong>Which character.</strong> The one that player was in when whip_core stopped, else the one the account last played, else its first. One already in the game is skipped, so two game clients on one account get one each.</li>
 <li><strong>When it can't.</strong> With no character, or one that can't load, they get the character screen. <code>/logout</code> always does: use it to swap character or make one.</li>
-<li><strong>After a whip_core restart</strong> the screen stays black with the loading logo until the server has finished starting.</li>
+<li><strong>After a whip_core restart</strong> the screen stays black with the loading logo until the server has finished starting. Anyone who was in a car waits until it's back too (8 s at most), then is <a href="#arrival-scenes">in their seat</a>.</li>
 <li>The setup report (<code>whipsetup</code> in the server console) says when it's on.</li>
 </ul>
 
@@ -12189,10 +12189,10 @@ end</code></pre>
 <tr><td><code>Creator</code></td><td>table</td><td>Where a new character is made (<code>spawn</code>), <code>look</code>, fades and holds; saving sends them to <code>DefaultSpawn</code>. <code>maxOutfits</code> (20, up to 100): saved outfits per character (clothes and accessories only)</td></tr>
 <tr><td><code>ArrivalScenes</code></td><td>table</td><td>A GTA character-switch scene as the picture returns after picking a character. <code>enabled = false</code>: a plain fade</td></tr>
 </table>
-<details class="more"><summary>ArrivalScenes in full</summary>
+<details class="more" id="arrival-scenes"><summary>ArrivalScenes in full</summary>
 <ul>
 <li><code>onFoot</code>: one at random, skipping any whose walk hits a wall. Indoors, only lines marked <code>indoors</code>.</li>
-<li><code>inVehicle</code>: left in a car still within <code>vehicleRange</code> (400 m), they wake up in it (their seat or the first free). No scene on a bicycle, boat or aircraft.</li>
+<li><code>inVehicle</code>: left in a car still within <code>vehicleRange</code> (400 m), by leaving the server, <code>/logout</code> or a whip_core restart, they wake up in their seat, or beside the car when it's locked or the seat is taken. A street car isn't remembered across a restart: on foot. No scene on a bicycle, boat or aircraft.</li>
 <li><code>onBike</code>: the motorbike is stood up and they arrive beside it. <code>nearCar</code>: a car of theirs within <code>nearCarRange</code> (25 m), they arrive at it.</li>
 <li>Line fields: <code>from</code> / <code>to</code> (0-1), <code>vehicleClip</code> (lined up with a real vehicle), <code>getsIn</code> (ends in the seat), <code>prop</code> (else the game's own).</li>
 <li>Config → Joining lists each scene; <strong>Add scenes</strong> picks from every switch scene (<code>client/arrival_list.lua</code>) and <strong>Watch</strong> plays one where you stand.</li>
