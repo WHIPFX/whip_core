@@ -280,6 +280,8 @@ client_scripts {
     'client/item_settings.lua',
     -- players' own settings: before every file below that adds one as it loads
     'client/player_prefs.lua',
+    -- the commands' help in the chat: before every file below that adds some
+    'client/chat_help.lua',
     -- the black screen, used by player.lua, spawn.lua and charselect.lua
     'client/curtain.lua',
     -- used by every screen below
