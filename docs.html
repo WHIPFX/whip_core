@@ -10822,9 +10822,9 @@ end</code></pre>
 <h3>A settings page, and what's worked out from it</h3>
 <p><code>shared/settings.lua</code> puts the prices, power and slider ranges on a page in /whip (<a href="#config-page"><code>Whip.configPage</code></a>), written into <code>Config</code> when saved. A lookup built from <code>Config</code> is rebuilt in place with <code>Whip.onConfigChanged</code>, so every file holding it sees the change.</p>
 <pre><code class="lang-lua">-- shared/shop.lua
-local function buildServices() refill(SHOP_SERVICES, Config.Services, function(t, _, x) t[x.id] = true end) end
-buildServices()
-Whip.onConfigChanged('Services', buildServices)</code></pre>
+local function buildPaintProps() refill(SHOP_PAINT_PROP, Config.PaintTargets, function(t, _, x) t[x.id] = x.prop end) end
+buildPaintProps()
+Whip.onConfigChanged('PaintTargets', buildPaintProps)</code></pre>
 
 <h3>A page of its own</h3>
 <p>The shop is whip_autos' own NUI page. <code>nui_callback_strict_mode 'true'</code> lets only that page call its callbacks (the purchase spends money), and every callback replies, even on an error, or the page's fetch hangs (<code>cb</code>, <code>client/ui.lua</code>). <a href="#whip-padscreen"><code>Whip.padScreen</code></a> gives it a controller and cursor, and <code>SetScreenOpen</code> stands WHIP's HUD down while it's up.</p>
