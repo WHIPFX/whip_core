@@ -2724,16 +2724,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
     font-size: var(--ui-fs-lg);
 }
 
-.cfg-row-path {
-    font-family: var(--ui-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--ui-fs-xs);
-    color: var(--ui-text-label);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .cfg-spacer { flex: 1; }
 
 .cfg-pill-dim { color: var(--ui-text-mid); background: rgba(255, 255, 255, 0.06); }
@@ -2860,8 +2850,9 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .cfg-lit { animation: cfgLit 1.2s var(--ui-ease) 1; }
 @keyframes cfgLit { from { background: var(--ui-accent-medium); } to { background: transparent; } }
 
-/* A table row's name by its place in the list (a records setting's `rowLabel`: Dyno 1, Dyno 2, ...). */
-.cfg-table td.cfg-cell-name { padding-right: var(--ui-sp-5); font-weight: var(--ui-fw-semibold); color: var(--ui-text); white-space: nowrap; }
+/* A table row's name: its place in the list (`rowLabel`: Dyno 1, Dyno 2) or a key of its own (`rowName`: a part). */
+.cfg-table td.cfg-cell-name { padding-right: var(--ui-sp-5); font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-medium); color: var(--ui-text); white-space: nowrap; }
+.cfg-cell-united { display: flex; align-items: center; gap: var(--ui-sp-2); }
 
 /* ---- A checklist (widget 'checklist'): ticks by group, each group switched or marked as a whole ---- */
 .cfg-chk { display: flex; flex-direction: column; gap: var(--ui-sp-3); margin-top: var(--ui-sp-3); }

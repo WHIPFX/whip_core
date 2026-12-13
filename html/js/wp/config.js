@@ -559,17 +559,23 @@ export function makeSettingsSection(def) {
         const cols = columnsOf(s);
         const wrap = WP.el('div', 'cfg-table-wrap');
         const table = WP.el('table', 'cfg-table');
-        const head = WP.el('tr');
-        // `rowLabel`: each row named by its place in the list ('Dyno' 1, 2, ...), as players are told it.
-        if (s.rowLabel) head.appendChild(WP.el('th'));
-        if (s.type === 'map') head.appendChild(WP.el('th', null, s.keyLabel || 'Name'));
-        for (const f of cols) head.appendChild(WP.el('th', null, (f.label || f.key) + (f.unit ? ' (' + f.unit + ')' : '')));
-        head.appendChild(WP.el('th'));
-        table.appendChild(head);
+        // Each row named in its first cell: by its place in the list (`rowLabel`: 'Dyno' 1, 2, ...) or by one of its
+        // own keys (`rowName`: a part's name, not edited here). Named rows with one column need no heading.
+        const named = s.rowLabel || s.rowName;
+        const bare = named && cols.length === 1 && s.type !== 'map';   // its one column's unit sits by each box
+        if (!bare) {
+            const head = WP.el('tr');
+            if (named) head.appendChild(WP.el('th'));
+            if (s.type === 'map') head.appendChild(WP.el('th', null, s.keyLabel || 'Name'));
+            for (const f of cols) head.appendChild(WP.el('th', null, (f.label || f.key) + (f.unit ? ' (' + f.unit + ')' : '')));
+            head.appendChild(WP.el('th'));
+            table.appendChild(head);
+        }
         rows.forEach((r, i) => {
             const tr = WP.el('tr');
             tr.dataset.row = i;
             if (s.rowLabel) tr.appendChild(WP.el('td', 'cfg-cell-name', s.rowLabel + ' ' + (i + 1)));
+            else if (s.rowName) tr.appendChild(WP.el('td', 'cfg-cell-name', String(getField(r, s.rowName) ?? '')));
             if (s.type === 'map') {
                 const td = WP.el('td');
                 const key = WP.input({ value: r.key === undefined || r.key === null ? '' : r.key, inputAction: 'cfgCell',
@@ -583,7 +589,12 @@ export function makeSettingsSection(def) {
             }
             for (const f of cols) {
                 const td = WP.el('td');
-                td.appendChild(cell(s, f, i, cellValue(s, r, f)));
+                const u = bare ? unitParts(f) : null;
+                const box = u && (u.before || u.after) ? WP.el('div', 'cfg-cell-united') : td;
+                if (u && u.before) box.appendChild(WP.el('span', 'cfg-unit', u.before));
+                box.appendChild(cell(s, f, i, cellValue(s, r, f)));
+                if (u && u.after) box.appendChild(WP.el('span', 'cfg-unit', u.after));
+                if (box !== td) td.appendChild(box);
                 tr.appendChild(td);
             }
             const td = WP.el('td', 'cfg-cell-end');
@@ -605,7 +616,7 @@ export function makeSettingsSection(def) {
             const add = WP.btn(s.addLabel || 'Add a row', s.addPlaces ? 'cfgRowAddPlace' : 'cfgRowAdd', s.addPlaces ? 'primary' : 'ghost', s.path);
             add.classList.add('wp-btn-sm');
             wrap.appendChild(add);
-        } else if (s.maxItems) {
+        } else if (s.maxItems && (s.minItems || 0) < s.maxItems) {
             wrap.appendChild(WP.el('div', 'cfg-table-empty', 'The most there can be: ' + s.maxItems + '.'));
         }
         return wrap;
@@ -1399,7 +1410,6 @@ export function makeSettingsSection(def) {
         card.dataset.path = first.form;
         const head = WP.el('div', 'cfg-row-head');
         head.appendChild(WP.el('span', 'cfg-row-label', first.formLabel || first.form));
-        head.appendChild(WP.el('span', 'cfg-row-path', first.form));
         card.appendChild(head);
         if (first.formHelp) card.appendChild(WP.el('div', 'wp-hint cfg-help', first.formHelp));
         const grid = WP.el('div', 'cfg-ranges');
@@ -1618,7 +1628,7 @@ export function makeSettingsSection(def) {
         lit.classList.add('cfg-lit');
     }
 
-    /** One setting's row. `compact`: a field inside a form card (an item's weight): no path, no
+    /** One setting's row. `compact`: a field inside a form card (an item's weight): no
      *  help, no "changed by" — the card says those once. */
     function row(s, compact) {
         const r = WP.el('div', compact ? 'cfg-row cfg-row-compact' : 'cfg-row');
@@ -1631,7 +1641,6 @@ export function makeSettingsSection(def) {
         // (No dot for a setting changed from its default. The group's list says how many are,
         // and the row has its Reset.)
         const isChanged = !same(current(s), defaultOf(s));
-        if (!compact) head.appendChild(WP.el('span', 'cfg-row-path', s.path));
         const spacer = WP.el('span', 'cfg-spacer');
         head.appendChild(spacer);
         if (s.waiting && !edited) {
@@ -1677,7 +1686,6 @@ export function makeSettingsSection(def) {
         if (num && u.before) line.appendChild(WP.el('span', 'cfg-unit', u.before));
         line.appendChild(editor(s));
         if (num && u.after) line.appendChild(WP.el('span', 'cfg-unit', u.after));
-        line.appendChild(WP.el('span', 'cfg-default', 'Default: ' + describe(s, defaultOf(s))));
         if (isChanged) {
             const reset = WP.btn('Reset', 'cfgReset', 'ghost', s.path);
             reset.classList.add('wp-btn-sm');
@@ -1748,7 +1756,6 @@ export function makeSettingsSection(def) {
                 const card = WP.el('div', 'cfg-row cfg-form' + (s.camera ? ' cfg-form-camera' : ''));
                 const head = WP.el('div', 'cfg-row-head');
                 head.appendChild(WP.el('span', 'cfg-row-label', s.formLabel || s.form));
-                head.appendChild(WP.el('span', 'cfg-row-path', s.form));
                 card.appendChild(head);
                 if (s.formHelp) card.appendChild(WP.el('div', 'wp-hint cfg-help', s.formHelp));
                 grid = WP.el('div', 'cfg-form-grid');
