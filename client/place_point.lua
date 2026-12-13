@@ -2,23 +2,16 @@
 -- A point placed in the world: PlacePoint
 -- ============================================
 --
--- For a position too far to find on a map: a see-through ghost (a small marker, a ped for where someone stands, or a
--- prop with others fixed to it, for something made of several) appears where the camera looks, and the object
--- viewer's Move takes over (tools/ov_move.lua): drag the centre dot over the world, the arrows along X / Y / Z, the
--- ring to turn it (R). Place (the bar's button, A on a pad) takes it; Esc (B) leaves it. The ghost is this game's alone
--- and goes when it is done.
+-- A see-through ghost (a marker, a ped, or a prop with parts) where the camera looks, moved with the object viewer's
+-- Move (tools/ov_move.lua). Place (A) takes it, Esc (B) leaves it; the ghost is this game's alone.
 --
--- FLYING (`fly`): a free camera (FreeCam, the furnisher's) instead of the player's own, as noclip. With the mouse, the
--- cursor drags the markers and the right button held flies (WASD) and looks; on a pad the sticks fly, X brings the
--- ghost to where the camera looks, the D-pad turns it (left, right) and raises or lowers it (up, down). The player
--- stays where they stood, hidden, and is back there after.
+-- `fly`: a free camera (FreeCam) as noclip, the player left where they stood. Its keys are on the bar.
 --
--- A PART ON ITS OWN (`own` on a part: a dyno's screen stand): placed apart from the ghost, it starts where it belongs
--- on it (or where `partsAt` says) and stays where it is put when the ghost moves. Tab (Y) moves the markers to it, and
--- on through the others back to the ghost. Each is answered with the point, by its id.
+-- A part with `own` (a dyno's stand) is placed apart: it starts where it belongs on the ghost (or at `partsAt`) and
+-- stays put when the ghost moves. Tab (Y) moves the markers to it. Answered in `parts`, by id.
 --
--- The settings page offers it as Place (tools/place_point.lua). OvMove is a tool's (tools/ov_move.lua, loaded after
--- this file) and FreeCam a later file's (client/freecam.lua): both asked only when a point is placed.
+-- The settings page offers it as Place (tools/place_point.lua). OvMove and FreeCam load after this file, so both are
+-- asked only when a point is placed.
 
 local GHOSTS = { 'prop_mp_placement_sm', 'prop_mp_cone_02', 'prop_roadcone02a' }   -- the first this game has
 local REACH = 30.0

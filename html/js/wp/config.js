@@ -365,14 +365,12 @@ function same(a, b) {
 // Current Stats names stats as the gauge row does.
 export { valueOf as settingValue, describe as describeSetting, check as checkSetting, same as sameSetting, unitParts, statLabel };
 
-// ---- A page's preview: its resource's own page beside the settings (Whip.configPage `preview`) ----
+// ---- A page's preview (Whip.configPage `preview`): its resource's own page beside the settings ----
 //
-// The frame is handed one end of a MessageChannel when it loads ({ whipSettings: 'port' }, the port in the message's
-// ports), posted to its resource's own address. Over it the panel tells the frame every value as it stands, unsaved
-// edits included ({ whipSettings: 'values', values, choices }), and which setting is being pointed at
-// ({ whipSettings: 'at', path, row }); the frame answers 'ready' once it listens, 'place' with words for where it is,
-// and 'show' with a setting to bring up. Nothing else can speak on the channel, and the page takes no window message
-// that is not FiveM's (main.js), so a frame cannot press anything of whip's.
+// The frame gets one end of a MessageChannel when it loads ({ whipSettings: 'port' }), posted to its own address.
+// Panel to frame: 'values' (every value, unsaved edits included; the choices once) and 'at' (the setting pointed at).
+// Frame to panel: 'ready', 'place' (where it is) and 'show' (a setting to bring up). Only the channel carries these,
+// so a frame cannot press anything of whip's.
 
 const PREVIEW_OWNER = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -393,8 +391,8 @@ export function makeSettingsSection(def) {
     // A table setting's rows as typed (records: the rows; map: [{ key, value }]), wrong ones too,
     // so a half-typed cell survives a redraw. Gone once the edit is discarded, reset or saved.
     const drafts = new Map();
-    // The page's preview (page.preview): its frame while this section is on screen, whether it listens yet, the
-    // setting last pointed at, and whether it has had the choices (sent once a frame: an engine list is long).
+    // The preview while this section is on screen: its frame, whether it listens, the setting last pointed at, and
+    // whether it has the choices (sent once per frame: an engine list is long).
     const pv = { frame: null, port: null, ready: false, on: false, at: null, sentChoices: false, timer: null, pointTimer: null };
     // A checklist's view, kept over redraws: path -> { query, open: Set of group values, fill, countEl }.
     const lists = new Map();

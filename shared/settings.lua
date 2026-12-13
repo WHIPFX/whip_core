@@ -810,11 +810,10 @@ local ENTRY_PARTS = { list = 'item', records = 'fields', record = 'fields', enum
 local LIST_ITEMS = { int = true, number = true, string = true, enum = true }
 local NUMBER_FIELDS = { 'min', 'max', 'step', 'maxLen', 'minItems', 'maxItems', 'neutral' }
 
---- What is wrong with a checklist's own parts (widget 'checklist': a list drawn as ticks, html/js/wp/config.js), or
---- nil. `listed`: 'off' (the default) means a value in the list is unticked, 'on' that it is ticked. `options` is the
---- fixed list of what can be ticked, `choices` a function the server asks at each send instead. `choiceGroups` orders
---- and names the groups a choice's `group` puts it in. `groupSwitch` is another list setting of the page, of the
---- groups switched off as a whole; `groupMark` = { path, label } another, of the groups marked with that label.
+--- What is wrong with a checklist (widget 'checklist', a list drawn as ticks), or nil. `listed` 'off' (default): a
+--- listed value is unticked; 'on': ticked. The ticks are `options`, or `choices` (asked of the server at each send),
+--- grouped in `choiceGroups`' order. `groupSwitch` and `groupMark` ({ path, label }) are other lists of the page: the
+--- groups switched off, and the groups marked.
 ---@return string|nil
 local function badChecklist(e, where)
     if e.type ~= 'list' then return where .. ': a checklist is a list' end

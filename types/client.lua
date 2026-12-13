@@ -1036,11 +1036,10 @@ function whip_core:PlayPress(target, opts) end
 ---@return GarageHelperStatus
 function whip_core:GetGarageHelperStatus() end
 
---- Lay a bay on the ground at a place a car is driven to (a workshop's floor, a wash, a drive-through), drawn the
---- garages' way: shown to whoever drives within Config.GaragePositionHelper.showRange (on foot, onFootRange), lit once
---- their car is in it and straight. The same id again moves it; it goes when your resource stops.
+--- Lay a garage-style bay on the ground where a car is driven to (a workshop floor, a wash): shown to drivers near it,
+--- lit once their car is in it and straight. The same id again moves it; it goes when your resource stops.
 ---@param id string Your name for the bay
----@param opts { coords: vector3|vector4, heading?: number, icon?: 'garage'|'wrench', radius?: number } coords: its middle, on the ground or up to 2 m above it (laid on the ground under it); heading: the way a car in it faces (else coords.w, else 0); icon: the symbol in its middle (default 'garage'); radius: metres from its middle a car counts as in it (default Config.GarageSpotRadius)
+---@param opts { coords: vector3|vector4, heading?: number, icon?: 'garage'|'wrench', radius?: number } coords: its middle, laid on the ground under it; heading: else coords.w; radius: metres from the middle that count as in it
 ---@return boolean ok
 ---@return string|nil why
 function whip_core:ShowGroundBay(id, opts) end

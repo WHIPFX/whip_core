@@ -58,8 +58,7 @@ local ICON_SCALE = 0.5
 -- Lifted over the bay by a centimetre, so the two flat quads never fight for the same depth.
 local ICON_LIFT = 0.01
 
--- The icons a resource's bay may wear in its middle (ShowGroundBay's `icon`), as drawBay's `sym` takes them: the
--- approaching and parked cells of the right-hand strip. `garage` is the garages' own.
+-- ShowGroundBay's icons, as drawBay's `sym` takes them: each one's approaching and parked cells.
 local ICONS = {
     garage = { txd = TXD, tex = TEX, approach = { BAY_U1, 0.0, 1.0, 0.125 }, parked = { BAY_U1, 0.125, 1.0, 0.25 } },
     wrench = { txd = TXD, tex = TEX, approach = { BAY_U1, 0.25, 1.0, 0.375 }, parked = { BAY_U1, 0.375, 1.0, 0.5 } },
@@ -69,8 +68,7 @@ local ICONS = {
 local groundBays = {}
 local bayReg = Registry.new('groundBay', { label = 'ground bay', store = groundBays, scoped = true })
 
--- A resource's bay is laid on the ground found under its point, at most this far below it (its point may be a
--- player's own, from Here, about a metre up).
+-- How far below its point a resource's bay looks for the ground (a point from Here is about a metre up).
 local GROUND_BELOW = 2.0
 
 --- [spotId] = { x, y, z, heading, alpha, target, parked }
