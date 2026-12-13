@@ -1483,8 +1483,6 @@ export function makeSettingsSection(def) {
         pane.appendChild(els.pvBox);
         els.pvPlace = WP.el('div', 'cfg-pv-place');
         pane.appendChild(els.pvPlace);
-        pane.appendChild(WP.el('div', 'wp-hint cfg-pv-note', 'What players see, with the changes here before Apply. '
-            + 'Pointing at a setting shows where it is; clicking in here brings a part\'s settings up.'));
         // The page is drawn at 1920×1080 and scaled to the box, in one transform (never zoom: ui.md, Scaling).
         const box = els.pvBox;
         new ResizeObserver(() => box.style.setProperty('--pv-k', String(box.clientWidth / 1920))).observe(box);

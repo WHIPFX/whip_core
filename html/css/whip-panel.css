@@ -2856,7 +2856,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
     transform: scale(var(--pv-k, 0.3));
 }
 .cfg-pv-place { min-height: 1.35em; font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-semibold); color: var(--ui-text); }
-.cfg-pv-note { margin: 0; }
 /* A row the preview brought up (a part clicked in it). */
 .cfg-lit { animation: cfgLit 1.2s var(--ui-ease) 1; }
 @keyframes cfgLit { from { background: var(--ui-accent-medium); } to { background: transparent; } }
