@@ -547,6 +547,8 @@ local PANEL_FIELDS = {
     'limits', 'axisLabels', 'here', 'camera', 'unique', 'keyKind', 'keyPattern', 'keyWhy', 'keyLabel',
     'link', 'form', 'formLabel', 'formHelp', 'formFirst', 'choicesFrom', 'widget', 'shownWhen', 'warnOn',
     'marker', 'place',
+    -- a checklist (widget 'checklist') and a slider's ends (`pair`), shared/settings.lua badChecklist
+    'listed', 'choiceGroups', 'groupSwitch', 'groupMark', 'pair', 'pairLabel', 'endOf', 'neutral',
 }
 
 -- [owner][path] = fn: a setting whose panel row offers what exists right now (the stats with a gauge), asked at
@@ -621,7 +623,8 @@ end
 
 --- Every page, as the panel draws it (Settings.panelSettings). Not the items' pages, nor a group
 --- edited on a page of its own (`editedIn`: config.lua's items, on the Items page). A group's `section`
---- goes with it: the panel draws it as a settings page of its own (html/js/wp/config.js).
+--- goes with it: the panel draws it as a settings page of its own (html/js/wp/config.js). So do the
+--- page's `preview` (a page of its resource's own, shown beside its settings) and a group's `noPreview`.
 ---@return table
 function Settings.panelData()
     local out = {}
@@ -630,11 +633,11 @@ function Settings.panelData()
             local groups = {}
             for _, g in ipairs(page.groups) do
                 if not g.editedIn then
-                    groups[#groups + 1] = { id = g.id, label = g.label, section = g.section,
+                    groups[#groups + 1] = { id = g.id, label = g.label, section = g.section, noPreview = g.noPreview,
                                             settings = Settings.panelSettings(owner, g.settings) }
                 end
             end
-            out[#out + 1] = { owner = owner, label = page.label, groups = groups }
+            out[#out + 1] = { owner = owner, label = page.label, preview = page.preview, groups = groups }
         end
     end
     table.sort(out, function(a, b)
