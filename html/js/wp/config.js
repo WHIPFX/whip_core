@@ -398,6 +398,8 @@ export function makeSettingsSection(def) {
     const pv = { frame: null, port: null, ready: false, on: false, at: null, sentChoices: false, timer: null, pointTimer: null };
     // A checklist's view, kept over redraws: path -> { query, open: Set of group values, fill, countEl }.
     const lists = new Map();
+    // A row added to be placed (cfgRowAddPlace), while it is being placed: { path, row, field }, else null.
+    let placingRow = null;
 
     const keyOf = (s) => s.path;
 
@@ -560,6 +562,8 @@ export function makeSettingsSection(def) {
         const wrap = WP.el('div', 'cfg-table-wrap');
         const table = WP.el('table', 'cfg-table');
         const head = WP.el('tr');
+        // `rowLabel`: each row named by its place in the list ('Dyno' 1, 2, ...), as players are told it.
+        if (s.rowLabel) head.appendChild(WP.el('th'));
         if (s.type === 'map') head.appendChild(WP.el('th', null, s.keyLabel || 'Name'));
         for (const f of cols) head.appendChild(WP.el('th', null, (f.label || f.key) + (f.unit ? ' (' + f.unit + ')' : '')));
         head.appendChild(WP.el('th'));
@@ -567,6 +571,7 @@ export function makeSettingsSection(def) {
         rows.forEach((r, i) => {
             const tr = WP.el('tr');
             tr.dataset.row = i;
+            if (s.rowLabel) tr.appendChild(WP.el('td', 'cfg-cell-name', s.rowLabel + ' ' + (i + 1)));
             if (s.type === 'map') {
                 const td = WP.el('td');
                 const key = WP.input({ value: r.key === undefined || r.key === null ? '' : r.key, inputAction: 'cfgCell',
@@ -597,9 +602,13 @@ export function makeSettingsSection(def) {
         wrap.appendChild(table);
         if (rows.length === 0) wrap.appendChild(WP.el('div', 'cfg-table-empty', 'No rows.'));
         if (!s.maxItems || rows.length < s.maxItems) {
-            const add = WP.btn('Add a row', 'cfgRowAdd', 'ghost', s.path);
+            // `addPlaces`: a new row is placed in the world at once (its first field with `place`), and goes again if
+            // that is cancelled.
+            const add = WP.btn(s.addLabel || 'Add a row', s.addPlaces ? 'cfgRowAddPlace' : 'cfgRowAdd', s.addPlaces ? 'primary' : 'ghost', s.path);
             add.classList.add('wp-btn-sm');
             wrap.appendChild(add);
+        } else if (s.maxItems) {
+            wrap.appendChild(WP.el('div', 'cfg-table-empty', 'The most there can be: ' + s.maxItems + '.'));
         }
         return wrap;
     }
@@ -2074,7 +2083,19 @@ export function makeSettingsSection(def) {
                 takeCamera(settingAt(payload && payload.path), payload);
             } else if (kind === 'pointPlaced') {
                 // Place in the world (tools/place_point.lua): the point, as an edit waiting for Apply.
+                placingRow = null;
                 takePoint(payload);
+            } else if (kind === 'pointCancelled') {
+                // Esc in the world: a row added only to be placed (cfgRowAddPlace) goes again, if it is still empty.
+                const p = placingRow;
+                placingRow = null;
+                const s = p && payload && payload.path === p.path && payload.row === p.row ? settingAt(p.path) : null;
+                const rows = s ? draftOf(s) : null;
+                if (rows && rows[p.row] && getField(rows[p.row], p.field) === undefined) {
+                    rows.splice(p.row, 1);
+                    renderDetailKeepingFocus();
+                    draftChanged(s);
+                }
             } else if (kind === 'heroShotEdited') {
                 // Done in the world (Edit in world): that place's shot, as an edit waiting for Apply.
                 const s = settingAt('CharSelect.slots');
@@ -2223,6 +2244,23 @@ export function makeSettingsSection(def) {
                 rows.push(s.type === 'map' ? { key: '', value: s.fields ? {} : '' } : {});
                 renderDetailKeepingFocus();
                 draftChanged(s);
+            },
+            // A list of places (`addPlaces`): the new row is placed in the world straight away. Placed, it is an edit
+            // waiting for Apply ('pointPlaced'); cancelled, the row goes again ('pointCancelled').
+            cfgRowAddPlace: (el) => {
+                const s = settingAt(el.dataset.arg);
+                const f = s && columnsOf(s).find((x) => x.place);
+                if (!s || !f || placingRow) return;
+                const rows = draftOf(s);
+                if (s.maxItems && rows.length >= s.maxItems) return;
+                rows.push({});
+                placingRow = { path: s.path, row: rows.length - 1, field: f.key };
+                renderDetailKeepingFocus();
+                nuiCallback('cfgPlacePoint', {
+                    section: sid, path: s.path, row: placingRow.row, field: f.key, at: null,
+                    place: typeof f.place === 'object' ? f.place : {},
+                    label: (s.rowLabel ? s.rowLabel + ' ' + rows.length : f.label || s.label),
+                });
             },
             cfgRowDel: (el) => {
                 const s = settingAt(el.dataset.arg);

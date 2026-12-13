@@ -2861,6 +2861,9 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .cfg-lit { animation: cfgLit 1.2s var(--ui-ease) 1; }
 @keyframes cfgLit { from { background: var(--ui-accent-medium); } to { background: transparent; } }
 
+/* A table row's name by its place in the list (a records setting's `rowLabel`: Dyno 1, Dyno 2, ...). */
+.cfg-table td.cfg-cell-name { padding-right: var(--ui-sp-5); font-weight: var(--ui-fw-semibold); color: var(--ui-text); white-space: nowrap; }
+
 /* ---- A checklist (widget 'checklist'): ticks by group, each group switched or marked as a whole ---- */
 .cfg-chk { display: flex; flex-direction: column; gap: var(--ui-sp-3); margin-top: var(--ui-sp-3); }
 .cfg-chk-tools { display: flex; align-items: center; gap: var(--ui-sp-3); }

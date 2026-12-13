@@ -549,6 +549,8 @@ local PANEL_FIELDS = {
     'marker', 'place',
     -- a checklist (widget 'checklist') and a slider's ends (`pair`), shared/settings.lua badChecklist
     'listed', 'choiceGroups', 'groupSwitch', 'groupMark', 'pair', 'pairLabel', 'endOf', 'neutral',
+    -- a list of places: rows named by their place in it, and an Add that places the new one
+    'rowLabel', 'addLabel', 'addPlaces',
 }
 
 -- [owner][path] = fn: a setting whose panel row offers what exists right now (the stats with a gauge), asked at
