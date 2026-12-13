@@ -683,8 +683,8 @@ function whip_core:PlaceObject(model, opts) end
 --- leaves it. `parts` are props fixed to a prop ghost, in its space; `fly` places it from a free camera, as noclip.
 ---
 ---     local spot = exports.whip_core:PlacePoint({ model = 's_f_y_shop_mid', ped = true, label = 'Shopkeeper' })
----@param opts? { at?: { x: number, y: number, z: number, w?: number }, model?: string, ped?: boolean, parts?: { model: string, x?: number, y?: number, z?: number, h?: number }[], fly?: boolean, label?: string }
----@return { x: number, y: number, z: number, w: number }|false point
+---@param opts? { at?: { x: number, y: number, z: number, w?: number }, model?: string, ped?: boolean, parts?: { model: string, x?: number, y?: number, z?: number, h?: number, id?: string, own?: boolean, label?: string }[], partsAt?: table<string, { x: number, y: number, z: number, w: number }>, fly?: boolean, label?: string }
+---@return { x: number, y: number, z: number, w: number, parts?: table<string, { x: number, y: number, z: number, w: number }> }|false point
 ---@return 'cancelled'|'busy'|'model'|nil why
 ---@async
 function whip_core:PlacePoint(opts) end

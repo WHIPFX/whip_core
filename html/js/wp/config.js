@@ -1945,6 +1945,23 @@ export function makeSettingsSection(def) {
 
     /** A point placed in the world ({ path, row?, field?, value: { x, y, z, w } }): into a row's cell, as "Here" does,
      *  or into a position setting, as "Use where I stand" does, waiting for Apply. */
+    /** A place field's parts that may be placed on their own and are kept in a field of the row: `place.parts` with
+     *  `own`, an `id` and the `field` that holds where it stands. */
+    function ownParts(f) {
+        const parts = f && f.place && Array.isArray(f.place.parts) ? f.place.parts : [];
+        return parts.filter((p) => p && p.own === true && typeof p.id === 'string' && typeof p.field === 'string');
+    }
+
+    /** Where a row's parts stand on their own now, by id, for the place to start from. */
+    function partsAtOf(f, rec) {
+        const out = {};
+        for (const part of ownParts(f)) {
+            const at = getField(rec || {}, part.field);
+            if (at && typeof at.x === 'number') out[part.id] = at;
+        }
+        return out;
+    }
+
     function takePoint(d) {
         const s = settingAt(d && d.path);
         const pos = d && d.value;
@@ -1956,7 +1973,15 @@ export function makeSettingsSection(def) {
             if (!row || !f) return;
             const v = { x: r2(pos.x), y: r2(pos.y), z: r2(pos.z) };
             if (f.type === 'vec4') v.w = r2(pos.w || 0);
-            setField(s.type === 'map' ? (row.value = row.value || {}) : row, d.field, v);
+            const rec = s.type === 'map' ? (row.value = row.value || {}) : row;
+            setField(rec, d.field, v);
+            // Its parts that may be placed on their own: each kept in its own field where it was placed so, and taken
+            // out (with the rest again) where it was not.
+            for (const part of ownParts(f)) {
+                const at = d.parts && d.parts[part.id];
+                setField(rec, part.field, at && typeof at.x === 'number'
+                    ? { x: r2(at.x), y: r2(at.y), z: r2(at.z), w: r2(at.w || 0) } : null);
+            }
             renderDetailKeepingFocus();
             draftChanged(s);
             return;
@@ -2298,10 +2323,12 @@ export function makeSettingsSection(def) {
                 const f = columnsOf(s).find((x) => x.key === field);
                 const row = draftOf(s)[i];
                 if (!f || !row) return;
-                const at = getField(s.type === 'map' ? (row.value || {}) : row, field);
+                const rec = s.type === 'map' ? (row.value || {}) : row;
+                const at = getField(rec, field);
                 nuiCallback('cfgPlacePoint', {
-                    section: sid, path: s.path, row: i, field, at: at || null,
-                    place: typeof f.place === 'object' ? f.place : {}, label: f.label || s.label,
+                    section: sid, path: s.path, row: i, field, at: at || null, partsAt: partsAtOf(f, rec),
+                    place: typeof f.place === 'object' ? f.place : {},
+                    label: s.rowLabel ? s.rowLabel + ' ' + (i + 1) : f.label || s.label,
                 });
             },
             cfgPlacePoint: (el) => {

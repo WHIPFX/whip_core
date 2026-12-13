@@ -18,11 +18,13 @@ RegisterNUICallback('cfgPlacePoint', function(d, cb)
     CreateThread(function()
         WhipPanelSuspend()
         local point = PlacePoint({ at = d.at, model = place.model, ped = place.ped == true, parts = place.parts,
-                                   fly = place.fly == true, label = d.label })
+                                   partsAt = d.partsAt, fly = place.fly == true, label = d.label })
         WhipPanelResume()
         busy = false
         if point then
-            WhipPanelData(section, 'pointPlaced', { path = d.path, row = d.row, field = d.field, value = point })
+            -- The parts placed on their own (a part's `field`: where the row keeps it) go back with the point.
+            WhipPanelData(section, 'pointPlaced', { path = d.path, row = d.row, field = d.field, value = point,
+                                                    parts = point.parts })
             WhipPanelResult('Placed: Apply to keep it.', 'ok')
         else
             WhipPanelData(section, 'pointCancelled', { path = d.path, row = d.row, field = d.field })
