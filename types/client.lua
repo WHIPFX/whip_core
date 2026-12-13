@@ -680,7 +680,8 @@ function whip_core:PlaceObject(model, opts) end
 
 --- A point placed in the world with the object viewer's markers: a ghost where the camera looks (opts.at's heading), the
 --- centre dot dragged over the world, the arrows along X / Y / Z, the ring to turn it; Place (A) takes it, Esc (B)
---- leaves it. `parts` are props fixed to a prop ghost, in its space; `fly` places it from a free camera, as noclip.
+--- leaves it. `parts` are props with a prop ghost, in its space: fixed to it, or with `own` placed apart (Tab / Y moves
+--- the markers to it; answered in `parts` by id); `fly` places it from a free camera, as noclip.
 ---
 ---     local spot = exports.whip_core:PlacePoint({ model = 's_f_y_shop_mid', ped = true, label = 'Shopkeeper' })
 ---@param opts? { at?: { x: number, y: number, z: number, w?: number }, model?: string, ped?: boolean, parts?: { model: string, x?: number, y?: number, z?: number, h?: number, id?: string, own?: boolean, label?: string }[], partsAt?: table<string, { x: number, y: number, z: number, w: number }>, fly?: boolean, label?: string }

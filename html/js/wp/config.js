@@ -1945,14 +1945,14 @@ export function makeSettingsSection(def) {
 
     /** A point placed in the world ({ path, row?, field?, value: { x, y, z, w } }): into a row's cell, as "Here" does,
      *  or into a position setting, as "Use where I stand" does, waiting for Apply. */
-    /** A place field's parts that may be placed on their own and are kept in a field of the row: `place.parts` with
+    /** A place field's parts placed apart, each kept in a field of the row: `place.parts` with
      *  `own`, an `id` and the `field` that holds where it stands. */
     function ownParts(f) {
         const parts = f && f.place && Array.isArray(f.place.parts) ? f.place.parts : [];
         return parts.filter((p) => p && p.own === true && typeof p.id === 'string' && typeof p.field === 'string');
     }
 
-    /** Where a row's parts stand on their own now, by id, for the place to start from. */
+    /** Where a row's parts placed apart stand now, by id, for the place to start from. */
     function partsAtOf(f, rec) {
         const out = {};
         for (const part of ownParts(f)) {
@@ -1975,8 +1975,8 @@ export function makeSettingsSection(def) {
             if (f.type === 'vec4') v.w = r2(pos.w || 0);
             const rec = s.type === 'map' ? (row.value = row.value || {}) : row;
             setField(rec, d.field, v);
-            // Its parts that may be placed on their own: each kept in its own field where it was placed so, and taken
-            // out (with the rest again) where it was not.
+            // Its parts placed apart: each kept in its own field where it was placed, and emptied when it came back
+            // without one (its model not on this server: the row's default place again).
             for (const part of ownParts(f)) {
                 const at = d.parts && d.parts[part.id];
                 setField(rec, part.field, at && typeof at.x === 'number'

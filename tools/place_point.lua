@@ -22,7 +22,7 @@ RegisterNUICallback('cfgPlacePoint', function(d, cb)
         WhipPanelResume()
         busy = false
         if point then
-            -- The parts placed on their own (a part's `field`: where the row keeps it) go back with the point.
+            -- The parts placed apart (a part's `field`: where the row keeps it) go back with the point.
             WhipPanelData(section, 'pointPlaced', { path = d.path, row = d.row, field = d.field, value = point,
                                                     parts = point.parts })
             WhipPanelResult('Placed: Apply to keep it.', 'ok')

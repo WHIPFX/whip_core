@@ -13,9 +13,9 @@
 -- ghost to where the camera looks, the D-pad turns it (left, right) and raises or lowers it (up, down). The player
 -- stays where they stood, hidden, and is back there after.
 --
--- A PART ON ITS OWN (`own` on a part: a dyno's screen stand): Tab (Y) moves the markers to it, letting it go of the
--- ghost where it stands, and on through the others back to the ghost; G (LB) puts it back where it belongs. Each part
--- placed on its own is answered with the point, by its id.
+-- A PART ON ITS OWN (`own` on a part: a dyno's screen stand): placed apart from the ghost, it starts where it belongs
+-- on it (or where `partsAt` says) and stays where it is put when the ghost moves. Tab (Y) moves the markers to it, and
+-- on through the others back to the ghost. Each is answered with the point, by its id.
 --
 -- The settings page offers it as Place (tools/place_point.lua). OvMove is a tool's (tools/ov_move.lua, loaded after
 -- this file) and FreeCam a later file's (client/freecam.lua): both asked only when a point is placed.
@@ -39,25 +39,24 @@ local function lookedAt(reach)
     return GetOffsetFromEntityInWorldCoords(PlayerPedId(), 0.0, 2.0, 0.0), false
 end
 
---- A part fixed to the ghost where it belongs (its x, y, z and h in the ghost's space).
-local function attach(part, ghost)
-    AttachEntityToEntity(part.ent, ghost, 0, part.x, part.y, part.z, 0.0, 0.0, part.h, false, false, false, false, 2, true)
-    part.alone = false
-end
-
---- A part let go of the ghost, where it stands now, to be moved on its own.
-local function detach(part)
-    if not part.alone then DetachEntity(part.ent, false, false) end
+--- A part placed apart, held still: at `at` ({ x, y, z, w }) when given, else where it belongs on the ghost.
+local function standApart(part, ghost, at)
+    local x, y, z, w
+    if type(at) == 'table' then x, y, z, w = tonumber(at.x), tonumber(at.y), tonumber(at.z), tonumber(at.w) end
+    if not (x and y and z) then
+        local p = GetOffsetFromEntityInWorldCoords(ghost, part.x, part.y, part.z)
+        x, y, z, w = p.x, p.y, p.z, (GetEntityHeading(ghost) + part.h) % 360.0
+    end
+    SetEntityCoordsNoOffset(part.ent, x, y, z, false, false, false)
+    SetEntityHeading(part.ent, w or 0.0)
     FreezeEntityPosition(part.ent, true)
-    SetEntityCollision(part.ent, false, false)
-    part.alone = true
 end
 
---- The props fixed to the ghost (`parts`: { { model, x, y, z, h, id, own, label }, ... } in its own space), made
---- see-through like it. One with `own` may be placed on its own (`id` names it in the answer): it starts on its own at
---- `partsAt[id]` when that is given. One that is not on this server is left out.
+--- The ghost's parts (`parts`: { { model, x, y, z, h, id, own, label }, ... } in its own space), made see-through like
+--- it. One is fixed to the ghost where it belongs; one with `own` (`id` names it in the answer) stands apart, at
+--- `partsAt[id]` when that is given, else where it belongs. One that is not on this server is left out.
 ---@async
----@return table[] made  { ent, x, y, z, h, id, own, label, alone }
+---@return table[] made  { ent, x, y, z, h, id, own, label }
 local function attachParts(ghost, parts, partsAt)
     local made = {}
     for _, p in ipairs(type(parts) == 'table' and parts or {}) do
@@ -71,15 +70,11 @@ local function attachParts(ghost, parts, partsAt)
                 local part = { ent = o, x = tonumber(p.x) or 0.0, y = tonumber(p.y) or 0.0, z = tonumber(p.z) or 0.0,
                                h = tonumber(p.h) or 0.0, own = p.own == true and type(p.id) == 'string',
                                id = p.id, label = type(p.label) == 'string' and p.label or 'Part' }
-                local at = part.own and type(partsAt) == 'table' and partsAt[part.id] or nil
-                local ax, ay, az, aw
-                if type(at) == 'table' then ax, ay, az, aw = tonumber(at.x), tonumber(at.y), tonumber(at.z), tonumber(at.w) end
-                if ax and ay and az then
-                    SetEntityCoordsNoOffset(o, ax, ay, az, false, false, false)
-                    SetEntityHeading(o, aw or 0.0)
-                    detach(part)
+                if part.own then
+                    standApart(part, ghost, type(partsAt) == 'table' and partsAt[part.id] or nil)
                 else
-                    attach(part, ghost)
+                    AttachEntityToEntity(o, ghost, 0, part.x, part.y, part.z, 0.0, 0.0, part.h,
+                        false, false, false, false, 2, true)
                 end
                 made[#made + 1] = part
             end
@@ -109,11 +104,11 @@ end
 --- Place a point in the world. Waits until Place or Esc.
 ---@param opts table|nil { at = { x, y, z, w? } (the point as it is: its heading is kept), model = a prop or ped name,
 ---                       ped = true (the model is a ped: it stands, and turns), parts = { { model, x, y, z, h, id, own,
----                       label } } (props fixed to a prop ghost, in its space; `own`: may be placed on its own), partsAt
----                       = { [id] = { x, y, z, w } } (a part on its own where it stands now), fly = true (a free camera,
----                       as noclip), label = the bar's name }
----@return table|false point  { x, y, z, w, parts? = { [id] = { x, y, z, w } } } (w: its heading; parts: those placed
----                           on their own), or false
+---                       label } } (props with a prop ghost, in its space: fixed to it, or with `own` placed apart),
+---                       partsAt = { [id] = { x, y, z, w } } (where a part placed apart stands now), fly = true (a free
+---                       camera, as noclip), label = the bar's name }
+---@return table|false point  { x, y, z, w, parts? = { [id] = { x, y, z, w } } } (w: its heading; parts: each part
+---                           placed apart), or false
 ---@return string|nil why  'cancelled', 'busy', 'model'
 function PlacePoint(opts)
     opts = type(opts) == 'table' and opts or {}
@@ -150,7 +145,7 @@ function PlacePoint(opts)
     FreezeEntityPosition(ghost, true)
     SetEntityAlpha(ghost, 170, false)
     local parts = ped and {} or attachParts(ghost, opts.parts, opts.partsAt)
-    local owns = {}   -- the parts that may be placed on their own
+    local owns = {}   -- the parts placed apart
     for _, part in ipairs(parts) do
         if part.own then owns[#owns + 1] = part end
     end
@@ -171,41 +166,28 @@ function PlacePoint(opts)
 
     local name = type(opts.label) == 'string' and opts.label or 'Point'
     local result, finished = nil, false
-    -- Place: the bar's button, or A on a pad (Move reads only B there, which leaves it). A part placed on its own is
-    -- answered where it stands (`parts`, by id); one with the ghost is not.
+    -- Place: the bar's button, or A on a pad (Move reads only B there, which leaves it). Each part placed apart is
+    -- answered where it stands (`parts`, by id).
     local function take()
         local q = GetEntityCoords(ghost)
         result = { x = q.x, y = q.y, z = q.z, w = GetEntityHeading(ghost) }
         for _, part in ipairs(owns) do
-            if part.alone then
-                local pp = GetEntityCoords(part.ent)
-                result.parts = result.parts or {}
-                result.parts[part.id] = { x = pp.x, y = pp.y, z = pp.z, w = GetEntityHeading(part.ent) }
-            end
+            local pp = GetEntityCoords(part.ent)
+            result.parts = result.parts or {}
+            result.parts[part.id] = { x = pp.x, y = pp.y, z = pp.z, w = GetEntityHeading(part.ent) }
         end
         OvMove.stop()
     end
 
-    -- What the markers are on: the ghost, or one of its parts on its own (Tab / Y goes along them; G / LB puts a part
-    -- back where it belongs on the ghost).
+    -- What the markers are on: the ghost, or one of the parts placed apart (Tab / Y goes along them).
     local on = nil
-    local function moveOn(part)
-        on = part
-        if part then detach(part) end
-        OvMove.update({ entity = part and part.ent or ghost, name = part and (name .. ': ' .. part.label) or name })
-    end
     local function nextPart()
         local i = 0
         for k, part in ipairs(owns) do
             if part == on then i = k end
         end
-        moveOn(owns[i + 1])   -- past the last, the ghost again
-    end
-    local function putBack()
-        for _, part in ipairs(on and { on } or owns) do
-            if part.alone then attach(part, ghost) end
-        end
-        if on then moveOn(nil) end
+        on = owns[i + 1]   -- past the last, the ghost again
+        OvMove.update({ entity = on and on.ent or ghost, name = on and (name .. ': ' .. on.label) or name })
     end
 
     -- The bar's keys: Move's own unless flying or with parts of its own, then these (the keyboard's, pad = false;
@@ -220,11 +202,9 @@ function PlacePoint(opts)
             or { { pad = 'ls', text = 'move' }, { pads = { 'lt', 'rt' }, text = 'down / up' }, { pad = 'dpad', text = 'turn' },
                  { pad = 'rs', text = 'look' } }
         if #owns > 0 then
-            local what = #owns == 1 and ('the ' .. owns[1].label:lower() .. ' on its own') or 'the next part'
+            local what = #owns == 1 and (name:lower() .. ' / ' .. owns[1].label:lower()) or 'the next part'
             keys[#keys + 1] = { key = 'Tab', text = what, pad = false }
-            keys[#keys + 1] = { key = 'G', text = 'put it back', pad = false }
             padKeys[#padKeys + 1] = { pad = 'y', text = what }
-            padKeys[#padKeys + 1] = { pad = 'lb', text = 'put it back' }
         end
         keys[#keys + 1] = { key = 'R', text = 'rotate', pad = false }
         keys[#keys + 1] = { key = 'Shift', text = 'snap', pad = false }
@@ -249,10 +229,7 @@ function PlacePoint(opts)
     end
     while not finished do
         if WhipKeyPressed(nil, 201) then take() end
-        if #owns > 0 and not finished then
-            if WhipKeyPressed(37, 204) then nextPart()        -- Tab / Y
-            elseif WhipKeyPressed(47, 205) then putBack() end  -- G / LB
-        end
+        if #owns > 0 and not finished and WhipKeyPressed(37, 204) then nextPart() end   -- Tab / Y
         if fly and not finished then
             local pad = WhipLastInputIsPad()
             FreeCam.setInputEnabled(pad or lookingMouse)
