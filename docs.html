@@ -6775,6 +6775,24 @@ exports.whip_core:DeleteGarage('impound')</code></pre>
 if not ok then return false, why end
 exports.whip_core:SetVehicleGarage(vehicleId, garageKey)</code></pre>
 </div></div>
+
+<h3>A bay of your own</h3>
+
+<div class="export-card" id="showgroundbay" data-search="showgroundbay hidegroundbay ground bay floor marker spot drive in workshop wash icon wrench decal">
+<div class="export-header"><span class="export-name">ShowGroundBay(id, opts) · HideGroundBay(id)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+  <p>Marks a place a car is driven to, such as a workshop floor or a wash, with a garage's <a href="#garages-helper">bay outline</a> and an icon. Drivers see it within <code>Config.GaragePositionHelper.showRange</code>, people on foot within <code>onFootRange</code>, and it lights once the car is in it and straight. Any car counts, and the garage switches (<code>enabled</code>, <code>requireStorable</code>) don't apply. The same id again moves it; it's removed when your resource stops.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>id</td><td>string</td><td>Your name for the bay</td></tr>
+  <tr><td>opts.coords</td><td>vector3</td><td>Its middle, on the ground or up to 2 m above it (where you stand, from <em>Here</em>): it's laid on the ground under it</td></tr>
+  <tr><td>opts.heading</td><td>number?</td><td>The way a car in it faces, either way round. Default <code>coords.w</code>, else 0</td></tr>
+  <tr><td>opts.icon</td><td>string?</td><td><code>'garage'</code> (default) or <code>'wrench'</code></td></tr>
+  <tr><td>opts.radius</td><td>number?</td><td>Metres from its middle that count as in it, 0.5 to 10. Default <code>Config.GarageSpotRadius</code></td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code>. <code>HideGroundBay</code> of one not shown answers <code>true</code>. Does not wait.</div>
+<pre><code class="lang-lua">Whip.register(function()
+    Whip.core:ShowGroundBay('floor', { coords = vector3(-336.2, -116.7, 38.7), heading = 272.0, icon = 'wrench', radius = 3.0 })
+end)</code></pre>
+</div></div>
 <h2 id="guide-jobs">Jobs</h2>
 <p class="lede">A job is a business with ranks, staff and a bank account. Players clock on and off; your resource declares the job and checks duty and permissions.</p>
 
