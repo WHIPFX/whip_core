@@ -627,6 +627,7 @@ devCommand('freeze', function(source, args)
         return
     end
     local on = ObjectViewer.togglePlayerHold(target, 'frozen')
+    DevTools.announce(source, target, 'frozen', { on = on })
     reply(source, (on and 'Froze %s' or 'Unfroze %s'):format(player.fullName), 'success')
     print(('[whip_core] %s [%d] %s by %s'):format(player.fullName, target, on and 'frozen' or 'unfrozen', whoRan(source)))
 end)
@@ -688,6 +689,7 @@ devCommand('dv', function(source)
     -- Putting an owned car away saves it.
     CreateThread(function()
         local ok, why = ObjectViewer.removeCar(source, veh)
+        if ok then DevTools.announce(source, nil, 'veh.remove') end
         reply(source, ok and (owned and 'Sent back to its garage' or 'Vehicle removed') or why, ok and 'success' or 'error')
     end)
 end)
@@ -767,6 +769,7 @@ devCommand('car', function(source, args)
         end
         mine[#mine + 1] = vehicleId
         adminCars[source] = mine
+        DevTools.announce(source, source, 'car', { model = model })
         -- At its wheel through the seat engine (server/seats.lua), as the Vehicles page's Teleport into vehicle: their
         -- game puts them in once the car has reached it.
         local entity = Vehicles.getEntity(vehicleId)
@@ -912,6 +915,7 @@ devCommand('tp', function(source, args, raw)
     if math.abs(x) > TP_LIMIT_XY or math.abs(y) > TP_LIMIT_XY or (z and (z < TP_Z_MIN or z > TP_Z_MAX)) then
         return reply(source, 'Those coordinates are off the map', 'error')
     end
+    DevTools.announce(source, source, 'teleport', { how = 'coords' })
     TriggerClientEvent('whip_core:client:fadeTeleport', source, x + 0.0, y + 0.0, z and z + 0.0, h and h + 0.0, true)
     DevTools.logTeleport(source, ('to %.1f, %.1f%s'):format(x, y, z and (', %.1f'):format(z) or ''))
 end, { help = 'Teleport: to x y [z] [heading], or to a player by server id (staff)', params = { { name = 'x y [z] or id', help = 'Coordinates, or a server id' } } })
@@ -936,6 +940,7 @@ devCommand('tpm', function(source)
         print('[whip_core] This command must be run in-game')
         return
     end
+    DevTools.announce(source, source, 'teleport', { how = 'waypoint' })
     TriggerClientEvent('whip_core:client:tpWaypoint', source)
     DevTools.logTeleport(source, 'to their map waypoint')
 end, { help = 'Go to your map waypoint (staff)' })

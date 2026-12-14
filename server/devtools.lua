@@ -634,6 +634,7 @@ function DevTools.revive(actor, target)
     MarkPlayerAlive(target, player, why)
     fillNeeds(target, why)
     TriggerClientEvent('whip_core:client:revive', target)
+    DevTools.announce(actor, target, 'revive')
     return report(actor, target, player, own, 'revived', 'revived', 'You were revived by an admin', 'You have been revived')
 end
 
@@ -651,6 +652,7 @@ function DevTools.heal(actor, target)
     local why = own and 'heal:self' or 'heal:admin'
     Stats.set(target, 'health', 1e9, why)
     fillNeeds(target, why)
+    DevTools.announce(actor, target, 'heal')
     return report(actor, target, player, own, 'healed', 'healed', 'You were healed by an admin', 'Health, food and drink restored')
 end
 
@@ -673,6 +675,7 @@ function DevTools.kill(actor, target)
         end
     end
     TriggerClientEvent('whip_core:client:devKillMe', target)
+    DevTools.announce(actor, target, 'kill')
     return report(actor, target, player, own, 'killed', 'admin_kill', nil, 'You are down')
 end
 
@@ -712,7 +715,10 @@ function DevTools.kick(source, targetSource, reason)
         if source ~= 0 then NotifyPlayer(source, 'Kicked, but the note about it did not save', 'error') end
     end
     -- Asked again after the write: they may have left while it waited.
-    if Sanitize.player(targetSource) then DropPlayer(targetSource, 'Kicked: ' .. reason) end
+    if Sanitize.player(targetSource) then
+        DevTools.announce(source, targetSource, 'kick', { userId = userId, reason = reason })
+        DropPlayer(targetSource, 'Kicked: ' .. reason)
+    end
     print(('[whip_core:admin] %s kicked %s: %s'):format(tostring(by), tostring(name), reason))
     return true
 end
@@ -804,6 +810,9 @@ SecureEvent('whip_core:server:pmBan', {
         return false, 'The ban did not save, so nobody was dropped. Check the server console.'
     end
 
+    DevTools.announce(source, sessionsOf(userId)[1], 'ban',
+        { userId = userId, reason = reason, duration = durationSeconds })   -- duration 0: permanent
+
     -- Kick EVERY session of this user, loaded or not (one at character select too): the ban itself
     -- is only checked at connect. Collected first; dropping mutates both tables.
     for _, src in ipairs(sessionsOf(userId)) do
@@ -888,6 +897,8 @@ SecureEvent('whip_core:server:pmUnban', {
         RecordEventRejection('whip_core:server:pmUnban', source, 'no ban or user named')
         return
     end
+    DevTools.announce(source, nil, 'unban',
+        { userId = userId > 0 and userId or nil, banId = banId > 0 and banId or nil })
     -- The list's ban count and the unbanning admin's detail pane. The panel sends the user
     -- with either kind of unban.
     BroadcastPlayerManagerList()
@@ -906,6 +917,8 @@ SecureEvent('whip_core:server:pmPermission', {
     local ok, why
     if on then ok, why = Permissions.grant(userId, name, source) else ok, why = Permissions.revoke(userId, name, source) end
     if not ok then return false, why end
+    local online = PlayersByUserId[userId]
+    DevTools.announce(source, online and online.source, 'permission', { userId = userId, name = name, on = on })
     pushUserDetail(source, userId)
 end)
 
@@ -942,6 +955,8 @@ SecureEvent('whip_core:server:pmRenameChar', {
     local ok, nameOrWhy, oldName = Character.rename(charId, firstName, lastName, player.fullName)
     if not ok then return false, nameOrWhy end
     if oldName ~= nameOrWhy then
+        local online = PlayersByCharId[charId]
+        DevTools.announce(source, online and online.source, 'rename', { charId = charId, userId = userId })
         pcall(MySQL.insert.await,
             'INSERT INTO `admin_notes` (`userId`, `note`, `createdBy`, `createdByName`) VALUES (?, ?, ?, ?)',
             { userId, ('RENAMED character #%d: %s -> %s'):format(charId, oldName, nameOrWhy), player.charId, player.fullName })
@@ -980,6 +995,7 @@ SecureEvent('whip_core:server:pmSetStat', {
     end
     local ok, why = Stats.set(targetSource, stat, value, 'pm:admin')
     if not ok then return false, why end
+    DevTools.announce(source, targetSource, 'stat', { stat = stat, value = Stats.get(targetSource, stat) })
     print(('[whip_core:admin] %s set %s\'s %s to %s'):format(player.fullName, tostring(target.fullName), stat,
         tostring(Stats.get(targetSource, stat))))
     pushUserDetail(source, target.userId)
@@ -1017,6 +1033,7 @@ function DevTools.goToPlayer(source, target)
         return false, 'They are in another world (routing bucket)'
     end
     local c = GetEntityCoords(ped)
+    DevTools.announce(source, source, 'teleport', { how = 'player' })
     TriggerClientEvent('whip_core:client:fadeTeleport', source, c.x, c.y, c.z, false, true)
     local who = ('%s [%d]'):format(them.fullName or GetPlayerName(target) or '?', target)
     DevTools.logTeleport(source, 'to ' .. who)
@@ -1031,6 +1048,7 @@ function DevTools.bring(source, targetSource)
     if not srcPed or srcPed == 0 then return false, 'You are not in the world' end
     if not Players[targetSource] then return false, 'They are not in the world' end
     local coords = GetEntityCoords(srcPed)
+    DevTools.announce(source, targetSource, 'teleport', { how = 'bring' })
     TriggerClientEvent('whip_core:client:pmTeleport', targetSource, coords.x, coords.y, coords.z)
     return true
 end
@@ -1052,6 +1070,16 @@ SecureEvent('whip_core:server:pmBringPlayer', {
     params = { {'targetSource', 'id'} },  -- reject-don't-clamp: see pmKick
 }, function(source, _, targetSource)
     return DevTools.bring(source, targetSource)
+end)
+
+-- A teleport only the staff member's own game makes (/tpc, /back, a panel's Teleport button): it says so here.
+SecureEvent('whip_core:server:devTeleported', {
+    ace = 'whip.devtools',
+    rateLimit = 100,
+    burst = 5,
+    params = { {'how', 'enum', { 'coords', 'back', 'panel' }} },
+}, function(source, _, how)
+    DevTools.announce(source, source, 'teleport', { how = how })
 end)
 
 -- Revive, Heal and Kill on their page: DevTools.revive, DevTools.heal and DevTools.kill (Revive, heal and kill, above).
@@ -1104,6 +1132,7 @@ SecureEvent('whip_core:server:pmShot', {
         local pos = false
         if data then
             local target = Players[targetSource]
+            DevTools.announce(source, targetSource, 'screenshot')
             print(('[whip_core:admin] %s took a picture of %s\'s game'):format(tostring(player and player.fullName),
                 tostring(target and target.fullName or GetPlayerName(targetSource))))
             local ped = GetPlayerPed(targetSource)
@@ -1150,6 +1179,7 @@ SecureEvent('whip_core:server:devRestore', {
     for _, name in ipairs({ 'health', 'armour', 'hunger', 'thirst' }) do
         Stats.set(source, name, 1e9, 'devtools:restore')
     end
+    DevTools.announce(source, source, 'restore')
     ShowSuccess(source, revived and 'Revived, with health, armour, food and drink restored'
         or 'Health, armour, food and drink restored')
 end)
@@ -1169,6 +1199,7 @@ function DevTools.repairVehicleOf(source)
     local vehicleId = Vehicles.getEntityVehicleId(veh)
     if vehicleId then VehicleDamage.clear(vehicleId) end
     TriggerClientEvent('whip_core:client:devRepairVehicle', owner, NetworkGetNetworkIdFromEntity(veh))
+    DevTools.announce(source, nil, 'veh.fix')
     return true
 end
 
@@ -1243,6 +1274,7 @@ SecureEvent('whip_core:server:pmSetDevtools', {
         end
     end
 
+    DevTools.announce(source, onlineSource, 'devtools', { userId = userId, on = give == true })
     local note = give and 'DEV TOOLS given until the server restarts' or 'DEV TOOLS taken back'
     local noted, noteId = pcall(MySQL.insert.await,
         'INSERT INTO `admin_notes` (`userId`, `note`, `createdBy`, `createdByName`) VALUES (?, ?, ?, ?)',

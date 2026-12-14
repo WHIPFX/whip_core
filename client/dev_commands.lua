@@ -82,7 +82,8 @@ local teleporting = false
 ---@param y number
 ---@param z number
 ---@param heading number|nil
-local function teleport(x, y, z, heading)
+---@param how 'coords'|'back'
+local function teleport(x, y, z, heading, how)
     if teleporting then return end
     if DevToolActive('Noclip') then
         UI.Notify('Turn Noclip off first: it lands you where it stops', 'error')
@@ -90,6 +91,7 @@ local function teleport(x, y, z, heading)
     end
     teleporting = true
     rememberSpot()
+    ReportStaffTeleport(how)
 
     DoScreenFadeOut(250)
     local untilT = GetGameTimer() + 1000
@@ -113,6 +115,13 @@ local function teleport(x, y, z, heading)
     teleporting = false
 end
 
+--- Tell the server a staff tool is about to move this player (whip_core:player:staffAction). Developer mode only:
+--- the server refuses anyone else.
+---@param how 'coords'|'back'|'panel'
+function ReportStaffTeleport(how)
+    if DevToolsOn and DevToolsOn() then TriggerServerEvent('whip_core:server:devTeleported', how) end
+end
+
 -- /tpc <x> <y> <z>: to coordinates. What the Coords tool copies works too: vector4(x, y, z, heading).
 DevCommand('tpc', function(_, _, raw)
     local text = tostring(raw or ''):gsub('^%S+', ''):gsub('vector%d', '')
@@ -122,7 +131,7 @@ DevCommand('tpc', function(_, _, raw)
         UI.Notify('Usage: /tpc <x> <y> <z>', 'error')
         return
     end
-    CreateThread(function() teleport(n[1], n[2], n[3], n[4]) end)
+    CreateThread(function() teleport(n[1], n[2], n[3], n[4], 'coords') end)
 end)
 
 -- /back: to where you were before your last teleport.
@@ -132,7 +141,7 @@ DevCommand('back', function()
         UI.Notify('No teleport to go back from yet', 'error')
         return
     end
-    CreateThread(function() teleport(s.x, s.y, s.z, s.heading) end)
+    CreateThread(function() teleport(s.x, s.y, s.z, s.heading, 'back') end)
 end)
 
 -- The Player Manager's Bring, /bring and Force escort: the server says where. Remembered for /back.

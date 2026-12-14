@@ -138,6 +138,7 @@ RegisterNUICallback('gimTeleport', function(data, cb)
     local cached = id and gimItemCache[id]
     if cached then
         local ped = PlayerPedId()
+        ReportStaffTeleport('panel')
         SetEntityCoords(ped, cached.x, cached.y, cached.z + 1.0, false, false, false, true)
     end
     cb('ok')

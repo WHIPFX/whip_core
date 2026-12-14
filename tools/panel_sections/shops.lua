@@ -44,6 +44,7 @@ RegisterNUICallback('smDeleteShop', function(data, cb)
 end)
 
 RegisterNUICallback('smTeleport', function(data, cb)
+    ReportStaffTeleport('panel')
     SetEntityCoords(PlayerPedId(), data.x, data.y, data.z, false, false, false, false)
     SetEntityHeading(PlayerPedId(), data.heading or 0.0)
     cb('ok')
