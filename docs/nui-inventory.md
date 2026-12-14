@@ -148,6 +148,7 @@ Everything else is optional. Give one only when you want it:
 | `onNav(nav, mods)` | A controller can only close the inventory | The controller's buttons: `'up'`, `'down'`, `'left'`, `'right'`, `'select'` (A), `'back'` (B), `'buttonX'`, `'buttonY'`, `'tabPrev'` (LB), `'tabNext'` (RB). `mods.held` is how long a direction has been held, in ms; `mods.rb` that RB is held |
 | `onAnalog(...)`, `padHints()` | | The stick, and the hint strip: `[[glyph, label], ...]` |
 | `drawsShop: true` | whip's shop screen | You draw shops yourself (see Shops) |
+| `backdrop: false` | whip blurs and dims the game behind the inventory (and shows the menu ped when that is on) | Nothing behind: your UI draws the world or the player's ped. A shop whip draws for you (no `drawsShop`) keeps it |
 
 Whip's own renderer has a method for each part (`renderGround`, `renderContainer`,
 `renderPanelStack`, `refreshSlots`, `setPanels` and the rest: `api.RENDERER_METHODS`). Give any of them
