@@ -1,32 +1,43 @@
 // ========================================
 // /whip SECTION — Items
 //
-// Every item the server knows on the left, each with its picture. On the right, with nothing picked,
-// the items at a glance: how many, from which resources, and which ones an admin has changed. With one
-// picked, its page: what it is beside its picture (its weight, whether it stacks), Give, its settings, and
-// What players see: its pictures.
+// Every item the server knows on the left, each with its picture. On the right, with nothing picked, the items at a
+// glance: what an admin has changed, and each resource's items as pictures (a click narrows the list to them). With
+// one picked, its page, in the Vehicles page's order:
 //
-// ITS SETTINGS are server/item_settings.lua's: every item's name, description and weight (config.lua's
-// items keep theirs as Config's own rows, with stacking, how many to a slot, the cooldown and its kind),
-// then any its resource declared for it (`settings` in its definition: a magazine's capacity, a gun's
-// reload time). Laid out across the page (LAYOUT), drawn, worded and checked the way the Config page does it
-// (wp/config.js), held here until Apply, and sent through the same cfgApply. Reset puts the item's own value
-// back. How it is picked up and the player's walk are the hand position editor's (tools/hand_edit.lua); whether
-// it is used and its prop are config.lua's. Only a permanent admin may change them: the server says so (mayEdit)
-// and refuses anyone else regardless.
+//   Info       what it is, beside its picture: its key, where it is from, its weight, how many fit in a slot
+//   Actions    its verbs as cards (WP.verb), with one How many for all of them: Give to me, Give to a player, Put in
+//              a vehicle, Drop on the ground, Edit hand position, Open in Item Log. Give to a player and Put in a
+//              vehicle open their form under the cards (who is in the game; every vehicle, nearest first), their card
+//              the chosen one, until Escape or another click on it. Each pick in a form hands that many out, so
+//              several can be given some.
+//   Settings   its name, description and weight, and the rest of config.lua's for it; then any of its own
+//   Pictures   what players see
 //
-// ITS PICTURES are its `pictures` setting, a row each ({ image, field, op, value }): Default (its own picture)
-// first, then each row, the first that fits drawn. An admin changes a row's test, moves it, removes it, or adds
-// one with a pasted link (Config.LorePictureLinks' sites); the server checks it all again.
+// HANDING IT OUT goes to the server's DevTools.giveItem / putItemIn / dropItem (server/devtools.lua): made from
+// nothing, logged as gained with who did it, and said in the panel's result strip.
+//
+// ITS SETTINGS are server/item_settings.lua's: every item's name, description and weight (config.lua's items keep
+// theirs as Config's own rows, with stacking, how many to a slot, the cooldown and its kind), then any its resource
+// declared for it (`settings` in its definition: a magazine's capacity, a gun's reload time). Laid out in lines (ROWS),
+// drawn, worded and checked the way the Config page does it (wp/config.js), held here until Apply, and sent through
+// the same cfgApply. Reset puts the item's own value back. How it is picked up and the player's walk are the hand
+// position editor's (tools/hand_edit.lua); whether it is used and its prop are config.lua's. Only a permanent admin
+// may change them: the server says so (mayEdit) and refuses anyone else regardless.
+//
+// ITS PICTURES are its `pictures` setting, a row each ({ image, field, op, value }): Default (its own picture) first,
+// then each row, the first that fits drawn. An admin changes a row's test, moves it, removes it, or adds one with a
+// pasted link (Config.LorePictureLinks' sites); the server checks it all again.
 //
 // The Lua half is tools/panel_sections/items.lua.
 // ========================================
 
 import { WhipPanel, WP } from '../whip-panel.js';
 import { ICON_PATH, uiIcon } from '../ui-icons.js';
-import { nuiCallback, itemImageUrl } from '../utils.js';
+import { nuiCallback, itemImageUrl, vehicleImageUrl } from '../utils.js';
 import { settingValue, describeSetting, checkSetting, sameSetting, unitParts } from './config.js';
 import { plural } from './format.js';
+import { avatar } from './pickers.js';
 
 let items = {};             // { key: { name, desc, weight, type, stack, maxStack, ..., images, imgRoot, changed, ownSettings } }
 let selectedKey = null;
@@ -40,6 +51,16 @@ let sending = null;         // what the Apply on its way sent (same keys), or nu
 let makers = null;          // the game's car makers, asked for once (ibVehicleMakes)
 const probed = new Map();   // picture url -> Promise<boolean>: whether it exists
 
+// Handing it out.
+const MAX_AMOUNT = 999999;  // the server's cap (IB_MAX_AMOUNT in server/devtools.lua)
+let amount = 1;             // How many, kept from item to item
+let form = null;            // the verb whose form is open under the cards ('player' | 'vehicle'), or null
+let people = null;          // who is in the game (ibPlayers), read each time Give to a player opens
+let cars = null;            // every vehicle, nearest first (ibVehicles), read each time Put in a vehicle opens
+let carSearch = '';
+let formAsk = 0;            // the latest read for a form: an older answer is dropped
+const CARS_SHOWN = 30;      // vehicle rows drawn at most: a search finds the rest
+
 // A picture that is not there (not made yet): a frame with a mountain, in place of a broken image.
 const NO_PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
 
@@ -47,6 +68,9 @@ const NO_PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 
 /** A weight as people write it: to four places at most ("0.2 kg", "0.0001 kg"). */
 const kg = (n) => (typeof n === 'number' ? String(Math.round(n * 10000) / 10000) : '0') + ' kg';
+
+/** How many, as a card's line starts: "One", "1,000". */
+const howMany = (n) => (n === 1 ? 'One' : n.toLocaleString('en-US'));
 
 const keyOf = (s) => s.owner + '|' + s.path;
 const savedOf = (s) => settingValue(s, s.saved);
@@ -71,11 +95,13 @@ const settingAt = (k) => allSettings().find((s) => keyOf(s) === k) || null;
 /** Edits waiting for one item (the list says so). */
 const pendingFor = (key) => [...pending.values()].filter((p) => p.item === key).length;
 
-/** The item's icon, with utils.js's missing-image fallback (data-item-img). */
+/** The item's icon, with utils.js's missing-image fallback (data-item-img). No size: its box sizes it. */
 function itemImg(key, size) {
     const img = document.createElement('img');
-    img.width = size;
-    img.height = size;
+    if (size) {
+        img.width = size;
+        img.height = size;
+    }
     img.alt = '';
     img.dataset.itemImg = '';
     img.dataset.itemKey = key;
@@ -87,6 +113,9 @@ function itemImg(key, size) {
 const listOf = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []));
 
 const nameOf = (key) => (items[key] && items[key].name) || key;
+
+/** One of the 3D prompts' glyphs (js/glyphs.js), fixed markup. */
+const atlas = (name) => ((window.WhipGlyphs && window.WhipGlyphs.glyphs) || {})[name] || '';
 
 // ---- pictures (server/item_settings.lua: the `pictures` setting, a row per picture) ----
 
@@ -236,100 +265,299 @@ function renderResourceOptions() {
 
 // ---- nothing picked: the items at a glance ----
 
+const RES_PICTURES = 16;    // a resource's line shows this many of its items' pictures
+
 function renderOverview() {
     const body = els.body;
     body.innerHTML = '';
     els.back.style.display = 'none';
-    els.title.textContent = 'Items';
     const keys = Object.keys(items);
     const byRes = {};
     for (const key of keys) {
         const r = items[key].resource || 'unknown';
-        byRes[r] = (byRes[r] || 0) + 1;
+        (byRes[r] = byRes[r] || []).push(key);
     }
+    const resources = Object.keys(byRes).sort((a, b) => byRes[b].length - byRes[a].length || a.localeCompare(b));
     const changed = keys.filter((k) => items[k].changed > 0).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
     const own = keys.filter((k) => items[k].ownSettings > 0);
-    const pictured = keys.filter((k) => listOf(items[k].images).length > 0);
 
-    const stats = WP.el('div', 'wp-stats');
-    stats.appendChild(WP.stat('Items', String(keys.length), 'from ' + plural(Object.keys(byRes).length, 'resource')));
-    stats.appendChild(WP.stat('Changed here', String(changed.length), changed.length ? 'saved over their own values' : 'all as their resources made them'));
-    stats.appendChild(WP.stat('With settings of their own', String(own.length), own.length ? 'declared by their resource' : 'none declared yet'));
-    stats.appendChild(WP.stat('Pictures that change', String(pictured.length), pictured.length ? 'by what the item holds' : ''));
-    body.appendChild(stats);
+    body.appendChild(WP.el('div', 'wp-pane-title', 'Items'));
+    body.appendChild(WP.el('div', 'wp-item-sub ib-facts-line', plural(keys.length, 'item') + ' from '
+        + plural(resources.length, 'resource') + '  ·  ' + changed.length + ' changed here  ·  '
+        + own.length + ' with settings of their own'));
+    body.appendChild(WP.el('div', 'wp-hint', 'Pick one to hand some out (to you, a player, a vehicle or the ground), '
+        + 'or to change its name, description, weight and pictures.'));
 
-    body.appendChild(WP.el('div', 'wp-hint', 'Pick an item to see what it is and give yourself some. Every item\'s name, '
-        + 'description and weight can be changed, and Reset puts its own back. Some items have settings of their own, '
-        + 'made by the resource they come from: a magazine\'s size, a gun\'s reload time.'));
-
-    body.appendChild(WP.el('div', 'wp-section-title', 'Changed here'));
+    body.appendChild(WP.el('div', 'wp-section-title ib-part', 'Changed here'));
     if (!changed.length) {
         body.appendChild(WP.el('div', 'wp-hint', 'Nothing yet: every item is as its resource made it.'));
-    }
-    for (const key of changed) {
-        body.appendChild(WP.statusRow({ label: nameOf(key), status: 'ok',
-            detail: plural(items[key].changed, 'setting') + ' changed  ·  ' + key,
-            action: 'ibSelect', arg: key, actionLabel: 'Open' }));
+    } else {
+        const grid = WP.el('div', 'ib-changed');
+        for (const key of changed) {
+            const b = WP.el('button', 'ib-chip');
+            b.type = 'button';
+            b.dataset.action = 'ibSelect';
+            b.dataset.arg = key;
+            const pic = WP.el('span', 'ib-chip-pic');
+            pic.appendChild(itemImg(key));
+            b.appendChild(pic);
+            const text = WP.el('span', 'ib-chip-text');
+            text.appendChild(WP.el('span', 'ib-chip-name', nameOf(key)));
+            text.appendChild(WP.el('span', 'ib-chip-sub', plural(items[key].changed, 'setting') + ' changed'));
+            b.appendChild(text);
+            grid.appendChild(b);
+        }
+        body.appendChild(grid);
     }
 
-    body.appendChild(WP.el('div', 'wp-section-title', 'From each resource'));
-    const tallies = WP.el('div', 'wp-tallies');
-    const resources = Object.keys(byRes).sort((a, b) => byRes[b] - byRes[a] || a.localeCompare(b));
-    const max = resources.reduce((m, r) => Math.max(m, byRes[r]), 0) || 1;
+    body.appendChild(WP.el('div', 'wp-section-title ib-part', 'From each resource'));
+    const list = WP.el('div', 'ib-res');
     for (const r of resources) {
-        const b = WP.el('button', 'wp-tally');
+        const b = WP.el('button', 'ib-res-row' + (r === resFilter ? ' active' : ''));
         b.type = 'button';
         b.dataset.action = 'ibShowResource';
         b.dataset.arg = r;
-        b.appendChild(WP.el('span', 'wp-tally-name', r));
-        b.appendChild(WP.el('span', 'wp-tally-value', plural(byRes[r], 'item')));
-        const bar = WP.el('span', 'wp-tally-bar');
-        const fill = WP.el('span');
-        fill.style.width = Math.max(2, Math.round((byRes[r] / max) * 100)) + '%';
-        bar.appendChild(fill);
-        b.appendChild(bar);
-        tallies.appendChild(b);
+        b.title = r === resFilter ? 'Show every resource\'s items' : 'Show only ' + r + '\'s items';
+        const head = WP.el('span', 'ib-res-head');
+        head.appendChild(WP.el('span', 'ib-res-name', r));
+        head.appendChild(WP.el('span', 'ib-res-count', plural(byRes[r].length, 'item')));
+        b.appendChild(head);
+        const strip = WP.el('span', 'ib-res-pics');
+        const shown = byRes[r].slice().sort((x, y) => nameOf(x).localeCompare(nameOf(y)));
+        for (const key of shown.slice(0, RES_PICTURES)) {
+            const img = itemImg(key);
+            img.title = nameOf(key);
+            strip.appendChild(img);
+        }
+        if (shown.length > RES_PICTURES) strip.appendChild(WP.el('span', 'ib-res-more', '+' + (shown.length - RES_PICTURES)));
+        b.appendChild(strip);
+        list.appendChild(b);
     }
-    if (!resources.length) tallies.appendChild(WP.empty('No items'));
-    body.appendChild(tallies);
+    if (!resources.length) list.appendChild(WP.empty('No items'));
+    body.appendChild(list);
 }
 
-// ---- one item ----
+// ---- one item: what it is ----
 
-function renderSummary(body, key, it) {
-    const split = WP.el('div', 'wp-info-split');
-    const left = WP.el('div', 'ib-summary');
-    left.style.flex = '1';
-    left.style.minWidth = '0';
-    left.appendChild(WP.el('div', 'wp-item-sub', key + '  ·  from ' + (it.resource || 'whip_core')));
-    if (it.desc) left.appendChild(WP.el('div', 'wp-hint', it.desc));
-    left.appendChild(WP.statusRow({ label: 'Weight', status: 'info', detail: kg(it.weight) }));
-    left.appendChild(WP.statusRow({ label: 'Stacks', status: it.stack ? 'ok' : 'err',
-        detail: it.stack ? 'Up to ' + (it.maxStack || 1) + ' in one slot' : 'One to a slot' }));
-    split.appendChild(left);
-    const hero = WP.el('div', 'wp-pick-hero wp-hero-square');
-    const big = itemImg(key, 160);
-    big.removeAttribute('width');
-    big.removeAttribute('height');
-    hero.appendChild(big);
-    split.appendChild(hero);
+function infoRow(grid, label, value, mono) {
+    grid.appendChild(WP.el('span', 'wp-info-label', label));
+    grid.appendChild(WP.el('span', 'wp-info-value' + (mono ? ' wp-info-value-mono' : ''), value));
+}
+
+/** Its name, then what it is beside its picture, as the Vehicles page's Info. */
+function renderInfo(body, key, it) {
+    body.appendChild(WP.el('div', 'wp-pane-title', it.name || key));
+    body.appendChild(WP.el('div', 'wp-section-title', 'Info'));
+    const split = WP.el('div', 'wp-info-split ib-info');
+    const grid = WP.el('div', 'wp-info-grid');
+    infoRow(grid, 'Key', key, true);
+    infoRow(grid, 'From', it.resource || 'whip_core');
+    infoRow(grid, 'Weight', kg(it.weight), true);
+    infoRow(grid, 'In a slot', it.stack ? 'Up to ' + (it.maxStack || 1).toLocaleString('en-US') : 'One');
+    if (it.type) infoRow(grid, 'Kind', it.type.charAt(0).toUpperCase() + it.type.slice(1));
+    infoRow(grid, 'Used', it.usable ? 'Yes, from the inventory' : 'No');
+    const cd = Number(it.cooldown);
+    if (cd > 0) infoRow(grid, 'Cooldown', cd >= 1000 ? Math.round(cd / 100) / 10 + ' s' : cd + ' ms', true);
+    if (it.desc) {
+        grid.appendChild(WP.el('span', 'wp-info-label ib-info-says', 'Says'));
+        grid.appendChild(WP.el('span', 'wp-info-value ib-info-desc', it.desc));
+    }
+    split.appendChild(grid);
+    const media = WP.el('div', 'wp-info-media ib-info-media');
+    const big = itemImg(key);
+    big.classList.add('wp-info-media-fill');
+    media.appendChild(big);
+    split.appendChild(media);
     body.appendChild(split);
-
-    // Its verb, beside its picture under what it is: give the admin some.
-    const give = WP.el('div', 'wp-actions-row wp-after');
-    els.amount = WP.input({ type: 'number', value: 1, enterAction: 'ibGive' });
-    els.amount.min = 1;
-    els.amount.max = 999999;   // the server's cap (ibGiveItem)
-    els.amount.classList.add('wp-input-digits');
-    const amountField = WP.field('Amount', els.amount);
-    amountField.classList.add('wp-field-fit');
-    give.appendChild(amountField);
-    give.appendChild(WP.btn('Give to me', 'ibGive', 'primary'));
-    // How it sits in the hand when held out to give or throw, how it is picked up, and the walk (tools/hand_edit.lua:
-    // the panel steps aside).
-    give.appendChild(WP.btn('Edit hand position', 'ibHandEdit', 'ghost'));
-    left.appendChild(give);
 }
+
+// ---- one item: its verbs ----
+
+/* Every verb: its glyph, its name, the line under it (of How many), and what it does: `run` a call to the server at
+   once, `form` one that needs someone or something picked first, or `go` somewhere. `off()` a reason it cannot be
+   used now: its card dimmed, the reason its line. */
+const VERBS = [
+    { key: 'me', glyph: 'bag', name: 'Give to me', sub: (n) => howMany(n) + ' into your pockets', run: 'ibGiveItem' },
+    { key: 'player', glyph: 'give', name: 'Give to a player', sub: (n) => howMany(n) + ' to anyone in the game', form: true },
+    { key: 'vehicle', glyph: 'trunk_open', name: 'Put in a vehicle', sub: (n) => howMany(n) + ' into a trunk or glovebox', form: true },
+    { key: 'ground', glyph: 'place', name: 'Drop on the ground', sub: (n) => howMany(n) + ' at your feet', run: 'ibDrop' },
+    { key: 'hand', glyph: 'pickup', name: 'Edit hand position', sub: () => 'How it is held and picked up', go: 'hand' },
+    { key: 'log', glyph: 'timer', name: 'Open in Item Log', sub: () => 'Every time one was made, moved or used', go: 'log',
+      off: () => (WhipPanel.canOpen('itemlog') ? null : 'The Item Log is not open to you') },
+];
+const VERB_BY_KEY = {};
+for (const d of VERBS) VERB_BY_KEY[d.key] = d;
+
+/** The cards' lines for How many as it is now: typing redraws only these. */
+function verbLines() {
+    for (const d of VERBS) {
+        const card = els.verbs && els.verbs[d.key];
+        if (!card) continue;
+        const why = d.off ? d.off() : null;
+        card._sub.textContent = why || d.sub(amount);
+    }
+}
+
+function renderActions(body) {
+    const head = WP.el('div', 'ib-head ib-part');
+    head.appendChild(WP.el('div', 'wp-section-title', 'Actions'));
+    const box = WP.input({ type: 'number', value: amount, inputAction: 'ibAmount', enterAction: 'ibAmountDone' });
+    box.min = 1;
+    box.max = MAX_AMOUNT;
+    box.step = 1;
+    box.dataset.k = 'ib-amount';
+    box.dataset.change = 'ibAmountDone';
+    box.classList.add('wp-input-digits');
+    const field = WP.field('How many', box);
+    field.classList.add('wp-field-fit', 'ib-amount');
+    head.appendChild(field);
+    els.amountWhy = WP.el('span', 'ib-amount-why', 'A whole number, 1 to ' + MAX_AMOUNT.toLocaleString('en-US'));
+    els.amountWhy.hidden = true;
+    head.appendChild(els.amountWhy);
+    body.appendChild(head);
+
+    const grid = WP.el('div', 'wp-verb-grid');
+    els.verbs = {};
+    for (const d of VERBS) {
+        const card = WP.verb(atlas(d.glyph), d.name, 'ibVerb', false, d.key);
+        card.disabled = !!(d.off && d.off());
+        if (form === d.key) card.classList.add('active');
+        els.verbs[d.key] = card;
+        grid.appendChild(card);
+    }
+    body.appendChild(grid);
+    verbLines();
+    if (form === 'player') body.appendChild(playerForm());
+    else if (form === 'vehicle') body.appendChild(vehicleForm());
+}
+
+/** Read a form's list each time its card opens it: someone who joined, a car brought out, is there. */
+function loadForm(which) {
+    const n = ++formAsk;
+    if (which === 'player') {
+        people = null;
+        nuiCallback('ibPlayers', {}).then((res) => {
+            if (n !== formAsk) return;
+            people = listOf(res && res.players);
+            if (form === 'player') renderDetailKeepingFocus();
+        });
+    } else {
+        cars = null;
+        nuiCallback('ibVehicles', {}).then((res) => {
+            if (n !== formAsk) return;
+            cars = listOf(res && res.vehicles);
+            if (form === 'vehicle') renderDetailKeepingFocus();
+        });
+    }
+}
+
+/** A form's first line, which says How many: typing in it redraws only this. */
+function formHint(which) {
+    return WP.el('div', 'wp-hint ib-form-hint', which === 'player'
+        ? 'In the game now. Each one you pick gets ' + howMany(amount).toLowerCase()
+            + '; what does not fit in their pockets lands at their feet.'
+        : 'Nearest first. ' + howMany(amount) + ' go' + (amount === 1 ? 'es' : '')
+            + ' into the one you pick, all of it or none, wherever the vehicle is.');
+}
+
+/** Give to a player: everyone in the game, you first, as the Player Manager lists them. */
+function playerForm() {
+    const box = WP.el('div', 'ib-form');
+    box.appendChild(formHint('player'));
+    const list = WP.el('div', 'wp-list wp-flush ib-form-list');
+    if (!people) {
+        list.appendChild(WP.empty('Reading who is in the game…'));
+    } else if (!people.length) {
+        list.appendChild(WP.empty('Nobody is in the game'));
+    } else {
+        for (const p of people) {
+            const row = WP.el('button', 'wp-list-item wp-has-icon ib-person');
+            row.type = 'button';
+            row.dataset.action = 'ibGiveTo';
+            row.dataset.arg = p.charId;
+            const face = avatar(p.name, true, p.charId);
+            const dot = face.querySelector('.wp-dot');
+            if (dot) dot.title = 'Online';
+            row.appendChild(face);
+            const top = WP.el('div', 'wp-item-top');
+            top.appendChild(WP.el('span', 'wp-item-title', p.name || 'Character #' + p.charId));
+            if (p.me) top.appendChild(WP.el('span', 'wp-pill wp-pill-accent', 'YOU'));
+            row.appendChild(top);
+            row.appendChild(WP.el('div', 'wp-item-sub', '#' + p.source + '  ·  character #' + p.charId));
+            row.appendChild(WP.el('span', 'ib-row-go', 'Give'));
+            list.appendChild(row);
+        }
+    }
+    box.appendChild(list);
+    return box;
+}
+
+/** Where a vehicle is, in a few words. */
+function carWhere(v) {
+    if (v.distance !== undefined && v.distance !== null) return v.distance.toLocaleString('en-US') + ' m from you';
+    if (v.state === 'impounded') return 'impounded';
+    if (v.state === 'garaged') return v.garage ? 'in ' + v.garage : 'in a garage';
+    return 'not in the world';
+}
+
+function carMatches(v, q) {
+    if (!q) return true;
+    return [v.plate, v.model, v.display, v.owner && v.owner.name, v.owner && String(v.owner.charId), String(v.vehicleId)]
+        .some((x) => x && String(x).toLowerCase().includes(q));
+}
+
+/** Put in a vehicle: every vehicle, the ones near you first, each with its trunk and glovebox. */
+function vehicleForm() {
+    const box = WP.el('div', 'ib-form');
+    box.appendChild(formHint('vehicle'));
+    const find = WP.input({ placeholder: 'Find a plate, model or owner…', value: carSearch, inputAction: 'ibCarSearch' });
+    find.dataset.k = 'ib-car-search';
+    find.setAttribute('aria-label', find.placeholder);
+    find.classList.add('ib-form-find');
+    box.appendChild(find);
+
+    const list = WP.el('div', 'ib-cars');
+    if (!cars) {
+        list.appendChild(WP.empty('Reading the vehicles…'));
+    } else {
+        const q = carSearch.trim().toLowerCase();
+        const shown = cars.filter((v) => carMatches(v, q));
+        for (const v of shown.slice(0, CARS_SHOWN)) list.appendChild(carRow(v));
+        if (!shown.length) list.appendChild(WP.empty(q ? 'No vehicle matches' : 'No vehicles yet'));
+        else if (shown.length > CARS_SHOWN) {
+            list.appendChild(WP.el('div', 'wp-hint ib-cars-more', (shown.length - CARS_SHOWN) + ' more: find one by its plate'));
+        }
+    }
+    box.appendChild(list);
+    return box;
+}
+
+function carRow(v) {
+    const row = WP.el('div', 'ib-car');
+    const img = WP.el('img', 'ib-car-pic');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.dataset.vehImg = '';   // utils.js's stand-in for a model with no picture
+    img.src = vehicleImageUrl(v.model);
+    row.appendChild(img);
+    const text = WP.el('div', 'ib-car-text');
+    const top = WP.el('div', 'wp-item-top');
+    top.appendChild(WP.el('span', 'wp-item-title', v.display || v.model || '?'));
+    top.appendChild(WP.el('span', 'ib-plate', v.plate || '—'));
+    text.appendChild(top);
+    const owner = v.session ? 'a street car'
+        : (v.owner && (v.owner.name || 'Character #' + v.owner.charId)) || 'nobody\'s';
+    text.appendChild(WP.el('div', 'wp-item-sub', owner + '  ·  ' + carWhere(v)));
+    row.appendChild(text);
+    for (const [label, storage] of [['Trunk', 'trunk'], ['Glovebox', 'glovebox']]) {
+        const b = WP.btn(label, 'ibPutIn', null, v.vehicleId + ':' + storage);
+        b.classList.add('wp-btn-sm');
+        row.appendChild(b);
+    }
+    return row;
+}
+
+// ---- one item: its settings ----
 
 /** One setting's editor, as the Config page's (wp/config.js): a switch, a list, a box. */
 function editor(s) {
@@ -348,11 +576,10 @@ function editor(s) {
     }
     const num = s.type === 'int' || s.type === 'number';
     let box;
-    // A long text (a description) gets a short paragraph's box; a name, one line of about 30 characters.
-    // Longer text scrolls inside the box.
+    // A long text (a description) gets a short paragraph's box; longer text scrolls inside it.
     if (s.type === 'string' && (s.maxLen || 0) > 80) {
         box = WP.el('textarea', 'wp-input cfg-input-long');
-        box.rows = 3;
+        box.rows = 2;
         box.dataset.input = 'ibEdit';
         box.value = v === null || v === undefined ? '' : String(v);
     } else {
@@ -371,16 +598,21 @@ function editor(s) {
     return box;
 }
 
-// The item's own fields on a 12-column grid, in this order and this wide: name, description and weight on one row,
-// then (config.lua's items) stacking, how many to a slot, the cooldown and its kind.
-const LAYOUT = { name: [1, 4], desc: [2, 6], weight: [3, 2], stack: [4, 3], maxStack: [5, 3], cooldown: [6, 3], type: [7, 3] };
+// The item's own fields, a line each, sharing it by weight: its name, weight and stacking; its description across the
+// whole line; then (config.lua's items) how many to a slot, the cooldown and its kind. A field in none of these goes
+// on a last line.
+const ROWS = [
+    { name: 3, weight: 2, stack: 1 },
+    { desc: 1 },
+    { maxStack: 1, cooldown: 1, type: 1 },
+];
 // Set elsewhere: how it is picked up and the player's walk (Edit hand position), whether it is used and its prop
 // (config.lua).
 const ELSEWHERE = new Set(['grab', 'playerWalk', 'usable', 'prop']);
 const fieldOf = (s) => String(s.path).split('.').pop();
 
-/** One setting's cell: its name, the editor, its default with Reset when it differs, and who changed it last. Its
- *  help only for a resource's own settings (`withHelp`). Read only when this admin may not change it. */
+/** One setting's cell: its name, the editor, and when it is not its own value, its own with Reset; who changed it
+ *  last. Its help only for a resource's own settings (`withHelp`). Read only when this admin may not change it. */
 function settingCell(s, mayEdit, span, withHelp) {
     const k = keyOf(s);
     const r = WP.el('div', 'cfg-row cfg-row-compact ib-cell');
@@ -396,7 +628,7 @@ function settingCell(s, mayEdit, span, withHelp) {
 
     if (!mayEdit) {
         r.appendChild(WP.el('div', 'cfg-fixed', describeSetting(s, savedOf(s))));
-        if (isChanged) r.appendChild(WP.el('div', 'cfg-default', 'Default: ' + describeSetting(s, defaultOf(s))));
+        if (isChanged) r.appendChild(WP.el('div', 'cfg-default', 'Its own: ' + describeSetting(s, defaultOf(s))));
     } else {
         const line = WP.el('div', 'cfg-row-edit');
         const num = s.type === 'int' || s.type === 'number';
@@ -405,14 +637,14 @@ function settingCell(s, mayEdit, span, withHelp) {
         line.appendChild(editor(s));
         if (num && u.after) line.appendChild(WP.el('span', 'cfg-unit', u.after));
         r.appendChild(line);
-        const foot = WP.el('div', 'ib-cell-foot');
-        foot.appendChild(WP.el('span', 'cfg-default', 'Default: ' + describeSetting(s, defaultOf(s))));
         if (isChanged) {
+            const foot = WP.el('div', 'ib-cell-foot');
+            foot.appendChild(WP.el('span', 'cfg-default', 'Its own: ' + describeSetting(s, defaultOf(s))));
             const reset = WP.btn('Reset', 'ibReset', 'ghost', k);
             reset.classList.add('wp-btn-sm');
             foot.appendChild(reset);
+            r.appendChild(foot);
         }
-        r.appendChild(foot);
         const err = WP.el('div', 'wp-field-msg cfg-error');
         err.style.display = 'none';
         r.appendChild(err);
@@ -423,38 +655,60 @@ function settingCell(s, mayEdit, span, withHelp) {
     return r;
 }
 
-/** A resource's own setting: a long text across half the grid, the rest a quarter. */
-const ownSpan = (s) => (s.type === 'string' && (s.maxLen || 0) > 80 ? 6 : 3);
+/** The item's own fields in ROWS, each line's fields sharing its 12 columns by their weight. */
+function itemCells(list, mayEdit) {
+    const by = new Map(list.map((s) => [fieldOf(s), s]));
+    const lines = ROWS.map((row) => Object.keys(row).filter((f) => by.has(f)).map((f) => ({ s: by.get(f), w: row[f] })));
+    const rest = list.filter((s) => !ROWS.some((row) => row[fieldOf(s)] !== undefined));
+    for (let i = 0; i < rest.length; i += 4) lines.push(rest.slice(i, i + 4).map((s) => ({ s, w: 1 })));
+    const cells = [];
+    for (const line of lines) {
+        const total = line.reduce((n, x) => n + x.w, 0);
+        let left = 12;
+        line.forEach((x, i) => {
+            const span = i === line.length - 1 ? left : Math.max(2, Math.round((12 * x.w) / total));
+            left -= span;
+            cells.push(settingCell(x.s, mayEdit, span, false));
+        });
+    }
+    return cells;
+}
+
+/** A resource's own setting: a long text across the whole line, the rest half of it. */
+const ownSpan = (s) => (s.type === 'string' && (s.maxLen || 0) > 80 ? 12 : 6);
 
 function renderSettings(body, key) {
+    const head = WP.el('div', 'ib-head ib-part');
+    head.appendChild(WP.el('div', 'wp-section-title', 'Settings'));
+    if (detail && detail.key === key && detail.groups && !detail.mayEdit) {
+        head.appendChild(WP.el('span', 'ib-head-note', 'Only an admin from server.cfg can change these'));
+    }
+    body.appendChild(head);
     if (!detail || detail.key !== key || detail.loading) {
-        body.appendChild(WP.el('div', 'wp-hint wp-after', 'Reading its settings…'));
+        body.appendChild(WP.el('div', 'wp-hint', 'Reading its settings…'));
         return;
     }
     if (detail.why) {
-        body.appendChild(WP.el('div', 'wp-hint wp-after', detail.why));
+        body.appendChild(WP.el('div', 'wp-hint', detail.why));
         return;
     }
     for (const g of listOf(detail.groups)) {
-        if (g.id === 'pictures') continue;   // under What players see
+        if (g.id === 'pictures') continue;   // under Pictures
         const own = g.id === 'own';
         const list = listOf(g.settings).filter((s) => own || !ELSEWHERE.has(fieldOf(s)));
         if (!list.length) continue;
-        if (own) {
-            body.appendChild(WP.el('div', 'wp-section-title wp-apart', 'Its own settings'));
-        } else {
-            const at = (s) => (LAYOUT[fieldOf(s)] || [99])[0];
-            list.sort((a, b) => at(a) - at(b));
-        }
         const grid = WP.el('div', 'ib-fields');
-        for (const s of list) {
-            grid.appendChild(settingCell(s, detail.mayEdit, own ? ownSpan(s) : (LAYOUT[fieldOf(s)] || [0, 3])[1], own));
+        if (own) {
+            body.appendChild(WP.el('div', 'ib-sub-title', 'Its own, from ' + ((items[key] && items[key].resource) || 'its resource')));
+            for (const s of list) grid.appendChild(settingCell(s, detail.mayEdit, ownSpan(s), true));
+        } else {
+            for (const cell of itemCells(list, detail.mayEdit)) grid.appendChild(cell);
         }
         body.appendChild(grid);
     }
 }
 
-// ---- what players see: its pictures ----
+// ---- one item: what players see, its pictures ----
 
 let picSel = -1;      // the picture picked to edit (its row's index), -1 for none
 let picDraft = null;  // { key, rows }: the pictures as being edited, a wrong one too (the pending edit only ever holds a right one)
@@ -633,27 +887,25 @@ function renderPictures(body, key, it) {
     const s = picSetting();
     const part = WP.el('div', 'ib-pics-part');
     body.appendChild(part);
-    const head = WP.el('div', 'ib-pics-head');
-    head.appendChild(WP.el('div', 'wp-section-title', 'What players see'));
+    const head = WP.el('div', 'ib-head ib-part');
+    head.appendChild(WP.el('div', 'wp-section-title', 'Pictures'));
     part.appendChild(head);
 
     const mayEdit = !!(s && detail.mayEdit);
     const rows = s ? picRows(s) : [];
     if (s && pending.has(keyOf(s))) part.classList.add('ib-pics-edited');
     if (mayEdit && !sameSetting(current(s), defaultOf(s))) {
-        head.appendChild(WP.el('span', 'cfg-spacer'));
         const reset = WP.btn('Reset pictures', 'ibPicReset', 'ghost');
         reset.classList.add('wp-btn-sm');
         head.appendChild(reset);
     }
-    if (rows.length > 1) part.appendChild(WP.el('div', 'wp-hint', 'The first from the left that fits is shown, Default when none does.'));
+    part.appendChild(WP.el('div', 'wp-hint', rows.length
+        ? 'What players see: the first from the left that fits, Default when none does.'
+        : 'What players see. Add a picture to show another one by what the item holds: how many, a flavour.'));
 
     const strip = WP.el('div', 'ib-pics');
     // Default goes through the inventory's path and fallback, as everywhere else.
-    const own = itemImg(key, 96);
-    own.removeAttribute('width');
-    own.removeAttribute('height');
-    strip.appendChild(picTile({ img: own, caption: 'Default' }));
+    strip.appendChild(picTile({ img: itemImg(key), caption: 'Default' }));
     rows.forEach((row, i) => {
         strip.appendChild(picTile({ url: picUrl(it, row), caption: picCaption(row),
             action: mayEdit ? 'ibPicSelect' : null, arg: i, cls: i === picSel ? 'ib-pic-sel' : '' }));
@@ -682,8 +934,8 @@ function renderItem() {
     const body = els.body;
     body.innerHTML = '';
     els.back.style.display = '';
-    els.title.textContent = it.name || key;
-    renderSummary(body, key, it);
+    renderInfo(body, key, it);
+    renderActions(body);
     renderSettings(body, key);
     renderPictures(body, key, it);
 }
@@ -760,6 +1012,9 @@ function select(key) {
     picSel = -1;
     picDraft = null;
     picWhy = null;
+    // Another item starts with its cards closed.
+    form = null;
+    carSearch = '';
     if (selectedKey) fetchDetail(selectedKey);
     renderList();
     renderDetail();
@@ -803,6 +1058,12 @@ function typed(el) {
     renderBar();
 }
 
+/** How many as typed: a whole number from 1 to the server's cap, or null. */
+function amountOf(el) {
+    const n = Number(String(el.value).trim());
+    return Number.isInteger(n) && n >= 1 && n <= MAX_AMOUNT ? n : null;
+}
+
 // ---- section ----
 
 WhipPanel.registerSection({
@@ -834,8 +1095,6 @@ WhipPanel.registerSection({
         els.back.classList.add('wp-log-back');
         els.back.style.display = 'none';
         els.detail.appendChild(els.back);
-        els.title = WP.el('div', 'wp-pane-title', 'Items');
-        els.detail.appendChild(els.title);
         els.body = WP.el('div');
         els.detail.appendChild(els.body);
         split.appendChild(els.detail);
@@ -857,6 +1116,7 @@ WhipPanel.registerSection({
         renderDetail();
         renderBar();
         if (selectedKey) fetchDetail(selectedKey);
+        if (form) loadForm(form);
     },
 
     onData(kind, payload) {
@@ -887,31 +1147,83 @@ WhipPanel.registerSection({
     },
 
     onEscape() {
-        // An open item backs out to the items at a glance first.
+        // An open form closes first; then an open item backs out to the items at a glance.
+        if (form !== null) {
+            form = null;
+            renderDetailKeepingFocus();
+            return true;
+        }
         if (selectedKey !== null) { select(null); return true; }
         return false;
     },
 
     actions: {
         ibSearch: (el) => { search = (el.value || '').trim().toLowerCase(); renderList(); },
-        ibFilterRes: (el) => { resFilter = el.value; renderList(); },
+        ibFilterRes: (el) => { resFilter = el.value; renderList(); if (!selectedKey) renderOverview(); },
         ibShowResource: (el) => {
-            resFilter = el.dataset.arg || '';
+            // The one already shown again: every resource.
+            const r = el.dataset.arg || '';
+            resFilter = resFilter === r ? '' : r;
             if (els.resFilter) els.resFilter.value = resFilter;
             renderList();
+            renderOverview();
         },
         ibSelect: (el) => select(el.dataset.id || el.dataset.arg),
         ibBack: () => select(null),
-        ibGive: () => {
-            if (!selectedKey || !els.amount) return;
-            let amount = parseInt(els.amount.value, 10) || 1;
-            if (amount < 1) amount = 1;
-            if (amount > 999999) amount = 999999;
-            nuiCallback('ibGiveItem', { itemKey: selectedKey, amount });
+
+        // ---- handing it out ----
+        ibAmount: (el) => {
+            const n = amountOf(el);
+            if (els.amountWhy) els.amountWhy.hidden = n !== null || el.value === '';
+            if (n === null || n === amount) return;
+            amount = n;
+            verbLines();
+            // An open form's sentence says how many too; its list stays as it is.
+            const hint = form && els.body && els.body.querySelector('.ib-form-hint');
+            if (hint) hint.replaceWith(formHint(form));
         },
-        ibHandEdit: () => {
-            if (selectedKey) nuiCallback('ibHandEdit', { itemKey: selectedKey, label: nameOf(selectedKey) });
+        // Let go of or Enter: the box says the number the cards use.
+        ibAmountDone: (el) => {
+            el.value = String(amount);
+            if (els.amountWhy) els.amountWhy.hidden = true;
         },
+        ibVerb: (el) => {
+            const d = VERB_BY_KEY[el.dataset.arg];
+            if (!d || !selectedKey || (d.off && d.off())) return;
+            // One that needs someone or something picked: its form opens under the cards; again, it closes.
+            if (d.form) {
+                form = form === d.key ? null : d.key;
+                if (form) loadForm(form);
+                renderDetailKeepingFocus();
+                return;
+            }
+            if (d.run) {
+                nuiCallback(d.run, { itemKey: selectedKey, amount });
+            } else if (d.go === 'hand') {
+                // How it sits in the hand when held out to give or throw, how it is picked up, and the walk
+                // (tools/hand_edit.lua: the panel steps aside).
+                nuiCallback('ibHandEdit', { itemKey: selectedKey, label: nameOf(selectedKey) });
+            } else if (d.go === 'log') {
+                WhipPanel.switchTo('itemlog', { itemKey: selectedKey });
+            }
+        },
+        ibGiveTo: (el) => {
+            const charId = Number(el.dataset.arg);
+            if (!selectedKey || !(charId > 0)) return;
+            nuiCallback('ibGiveTo', { itemKey: selectedKey, amount, charId });
+        },
+        ibCarSearch: (el) => {
+            carSearch = el.value || '';
+            if (form === 'vehicle') renderDetailKeepingFocus();
+        },
+        ibPutIn: (el) => {
+            const [id, storage] = String(el.dataset.arg || '').split(':');
+            const vehicleId = Number(id);
+            if (!selectedKey || !(vehicleId > 0) || (storage !== 'trunk' && storage !== 'glovebox')) return;
+            nuiCallback('ibPutIn', { itemKey: selectedKey, amount, vehicleId, storage });
+        },
+
+        // ---- its settings ----
         ibEdit: (el) => typed(el),
         ibToggle: (el) => {
             const s = settingAt(el.dataset.arg);

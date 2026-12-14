@@ -224,32 +224,9 @@ devCommand('whip_giveitem', function(source, args)
     end
     ---@cast playerSrc -nil
 
-    if not player.inventory then
-        reply(source, 'That player has no inventory loaded', 'error')
-        return
-    end
-
-    if not Config.Items[item] then
-        reply(source, 'Unknown item: ' .. item, 'error')
-        return
-    end
-
-    -- A give: through Inventory.giveOrDrop, so a full inventory drops at their feet rather than making
-    -- the console say "Failed" while the admin wonders where the item went. This also drops
-    -- fifteen lines of hand-rolled sync — a serialize, a weights table built by naming
-    -- containers, and a manual item:added — all of which Inventory.giveOrDrop does, and one of which
-    -- (the weights literal) was a container list in disguise waiting to go stale.
-    local ok, err, placement = Inventory.giveOrDrop(playerSrc, player, item, amount, nil, {
-        container = 'player',
-        reason    = 'admin command whip_giveitem, run by ' .. (source == 0 and 'the console' or (GetPlayerName(source) or ('#' .. source))),
-    })
-    if ok then
-        reply(source, ('Gave %dx %s to %s (charId: %d)%s'):format(
-            amount, item, player.fullName, charId,
-            placement == 'ground' and ' — INVENTORY FULL, dropped at their feet' or ''), 'success')
-    else
-        reply(source, ('Failed: %s'):format(err or 'Unknown error'), 'error')
-    end
+    -- The Items page's give (DevTools.giveItem): a full inventory drops at their feet, and the admin is told so.
+    local ok, msg = DevTools.giveItem(source, playerSrc, item, amount, 'command whip_giveitem')
+    reply(source, msg, ok and 'success' or 'error')
 end)
 
 -- /whip_removeitem <charId> <item> [amount] — Remove an item from a player

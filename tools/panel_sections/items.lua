@@ -68,9 +68,37 @@ RegisterNUICallback('ibVehicleMakes', function(_, cb)
     cb({ makes = makers })
 end)
 
--- ---- give (moved verbatim from tools/items.lua) ----
+-- ---- handing it out: to me, to a player, into a vehicle, onto the ground (server/devtools.lua) ----
+-- Pure relays: the server checks every value and says how it went (the panel's result strip).
 
 RegisterNUICallback('ibGiveItem', function(data, cb)
     TriggerServerEvent('whip_core:server:ibGiveItem', data.itemKey, data.amount)
     cb('ok')
+end)
+
+RegisterNUICallback('ibGiveTo', function(data, cb)
+    TriggerServerEvent('whip_core:server:ibGiveTo', data.itemKey, data.amount, data.charId)
+    cb('ok')
+end)
+
+RegisterNUICallback('ibPutIn', function(data, cb)
+    TriggerServerEvent('whip_core:server:ibPutIn', data.itemKey, data.amount, data.vehicleId, data.storage)
+    cb('ok')
+end)
+
+RegisterNUICallback('ibDrop', function(data, cb)
+    TriggerServerEvent('whip_core:server:ibDrop', data.itemKey, data.amount)
+    cb('ok')
+end)
+
+-- Who is in the game, for Give to a player: the list the Vehicles wizard's Owner step reads.
+RegisterNUICallback('ibPlayers', function(_, cb)
+    local res = Callback('whip_core:vmOnlinePlayers')
+    cb({ players = type(res) == 'table' and res or {} })
+end)
+
+-- Every vehicle, nearest first, for Put in a vehicle.
+RegisterNUICallback('ibVehicles', function(_, cb)
+    local res = Callback('whip_core:ibVehicles')
+    cb(type(res) == 'table' and res or { vehicles = {} })
 end)

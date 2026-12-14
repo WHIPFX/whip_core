@@ -1847,34 +1847,169 @@ SecureEvent('whip_core:server:ibClosed', {   -- no ACE: see plmClosed
     DevTools.viewers.ib[source] = nil
 end)
 
+-- ---- Handing an item out: to a player, into a vehicle, onto the ground ----
+--
+-- Made from nothing by an admin, one function each, for the Items page's cards and /whip_giveitem
+-- (server/commands.lua). Each one is logged as gained, naming who did it.
+
+--- `amount` of an item as people read it: '5x Bandage'.
+local function itemCount(item, amount)
+    local def = Config.Items[item]
+    return ('%dx %s'):format(amount, def and def.name or item)
+end
+
+--- Give some of an item to a player in the world, into their pockets. What does not fit lands at their feet
+--- (Inventory.giveOrDrop, which tells them so).
+---@param actor number  who asked (0: the console)
+---@param target number  server id of the player
+---@param item string
+---@param amount number  a whole number, 1 or more
+---@param how string  where it was asked from, for the log: 'Items page', 'command whip_giveitem'
+---@return boolean ok
+---@return string msg  what to tell the one who asked
+---@return boolean|nil dropped  it went to the ground, which the player has been told
+function DevTools.giveItem(actor, target, item, amount, how)
+    if not Config.Items[item] then return false, 'Unknown item: ' .. tostring(item) end
+    local player, own = subjectOf(actor, target)
+    if not player then return false, own end
+    if not player.inventory then return false, own and 'Your inventory is not loaded' or 'Their inventory is not loaded' end
+    local ok, err, placement = Inventory.giveOrDrop(target, player, item, amount, nil,
+        { container = 'player', reason = ('admin %s, by %s'):format(how, actorName(actor)) })
+    if not ok then return false, 'Not given: ' .. tostring(err or 'unknown error') end
+    local what, dropped = itemCount(item, amount), placement == 'ground'
+    if own then
+        return true, dropped and (what .. ' at your feet: your pockets are full') or ('Gave you ' .. what), dropped
+    end
+    return true, ('Gave %s to %s [%d]%s'):format(what, player.fullName, target,
+        dropped and ', at their feet: their pockets are full' or ''), dropped
+end
+
+--- Put some of an item into a vehicle's trunk or glovebox, all of it or none, wherever the vehicle is (its storage is
+--- read from the database when nobody has opened it).
+---@param actor number  who asked
+---@param vehicleId number
+---@param storage 'trunk'|'glovebox'
+---@param item string
+---@param amount number
+---@return boolean ok
+---@return string msg
+function DevTools.putItemIn(actor, vehicleId, storage, item, amount)
+    if not Config.Items[item] then return false, 'Unknown item: ' .. tostring(item) end
+    local v = Vehicles.getAll()[vehicleId]
+    if not v then return false, ('There is no vehicle #%d'):format(vehicleId) end
+    local car = v.plate and v.plate ~= '' and v.plate or ('vehicle #' .. vehicleId)
+    local slot, err = Stores.giveAt({ kind = 'vehicle', id = vehicleId, sub = storage }, item, amount, nil,
+        { reason = ('admin give, by %s'):format(actorName(actor)) })
+    if not slot then
+        return false, ('Not put in the %s of %s: %s'):format(storage, car, tostring(err or 'unknown error'))
+    end
+    return true, ('Put %s in the %s of %s'):format(itemCount(item, amount), storage, car)
+end
+
+--- Drop some of an item on the ground at the admin's feet, a pile per stack (Inventory.dropAtFeet).
+---@param actor number  who asked: a player in the world
+---@param item string
+---@param amount number
+---@return boolean ok
+---@return string msg
+function DevTools.dropItem(actor, item, amount)
+    if not Config.Items[item] then return false, 'Unknown item: ' .. tostring(item) end
+    local player = Players[actor]
+    if not player then return false, 'No character loaded' end
+    local ped = GetPlayerPed(actor)
+    local at = ped and ped ~= 0 and GetEntityCoords(ped) or nil
+    if not at then return false, 'You have no position' end
+    if not Inventory.dropAtFeet(actor, player, item, amount, nil, at) then
+        return false, 'Nothing was dropped: the ground item could not be made'
+    end
+    Log.write(player.charId, 'gained', { itemKey = item, amount = amount,
+        detail = ('admin drop, by %s · on the ground'):format(actorName(actor)), x = at.x, y = at.y, z = at.z })
+    return true, ('Dropped %s at your feet'):format(itemCount(item, amount))
+end
+
+-- Up to cash's own stack. 'amount' refuses rather than clamps; the page caps it too.
+local IB_MAX_AMOUNT = 999999
+
+--- Say how one went: in the panel's result strip while it is open (ShowSuccess), the refusal as the answer.
+local function ibSay(source, ok, msg)
+    if not ok then return false, msg end
+    ShowSuccess(source, msg)
+end
+
 SecureEvent('whip_core:server:ibGiveItem', {
     ace = 'whip.devtools',
+    rateLimit = 250,
+    params = { {'itemKey', 'key', 60}, {'amount', 'amount', IB_MAX_AMOUNT} },
+}, function(source, _, itemKey, amount)
+    local ok, msg, dropped = DevTools.giveItem(source, source, itemKey, amount, 'Items page')
+    if ok and dropped then return end   -- Inventory.giveOrDrop has told them it is at their feet
+    return ibSay(source, ok, msg)
+end)
+
+SecureEvent('whip_core:server:ibGiveTo', {
+    ace = 'whip.devtools',
+    rateLimit = 250,
+    params = { {'itemKey', 'key', 60}, {'amount', 'amount', IB_MAX_AMOUNT}, {'charId', 'id'} },
+}, function(source, _, itemKey, amount, charId)
+    local target = PlayersByCharId[charId]
+    if not target then return false, 'They are not in the game now' end
+    return ibSay(source, DevTools.giveItem(source, target.source, itemKey, amount, 'Items page'))
+end)
+
+SecureEvent('whip_core:server:ibPutIn', {
+    ace = 'whip.devtools',
+    rateLimit = 250,
     params = {
-        {'itemKey', 'key', 60},
-        -- Up to cash's own stack. 'amount' refuses rather than
-        -- clamps; the page caps it too. What will not fit lands in proper stacks (Inventory.dropAtFeet).
-        {'amount', 'amount', 999999},
+        {'itemKey', 'key', 60}, {'amount', 'amount', IB_MAX_AMOUNT},
+        {'vehicleId', 'id'}, {'storage', 'enum', { 'trunk', 'glovebox' }},
     },
-}, function(source, player, itemKey, amount)
-    if not Config.Items[itemKey] then
-        return false, 'Unknown item: ' .. itemKey
-    end
+}, function(source, _, itemKey, amount, vehicleId, storage)
+    return ibSay(source, DevTools.putItemIn(source, vehicleId, storage, itemKey, amount))
+end)
 
-    if not player.inventory then
-        return false, 'Player not loaded'
-    end
+SecureEvent('whip_core:server:ibDrop', {
+    ace = 'whip.devtools',
+    rateLimit = 250,
+    params = { {'itemKey', 'key', 60}, {'amount', 'amount', IB_MAX_AMOUNT} },
+}, function(source, _, itemKey, amount)
+    return ibSay(source, DevTools.dropItem(source, itemKey, amount))
+end)
 
-    local ok, err, placement = Inventory.giveOrDrop(source, player, itemKey, amount, nil,
-        { container = 'player', reason = 'admin Item Browser' })
-    if not ok then return false, 'Failed: ' .. (err or 'Unknown error') end
-
-    -- Inventory.giveOrDrop already said so if it went to the floor; do not also claim it was "given".
-    if placement ~= 'ground' then
-        local def = Config.Items[itemKey]
-        local defName = def and def.name or itemKey
-        ShowSuccess(source,
-            ('Gave %dx %s'):format(amount, defName))
+--- Every vehicle, for Put in a vehicle: the ones in the world nearest the admin first (with how far), then the rest
+--- by plate. Owners named whether they are online or not.
+SecureCallback('whip_core:ibVehicles', {
+    ace = 'whip.devtools',
+    rateLimit = 500,
+    burst = 3,
+}, function(source)
+    local ped = GetPlayerPed(source)
+    local me = ped and ped ~= 0 and GetEntityCoords(ped) or nil
+    local rows, unnamed = {}, {}
+    for vehicleId, v in pairs(Vehicles.getAll()) do
+        local cat = v.model and VehicleCatalog.rows[tostring(v.model):lower()] or nil
+        local entity = me and Vehicles.getEntity(vehicleId) or nil
+        local garage = v.garage and Garages.get(v.garage)
+        local holder = v.ownerCharId and PlayersByCharId[v.ownerCharId]
+        rows[#rows + 1] = {
+            vehicleId = vehicleId, plate = v.plate, model = v.model, display = cat and cat.displayName or nil,
+            state = v.state, session = v.session or false, garage = garage and garage.name or v.garage,
+            owner = v.ownerCharId and { charId = v.ownerCharId, name = holder and holder.fullName or nil } or nil,
+            distance = entity and DoesEntityExist(entity) and math.floor(#(GetEntityCoords(entity) - me) + 0.5) or nil,
+        }
+        if v.ownerCharId and not holder then unnamed[#unnamed + 1] = v.ownerCharId end
     end
+    if #unnamed > 0 then
+        local names = ResolveCharNames(unnamed)
+        for _, r in ipairs(rows) do
+            if r.owner and not r.owner.name then r.owner.name = names[r.owner.charId] end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if (a.distance ~= nil) ~= (b.distance ~= nil) then return a.distance ~= nil end
+        if a.distance and b.distance and a.distance ~= b.distance then return a.distance < b.distance end
+        return tostring(a.plate or '') < tostring(b.plate or '')
+    end)
+    return { vehicles = rows }
 end)
 
 -- ============================================

@@ -1041,6 +1041,22 @@ WhipPanel.registerSection({
         stopPoll();
     },
 
+    /** Opened on one item from elsewhere (the Items page's Open in Item Log): the feed, narrowed to it, as far back as
+     *  the log goes. */
+    onFocus(focus) {
+        if (!focus.itemKey) return;
+        filter.itemKey = String(focus.itemKey);
+        filter.charId = 0;
+        filter.charName = '';
+        filter.group = '';
+        filter.when = 'all';
+        if (tab !== 'feed' && els.tabs) { els.tabs.set('feed'); showTab('feed'); }
+        itemUid = null;
+        itemRows = [];
+        itemInfo = null;
+        refilter();
+    },
+
     onData(kind, payload) {
         if (kind !== 'timeline') return;
         if (payload.uid !== itemUid) return;   // an item the admin has already moved on from

@@ -4155,9 +4155,10 @@ local capacity = exports.whip_core:GetItemSetting('my_guns_mag', 'capacity')   -
 <h3 id="items-devtool">In game: /whip → Economy → Items<span class="owner-tag">Server owners</span></h3>
 <p>Every item from every resource, searchable, with the ones an admin has changed. An item's page has:</p>
 <ul>
-<li><strong>What it is</strong>, with <strong>Give to me</strong> and <strong>Edit hand position</strong>: how it's held out to give or throw, pose by pose (<kbd>H</kbd> next pose, <kbd>R</kbd> move or turn), plus <code>playerWalk</code> and <code>grab</code>.</li>
-<li><strong>Its settings</strong>: name, description, weight (for <code>config.lua</code>'s items also stacking, cooldown and kind) and its own, each with <strong>Reset</strong>. <strong>Apply</strong> saves for everyone (<a href="#config-panel">as Config does</a>); only a permanent admin can.</li>
-<li><strong>What players see</strong>: its pictures and what shows each (<a href="#item-images">pictures that change</a>). <strong>Add picture</strong> takes a link from a site in <em>Picture links accepted</em> (Fivemanage by default).</li>
+<li><strong>Info</strong>: its key, resource, weight, how many fit in a slot, and its picture.</li>
+<li><strong>Actions</strong>, each for the <strong>How many</strong> above them: <strong>Give to me</strong>, <strong>Give to a player</strong> (anyone in the game), <strong>Put in a vehicle</strong> (a trunk or glovebox, nearest first, garaged ones too), <strong>Drop on the ground</strong> and <strong>Open in Item Log</strong>. Each is made from nothing and logged with your name; <code>whip_giveitem</code> gives the same way. <strong>Edit hand position</strong>: how it's held out to give or throw, pose by pose (<kbd>H</kbd> next pose, <kbd>R</kbd> move or turn), plus <code>playerWalk</code> and <code>grab</code>.</li>
+<li><strong>Settings</strong>: name, description, weight (for <code>config.lua</code>'s items also stacking, cooldown and kind) and its own, each with <strong>Reset</strong>. <strong>Apply</strong> saves for everyone (<a href="#config-panel">as Config does</a>); only a permanent admin can.</li>
+<li><strong>Pictures</strong>: what players see and what shows each (<a href="#item-images">pictures that change</a>). <strong>Add picture</strong> takes a link from a site in <em>Picture links accepted</em> (Fivemanage by default).</li>
 </ul>
 
 <h3 id="item-schema">Item definition</h3>

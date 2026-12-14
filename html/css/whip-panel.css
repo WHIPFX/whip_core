@@ -3005,29 +3005,175 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .cfg-default-stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-sp-2); margin-left: var(--ui-sp-3); }
 .cfg-default-stack .cfg-default { margin-left: 0; }
 
-/* ---- The Items page's settings (wp/items.js): side by side on a 12-column grid, each a cell its LAYOUT span wide.
-   The row look (.cfg-row) as a card, so an edited one rings the same way. ---- */
+/* ---- The Items page (wp/items.js) ----
+   The Vehicles page's order and parts: its name, Info beside its picture, Actions as verb cards three across with one
+   How many for them all, then Settings and Pictures. Each part's title is a line of its own, with the part's one
+   control at its right end (How many, Reset pictures). */
+.ib-part { margin-top: var(--ui-sp-7); }
+.ib-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ui-sp-2) var(--ui-sp-5);
+    min-height: 38px;
+    margin-bottom: var(--ui-sp-2);
+}
+.ib-head .wp-section-title { margin: 0; }
+.ib-head > .wp-btn,
+.ib-head > .wp-field { margin: 0 0 0 auto; }
+.ib-head-note { font-size: var(--ui-fs-xs); color: var(--ui-text-label); }
+.ib-amount-why { font-size: var(--ui-fs-xs); color: var(--ui-error); }
+
+/* Info: the facts as the Vehicles page's rows, what it says among them, its picture in the media frame. */
+.ib-info .wp-info-grid { row-gap: var(--ui-sp-3); }
+.ib-info-says { align-self: start; padding-top: 2px; }
+.ib-info .wp-info-value.ib-info-desc {
+    max-width: 60ch;
+    overflow: visible;
+    font-size: var(--ui-fs-sm);
+    line-height: 1.45;
+    color: var(--ui-text-mid);
+}
+.ib-info-media .wp-info-media-fill { display: block; width: 200px; height: 200px; }
+
+/* A verb's form under the cards: who is in the game, or every vehicle; long lists scroll in their own box. */
+.ib-form { max-width: 760px; padding: var(--ui-sp-2) 0 var(--ui-sp-4); }
+.ib-form .wp-hint { margin-bottom: var(--ui-sp-4); }
+.ib-form-list { max-height: 360px; overflow-y: auto; }
+.wp-list-item.wp-has-icon.ib-person { grid-template-columns: 32px minmax(0, 1fr) auto; }
+/* Give at the row's end, a button's look: the whole row is the button. */
+.ib-person > .ib-row-go {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    padding: 4px var(--ui-sp-5);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-slot);
+    background: var(--ui-surface-subtle);
+    font-size: var(--ui-fs-xs);
+    font-weight: var(--ui-fw-semibold);
+    color: var(--ui-text);
+    transition: background 0.16s var(--ui-ease), color 0.16s var(--ui-ease), border-color 0.16s var(--ui-ease);
+}
+.ib-person:hover > .ib-row-go { background: var(--ui-pill); border-color: var(--ui-pill); color: var(--ui-pill-ink); }
+.ib-form .wp-input.ib-form-find {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: var(--ui-sp-3);
+    padding: var(--ui-sp-3) var(--ui-sp-5);
+    background: var(--ui-surface-subtle);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-slot);
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+    font-size: var(--ui-fs-md);
+    outline: none;
+}
+.ib-form .wp-input.ib-form-find:focus { border-color: var(--ui-ring); }
+.ib-cars { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
+.ib-car {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--ui-sp-4);
+    padding: var(--ui-sp-3) var(--ui-sp-4);
+    border-bottom: 1px solid var(--ui-border);
+}
+.ib-car:last-child { border-bottom: none; }
+.ib-car-pic { width: 64px; height: 36px; object-fit: contain; }
+.ib-car-text { min-width: 0; }
+.ib-plate {
+    flex: 0 0 auto;
+    padding: 1px var(--ui-sp-2);
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+    font-size: var(--ui-fs-xs);
+    font-weight: var(--ui-fw-semibold);
+    letter-spacing: 0.5px;
+    color: var(--ui-text-mid);
+    font-variant-numeric: tabular-nums;
+}
+.ib-cars-more { margin: var(--ui-sp-3) 0 0; }
+
+/* ---- The items at a glance ---- */
+.ib-facts-line { margin: 0 0 var(--ui-sp-4); }
+/* Changed here: each item as a small card, its picture and what changed. */
+.ib-changed { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--ui-sp-3); }
+.ib-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-sp-4);
+    min-width: 0;
+    padding: var(--ui-sp-3) var(--ui-sp-4);
+    background: var(--ui-slot-bg-filled);
+    border: var(--ui-slot-line-w) solid var(--ui-slot-line-filled);
+    border-radius: var(--ui-radius-row);
+    box-shadow: var(--ui-slot-lift);
+    font-family: var(--ui-font);
+    color: var(--ui-text);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s var(--ui-ease), border-color 0.16s var(--ui-ease);
+}
+.ib-chip:hover { background: var(--ui-slot-bg-hover); border-color: var(--ui-slot-line-hover); }
+.ib-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ui-ring); }
+.ib-chip-pic { flex: 0 0 auto; display: flex; width: 40px; height: 40px; }
+.ib-chip-pic img { width: 100%; height: 100%; object-fit: contain; }
+.ib-chip-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ib-chip-name { font-size: var(--ui-fs-md); font-weight: var(--ui-fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-chip-sub { font-size: var(--ui-fs-caption); color: var(--ui-text-label); }
+/* From each resource: a line each, its name and count over its items' pictures; a click narrows the list to it. */
+.ib-res { display: flex; flex-direction: column; }
+.ib-res-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-3);
+    width: 100%;
+    padding: var(--ui-sp-4) var(--ui-sp-5);
+    background: none;
+    border: var(--ui-slot-line-w) solid transparent;
+    border-bottom-color: var(--ui-border);
+    font-family: var(--ui-font);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s var(--ui-ease), border-color 0.16s var(--ui-ease);
+}
+.ib-res-row:hover { background: var(--ui-surface-hover); }
+.ib-res-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ui-ring); }
+.ib-res-row.active { background: var(--ui-slot-bg-chosen); border-color: var(--ui-ring); border-radius: var(--ui-radius-row); }
+.ib-res-head { display: flex; align-items: baseline; gap: var(--ui-sp-4); }
+.ib-res-name { font-size: var(--ui-fs-md); font-weight: var(--ui-fw-semibold); color: var(--ui-text); }
+.ib-res-count { font-size: var(--ui-fs-sm); color: var(--ui-text-mid); font-variant-numeric: tabular-nums; }
+.ib-res-pics { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-2); }
+.ib-res-pics img { width: 34px; height: 34px; object-fit: contain; }
+.ib-res-more { padding-left: var(--ui-sp-2); font-size: var(--ui-fs-sm); color: var(--ui-text-label); }
+
+/* ---- Its settings: the Config page's fields side by side on a 12-column grid, a line of ROWS each. A field is a
+   label over its box, no card of its own; an edited one is tinted as the Config page's cards are. ---- */
 .ib-fields {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-items: start;   /* each cell its own height: a description's box does not stretch the name's card */
-    gap: var(--ui-sp-4);
-    margin-top: var(--ui-sp-6);
+    align-items: start;   /* each cell its own height: a description's box does not stretch the name's */
+    gap: var(--ui-sp-2) var(--ui-sp-4);
 }
-/* What it is, beside its picture: its weight and stacking are facts, not problems (the red is the cross's alone). */
-.ib-summary .wp-status-row .wp-status-detail { color: var(--ui-text-mid); }
+.ib-sub-title {
+    margin: var(--ui-sp-6) 0 var(--ui-sp-2);
+    font-size: var(--ui-fs-sm);
+    font-weight: var(--ui-fw-semibold);
+    color: var(--ui-text-mid);
+}
 .cfg-row.ib-cell {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: var(--ui-sp-5);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-row);
-    background: var(--ui-surface-subtle);
+    padding: var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-4);
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-slot);
 }
+.cfg-row.ib-cell.cfg-row-edited { background: var(--ui-accent-subtle); border-color: var(--ui-accent-medium); box-shadow: none; }
 .ib-cell .cfg-help { margin: 0 0 var(--ui-sp-3); font-size: var(--ui-fs-xs); }
 .ib-cell .cfg-row-edit { flex-wrap: nowrap; }
-/* Every box as wide as its cell: the cell is the measure now, not the text's length. */
+/* Every box as wide as its cell: the cell is the measure, not the text's length. */
 .ib-cell .cfg-row-edit .wp-input,
 .ib-cell .cfg-row-edit .wp-input.cfg-input-num,
 .ib-cell .cfg-row-edit .wp-input.cfg-input-name,
@@ -3039,17 +3185,15 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
     align-items: center;
     flex-wrap: wrap;
     gap: var(--ui-sp-2) var(--ui-sp-3);
-    margin-top: var(--ui-sp-3);
+    margin-top: var(--ui-sp-2);
 }
-.ib-cell-foot .cfg-default { margin-left: 0; font-size: var(--ui-fs-xs); }
+/* Its own value and Reset on one line (.cfg-row-compact puts a default on a line of its own). */
+.ib-cell-foot .cfg-default { flex: 0 1 auto; margin-left: 0; font-size: var(--ui-fs-xs); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ib-cell .cfg-fixed { margin: 0; }
-.ib-cell .cfg-meta { margin-top: auto; padding-top: var(--ui-sp-2); }
+.ib-cell .cfg-meta { margin-top: var(--ui-sp-2); }
 
 /* ---- Its pictures: each one filling its square, its name under it, outside. ---- */
-.ib-pics-part { margin-top: var(--ui-sp-7); }
-.ib-pics-head { display: flex; align-items: center; gap: var(--ui-sp-3); }
-.ib-pics-head .wp-section-title { margin: 0; }
-.ib-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-5) var(--ui-sp-4); margin-top: var(--ui-sp-4); }
+.ib-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-5) var(--ui-sp-4); margin-top: var(--ui-sp-2); }
 .ib-pic { display: flex; flex-direction: column; align-items: center; gap: var(--ui-sp-2); width: 116px; }
 .ib-pic-frame {
     display: flex;
@@ -3091,7 +3235,7 @@ button.ib-pic-frame:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--u
 .ib-pic-add .ib-pic-frame { background: transparent; border-style: dashed; box-shadow: none; color: var(--ui-text-mid); }
 .ib-pic-add .ib-pic-frame svg { width: 32px; height: 32px; }
 /* Unsaved: its heading in the edited colour. */
-.ib-pics-edited .ib-pics-head .wp-section-title { color: var(--ui-accent); }
+.ib-pics-edited .ib-head .wp-section-title { color: var(--ui-accent); }
 /* The car makers' pictures under a {make} picture: smaller. */
 .ib-pics-small .ib-pic { width: 80px; }
 .ib-pics-small .ib-pic-frame { width: 80px; height: 80px; }
