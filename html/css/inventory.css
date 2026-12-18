@@ -617,8 +617,10 @@ html[data-input="pad"] #inv-panel-stack {
 
 /* A HEAVIER EDGE ON THE CARRIED GRID, because its slots are twice the size (--ui-slot-line-w-lg).
    ON EVERY SLOT, not only filled ones (an empty slot's border is transparent): the width never
-   changes on pickup or drop, so nothing reflows. Only the colour changes state. */
-.inv-col-center .inv-slot {
+   changes on pickup or drop, so nothing reflows. Only the colour changes state.
+   .inv-slot-carried is a slot drawn the carried grid's way outside it (inventory.js itemSlotElement). */
+.inv-col-center .inv-slot,
+.inv-slot.inv-slot-carried {
     border-width: var(--ui-slot-line-w-lg);
 }
 
@@ -930,6 +932,7 @@ html[data-input="pad"] #inv-pad-shield.on {
    pad's carried tile over one). A dim "×" before it, except on money (inventory.js marks it), which
    reads $7,920. */
 .inv-col-center .inv-slot-amount,
+.inv-slot-carried .inv-slot-amount,
 .inv-pad-carried.wide .inv-slot-amount {
     right: 14px;
     bottom: 11px;
@@ -937,6 +940,7 @@ html[data-input="pad"] #inv-pad-shield.on {
 }
 
 .inv-col-center .inv-slot-amount:not(.money)::before,
+.inv-slot-carried .inv-slot-amount:not(.money)::before,
 .inv-pad-carried.wide .inv-slot-amount:not(.money)::before {
     content: '×';
     margin-right: 1px;
@@ -972,7 +976,8 @@ html[data-input="pad"] #inv-pad-shield.on {
 }
 
 /* The carried grid's picture stands a little higher, clear of the name and count under it. */
-.inv-col-center .inv-slot .inv-item {
+.inv-col-center .inv-slot .inv-item,
+.inv-slot-carried .inv-item {
     margin-bottom: 12%;
 }
 
@@ -1026,7 +1031,8 @@ html[data-input="pad"] #inv-pad-shield.on {
     height: 86%;
 }
 
-.inv-col-center .inv-slot .inv-item.art-tall {
+.inv-col-center .inv-slot .inv-item.art-tall,
+.inv-slot-carried .inv-item.art-tall {
     height: 76%;
 }
 
@@ -1489,7 +1495,10 @@ html[data-input="pad"].pad-hints-up #hotbar .hb-cap {
    differs between CEF 103's legacy zoom and newer Chromium, and this way the cursor maths
    never meets it. The outer box still sizes to the zoomed inner one, so the edge clamping in
    inventory.js reads the true on-screen size. One zoom per surface root still holds: these are
-   roots of their own. */
+   roots of their own.
+
+   .inv-item-card is the tooltip's card standing alone on a page that shows an item (the Items
+   page): the same surface and rows, at that page's own scale, so without .inv-pop's zoom. */
 .inv-context-menu,
 .inv-tooltip {
     display: none;              /* shown by .visible — hideContextMenu() / hideTooltip() remove it */
@@ -1511,6 +1520,10 @@ html[data-input="pad"].pad-hints-up #hotbar .hb-cap {
    "Give" and "Place". The admin panel's own dialogs and pickers are solid for the same reason. */
 .inv-pop {
     zoom: calc(var(--ui-scale) * var(--ui-zoom-inventory));
+}
+
+.inv-pop,
+.inv-item-card {
     background: var(--ui-surface-solid);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-pop);
@@ -1591,7 +1604,8 @@ html[data-input="pad"] .inv-context-option.destroy.pad-focus {
    TOOLTIP (the positioning box is with the menu's, above)
    ======================================== */
 
-.inv-tooltip .inv-pop {
+.inv-tooltip .inv-pop,
+.inv-item-card {
     max-width: 300px;
     padding: var(--ui-sp-5) var(--ui-sp-6);
 }

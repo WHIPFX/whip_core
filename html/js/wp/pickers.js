@@ -13,6 +13,9 @@
 //               category, the pictures as tiles (whip_media_props/img/props), the one picked large; and
 //   propPortrait  a prop's picture, large (a container's page; the container wizard).
 //   personSearch / avatar   find a character by name; their initials in a disc (the job wizard).
+//   onlinePersonRow  one person in the game, as the Player Manager lists them (the vehicle wizard's Owner, the
+//               Items page's Give to a player).
+//   searchBox   the toolbars' search box standing alone (every picker here; the Items page's Put in a vehicle).
 //   vehiclePicker / vehiclePortrait   every vehicle the catalog has, a chip per class, wide pictures (the
 //               new-vehicle wizard).
 //   itemTiles   every item as a picture, searchable, with chips for groups of them (the Item Log's
@@ -49,12 +52,13 @@ const PERSON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
     + '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3.1-7 7-7s7 3 7 7"/></svg>';
 
 /** The search box the panel's toolbars have (WP.toolbar's, magnifier and all), standing alone.
- *  `.wp-section-search` so '/' and the pad's Y find it while it is on screen. */
-function searchBox(placeholder, value, onInput) {
+ *  `.wp-section-search` so '/' and the pad's Y find it while it is on screen, unless `inner`: a box inside a page or
+ *  a step, where '/' stays the main search's. */
+export function searchBox(placeholder, value, onInput, inner) {
     const bar = WP.toolbar({ search: { placeholder } });
     const wrap = bar.querySelector('.wp-search');
     const input = wrap.querySelector('input');
-    input.classList.add('wp-section-search');
+    if (!inner) input.classList.add('wp-section-search');
     input.value = value || '';
     input.addEventListener('input', () => onInput(input.value));
     return wrap;
@@ -892,6 +896,34 @@ export function avatar(name, onDuty, charId, large) {
 }
 
 /**
+ *   list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give' }));
+ *
+ * One person in the game ({ charId, name, source, me }, as vmOnlinePlayers lists them), as the Player Manager's list
+ * has them: their face with the online light, their name (YOU for the one asking), their server id and character. A
+ * row the section's `action` answers, with their charId; `pill` says what picking them does.
+ */
+export function onlinePersonRow(p, opts) {
+    const row = WP.el('button', 'wp-list-item wp-has-icon');
+    row.type = 'button';
+    row.dataset.action = opts.action;
+    row.dataset.arg = p.charId;
+    const face = avatar(p.name, true, p.charId);
+    const dot = face.querySelector('.wp-dot');
+    if (dot) dot.title = 'Online';
+    row.appendChild(face);
+    const top = WP.el('div', 'wp-item-top');
+    top.appendChild(WP.el('span', 'wp-item-title', p.name || 'Character #' + p.charId));
+    if (p.me) top.appendChild(WP.el('span', 'wp-pill wp-pill-accent', 'YOU'));
+    if (opts.pill) top.appendChild(WP.el('span', 'wp-pill', opts.pill));
+    row.appendChild(top);
+    const sub = WP.el('div', 'wp-item-sub');
+    sub.appendChild(WP.el('span', 'wp-info-value-mono', '#' + p.source));
+    sub.appendChild(document.createTextNode(' · character #' + p.charId));
+    row.appendChild(sub);
+    return row;
+}
+
+/**
  *   const find = personSearch({ placeholder, onPick({ charId, name, online }), skip: (charId) => bool });
  *   step.appendChild(find.root);
  *
@@ -912,9 +944,8 @@ export function personSearch(opts) {
                 draw(Array.isArray(list) ? list : []);
             });
         }, 250);
-    });
+    }, true);
     const input = box.querySelector('input');
-    input.classList.remove('wp-section-search');   // '/' is for a step's main search, not this one
 
     function draw(list) {
         results.innerHTML = '';

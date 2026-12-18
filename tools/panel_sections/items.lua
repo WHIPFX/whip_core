@@ -91,12 +91,6 @@ RegisterNUICallback('ibDrop', function(data, cb)
     cb('ok')
 end)
 
--- Who is in the game, for Give to a player: the list the Vehicles wizard's Owner step reads.
-RegisterNUICallback('ibPlayers', function(_, cb)
-    local res = Callback('whip_core:vmOnlinePlayers')
-    cb({ players = type(res) == 'table' and res or {} })
-end)
-
 -- Every vehicle, nearest first, for Put in a vehicle.
 RegisterNUICallback('ibVehicles', function(_, cb)
     local res = Callback('whip_core:ibVehicles')

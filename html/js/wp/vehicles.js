@@ -36,7 +36,7 @@
 
 import { WhipPanel, WP, VERB_GLYPHS } from '../whip-panel.js';
 import { nuiCallback, vehicleImageUrl } from '../utils.js';
-import { avatar, personSearch, vehiclePicker, VEHICLE_CLASSES, BLIP_COLOURS } from './pickers.js';
+import { avatar, onlinePersonRow, personSearch, vehiclePicker, VEHICLE_CLASSES, BLIP_COLOURS } from './pickers.js';
 import { statValueText } from '../stat-display.js';
 import { weightLine } from '../inventory.js';
 
@@ -535,27 +535,6 @@ function loadPlayers() {
     });
 }
 
-/** One person in the game, as the Player Manager's list has them: their face with the online light, their name,
- *  and their server id and character. */
-function personRow(p) {
-    const item = WP.el('div', 'wp-list-item wp-has-icon');
-    item.dataset.action = 'vwOwnerPick';
-    item.dataset.arg = p.charId;
-    const face = avatar(p.name, true, p.charId);
-    const dot = face.querySelector('.wp-dot');
-    if (dot) dot.title = 'Online';
-    item.appendChild(face);
-    const top = WP.el('div', 'wp-item-top');
-    top.appendChild(WP.el('span', 'wp-item-title', p.name || 'Character #' + p.charId));
-    if (p.me) top.appendChild(WP.el('span', 'wp-pill wp-pill-accent', 'YOU'));
-    item.appendChild(top);
-    const sub = WP.el('div', 'wp-item-sub');
-    sub.appendChild(WP.el('span', 'wp-info-value-mono', '#' + p.source));
-    sub.appendChild(document.createTextNode(' · character #' + p.charId));
-    item.appendChild(sub);
-    return item;
-}
-
 function stepOwner(body) {
     hint(body, 'Whose it is: it is filed under them, they can store and bring it out at any garage they may use, '
         + 'and it is listed on their phone. You get a key too if it is yours.');
@@ -581,7 +560,7 @@ function stepOwner(body) {
     } else if (!draft.players.length) {
         list.appendChild(WP.empty('Nobody is in the game'));
     } else {
-        for (const p of draft.players) list.appendChild(personRow(p));
+        for (const p of draft.players) list.appendChild(onlinePersonRow(p, { action: 'vwOwnerPick' }));
     }
     body.appendChild(list);
 

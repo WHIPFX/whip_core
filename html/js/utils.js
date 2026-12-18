@@ -130,20 +130,22 @@ function variantUrl(def, slotData, img) {
  * inventory, the hotbar and the wheel.
  * @param {HTMLImageElement} img
  * @param {{ item: string, metadata?: object }} slotData
+ * @param {object} [def]  the item, from a page that holds a fresher copy than the inventory's (the /whip Items page,
+ *        whose item an admin may have just changed); the inventory's own definition otherwise
  */
-export function setItemImage(img, slotData) {
+export function setItemImage(img, slotData, def) {
     const key = slotData.item;
     img.dataset.itemImg = '';
     img.dataset.itemKey = key;   // so the fallback knows what to retry
     delete img.dataset.itemImgRetried;
     const defs = getItemDefs();
-    const variant = itemIconIsMissing(key) ? null : variantUrl(defs && defs[key], slotData, img);
+    const variant = itemIconIsMissing(key) ? null : variantUrl(def || (defs && defs[key]), slotData, img);
     if (variant) {
         img.dataset.itemVariant = '';
         img.src = variant;
     } else {
         delete img.dataset.itemVariant;
-        img.src = itemImageUrl(key);
+        img.src = itemImageUrl(key, def && def.img);
     }
 }
 

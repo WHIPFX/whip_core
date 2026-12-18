@@ -37,11 +37,11 @@
 
 import { WhipPanel, WP } from '../whip-panel.js';
 import { ICON_PATH, uiIcon } from '../ui-icons.js';
-import { nuiCallback, itemImageUrl, vehicleImageUrl, decodeTextEntities } from '../utils.js';
-import { weightText } from '../weight.js';
+import { nuiCallback, itemImageUrl, vehicleImageUrl } from '../utils.js';
+import { itemSlotElement, itemCardElement } from '../inventory.js';
 import { settingValue, describeSetting, checkSetting, sameSetting, unitParts } from './config.js';
 import { plural } from './format.js';
-import { avatar } from './pickers.js';
+import { onlinePersonRow, searchBox } from './pickers.js';
 
 let items = {};             // { key: { name, desc, weight, type, stack, maxStack, ..., images, imgRoot, changed, ownSettings } }
 let selectedKey = null;
@@ -60,7 +60,7 @@ const MAX_AMOUNT = 999999;  // the server's cap (IB_MAX_AMOUNT in server/devtool
 let amount = 1;             // How many the open form hands out; each item starts at 1
 let form = null;            // the Hand out card whose form is open under the cards ('me' | 'player' | 'vehicle' | 'ground'), or null
 let pick = null;            // the amount lit on that card: the one pressed, 'more' (…, or another number typed), or null
-let people = null;          // who is in the game (ibPlayers), read each time Give to a player opens
+let people = null;          // who is in the game (vmOnlinePlayers), read each time Give to a player opens
 let cars = null;            // every vehicle, nearest first (ibVehicles), read each time Put in a vehicle opens
 let carSearch = '';
 let formAsk = 0;            // the latest read for a form: an older answer is dropped
@@ -352,7 +352,7 @@ function infoRow(grid, label, value, mono) {
 /** How many fit in one slot: 1 for an item that does not stack. */
 const stackOf = (it) => (it.stack ? Math.max(1, Math.min(MAX_AMOUNT, Number(it.maxStack) || 1)) : 1);
 
-/** Money, which a slot shows as dollars and with no stack row (inventory.js slotAmountEl, showTooltipForItem). */
+/** Money: handed out in dollars, and a slot of it shows no count. */
 const isMoney = (it) => it.type === 'currency';
 
 /** A column of the Info row: its caption over what it shows. */
@@ -362,48 +362,22 @@ function infoCol(caption, cls) {
     return col;
 }
 
-/** Its name and where it is from, then the item as players meet it: its slot in the pockets (a full stack, for one that
- *  stacks) and the card that opens over it (inventory.js showTooltipForItem, with no copy's metadata), beside what only
- *  an admin needs to know. */
+/** Its name and where it is from, then the item as players meet it: its slot in the pockets and the card that opens
+ *  over it, drawn by the inventory itself (inventory.js itemSlotElement, itemCardElement), beside what only an admin
+ *  needs to know. */
 function renderInfo(body, key, it) {
     body.appendChild(WP.el('div', 'wp-pane-title ib-title', it.name || key));
     body.appendChild(WP.el('div', 'wp-item-sub ib-title-sub', key + '  ·  from ' + (it.resource || 'whip_core')));
     const row = WP.el('div', 'ib-info');
-    const n = isMoney(it) ? 1 : stackOf(it);
+    // A full stack of one that stacks; money as one note, whose slot shows no count.
+    const copy = { item: key, amount: isMoney(it) ? 1 : stackOf(it) };
 
-    const pockets = infoCol('In the pockets');
-    const slot = WP.el('div', 'ib-slot');
-    slot.appendChild(itemImg(key));
-    slot.appendChild(WP.el('span', 'ib-slot-name', it.name || key));
-    if (n > 1) {
-        const count = WP.el('span', 'ib-slot-amount');
-        count.appendChild(WP.el('span', 'ib-slot-x', '×'));
-        count.appendChild(document.createTextNode(n.toLocaleString('en-US')));
-        slot.appendChild(count);
-    }
-    pockets.appendChild(slot);
+    const pockets = infoCol('In the pockets', 'ib-info-slot');
+    pockets.appendChild(itemSlotElement(copy, it));   // this page's copy: a change made here is in it at once
     row.appendChild(pockets);
 
     const hover = infoCol('On hover');
-    const tip = WP.el('div', 'ib-tip');
-    tip.appendChild(WP.el('div', 'ib-tip-name', it.name || key));
-    if (it.desc) tip.appendChild(WP.el('div', 'ib-tip-desc', it.desc));
-    const rows = WP.el('div', 'ib-tip-rows');
-    const tipRow = (label, value) => {
-        const r = WP.el('div', 'ib-tip-row');
-        r.appendChild(WP.el('span', '', label));
-        r.appendChild(WP.el('span', '', value));
-        rows.appendChild(r);
-    };
-    // Its own rows: only those with a fixed value show with no copy's metadata (a gun's ammo type).
-    for (const f of listOf(it.metaFields)) {
-        if (f && f.value !== undefined && f.value !== null && f.value !== '') tipRow(decodeTextEntities(String(f.label || f.key)), String(f.value));
-    }
-    const w = Number(it.weight) || 0;
-    tipRow('Weight', n > 1 ? weightText(w) + ' each · ' + weightText(w * n) : weightText(w));
-    if (n > 1) tipRow('Stack', n.toLocaleString('en-US') + ' of ' + n.toLocaleString('en-US'));
-    tip.appendChild(rows);
-    hover.appendChild(tip);
+    hover.appendChild(itemCardElement(it, copy));
     row.appendChild(hover);
 
     const admin = infoCol('For admins', 'ib-info-admin');
@@ -569,9 +543,9 @@ function loadForm(which) {
     const n = ++formAsk;
     if (which === 'player') {
         people = null;
-        nuiCallback('ibPlayers', {}).then((res) => {
+        nuiCallback('vmOnlinePlayers', {}).then((res) => {
             if (n !== formAsk) return;
-            people = listOf(res && res.players);
+            people = listOf(res);
             if (form === 'player') renderDetailKeepingFocus();
         });
     } else {
@@ -604,23 +578,7 @@ function playerForm(box) {
     } else if (!people.length) {
         list.appendChild(WP.empty('Nobody is in the game'));
     } else {
-        for (const p of people) {
-            const row = WP.el('button', 'wp-list-item wp-has-icon ib-person');
-            row.type = 'button';
-            row.dataset.action = 'ibGiveTo';
-            row.dataset.arg = p.charId;
-            const face = avatar(p.name, true, p.charId);
-            const dot = face.querySelector('.wp-dot');
-            if (dot) dot.title = 'Online';
-            row.appendChild(face);
-            const top = WP.el('div', 'wp-item-top');
-            top.appendChild(WP.el('span', 'wp-item-title', p.name || 'Character #' + p.charId));
-            if (p.me) top.appendChild(WP.el('span', 'wp-pill wp-pill-accent', 'YOU'));
-            row.appendChild(top);
-            row.appendChild(WP.el('div', 'wp-item-sub', '#' + p.source + '  ·  character #' + p.charId));
-            row.appendChild(WP.el('span', 'ib-row-go', 'Give'));
-            list.appendChild(row);
-        }
+        for (const p of people) list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give' }));
     }
     box.appendChild(list);
 }
@@ -629,40 +587,52 @@ function playerForm(box) {
 function carWhere(v) {
     if (v.distance !== undefined && v.distance !== null) return v.distance.toLocaleString('en-US') + ' m from you';
     if (v.state === 'impounded') return 'impounded';
-    if (v.state === 'garaged') return v.garage ? 'in ' + v.garage : 'in a garage';
+    if (v.state === 'garaged') return v.garage ? 'in ' + (v.garageName || v.garage) : 'in a garage';
     return 'not in the world';
 }
 
+/** Its owner, if it has one: the Vehicle Manager's rows carry an owner with no charId for nobody's. */
+const ownerOf = (v) => (v.owner && v.owner.charId ? v.owner : null);
+
 function carMatches(v, q) {
     if (!q) return true;
-    return [v.plate, v.model, v.display, v.owner && v.owner.name, v.owner && String(v.owner.charId), String(v.vehicleId)]
+    const o = ownerOf(v);
+    return [v.plate, v.model, v.display, o && o.name, o && String(o.charId), String(v.vehicleId)]
         .some((x) => x && String(x).toLowerCase().includes(q));
 }
 
 /** Put in a vehicle, into its form: every vehicle, the ones near you first, each with its trunk and glovebox. */
 function vehicleForm(box) {
     box.appendChild(formHint('vehicle'));
-    const find = WP.input({ placeholder: 'Find a plate, model or owner…', value: carSearch, inputAction: 'ibCarSearch' });
-    find.dataset.k = 'ib-car-search';
-    find.setAttribute('aria-label', find.placeholder);
+    const find = searchBox('Find a plate, model or owner…', carSearch, (q) => { carSearch = q; drawCars(); }, true);
     find.classList.add('ib-form-find');
+    find.querySelector('input').dataset.k = 'ib-car-search';
     box.appendChild(find);
-
-    const list = WP.el('div', 'ib-cars');
-    if (!cars) {
-        list.appendChild(WP.empty('Reading the vehicles…'));
-    } else {
-        const q = carSearch.trim().toLowerCase();
-        const shown = cars.filter((v) => carMatches(v, q));
-        for (const v of shown.slice(0, CARS_SHOWN)) list.appendChild(carRow(v));
-        if (!shown.length) list.appendChild(WP.empty(q ? 'No vehicle matches' : 'No vehicles yet'));
-        else if (shown.length > CARS_SHOWN) {
-            list.appendChild(WP.el('div', 'wp-hint ib-cars-more', (shown.length - CARS_SHOWN) + ' more: find one by its plate'));
-        }
-    }
-    box.appendChild(list);
+    els.cars = WP.el('div', 'ib-cars');
+    drawCars();
+    box.appendChild(els.cars);
 }
 
+/** The vehicles that match what is typed, the first CARS_SHOWN of them: drawn again as it is typed, the box kept. */
+function drawCars() {
+    const list = els.cars;
+    if (!list) return;
+    list.innerHTML = '';
+    if (!cars) {
+        list.appendChild(WP.empty('Reading the vehicles…'));
+        return;
+    }
+    const q = carSearch.trim().toLowerCase();
+    const shown = cars.filter((v) => carMatches(v, q));
+    for (const v of shown.slice(0, CARS_SHOWN)) list.appendChild(carRow(v));
+    if (!shown.length) list.appendChild(WP.empty(q ? 'No vehicle matches' : 'No vehicles yet'));
+    else if (shown.length > CARS_SHOWN) {
+        list.appendChild(WP.el('div', 'wp-hint ib-cars-more', (shown.length - CARS_SHOWN) + ' more: find one by its plate'));
+    }
+}
+
+/** One vehicle as the Vehicle Manager's list names it (its model, its plate), whose it is and where, then its trunk
+ *  and glovebox. */
 function carRow(v) {
     const row = WP.el('div', 'ib-car');
     const img = WP.el('img', 'ib-car-pic');
@@ -672,13 +642,13 @@ function carRow(v) {
     img.src = vehicleImageUrl(v.model);
     row.appendChild(img);
     const text = WP.el('div', 'ib-car-text');
-    const top = WP.el('div', 'wp-item-top');
-    top.appendChild(WP.el('span', 'wp-item-title', v.display || v.model || '?'));
-    top.appendChild(WP.el('span', 'ib-plate', v.plate || '—'));
-    text.appendChild(top);
-    const owner = v.session ? 'a street car'
-        : (v.owner && (v.owner.name || 'Character #' + v.owner.charId)) || 'nobody\'s';
-    text.appendChild(WP.el('div', 'wp-item-sub', owner + '  ·  ' + carWhere(v)));
+    text.appendChild(WP.el('div', 'wp-item-title', v.display || v.model || '?'));
+    const o = ownerOf(v);
+    const owner = v.session ? 'a street car' : o ? (o.name || 'Character #' + o.charId) : 'nobody\'s';
+    const sub = WP.el('div', 'wp-item-sub');
+    sub.appendChild(WP.el('span', 'wp-info-value-mono', v.plate || '—'));
+    sub.appendChild(document.createTextNode('  ·  ' + owner + '  ·  ' + carWhere(v)));
+    text.appendChild(sub);
     row.appendChild(text);
     for (const [label, storage] of [['Trunk', 'trunk'], ['Glovebox', 'glovebox']]) {
         const b = WP.btn(label, 'ibPutIn', null, v.vehicleId + ':' + storage);
@@ -1365,10 +1335,6 @@ WhipPanel.registerSection({
             const charId = Number(el.dataset.arg);
             if (!selectedKey || !(charId > 0)) return;
             nuiCallback('ibGiveTo', { itemKey: selectedKey, amount, charId });
-        },
-        ibCarSearch: (el) => {
-            carSearch = el.value || '';
-            if (form === 'vehicle') renderDetailKeepingFocus();
         },
         ibPutIn: (el) => {
             const [id, storage] = String(el.dataset.arg || '').split(':');

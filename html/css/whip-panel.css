@@ -3023,9 +3023,9 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-head-note { font-size: var(--ui-fs-xs); color: var(--ui-text-label); }
 .ib-amount-why { font-size: var(--ui-fs-xs); color: var(--ui-error); }
 
-/* Info: the slot as the carried grid draws it (inventory.css .inv-slot) and the card over it (.inv-tooltip), drawn here
-   with the panel's tokens (the inventory's own carry its zoom), then the admin's facts behind a hairline. The three
-   wrap under each other when the pane is narrow. */
+/* Info: the slot and the card over it, the inventory's own (inventory.js itemSlotElement, itemCardElement), at the
+   carried grid's slot size; then the admin's facts behind a hairline. The three wrap under each other when the pane
+   is narrow. */
 .ib-title-sub { margin-top: var(--ui-sp-1); }
 .ib-info { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-6); margin-top: var(--ui-sp-5); }
 .ib-cap {
@@ -3036,68 +3036,8 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
     text-transform: uppercase;
     color: var(--ui-text-label);
 }
-.ib-slot {
-    position: relative;
-    width: 184px;
-    height: 184px;
-    box-sizing: border-box;
-    background: var(--ui-slot-bg-filled);
-    border: var(--ui-slot-line-w-lg) solid var(--ui-slot-line-filled);
-    border-radius: var(--ui-radius-row);
-    box-shadow: var(--ui-slot-lift);
-}
-.ib-slot img { position: absolute; left: 16%; top: 10%; width: 68%; height: 62%; object-fit: contain; }
-.ib-slot-name {
-    position: absolute;
-    left: 14px;
-    bottom: 13px;
-    max-width: 96px;
-    overflow: hidden;
-    font-size: var(--ui-fs-md);
-    font-weight: var(--ui-fw-semibold);
-    color: var(--ui-text);
-    opacity: 0.8;
-    text-shadow: var(--ui-rim);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.ib-slot-amount {
-    position: absolute;
-    right: 14px;
-    bottom: 11px;
-    font-size: var(--ui-fs-lg);
-    font-weight: var(--ui-fw-bold);
-    font-variant-numeric: tabular-nums;
-    color: var(--ui-text);
-    text-shadow: var(--ui-rim);
-}
-.ib-slot-x { margin-right: 1px; font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
-.ib-tip {
-    width: 300px;
-    box-sizing: border-box;
-    padding: var(--ui-sp-5) var(--ui-sp-6);
-    background: var(--ui-surface-solid);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-pop);
-    box-shadow: var(--ui-shadow-lg);
-}
-.ib-tip-name {
-    font-family: var(--ui-font-display);
-    font-size: var(--ui-fs-lg);
-    font-weight: var(--ui-fw-display);
-    letter-spacing: -0.01em;
-    color: var(--ui-text);
-}
-.ib-tip-desc {
-    margin-top: var(--ui-sp-2);
-    font-size: var(--ui-fs-md);
-    font-weight: var(--ui-fw-medium);
-    line-height: 1.45;
-    color: var(--ui-text-mid);
-}
-.ib-tip-rows { display: flex; flex-direction: column; gap: var(--ui-sp-2); margin-top: var(--ui-sp-5); }
-.ib-tip-row { display: flex; justify-content: space-between; gap: var(--ui-sp-6); font-size: var(--ui-fs-sm); color: var(--ui-text-label); }
-.ib-tip-row span:last-child { color: var(--ui-text); font-variant-numeric: tabular-nums; text-align: right; }
+/* A picture of the slot: nothing to pick up. */
+.ib-info-slot .inv-slot { width: 184px; cursor: default; }
 .ib-info-admin { flex: 1 1 240px; min-width: 0; padding-left: var(--ui-sp-6); border-left: 1px solid var(--ui-border); }
 .ib-info-admin .wp-info-grid { row-gap: var(--ui-sp-3); }
 
@@ -3141,35 +3081,7 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-form-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-3) var(--ui-sp-5); margin-bottom: var(--ui-sp-4); }
 .ib-form .wp-hint { margin-bottom: var(--ui-sp-4); }
 .ib-form-list { max-height: 360px; overflow-y: auto; }
-.wp-list-item.wp-has-icon.ib-person { grid-template-columns: 32px minmax(0, 1fr) auto; }
-/* Give at the row's end, a button's look: the whole row is the button. */
-.ib-person > .ib-row-go {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    padding: 4px var(--ui-sp-5);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-slot);
-    background: var(--ui-surface-subtle);
-    font-size: var(--ui-fs-xs);
-    font-weight: var(--ui-fw-semibold);
-    color: var(--ui-text);
-    transition: background 0.16s var(--ui-ease), color 0.16s var(--ui-ease), border-color 0.16s var(--ui-ease);
-}
-.ib-person:hover > .ib-row-go { background: var(--ui-pill); border-color: var(--ui-pill); color: var(--ui-pill-ink); }
-.ib-form .wp-input.ib-form-find {
-    box-sizing: border-box;
-    width: 100%;
-    margin-bottom: var(--ui-sp-3);
-    padding: var(--ui-sp-3) var(--ui-sp-5);
-    background: var(--ui-surface-subtle);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-slot);
-    color: var(--ui-text);
-    font-family: var(--ui-font);
-    font-size: var(--ui-fs-md);
-    outline: none;
-}
-.ib-form .wp-input.ib-form-find:focus { border-color: var(--ui-ring); }
+.ib-form-find { margin-bottom: var(--ui-sp-3); }
 .ib-cars { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
 .ib-car {
     display: grid;
@@ -3182,17 +3094,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-car:last-child { border-bottom: none; }
 .ib-car-pic { width: 64px; height: 36px; object-fit: contain; }
 .ib-car-text { min-width: 0; }
-.ib-plate {
-    flex: 0 0 auto;
-    padding: 1px var(--ui-sp-2);
-    border: 1px solid var(--ui-border);
-    border-radius: 4px;
-    font-size: var(--ui-fs-xs);
-    font-weight: var(--ui-fw-semibold);
-    letter-spacing: 0.5px;
-    color: var(--ui-text-mid);
-    font-variant-numeric: tabular-nums;
-}
 .ib-cars-more { margin: var(--ui-sp-3) 0 0; }
 
 /* ---- The items at a glance ---- */

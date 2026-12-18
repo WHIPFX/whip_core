@@ -1975,34 +1975,21 @@ SecureEvent('whip_core:server:ibDrop', {
     return ibSay(source, DevTools.dropItem(source, itemKey, amount))
 end)
 
---- Every vehicle, for Put in a vehicle: the ones in the world nearest the admin first (with how far), then the rest
---- by plate. Owners named whether they are online or not.
+--- Every vehicle, for Put in a vehicle: the Vehicle Manager's list (DevTools.vehicleRows), with how far each one in
+--- the world is from the admin and its garage's name; the nearest first, then the rest by plate.
 SecureCallback('whip_core:ibVehicles', {
     ace = 'whip.devtools',
     rateLimit = 500,
     burst = 3,
 }, function(source)
+    local rows = DevTools.vehicleRows()   -- may wait: offline owners' names
     local ped = GetPlayerPed(source)
     local me = ped and ped ~= 0 and GetEntityCoords(ped) or nil
-    local rows, unnamed = {}, {}
-    for vehicleId, v in pairs(Vehicles.getAll()) do
-        local cat = v.model and VehicleCatalog.rows[tostring(v.model):lower()] or nil
-        local entity = me and Vehicles.getEntity(vehicleId) or nil
-        local garage = v.garage and Garages.get(v.garage)
-        local holder = v.ownerCharId and PlayersByCharId[v.ownerCharId]
-        rows[#rows + 1] = {
-            vehicleId = vehicleId, plate = v.plate, model = v.model, display = cat and cat.displayName or nil,
-            state = v.state, session = v.session or false, garage = garage and garage.name or v.garage,
-            owner = v.ownerCharId and { charId = v.ownerCharId, name = holder and holder.fullName or nil } or nil,
-            distance = entity and DoesEntityExist(entity) and math.floor(#(GetEntityCoords(entity) - me) + 0.5) or nil,
-        }
-        if v.ownerCharId and not holder then unnamed[#unnamed + 1] = v.ownerCharId end
-    end
-    if #unnamed > 0 then
-        local names = ResolveCharNames(unnamed)
-        for _, r in ipairs(rows) do
-            if r.owner and not r.owner.name then r.owner.name = names[r.owner.charId] end
-        end
+    for _, r in ipairs(rows) do
+        local entity = me and Vehicles.getEntity(r.vehicleId) or nil
+        r.distance = entity and DoesEntityExist(entity) and math.floor(#(GetEntityCoords(entity) - me) + 0.5) or nil
+        local garage = r.garage and Garages.get(r.garage)
+        r.garageName = garage and garage.name or nil
     end
     table.sort(rows, function(a, b)
         if (a.distance ~= nil) ~= (b.distance ~= nil) then return a.distance ~= nil end

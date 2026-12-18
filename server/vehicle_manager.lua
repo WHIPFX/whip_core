@@ -66,6 +66,13 @@ local function vmAllRows()
     return rows
 end
 
+--- Every vehicle, as this list has them, for another admin page that lists vehicles (the Items page's Put in a
+--- vehicle). Fresh rows, the caller's to add to.
+---@return table[]
+function DevTools.vehicleRows()
+    return vmAllRows()
+end
+
 --- Push the list to everyone watching.
 ---
 --- Called after anything that changes what the list shows, so two admins with the panel open never

@@ -63,9 +63,9 @@ export { weightLine };
  * "$7,920" rather than "7920". The carried grid puts a dim "×" before a count (inventory.css), which
  * money must not get, so it is marked here.
  * @param {{item: string, amount: number}} slotData
+ * @param {object} [def]  the item, when the caller holds its own copy (itemSlotElement)
  */
-function slotAmountEl(slotData) {
-    const def = invItemDefs[slotData.item];
+function slotAmountEl(slotData, def = invItemDefs[slotData.item]) {
     const money = !!def && def.type === 'currency';
     const el = document.createElement('span');
     el.className = money ? 'inv-slot-amount money' : 'inv-slot-amount';
@@ -77,9 +77,9 @@ function slotAmountEl(slotData) {
  * The item's name, for its slot to show: the carried grid always; the
  * small slots only when the item has no picture (inventory.css, .no-art).
  * @param {{item: string}} slotData
+ * @param {object} [def]  the item, when the caller holds its own copy (itemSlotElement)
  */
-function slotNameEl(slotData) {
-    const def = invItemDefs[slotData.item];
+function slotNameEl(slotData, def = invItemDefs[slotData.item]) {
     const el = document.createElement('span');
     el.className = 'inv-slot-name';
     el.textContent = (def && def.name) || slotData.item;
@@ -740,29 +740,7 @@ export function createSlotElement(slotNum, container) {
     }
 
     if (slotData) {
-        const def = invItemDefs[slotData.item];
-        const itemEl = document.createElement('div');
-        itemEl.className = 'inv-item';
-        itemEl.dataset.item = slotData.item;
-        itemEl.dataset.container = container;
-        itemEl.dataset.slot = slotNum;
-
-        // Item image — setItemImage picks the picture the item's state asks for (def.images), else
-        // its own, from whip_core or the resource that registered it. Falls back through whip_core
-        // to missing.png via the global capture-phase listener in utils.js.
-        const img = document.createElement('img');
-        img.className = 'inv-item-img';
-        img.alt = '';
-        setItemImage(img, slotData);
-
-        itemEl.appendChild(img);
-        slot.appendChild(itemEl);
-        slot.appendChild(slotNameEl(slotData));
-
-        // Amount badge
-        if (slotData.amount > 1) slot.appendChild(slotAmountEl(slotData));
-
-        slot.classList.add('has-item');
+        fillSlot(slot, slotData, container, slotNum);
 
         // (A shop's goods are not built here: shops.js draws them as cards.)
 
@@ -772,6 +750,53 @@ export function createSlotElement(slotNum, container) {
         // (The basket is a list of lines, drawn by shops.js — not slots.)
     }
 
+    return slot;
+}
+
+/**
+ * What a slot shows of the item in it: its picture, its name and its count. The slot factory's, and itemSlotElement's.
+ * @param {HTMLElement} slot
+ * @param {{item: string, amount: number, metadata?: object}} slotData
+ * @param {object} [def]  the item, when the caller holds its own copy; the inventory's definition otherwise
+ */
+function fillSlot(slot, slotData, container, slotNum, def) {
+    const itemEl = document.createElement('div');
+    itemEl.className = 'inv-item';
+    itemEl.dataset.item = slotData.item;
+    itemEl.dataset.container = container;
+    itemEl.dataset.slot = slotNum;
+
+    // Item image — setItemImage picks the picture the item's state asks for (def.images), else
+    // its own, from whip_core or the resource that registered it. Falls back through whip_core
+    // to missing.png via the global capture-phase listener in utils.js.
+    const img = document.createElement('img');
+    img.className = 'inv-item-img';
+    img.alt = '';
+    setItemImage(img, slotData, def);
+
+    itemEl.appendChild(img);
+    slot.appendChild(itemEl);
+    slot.appendChild(slotNameEl(slotData, def));
+
+    // Amount badge
+    if (slotData.amount > 1) slot.appendChild(slotAmountEl(slotData, def));
+
+    slot.classList.add('has-item');
+}
+
+/**
+ * One slot holding `slotData`, drawn as the carried grid draws it (inventory.css .inv-slot-carried), standing alone:
+ * for a page that shows an item as players meet it (the Items page). It is in no grid, so no drag, hover or refresh
+ * reaches it.
+ * @param {{item: string, amount: number, metadata?: object}} slotData
+ * @param {object} [def]  the item, from a page that holds a fresher copy than the inventory's (an admin's change
+ *        reaches the inventory's copy only at its next open)
+ * @returns {HTMLElement}
+ */
+export function itemSlotElement(slotData, def) {
+    const slot = document.createElement('div');
+    slot.className = 'inv-slot inv-slot-carried';
+    fillSlot(slot, slotData, '', 0, def);
     return slot;
 }
 
@@ -2794,29 +2819,16 @@ document.addEventListener('mousedown', (e) => {
 // ------------------------------------------
 // TOOLTIP
 // ------------------------------------------
-function showTooltipForItem(item) {
-    const key = item.dataset.item;
-    const def = invItemDefs[key];
-    if (!def) return;
-
-    document.getElementById('inv-tooltip-name').textContent = def.name;
-
-    // Look up slot metadata
-    const container = item.dataset.container;
-    const slot = item.dataset.slot;
-    let slotData = null;
-    if (container === 'ground') {
-        slotData = inv.groundItems[String(slot)];
-    } else if (container === 'container') {
-        slotData = inv.containerItems[String(slot)];
-    } else if (container === 'ignition') {
-        slotData = inv.ignitionSlot;
-    } else if (panelByKey(container)) {
-        slotData = panelByKey(container).items[String(slot)];
-    } else if (inv.state[container]) {
-        slotData = inv.state[container][String(slot)];
-    }
-
+/**
+ * What an item's card says, for the item (`def`) and one copy of it (`slotData`: its amount, metadata and `w`; null for
+ * none): its name and description, its own rows (metaFields), its weight, and how full the stack is (null where that
+ * says nothing). The hover card shows this, and so does itemCardElement.
+ * @param {object} def
+ * @param {{amount?: number, metadata?: object, w?: number}|null} slotData
+ * @param {boolean} onShelf  a shop's shelf: a tile there is the item for sale, not a stack anyone holds
+ * @returns {{name: string, desc: string, rows: {label: string, value: string}[], weight: string, stack: string|null}}
+ */
+function itemCardFacts(def, slotData, onShelf) {
     // Total stack weight, CONTENTS INCLUDED.
     //
     // `w` comes from the server, because reading what is inside an item needs that item's panel
@@ -2830,31 +2842,26 @@ function showTooltipForItem(item) {
         : def.weight * amount;
     // A stack says what one weighs as well as all of them: the figure a player needs
     // to decide how many to move.
-    document.getElementById('inv-tooltip-weight').textContent = amount > 1
+    const weight = amount > 1
         ? weightText(totalWeight / amount) + ' each · ' + weightText(totalWeight)
         : weightText(totalWeight);
 
     // How full the stack is, for anything that stacks (not money: "of 999,999" says nothing).
-    const stackRow = document.getElementById('inv-tooltip-stack-row');
-    if (stackRow) {
-        // (Not on a shop's shelf: a tile there is the item for sale, not a stack anyone holds.)
-        const stacks = container !== 'shop' && !!def.stack && (def.maxStack || 1) > 1 && def.type !== 'currency';
-        stackRow.style.display = stacks ? '' : 'none';
-        if (stacks) {
-            document.getElementById('inv-tooltip-stack').textContent =
-                amount.toLocaleString('en-US') + ' of ' + Number(def.maxStack).toLocaleString('en-US');
-        }
-    }
-
-    const meta = slotData && slotData.metadata ? slotData.metadata : null;
-    const metaEl = document.getElementById('inv-tooltip-meta');
-    metaEl.innerHTML = '';
-
-    // Description
-    document.getElementById('inv-tooltip-desc').textContent = def.desc || '';
+    const stacks = !onShelf && !!def.stack && (def.maxStack || 1) > 1 && def.type !== 'currency';
+    const stack = stacks
+        ? amount.toLocaleString('en-US') + ' of ' + Number(def.maxStack).toLocaleString('en-US')
+        : null;
 
     // The item's own rows, from its metaFields: each reads the slot's metadata, and a field with a fixed
     // `value` shows that when the slot has none (a weapon's ammo type, the same for every copy).
+    //
+    // Shown with textContent, NEVER innerHTML: field.label comes from satellite metaFields defs
+    // and value is per-slot metadata that travels between players (ground drops, stashes, admin
+    // views) — either one carrying markup would run in the browser of every player who hovers
+    // the item. The LABEL gets entity decoding (developer-authored, same '&#9654;' contract as
+    // context-option icons); the VALUE stays literal — player-typed text displays exactly as typed.
+    const meta = slotData && slotData.metadata ? slotData.metadata : null;
+    const rows = [];
     if (def.metaFields && Array.isArray(def.metaFields)) {
         def.metaFields.forEach(field => {
             let value = meta ? meta[field.key] : undefined;
@@ -2872,27 +2879,87 @@ function showTooltipForItem(item) {
             } else {
                 value = String(value);
             }
-
-            // textContent, NEVER innerHTML: field.label comes from satellite metaFields defs
-            // and value is per-slot metadata that travels between players (ground drops,
-            // stashes, admin views) — either one carrying markup would run in the browser of
-            // every player who hovers the item. Every sibling field in this tooltip already
-            // renders through textContent; this row was the one that didn't.
-            //
-            // The LABEL gets entity decoding (developer-authored, same '&#9654;' contract as
-            // context-option icons); the VALUE stays literal — player-typed text displays
-            // exactly as typed.
-            const row = document.createElement('div');
-            row.className = 'inv-tooltip-meta-row';
-            const labelEl = document.createElement('span');
-            labelEl.textContent = decodeTextEntities(field.label);
-            const valueEl = document.createElement('span');
-            valueEl.textContent = value;
-            row.appendChild(labelEl);
-            row.appendChild(valueEl);
-            metaEl.appendChild(row);
+            rows.push({ label: decodeTextEntities(field.label), value });
         });
     }
+
+    return { name: def.name, desc: def.desc || '', rows, weight, stack };
+}
+
+/** One row of an item's card: its label and its value (textContent, see itemCardFacts). */
+function cardRow(cls, label, value) {
+    const row = document.createElement('div');
+    row.className = cls;
+    const labelEl = document.createElement('span');
+    labelEl.textContent = label;
+    const valueEl = document.createElement('span');
+    valueEl.textContent = value;
+    row.appendChild(labelEl);
+    row.appendChild(valueEl);
+    return row;
+}
+
+/**
+ * An item's card standing alone, as hovering one shows it: the tooltip's surface and rows (inventory.css
+ * .inv-item-card) at the page's own scale, for a page that shows an item as players meet it (the Items page).
+ * @param {object} def  the item
+ * @param {{amount?: number, metadata?: object}|null} slotData  the copy it is for, or null
+ * @returns {HTMLElement}
+ */
+export function itemCardElement(def, slotData) {
+    const facts = itemCardFacts(def, slotData, false);
+    const card = document.createElement('div');
+    card.className = 'inv-item-card';
+    const name = document.createElement('div');
+    name.className = 'inv-tooltip-name';
+    name.textContent = facts.name;
+    card.appendChild(name);
+    const desc = document.createElement('div');
+    desc.className = 'inv-tooltip-desc';
+    desc.textContent = facts.desc;
+    card.appendChild(desc);
+    const rows = document.createElement('div');
+    rows.className = 'inv-tooltip-rows';
+    for (const r of facts.rows) rows.appendChild(cardRow('inv-tooltip-meta-row', r.label, r.value));
+    rows.appendChild(cardRow('inv-tooltip-stat', 'Weight', facts.weight));
+    if (facts.stack) rows.appendChild(cardRow('inv-tooltip-stat', 'Stack', facts.stack));
+    card.appendChild(rows);
+    return card;
+}
+
+function showTooltipForItem(item) {
+    const key = item.dataset.item;
+    const def = invItemDefs[key];
+    if (!def) return;
+
+    // Look up slot metadata
+    const container = item.dataset.container;
+    const slot = item.dataset.slot;
+    let slotData = null;
+    if (container === 'ground') {
+        slotData = inv.groundItems[String(slot)];
+    } else if (container === 'container') {
+        slotData = inv.containerItems[String(slot)];
+    } else if (container === 'ignition') {
+        slotData = inv.ignitionSlot;
+    } else if (panelByKey(container)) {
+        slotData = panelByKey(container).items[String(slot)];
+    } else if (inv.state[container]) {
+        slotData = inv.state[container][String(slot)];
+    }
+
+    const facts = itemCardFacts(def, slotData, container === 'shop');
+    document.getElementById('inv-tooltip-name').textContent = facts.name;
+    document.getElementById('inv-tooltip-desc').textContent = facts.desc;
+    document.getElementById('inv-tooltip-weight').textContent = facts.weight;
+    const stackRow = document.getElementById('inv-tooltip-stack-row');
+    if (stackRow) {
+        stackRow.style.display = facts.stack ? '' : 'none';
+        if (facts.stack) document.getElementById('inv-tooltip-stack').textContent = facts.stack;
+    }
+    const metaEl = document.getElementById('inv-tooltip-meta');
+    metaEl.innerHTML = '';
+    for (const r of facts.rows) metaEl.appendChild(cardRow('inv-tooltip-meta-row', r.label, r.value));
 
     document.getElementById('inv-tooltip').classList.add('visible');
 }
