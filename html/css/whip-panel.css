@@ -3006,9 +3006,9 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .cfg-default-stack .cfg-default { margin-left: 0; }
 
 /* ---- The Items page (wp/items.js) ----
-   The Vehicles page's order and parts: its name, Info beside its picture, Actions as verb cards three across with one
-   How many for them all, then Settings and Pictures. Each part's title is a line of its own, with the part's one
-   control at its right end (How many, Reset pictures). */
+   Its name, the item as players meet it, Hand out (cards with their amounts on them, two across), More (verb cards),
+   then Settings and Pictures. Each part's title is a line of its own, with the part's one control at its right end
+   (Reset pictures). */
 .ib-part { margin-top: var(--ui-sp-7); }
 .ib-head {
     display: flex;
@@ -3019,25 +3019,126 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
     margin-bottom: var(--ui-sp-2);
 }
 .ib-head .wp-section-title { margin: 0; }
-.ib-head > .wp-btn,
-.ib-head > .wp-field { margin: 0 0 0 auto; }
+.ib-head > .wp-btn { margin: 0 0 0 auto; }
 .ib-head-note { font-size: var(--ui-fs-xs); color: var(--ui-text-label); }
 .ib-amount-why { font-size: var(--ui-fs-xs); color: var(--ui-error); }
 
-/* Info: the facts as the Vehicles page's rows, what it says among them, its picture in the media frame. */
-.ib-info .wp-info-grid { row-gap: var(--ui-sp-3); }
-.ib-info-says { align-self: start; padding-top: 2px; }
-.ib-info .wp-info-value.ib-info-desc {
-    max-width: 60ch;
-    overflow: visible;
-    font-size: var(--ui-fs-sm);
+/* Info: the slot as the carried grid draws it (inventory.css .inv-slot) and the card over it (.inv-tooltip), drawn here
+   with the panel's tokens (the inventory's own carry its zoom), then the admin's facts behind a hairline. The three
+   wrap under each other when the pane is narrow. */
+.ib-title-sub { margin-top: var(--ui-sp-1); }
+.ib-info { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-6); margin-top: var(--ui-sp-5); }
+.ib-cap {
+    margin-bottom: var(--ui-sp-3);
+    font-size: var(--ui-fs-xs);
+    font-weight: var(--ui-fw-semibold);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--ui-text-label);
+}
+.ib-slot {
+    position: relative;
+    width: 184px;
+    height: 184px;
+    box-sizing: border-box;
+    background: var(--ui-slot-bg-filled);
+    border: var(--ui-slot-line-w-lg) solid var(--ui-slot-line-filled);
+    border-radius: var(--ui-radius-row);
+    box-shadow: var(--ui-slot-lift);
+}
+.ib-slot img { position: absolute; left: 16%; top: 10%; width: 68%; height: 62%; object-fit: contain; }
+.ib-slot-name {
+    position: absolute;
+    left: 14px;
+    bottom: 13px;
+    max-width: 96px;
+    overflow: hidden;
+    font-size: var(--ui-fs-md);
+    font-weight: var(--ui-fw-semibold);
+    color: var(--ui-text);
+    opacity: 0.8;
+    text-shadow: var(--ui-rim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ib-slot-amount {
+    position: absolute;
+    right: 14px;
+    bottom: 11px;
+    font-size: var(--ui-fs-lg);
+    font-weight: var(--ui-fw-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text);
+    text-shadow: var(--ui-rim);
+}
+.ib-slot-x { margin-right: 1px; font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
+.ib-tip {
+    width: 300px;
+    box-sizing: border-box;
+    padding: var(--ui-sp-5) var(--ui-sp-6);
+    background: var(--ui-surface-solid);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pop);
+    box-shadow: var(--ui-shadow-lg);
+}
+.ib-tip-name {
+    font-family: var(--ui-font-display);
+    font-size: var(--ui-fs-lg);
+    font-weight: var(--ui-fw-display);
+    letter-spacing: -0.01em;
+    color: var(--ui-text);
+}
+.ib-tip-desc {
+    margin-top: var(--ui-sp-2);
+    font-size: var(--ui-fs-md);
+    font-weight: var(--ui-fw-medium);
     line-height: 1.45;
     color: var(--ui-text-mid);
 }
-.ib-info-media .wp-info-media-fill { display: block; width: 200px; height: 200px; }
+.ib-tip-rows { display: flex; flex-direction: column; gap: var(--ui-sp-2); margin-top: var(--ui-sp-5); }
+.ib-tip-row { display: flex; justify-content: space-between; gap: var(--ui-sp-6); font-size: var(--ui-fs-sm); color: var(--ui-text-label); }
+.ib-tip-row span:last-child { color: var(--ui-text); font-variant-numeric: tabular-nums; text-align: right; }
+.ib-info-admin { flex: 1 1 240px; min-width: 0; padding-left: var(--ui-sp-6); border-left: 1px solid var(--ui-border); }
+.ib-info-admin .wp-info-grid { row-gap: var(--ui-sp-3); }
 
-/* A verb's form under the cards: who is in the game, or every vehicle; long lists scroll in their own box. */
+/* Hand out: two across, each card's amounts at its right end (under its words when the card is narrow). The card is
+   not a button, so it does not light under the pointer: its amounts do. The open form's card is the chosen one, its
+   amount lit as the pill. */
+.ib-hand-grid > .wp-verb { flex: 0 0 calc((100% - var(--ui-sp-3)) / 2); }
+.ib-hand { flex-wrap: wrap; row-gap: var(--ui-sp-3); cursor: default; }
+.ib-hand:not(.active):hover { background: var(--ui-slot-bg-filled); border-color: var(--ui-slot-line-filled); }
+.ib-hand:not(.active):hover .wp-verb-disc { box-shadow: inset 0 0 0 2px var(--sh-disc-ring), var(--sh-disc-outline); }
+.ib-hand .wp-verb-text { flex: 1 1 140px; }
+.ib-hand .wp-verb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-amts { display: flex; flex: none; gap: var(--ui-sp-2); margin-left: auto; }
+.ib-amt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 32px;
+    box-sizing: border-box;
+    padding: 0 var(--ui-sp-4);
+    background: var(--ui-surface-medium);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-slot);
+    font-family: var(--ui-font);
+    font-size: var(--ui-fs-sm);
+    font-weight: var(--ui-fw-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s var(--ui-ease), border-color 0.12s var(--ui-ease), color 0.12s var(--ui-ease);
+}
+.ib-amt:hover,
+.ib-amt.on { background: var(--ui-pill); border-color: var(--ui-pill); color: var(--ui-pill-ink); }
+.ib-amt:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ui-ring); }
+
+/* The open card's form under the cards: How many (and Give to me's or Drop's button), then who is in the game, or
+   every vehicle; long lists scroll in their own box. */
 .ib-form { max-width: 760px; padding: var(--ui-sp-2) 0 var(--ui-sp-4); }
+.ib-form-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-3) var(--ui-sp-5); margin-bottom: var(--ui-sp-4); }
 .ib-form .wp-hint { margin-bottom: var(--ui-sp-4); }
 .ib-form-list { max-height: 360px; overflow-y: auto; }
 .wp-list-item.wp-has-icon.ib-person { grid-template-columns: 32px minmax(0, 1fr) auto; }

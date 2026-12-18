@@ -5,12 +5,15 @@
 // glance: what an admin has changed, and each resource's items as pictures (a click narrows the list to them). With
 // one picked, its page, in the Vehicles page's order:
 //
-//   Info       what it is, beside its picture: its key, where it is from, its weight, how many fit in a slot
-//   Actions    its verbs as cards (WP.verb), with one How many for all of them: Give to me, Give to a player, Put in
-//              a vehicle, Drop on the ground, Edit hand position, Open in Item Log. Give to a player and Put in a
-//              vehicle open their form under the cards (who is in the game; every vehicle, nearest first), their card
-//              the chosen one, until Escape or another click on it. Each pick in a form hands that many out, so
-//              several can be given some.
+//   Info       its name, key and resource, then the item as players meet it: its slot in the pockets and the card
+//              over it, beside what only an admin needs (used, cooldown, kind, how many to a slot, weight)
+//   Hand out   Give to me, Give to a player, Put in a vehicle, Drop on the ground: cards with their amounts on them
+//              (1, 10, a full stack) and … for another number. Give to me and Drop hand that many out at once.
+//              Give to a player and Put in a vehicle open their list under the cards (who is in the game; every
+//              vehicle, nearest first) with How many over it, their card the chosen one, until Escape or the same
+//              amount again. Each pick in a list hands that many out, so several can be given some. … opens How many
+//              (with Give to me's or Drop's button). Every item starts at one: an amount never carries to the next.
+//   More       Edit hand position, Open in Item Log, as verb cards (WP.verb)
 //   Settings   its name, description and weight, and the rest of config.lua's for it; then any of its own
 //   Pictures   what players see
 //
@@ -34,7 +37,8 @@
 
 import { WhipPanel, WP } from '../whip-panel.js';
 import { ICON_PATH, uiIcon } from '../ui-icons.js';
-import { nuiCallback, itemImageUrl, vehicleImageUrl } from '../utils.js';
+import { nuiCallback, itemImageUrl, vehicleImageUrl, decodeTextEntities } from '../utils.js';
+import { weightText } from '../weight.js';
 import { settingValue, describeSetting, checkSetting, sameSetting, unitParts } from './config.js';
 import { plural } from './format.js';
 import { avatar } from './pickers.js';
@@ -53,8 +57,9 @@ const probed = new Map();   // picture url -> Promise<boolean>: whether it exist
 
 // Handing it out.
 const MAX_AMOUNT = 999999;  // the server's cap (IB_MAX_AMOUNT in server/devtools.lua)
-let amount = 1;             // How many, kept from item to item
-let form = null;            // the verb whose form is open under the cards ('player' | 'vehicle'), or null
+let amount = 1;             // How many the open form hands out; each item starts at 1
+let form = null;            // the Hand out card whose form is open under the cards ('me' | 'player' | 'vehicle' | 'ground'), or null
+let pick = null;            // the amount lit on that card: the one pressed, 'more' (…, or another number typed), or null
 let people = null;          // who is in the game (ibPlayers), read each time Give to a player opens
 let cars = null;            // every vehicle, nearest first (ibVehicles), read each time Put in a vehicle opens
 let carSearch = '';
@@ -344,91 +349,219 @@ function infoRow(grid, label, value, mono) {
     grid.appendChild(WP.el('span', 'wp-info-value' + (mono ? ' wp-info-value-mono' : ''), value));
 }
 
-/** Its name, then what it is beside its picture, as the Vehicles page's Info. */
+/** How many fit in one slot: 1 for an item that does not stack. */
+const stackOf = (it) => (it.stack ? Math.max(1, Math.min(MAX_AMOUNT, Number(it.maxStack) || 1)) : 1);
+
+/** Money, which a slot shows as dollars and with no stack row (inventory.js slotAmountEl, showTooltipForItem). */
+const isMoney = (it) => it.type === 'currency';
+
+/** A column of the Info row: its caption over what it shows. */
+function infoCol(caption, cls) {
+    const col = WP.el('div', 'ib-info-col' + (cls ? ' ' + cls : ''));
+    col.appendChild(WP.el('div', 'ib-cap', caption));
+    return col;
+}
+
+/** Its name and where it is from, then the item as players meet it: its slot in the pockets (a full stack, for one that
+ *  stacks) and the card that opens over it (inventory.js showTooltipForItem, with no copy's metadata), beside what only
+ *  an admin needs to know. */
 function renderInfo(body, key, it) {
-    body.appendChild(WP.el('div', 'wp-pane-title', it.name || key));
-    body.appendChild(WP.el('div', 'wp-section-title', 'Info'));
-    const split = WP.el('div', 'wp-info-split ib-info');
+    body.appendChild(WP.el('div', 'wp-pane-title ib-title', it.name || key));
+    body.appendChild(WP.el('div', 'wp-item-sub ib-title-sub', key + '  ·  from ' + (it.resource || 'whip_core')));
+    const row = WP.el('div', 'ib-info');
+    const n = isMoney(it) ? 1 : stackOf(it);
+
+    const pockets = infoCol('In the pockets');
+    const slot = WP.el('div', 'ib-slot');
+    slot.appendChild(itemImg(key));
+    slot.appendChild(WP.el('span', 'ib-slot-name', it.name || key));
+    if (n > 1) {
+        const count = WP.el('span', 'ib-slot-amount');
+        count.appendChild(WP.el('span', 'ib-slot-x', '×'));
+        count.appendChild(document.createTextNode(n.toLocaleString('en-US')));
+        slot.appendChild(count);
+    }
+    pockets.appendChild(slot);
+    row.appendChild(pockets);
+
+    const hover = infoCol('On hover');
+    const tip = WP.el('div', 'ib-tip');
+    tip.appendChild(WP.el('div', 'ib-tip-name', it.name || key));
+    if (it.desc) tip.appendChild(WP.el('div', 'ib-tip-desc', it.desc));
+    const rows = WP.el('div', 'ib-tip-rows');
+    const tipRow = (label, value) => {
+        const r = WP.el('div', 'ib-tip-row');
+        r.appendChild(WP.el('span', '', label));
+        r.appendChild(WP.el('span', '', value));
+        rows.appendChild(r);
+    };
+    // Its own rows: only those with a fixed value show with no copy's metadata (a gun's ammo type).
+    for (const f of listOf(it.metaFields)) {
+        if (f && f.value !== undefined && f.value !== null && f.value !== '') tipRow(decodeTextEntities(String(f.label || f.key)), String(f.value));
+    }
+    const w = Number(it.weight) || 0;
+    tipRow('Weight', n > 1 ? weightText(w) + ' each · ' + weightText(w * n) : weightText(w));
+    if (n > 1) tipRow('Stack', n.toLocaleString('en-US') + ' of ' + n.toLocaleString('en-US'));
+    tip.appendChild(rows);
+    hover.appendChild(tip);
+    row.appendChild(hover);
+
+    const admin = infoCol('For admins', 'ib-info-admin');
     const grid = WP.el('div', 'wp-info-grid');
-    infoRow(grid, 'Key', key, true);
-    infoRow(grid, 'From', it.resource || 'whip_core');
-    infoRow(grid, 'Weight', kg(it.weight), true);
-    infoRow(grid, 'In a slot', it.stack ? 'Up to ' + (it.maxStack || 1).toLocaleString('en-US') : 'One');
-    if (it.type) infoRow(grid, 'Kind', it.type.charAt(0).toUpperCase() + it.type.slice(1));
     infoRow(grid, 'Used', it.usable ? 'Yes, from the inventory' : 'No');
     const cd = Number(it.cooldown);
-    if (cd > 0) infoRow(grid, 'Cooldown', cd >= 1000 ? Math.round(cd / 100) / 10 + ' s' : cd + ' ms', true);
-    if (it.desc) {
-        grid.appendChild(WP.el('span', 'wp-info-label ib-info-says', 'Says'));
-        grid.appendChild(WP.el('span', 'wp-info-value ib-info-desc', it.desc));
-    }
-    split.appendChild(grid);
-    const media = WP.el('div', 'wp-info-media ib-info-media');
-    const big = itemImg(key);
-    big.classList.add('wp-info-media-fill');
-    media.appendChild(big);
-    split.appendChild(media);
-    body.appendChild(split);
+    infoRow(grid, 'Cooldown', cd > 0 ? cd.toLocaleString('en-US') + ' s between uses' : 'None');
+    if (it.type) infoRow(grid, 'Kind', it.type.charAt(0).toUpperCase() + it.type.slice(1));
+    infoRow(grid, 'In a slot', it.stack ? 'Up to ' + stackOf(it).toLocaleString('en-US') : 'One');
+    infoRow(grid, 'Weight', kg(it.weight), true);
+    const own = Number(it.ownSettings) || 0;
+    if (own > 0) infoRow(grid, 'Own settings', own + ', under Settings');
+    admin.appendChild(grid);
+    row.appendChild(admin);
+    body.appendChild(row);
 }
 
-// ---- one item: its verbs ----
+// ---- one item: handing it out, and the rest ----
 
-/* Every verb: its glyph, its name, the line under it (of How many), and what it does: `run` a call to the server at
-   once, `form` one that needs someone or something picked first, or `go` somewhere. `off()` a reason it cannot be
-   used now: its card dimmed, the reason its line. */
-const VERBS = [
-    { key: 'me', glyph: 'bag', name: 'Give to me', sub: (n) => howMany(n) + ' into your pockets', run: 'ibGiveItem' },
-    { key: 'player', glyph: 'give', name: 'Give to a player', sub: (n) => howMany(n) + ' to anyone in the game', form: true },
-    { key: 'vehicle', glyph: 'trunk_open', name: 'Put in a vehicle', sub: (n) => howMany(n) + ' into a trunk or glovebox', form: true },
-    { key: 'ground', glyph: 'place', name: 'Drop on the ground', sub: (n) => howMany(n) + ' at your feet', run: 'ibDrop' },
-    { key: 'hand', glyph: 'pickup', name: 'Edit hand position', sub: () => 'How it is held and picked up', go: 'hand' },
-    { key: 'log', glyph: 'timer', name: 'Open in Item Log', sub: () => 'Every time one was made, moved or used', go: 'log',
+/* The four that hand it out, each a card with its amounts on it (amountsFor) and … for another number. `run` hands
+   out that many at once, `go` and `to` its Give button's words after …; `form` opens a list under the cards to pick
+   from first (who is in the game; every vehicle), each pick that many. */
+const HAND = [
+    { key: 'me', glyph: 'bag', name: 'Give to me', sub: 'Into your pockets', run: 'ibGiveItem', go: 'Give', to: ' to me' },
+    { key: 'player', glyph: 'give', name: 'Give to a player', sub: 'To anyone in the game', form: true },
+    { key: 'vehicle', glyph: 'trunk_open', name: 'Put in a vehicle', sub: 'Into a trunk or glovebox', form: true },
+    { key: 'ground', glyph: 'place', name: 'Drop on the ground', sub: 'At your feet', run: 'ibDrop', go: 'Drop', to: ' at your feet' },
+];
+const HAND_BY_KEY = {};
+for (const d of HAND) HAND_BY_KEY[d.key] = d;
+
+/* The rest, as verb cards (WP.verb). `off()` a reason one cannot be used now: its card dimmed, the reason its line. */
+const MORE = [
+    { key: 'hand', glyph: 'pickup', name: 'Edit hand position', sub: 'How it is held and picked up' },
+    { key: 'log', glyph: 'timer', name: 'Open in Item Log', sub: 'Every time one was made, moved or used',
       off: () => (WhipPanel.canOpen('itemlog') ? null : 'The Item Log is not open to you') },
 ];
-const VERB_BY_KEY = {};
-for (const d of VERBS) VERB_BY_KEY[d.key] = d;
 
-/** The cards' lines for How many as it is now: typing redraws only these. */
-function verbLines() {
-    for (const d of VERBS) {
-        const card = els.verbs && els.verbs[d.key];
-        if (!card) continue;
-        const why = d.off ? d.off() : null;
-        card._sub.textContent = why || d.sub(amount);
+/** The amounts on each card: one, ten and a full stack for an item that stacks (fewer when a stack is ten or less),
+ *  one, two and five for one that does not, and money in hundreds. */
+function amountsFor(it) {
+    if (isMoney(it)) return [100, 1000, 10000];
+    const max = stackOf(it);
+    if (max === 1) return [1, 2, 5];
+    return max > 10 ? [1, 10, max] : [1, max];
+}
+
+/** An amount as a button says it: "10", "1,000", "$100" for money. */
+const amountText = (n) => (items[selectedKey] && isMoney(items[selectedKey]) ? '$' : '') + n.toLocaleString('en-US');
+
+/** One of a card's amounts, or its … (`n` 'more'). */
+function amountBtn(d, n) {
+    const more = n === 'more';
+    const b = WP.el('button', 'ib-amt', more ? '…' : amountText(n));
+    b.type = 'button';
+    b.dataset.action = 'ibHand';
+    b.dataset.arg = d.key + ':' + n;
+    b.setAttribute('aria-label', d.name + ': ' + (more ? 'another number' : amountText(n)));
+    if (more) b.title = 'Another number';
+    return b;
+}
+
+/** A Hand out card: the verb card's look (.wp-verb), not a button itself, its amounts the buttons. */
+function handCard(d, amounts) {
+    const card = WP.el('div', 'wp-verb ib-hand' + (form === d.key ? ' active' : ''));
+    const disc = WP.el('span', 'wp-verb-disc');
+    disc.innerHTML = atlas(d.glyph);   // fixed markup, no data
+    card.appendChild(disc);
+    const text = WP.el('span', 'wp-verb-text');
+    text.appendChild(WP.el('span', 'wp-verb-name', d.name));
+    text.appendChild(WP.el('span', 'wp-verb-sub', d.sub));
+    card.appendChild(text);
+    const row = WP.el('span', 'ib-amts');
+    for (const n of amounts) row.appendChild(amountBtn(d, n));
+    row.appendChild(amountBtn(d, 'more'));
+    card.appendChild(row);
+    return card;
+}
+
+/** The open form's amount lit on its card: the one pressed, or … once another number is typed. */
+function litAmounts() {
+    if (!els.body) return;
+    for (const b of els.body.querySelectorAll('.ib-amt')) {
+        const [k, n] = String(b.dataset.arg).split(':');
+        b.classList.toggle('on', form === k && String(pick) === n);
     }
 }
+
+/** What a Give to me or Drop form's button does: "Give 7 to me". */
+const goText = (d) => d.go + ' ' + amountText(amount) + d.to;
 
 function renderActions(body) {
     const head = WP.el('div', 'ib-head ib-part');
-    head.appendChild(WP.el('div', 'wp-section-title', 'Actions'));
-    const box = WP.input({ type: 'number', value: amount, inputAction: 'ibAmount', enterAction: 'ibAmountDone' });
-    box.min = 1;
-    box.max = MAX_AMOUNT;
-    box.step = 1;
-    box.dataset.k = 'ib-amount';
-    box.dataset.change = 'ibAmountDone';
-    box.classList.add('wp-input-digits');
-    const field = WP.field('How many', box);
+    head.appendChild(WP.el('div', 'wp-section-title', 'Hand out'));
+    body.appendChild(head);
+    const grid = WP.el('div', 'wp-verb-grid ib-hand-grid');
+    const amounts = amountsFor(items[selectedKey]);
+    for (const d of HAND) grid.appendChild(handCard(d, amounts));
+    body.appendChild(grid);
+    if (form && HAND_BY_KEY[form]) body.appendChild(handForm(HAND_BY_KEY[form]));
+    litAmounts();
+
+    const more = WP.el('div', 'ib-head ib-part');
+    more.appendChild(WP.el('div', 'wp-section-title', 'More'));
+    body.appendChild(more);
+    const rest = WP.el('div', 'wp-verb-grid');
+    for (const d of MORE) {
+        const card = WP.verb(atlas(d.glyph), d.name, 'ibVerb', false, d.key);
+        const why = d.off ? d.off() : null;
+        card.disabled = !!why;
+        card._sub.textContent = why || d.sub;
+        rest.appendChild(card);
+    }
+    body.appendChild(rest);
+}
+
+/** The open card's form under the cards: How many (the amount pressed, or 1 after …), then Give to me's and Drop's
+ *  button, or the list to pick from. */
+function handForm(d) {
+    const box = WP.el('div', 'ib-form');
+    const top = WP.el('div', 'ib-form-top');
+    const input = WP.input({ type: 'number', value: amount, inputAction: 'ibAmount', enterAction: 'ibAmountDone' });
+    input.min = 1;
+    input.max = MAX_AMOUNT;
+    input.step = 1;
+    input.dataset.k = 'ib-amount';
+    input.dataset.change = 'ibAmountDone';
+    input.classList.add('wp-input-digits');
+    const field = WP.field('How many', input);
     field.classList.add('wp-field-fit', 'ib-amount');
-    head.appendChild(field);
+    top.appendChild(field);
+    els.go = null;
+    if (d.run) {
+        els.go = WP.btn(goText(d), 'ibHandGo', 'primary');
+        top.appendChild(els.go);
+    }
     els.amountWhy = WP.el('span', 'ib-amount-why', 'A whole number, 1 to ' + MAX_AMOUNT.toLocaleString('en-US'));
     els.amountWhy.hidden = true;
-    head.appendChild(els.amountWhy);
-    body.appendChild(head);
+    top.appendChild(els.amountWhy);
+    box.appendChild(top);
+    if (d.key === 'player') playerForm(box);
+    else if (d.key === 'vehicle') vehicleForm(box);
+    return box;
+}
 
-    const grid = WP.el('div', 'wp-verb-grid');
-    els.verbs = {};
-    for (const d of VERBS) {
-        const card = WP.verb(atlas(d.glyph), d.name, 'ibVerb', false, d.key);
-        card.disabled = !!(d.off && d.off());
-        if (form === d.key) card.classList.add('active');
-        els.verbs[d.key] = card;
-        grid.appendChild(card);
-    }
-    body.appendChild(grid);
-    verbLines();
-    if (form === 'player') body.appendChild(playerForm());
-    else if (form === 'vehicle') body.appendChild(vehicleForm());
+/** Open a card's form, `p` the amount pressed or 'more': a list is read again only when its form was not open. */
+function openForm(key, p) {
+    const was = form;
+    form = key;
+    pick = p;
+    if (was !== key && HAND_BY_KEY[key].form) loadForm(key);
+    renderDetailKeepingFocus();
+}
+
+function closeForm() {
+    form = null;
+    pick = null;
+    renderDetailKeepingFocus();
 }
 
 /** Read a form's list each time its card opens it: someone who joined, a car brought out, is there. */
@@ -451,18 +584,19 @@ function loadForm(which) {
     }
 }
 
-/** A form's first line, which says How many: typing in it redraws only this. */
+/** A list form's first line, which says How many: typing in the box redraws only this. */
 function formHint(which) {
+    const money = isMoney(items[selectedKey] || {});
+    const n = money ? amountText(amount) : howMany(amount);
     return WP.el('div', 'wp-hint ib-form-hint', which === 'player'
-        ? 'In the game now. Each one you pick gets ' + howMany(amount).toLowerCase()
+        ? 'In the game now. Each one you pick gets ' + (money ? n : n.toLowerCase())
             + '; what does not fit in their pockets lands at their feet.'
-        : 'Nearest first. ' + howMany(amount) + ' go' + (amount === 1 ? 'es' : '')
+        : 'Nearest first. ' + n + ' go' + (amount === 1 || money ? 'es' : '')
             + ' into the one you pick, all of it or none, wherever the vehicle is.');
 }
 
-/** Give to a player: everyone in the game, you first, as the Player Manager lists them. */
-function playerForm() {
-    const box = WP.el('div', 'ib-form');
+/** Give to a player, into its form: everyone in the game, you first, as the Player Manager lists them. */
+function playerForm(box) {
     box.appendChild(formHint('player'));
     const list = WP.el('div', 'wp-list wp-flush ib-form-list');
     if (!people) {
@@ -489,7 +623,6 @@ function playerForm() {
         }
     }
     box.appendChild(list);
-    return box;
 }
 
 /** Where a vehicle is, in a few words. */
@@ -506,9 +639,8 @@ function carMatches(v, q) {
         .some((x) => x && String(x).toLowerCase().includes(q));
 }
 
-/** Put in a vehicle: every vehicle, the ones near you first, each with its trunk and glovebox. */
-function vehicleForm() {
-    const box = WP.el('div', 'ib-form');
+/** Put in a vehicle, into its form: every vehicle, the ones near you first, each with its trunk and glovebox. */
+function vehicleForm(box) {
     box.appendChild(formHint('vehicle'));
     const find = WP.input({ placeholder: 'Find a plate, model or owner…', value: carSearch, inputAction: 'ibCarSearch' });
     find.dataset.k = 'ib-car-search';
@@ -529,7 +661,6 @@ function vehicleForm() {
         }
     }
     box.appendChild(list);
-    return box;
 }
 
 function carRow(v) {
@@ -1012,8 +1143,10 @@ function select(key) {
     picSel = -1;
     picDraft = null;
     picWhy = null;
-    // Another item starts with its cards closed.
+    // Another item starts with its cards closed, at one.
     form = null;
+    pick = null;
+    amount = 1;
     carSearch = '';
     if (selectedKey) fetchDetail(selectedKey);
     renderList();
@@ -1116,7 +1249,7 @@ WhipPanel.registerSection({
         renderDetail();
         renderBar();
         if (selectedKey) fetchDetail(selectedKey);
-        if (form) loadForm(form);
+        if (form && HAND_BY_KEY[form] && HAND_BY_KEY[form].form) loadForm(form);
     },
 
     onData(kind, payload) {
@@ -1149,8 +1282,7 @@ WhipPanel.registerSection({
     onEscape() {
         // An open form closes first; then an open item backs out to the items at a glance.
         if (form !== null) {
-            form = null;
-            renderDetailKeepingFocus();
+            closeForm();
             return true;
         }
         if (selectedKey !== null) { select(null); return true; }
@@ -1172,38 +1304,60 @@ WhipPanel.registerSection({
         ibBack: () => select(null),
 
         // ---- handing it out ----
+        // An amount on a Hand out card: Give to me and Drop hand that many out at once; Give to a player and Put in a
+        // vehicle open their list with it (the same amount again closes it). … opens How many, at 1 (or the list's).
+        ibHand: (el) => {
+            const [k, v] = String(el.dataset.arg || '').split(':');
+            const d = HAND_BY_KEY[k];
+            if (!d || !selectedKey) return;
+            if (v === 'more') {
+                if (form === k && pick === 'more') { closeForm(); return; }
+                if (form !== k) amount = 1;
+                openForm(k, 'more');
+                const box = els.body && els.body.querySelector('[data-k="ib-amount"]');
+                if (box) { box.focus(); box.select(); }
+                return;
+            }
+            const n = Number(v);
+            if (!Number.isInteger(n) || n < 1 || n > MAX_AMOUNT) return;
+            if (d.run) {
+                nuiCallback(d.run, { itemKey: selectedKey, amount: n });
+                return;
+            }
+            if (form === k && pick === n) { closeForm(); return; }
+            amount = n;
+            openForm(k, n);
+        },
+        // The open form's How many as it is typed: its sentence, its button and the lit amount follow; a list stays.
         ibAmount: (el) => {
             const n = amountOf(el);
             if (els.amountWhy) els.amountWhy.hidden = n !== null || el.value === '';
             if (n === null || n === amount) return;
             amount = n;
-            verbLines();
-            // An open form's sentence says how many too; its list stays as it is.
+            if (pick !== 'more') { pick = 'more'; litAmounts(); }
             const hint = form && els.body && els.body.querySelector('.ib-form-hint');
             if (hint) hint.replaceWith(formHint(form));
+            const d = HAND_BY_KEY[form];
+            if (els.go && d && d.run) els.go.textContent = goText(d);
         },
-        // Let go of or Enter: the box says the number the cards use.
+        // Let go of or Enter: the box says the number that is used.
         ibAmountDone: (el) => {
             el.value = String(amount);
             if (els.amountWhy) els.amountWhy.hidden = true;
         },
+        ibHandGo: () => {
+            const d = HAND_BY_KEY[form];
+            if (!d || !d.run || !selectedKey) return;
+            nuiCallback(d.run, { itemKey: selectedKey, amount });
+        },
         ibVerb: (el) => {
-            const d = VERB_BY_KEY[el.dataset.arg];
+            const d = MORE.find((m) => m.key === el.dataset.arg);
             if (!d || !selectedKey || (d.off && d.off())) return;
-            // One that needs someone or something picked: its form opens under the cards; again, it closes.
-            if (d.form) {
-                form = form === d.key ? null : d.key;
-                if (form) loadForm(form);
-                renderDetailKeepingFocus();
-                return;
-            }
-            if (d.run) {
-                nuiCallback(d.run, { itemKey: selectedKey, amount });
-            } else if (d.go === 'hand') {
+            if (d.key === 'hand') {
                 // How it sits in the hand when held out to give or throw, how it is picked up, and the walk
                 // (tools/hand_edit.lua: the panel steps aside).
                 nuiCallback('ibHandEdit', { itemKey: selectedKey, label: nameOf(selectedKey) });
-            } else if (d.go === 'log') {
+            } else if (d.key === 'log') {
                 WhipPanel.switchTo('itemlog', { itemKey: selectedKey });
             }
         },
