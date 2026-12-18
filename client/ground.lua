@@ -477,16 +477,26 @@ local function groundPromptOptions(data)
     return #opts > 1 and opts or nil
 end
 
---- The pile's E prompt: on its prop, or following its flying object (`follow`).
+--- The middle of a pile's prop as it lies (its model's box), where its prompt sits: on the prop wherever the model's own
+--- origin is, and wherever the snap to the ground put it.
+---@param obj number
+---@return vector3
+local function propMiddle(obj)
+    local mn, mx = GetModelDimensions(GetEntityModel(obj))
+    return GetOffsetFromEntityInWorldCoords(obj, (mn.x + mx.x) * 0.5, (mn.y + mx.y) * 0.5, (mn.z + mx.z) * 0.5)
+end
+
+--- The pile's E prompt: on its prop (`at`, propMiddle), or following its flying object (`follow`).
 ---@param data table
 ---@param follow function|nil
-local function RegisterGroundPrompt(data, follow)
+---@param at vector3|nil
+local function RegisterGroundPrompt(data, follow, at)
     if not Interactions then return end
     Interactions.register({
         id       = 'ground_' .. data.id,
-        x        = data.x,
-        y        = data.y,
-        z        = data.z,
+        x        = at and at.x or data.x,
+        y        = at and at.y or data.y,
+        z        = at and at.z or data.z,
         follow   = follow,
         label    = GroundPromptLabel(data),
         -- An arrow off the ground, not the letter E: the picture says what happens; the label
@@ -586,7 +596,9 @@ local function SpawnGroundProp(data)
     FreezeEntityPosition(obj, true)
     SetEntityCollision(obj, false, false)
     -- Thrown and dropped items get snapped to the ground: their z is approximate (a physics
-    -- rest point, or "in front of the ped minus half a metre") and the snap tidies it up.
+    -- rest point, "in front of the ped minus half a metre", or the player's own position for a
+    -- pile the server put at their feet, a metre up) and the snap tidies it up. The prompt goes
+    -- where the prop ends up, not to that z.
     -- A PLACED item is the opposite case: its z, heading and tilt are exact (the placing-mode
     -- ghost stood on that surface), and the snap would drop a wallet placed on a table to the
     -- floor. The full rotation (the ghost's order-2 call) puts a slope placement ON the slope.
@@ -605,7 +617,7 @@ local function SpawnGroundProp(data)
 
     SetModelAsNoLongerNeeded(model)
     groundItemProps[data.id], shownUnknown[data.id] = obj, unknown
-    RegisterGroundPrompt(data)
+    RegisterGroundPrompt(data, nil, propMiddle(obj))
 end
 
 local function DespawnGroundProp(id)

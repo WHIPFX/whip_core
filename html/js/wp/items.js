@@ -9,10 +9,12 @@
 //              over it, beside what only an admin needs (used, cooldown, kind, how many to a slot, weight)
 //   Hand out   Give to me, Give to a player, Put in a vehicle, Drop on the ground: cards with their amounts on them
 //              (1, 10, a full stack) and … for another number. Give to me and Drop hand that many out at once.
-//              Give to a player and Put in a vehicle open their list under the cards (who is in the game; every
-//              vehicle, nearest first) with How many over it, their card the chosen one, until Escape or the same
-//              amount again. Each pick in a list hands that many out, so several can be given some. … opens How many
-//              (with Give to me's or Drop's button). Every item starts at one: an amount never carries to the next.
+//              Give to a player and Put in a vehicle open their list under the cards (the ten people nearest you;
+//              every vehicle, nearest first; a search box over each for the rest), their card the chosen one, until
+//              Escape or the same amount again. Each pick in a list hands that many out, so several can be given
+//              some. … turns into a box for the number, in its place on the card: Give to me's and Drop's with a
+//              tick after it (or Enter) that hands it out. Every item starts at one: an amount never carries to the
+//              next.
 //   More       Edit hand position, Open in Item Log, as verb cards (WP.verb)
 //   Settings   its name, description and weight, and the rest of config.lua's for it; then any of its own
 //   Pictures   what players see
@@ -57,14 +59,17 @@ const probed = new Map();   // picture url -> Promise<boolean>: whether it exist
 
 // Handing it out.
 const MAX_AMOUNT = 999999;  // the server's cap (IB_MAX_AMOUNT in server/devtools.lua)
-let amount = 1;             // How many the open form hands out; each item starts at 1
-let form = null;            // the Hand out card whose form is open under the cards ('me' | 'player' | 'vehicle' | 'ground'), or null
-let pick = null;            // the amount lit on that card: the one pressed, 'more' (…, or another number typed), or null
-let people = null;          // who is in the game (vmOnlinePlayers), read each time Give to a player opens
+let amount = 1;             // How many a list's pick or a typed number hands out; each item starts at 1
+let form = null;            // the Hand out card whose list is open under the cards ('player' | 'vehicle'), or null
+let pick = null;            // the amount lit on that card: the one pressed, 'more' (a number typed), or null
+let typing = null;          // the card whose … is a box for the number ('me' | 'player' | 'vehicle' | 'ground'), or null
+let people = null;          // who is in the game, nearest first (vmOnlinePlayers), read each time Give to a player opens
+let peopleSearch = '';
 let cars = null;            // every vehicle, nearest first (ibVehicles), read each time Put in a vehicle opens
 let carSearch = '';
 let formAsk = 0;            // the latest read for a form: an older answer is dropped
-const CARS_SHOWN = 30;      // vehicle rows drawn at most: a search finds the rest
+const PEOPLE_NEAR = 10;     // people listed before anything is typed: the search finds the rest
+const LIST_SHOWN = 30;      // rows a list draws at most, people found or vehicles: a search finds the rest
 
 // A picture that is not there (not made yet): a frame with a mountain, in place of a broken image.
 const NO_PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
@@ -74,7 +79,7 @@ const NO_PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 /** A weight as people write it: to four places at most ("0.2 kg", "0.0001 kg"). */
 const kg = (n) => (typeof n === 'number' ? String(Math.round(n * 10000) / 10000) : '0') + ' kg';
 
-/** How many, as a card's line starts: "One", "1,000". */
+/** How many, as a sentence starts: "One", "1,000". */
 const howMany = (n) => (n === 1 ? 'One' : n.toLocaleString('en-US'));
 
 const keyOf = (s) => s.owner + '|' + s.path;
@@ -398,8 +403,8 @@ function renderInfo(body, key, it) {
 // ---- one item: handing it out, and the rest ----
 
 /* The four that hand it out, each a card with its amounts on it (amountsFor) and … for another number. `run` hands
-   out that many at once, `go` and `to` its Give button's words after …; `form` opens a list under the cards to pick
-   from first (who is in the game; every vehicle), each pick that many. */
+   out that many at once, `go` and `to` the words of its tick after a typed number; `form` opens a list under the
+   cards to pick from first (the people nearest you; every vehicle), each pick that many. */
 const HAND = [
     { key: 'me', glyph: 'bag', name: 'Give to me', sub: 'Into your pockets', run: 'ibGiveItem', go: 'Give', to: ' to me' },
     { key: 'player', glyph: 'give', name: 'Give to a player', sub: 'To anyone in the game', form: true },
@@ -428,9 +433,10 @@ function amountsFor(it) {
 /** An amount as a button says it: "10", "1,000", "$100" for money. */
 const amountText = (n) => (items[selectedKey] && isMoney(items[selectedKey]) ? '$' : '') + n.toLocaleString('en-US');
 
-/** One of a card's amounts, or its … (`n` 'more'). */
+/** One of a card's amounts, or its … (`n` 'more'): a box for the number while it is being typed (amountBox). */
 function amountBtn(d, n) {
     const more = n === 'more';
+    if (more && typing === d.key) return amountBox(d);
     const b = WP.el('button', 'ib-amt', more ? '…' : amountText(n));
     b.type = 'button';
     b.dataset.action = 'ibHand';
@@ -440,9 +446,43 @@ function amountBtn(d, n) {
     return b;
 }
 
-/** A Hand out card: the verb card's look (.wp-verb), not a button itself, its amounts the buttons. */
+/** A card's … as a box for the number, in its place: a list's (Give to a player, Put in a vehicle) is how many each
+ *  pick gets as it is typed; Give to me's and Drop's hands it out on Enter or its tick. */
+function amountBox(d) {
+    const wrap = WP.el('span', 'ib-amt-typed');
+    const input = WP.input({ type: 'number', value: amount, inputAction: 'ibAmount', enterAction: 'ibAmountGo' });
+    input.classList.add('ib-amt-box');
+    input.min = 1;
+    input.max = MAX_AMOUNT;
+    input.step = 1;
+    input.dataset.k = 'ib-amount';
+    input.dataset.change = 'ibAmountDone';
+    // No stepper (ui-controls.js): the card's amounts beside it are its steps, and without one it fits in the …'s place.
+    input.dataset.native = '';
+    input.setAttribute('aria-label', d.name + ': how many');
+    wrap.appendChild(input);
+    if (d.run) {
+        const go = WP.el('button', 'ib-amt ib-amt-go');
+        go.type = 'button';
+        go.dataset.action = 'ibAmountGo';
+        go.innerHTML = uiIcon('check');   // fixed markup, no data
+        wrap.appendChild(go);
+        sayGo(go, d);
+    }
+    return wrap;
+}
+
+/** What the tick does, for its tooltip and a screen reader: "Give 7 to me". */
+function sayGo(go, d) {
+    const words = d.go + ' ' + amountText(amount) + d.to;
+    go.title = words;
+    go.setAttribute('aria-label', words);
+}
+
+/** A Hand out card: the verb card's look (.wp-verb), not a button itself, its amounts the buttons. The chosen one (its
+ *  list open, or its number being typed) is lit. */
 function handCard(d, amounts) {
-    const card = WP.el('div', 'wp-verb ib-hand' + (form === d.key ? ' active' : ''));
+    const card = WP.el('div', 'wp-verb ib-hand' + (form === d.key || typing === d.key ? ' active' : ''));
     const disc = WP.el('span', 'wp-verb-disc');
     disc.innerHTML = atlas(d.glyph);   // fixed markup, no data
     card.appendChild(disc);
@@ -457,17 +497,14 @@ function handCard(d, amounts) {
     return card;
 }
 
-/** The open form's amount lit on its card: the one pressed, or … once another number is typed. */
+/** The open list's amount lit on its card: the one pressed (none once a number is typed: its box is the one). */
 function litAmounts() {
     if (!els.body) return;
-    for (const b of els.body.querySelectorAll('.ib-amt')) {
+    for (const b of els.body.querySelectorAll('.ib-amt[data-action="ibHand"]')) {
         const [k, n] = String(b.dataset.arg).split(':');
         b.classList.toggle('on', form === k && String(pick) === n);
     }
 }
-
-/** What a Give to me or Drop form's button does: "Give 7 to me". */
-const goText = (d) => d.go + ' ' + amountText(amount) + d.to;
 
 function renderActions(body) {
     const head = WP.el('div', 'ib-head ib-part');
@@ -494,47 +531,28 @@ function renderActions(body) {
     body.appendChild(rest);
 }
 
-/** The open card's form under the cards: How many (the amount pressed, or 1 after …), then Give to me's and Drop's
- *  button, or the list to pick from. */
+/** The open card's list under the cards: the people nearest you, or every vehicle, each with a search over it. */
 function handForm(d) {
     const box = WP.el('div', 'ib-form');
-    const top = WP.el('div', 'ib-form-top');
-    const input = WP.input({ type: 'number', value: amount, inputAction: 'ibAmount', enterAction: 'ibAmountDone' });
-    input.min = 1;
-    input.max = MAX_AMOUNT;
-    input.step = 1;
-    input.dataset.k = 'ib-amount';
-    input.dataset.change = 'ibAmountDone';
-    input.classList.add('wp-input-digits');
-    const field = WP.field('How many', input);
-    field.classList.add('wp-field-fit', 'ib-amount');
-    top.appendChild(field);
-    els.go = null;
-    if (d.run) {
-        els.go = WP.btn(goText(d), 'ibHandGo', 'primary');
-        top.appendChild(els.go);
-    }
-    els.amountWhy = WP.el('span', 'ib-amount-why', 'A whole number, 1 to ' + MAX_AMOUNT.toLocaleString('en-US'));
-    els.amountWhy.hidden = true;
-    top.appendChild(els.amountWhy);
-    box.appendChild(top);
     if (d.key === 'player') playerForm(box);
     else if (d.key === 'vehicle') vehicleForm(box);
     return box;
 }
 
-/** Open a card's form, `p` the amount pressed or 'more': a list is read again only when its form was not open. */
+/** Open a card's list, `p` the amount pressed or 'more': it is read again only when it was not open. */
 function openForm(key, p) {
     const was = form;
     form = key;
     pick = p;
-    if (was !== key && HAND_BY_KEY[key].form) loadForm(key);
+    if (was !== key) loadForm(key);
     renderDetailKeepingFocus();
 }
 
+/** Close the open list, and the box a number was being typed in. */
 function closeForm() {
     form = null;
     pick = null;
+    typing = null;
     renderDetailKeepingFocus();
 }
 
@@ -545,7 +563,9 @@ function loadForm(which) {
         people = null;
         nuiCallback('vmOnlinePlayers', {}).then((res) => {
             if (n !== formAsk) return;
-            people = listOf(res);
+            // Nearest first, anyone the server could not place last; a tie keeps its order (you first, then by name).
+            const far = (p) => (typeof p.distance === 'number' ? p.distance : Infinity);
+            people = listOf(res).sort((a, b) => far(a) - far(b));
             if (form === 'player') renderDetailKeepingFocus();
         });
     } else {
@@ -558,29 +578,47 @@ function loadForm(which) {
     }
 }
 
-/** A list form's first line, which says How many: typing in the box redraws only this. */
-function formHint(which) {
+/** Put in a vehicle's first line, which says how many: a typed number redraws only this. */
+function carHint() {
     const money = isMoney(items[selectedKey] || {});
     const n = money ? amountText(amount) : howMany(amount);
-    return WP.el('div', 'wp-hint ib-form-hint', which === 'player'
-        ? 'In the game now. Each one you pick gets ' + (money ? n : n.toLowerCase())
-            + '; what does not fit in their pockets lands at their feet.'
-        : 'Nearest first. ' + n + ' go' + (amount === 1 || money ? 'es' : '')
-            + ' into the one you pick, all of it or none, wherever the vehicle is.');
+    return WP.el('div', 'wp-hint ib-form-hint', 'Nearest first. ' + n + ' go' + (amount === 1 || money ? 'es' : '')
+        + ' into the one you pick, all of it or none, wherever the vehicle is.');
 }
 
-/** Give to a player, into its form: everyone in the game, you first, as the Player Manager lists them. */
+/** Give to a player, into its form: a search over the people nearest you, as the Player Manager lists them. */
 function playerForm(box) {
-    box.appendChild(formHint('player'));
-    const list = WP.el('div', 'wp-list wp-flush ib-form-list');
+    const find = searchBox('Find a player by name…', peopleSearch, (q) => { peopleSearch = q; drawPeople(); }, true);
+    find.classList.add('ib-form-find');
+    find.querySelector('input').dataset.k = 'ib-people-search';
+    box.appendChild(find);
+    els.people = WP.el('div', 'wp-list wp-flush ib-form-list');
+    drawPeople();
+    box.appendChild(els.people);
+}
+
+function personMatches(p, q) {
+    return [p.name, '#' + p.source, String(p.charId)].some((x) => x && String(x).toLowerCase().includes(q));
+}
+
+/** The PEOPLE_NEAR nearest you, or with something typed everyone in the game it finds (a name, #their server id, their
+ *  character id): drawn again as it is typed, the box kept. */
+function drawPeople() {
+    const list = els.people;
+    if (!list) return;
+    list.innerHTML = '';
     if (!people) {
         list.appendChild(WP.empty('Reading who is in the game…'));
-    } else if (!people.length) {
-        list.appendChild(WP.empty('Nobody is in the game'));
-    } else {
-        for (const p of people) list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give' }));
+        return;
     }
-    box.appendChild(list);
+    const q = peopleSearch.trim().toLowerCase();
+    const shown = q ? people.filter((p) => personMatches(p, q)) : people;
+    const cap = q ? LIST_SHOWN : PEOPLE_NEAR;
+    for (const p of shown.slice(0, cap)) list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give', distance: true }));
+    if (!shown.length) list.appendChild(WP.empty(q ? 'Nobody in the game matches' : 'Nobody is in the game'));
+    else if (shown.length > cap) {
+        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - cap) + ' more: find them by name'));
+    }
 }
 
 /** Where a vehicle is, in a few words. */
@@ -603,7 +641,7 @@ function carMatches(v, q) {
 
 /** Put in a vehicle, into its form: every vehicle, the ones near you first, each with its trunk and glovebox. */
 function vehicleForm(box) {
-    box.appendChild(formHint('vehicle'));
+    box.appendChild(carHint());
     const find = searchBox('Find a plate, model or owner…', carSearch, (q) => { carSearch = q; drawCars(); }, true);
     find.classList.add('ib-form-find');
     find.querySelector('input').dataset.k = 'ib-car-search';
@@ -613,7 +651,7 @@ function vehicleForm(box) {
     box.appendChild(els.cars);
 }
 
-/** The vehicles that match what is typed, the first CARS_SHOWN of them: drawn again as it is typed, the box kept. */
+/** The vehicles that match what is typed, the first LIST_SHOWN of them: drawn again as it is typed, the box kept. */
 function drawCars() {
     const list = els.cars;
     if (!list) return;
@@ -624,10 +662,10 @@ function drawCars() {
     }
     const q = carSearch.trim().toLowerCase();
     const shown = cars.filter((v) => carMatches(v, q));
-    for (const v of shown.slice(0, CARS_SHOWN)) list.appendChild(carRow(v));
+    for (const v of shown.slice(0, LIST_SHOWN)) list.appendChild(carRow(v));
     if (!shown.length) list.appendChild(WP.empty(q ? 'No vehicle matches' : 'No vehicles yet'));
-    else if (shown.length > CARS_SHOWN) {
-        list.appendChild(WP.el('div', 'wp-hint ib-cars-more', (shown.length - CARS_SHOWN) + ' more: find one by its plate'));
+    else if (shown.length > LIST_SHOWN) {
+        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - LIST_SHOWN) + ' more: find one by its plate'));
     }
 }
 
@@ -1116,7 +1154,9 @@ function select(key) {
     // Another item starts with its cards closed, at one.
     form = null;
     pick = null;
+    typing = null;
     amount = 1;
+    peopleSearch = '';
     carSearch = '';
     if (selectedKey) fetchDetail(selectedKey);
     renderList();
@@ -1165,6 +1205,16 @@ function typed(el) {
 function amountOf(el) {
     const n = Number(String(el.value).trim());
     return Number.isInteger(n) && n >= 1 && n <= MAX_AMOUNT ? n : null;
+}
+
+/** Whether `amount` is the number to hand out: not while the box being typed in holds one that is not (said). */
+function amountReady() {
+    const box = typing && els.body && els.body.querySelector('[data-k="ib-amount"]');
+    if (!box || amountOf(box) !== null) return true;
+    WP.result('How many is a whole number, 1 to ' + MAX_AMOUNT.toLocaleString('en-US'), 'err');
+    box.classList.add('bad');
+    box.focus();
+    return false;
 }
 
 // ---- section ----
@@ -1250,8 +1300,8 @@ WhipPanel.registerSection({
     },
 
     onEscape() {
-        // An open form closes first; then an open item backs out to the items at a glance.
-        if (form !== null) {
+        // An open list or a number being typed closes first; then an open item backs out to the items at a glance.
+        if (form !== null || typing !== null) {
             closeForm();
             return true;
         }
@@ -1275,50 +1325,64 @@ WhipPanel.registerSection({
 
         // ---- handing it out ----
         // An amount on a Hand out card: Give to me and Drop hand that many out at once; Give to a player and Put in a
-        // vehicle open their list with it (the same amount again closes it). … opens How many, at 1 (or the list's).
+        // vehicle open their list with it (the same amount again closes it). … turns into a box for the number, at 1
+        // (or the open list's), and closes any other card's list or box.
         ibHand: (el) => {
             const [k, v] = String(el.dataset.arg || '').split(':');
             const d = HAND_BY_KEY[k];
             if (!d || !selectedKey) return;
             if (v === 'more') {
-                if (form === k && pick === 'more') { closeForm(); return; }
                 if (form !== k) amount = 1;
-                openForm(k, 'more');
+                typing = k;
+                if (d.form) {
+                    openForm(k, 'more');
+                } else {
+                    form = null;
+                    pick = null;
+                    renderDetailKeepingFocus();
+                }
                 const box = els.body && els.body.querySelector('[data-k="ib-amount"]');
                 if (box) { box.focus(); box.select(); }
                 return;
             }
             const n = Number(v);
             if (!Number.isInteger(n) || n < 1 || n > MAX_AMOUNT) return;
+            const wasTyping = typing !== null;
+            typing = null;
             if (d.run) {
                 nuiCallback(d.run, { itemKey: selectedKey, amount: n });
+                if (wasTyping) renderDetailKeepingFocus();
                 return;
             }
             if (form === k && pick === n) { closeForm(); return; }
             amount = n;
             openForm(k, n);
         },
-        // The open form's How many as it is typed: its sentence, its button and the lit amount follow; a list stays.
+        // The number as it is typed: an open list's sentence and the tick's words follow, the list stays. One that is
+        // not a whole number from 1 up is marked and not used.
         ibAmount: (el) => {
             const n = amountOf(el);
-            if (els.amountWhy) els.amountWhy.hidden = n !== null || el.value === '';
+            el.classList.toggle('bad', n === null && el.value !== '');
             if (n === null || n === amount) return;
             amount = n;
-            if (pick !== 'more') { pick = 'more'; litAmounts(); }
-            const hint = form && els.body && els.body.querySelector('.ib-form-hint');
-            if (hint) hint.replaceWith(formHint(form));
-            const d = HAND_BY_KEY[form];
-            if (els.go && d && d.run) els.go.textContent = goText(d);
+            const hint = form === 'vehicle' && els.body && els.body.querySelector('.ib-form-hint');
+            if (hint) hint.replaceWith(carHint());
+            const go = el.parentElement && el.parentElement.querySelector('.ib-amt-go');
+            if (go && HAND_BY_KEY[typing]) sayGo(go, HAND_BY_KEY[typing]);
         },
-        // Let go of or Enter: the box says the number that is used.
+        // Let go of: the box says the number that is used ("07" is 7, nothing typed is the one before). One that is not
+        // a number to use stays as typed and marked, so the tick refuses it rather than handing out another.
         ibAmountDone: (el) => {
+            if (amountOf(el) === null && el.value.trim() !== '') return;
             el.value = String(amount);
-            if (els.amountWhy) els.amountWhy.hidden = true;
+            el.classList.remove('bad');
         },
-        ibHandGo: () => {
-            const d = HAND_BY_KEY[form];
-            if (!d || !d.run || !selectedKey) return;
-            nuiCallback(d.run, { itemKey: selectedKey, amount });
+        // Enter in the box, or its tick: Give to me and Drop hand the number out (the box stays, for another go); a
+        // list's box has nothing more to do.
+        ibAmountGo: () => {
+            const d = HAND_BY_KEY[typing];
+            if (!d || !selectedKey || !amountReady()) return;
+            if (d.run) nuiCallback(d.run, { itemKey: selectedKey, amount });
         },
         ibVerb: (el) => {
             const d = MORE.find((m) => m.key === el.dataset.arg);
@@ -1333,13 +1397,13 @@ WhipPanel.registerSection({
         },
         ibGiveTo: (el) => {
             const charId = Number(el.dataset.arg);
-            if (!selectedKey || !(charId > 0)) return;
+            if (!selectedKey || !(charId > 0) || !amountReady()) return;
             nuiCallback('ibGiveTo', { itemKey: selectedKey, amount, charId });
         },
         ibPutIn: (el) => {
             const [id, storage] = String(el.dataset.arg || '').split(':');
             const vehicleId = Number(id);
-            if (!selectedKey || !(vehicleId > 0) || (storage !== 'trunk' && storage !== 'glovebox')) return;
+            if (!selectedKey || !(vehicleId > 0) || (storage !== 'trunk' && storage !== 'glovebox') || !amountReady()) return;
             nuiCallback('ibPutIn', { itemKey: selectedKey, amount, vehicleId, storage });
         },
 

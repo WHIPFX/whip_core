@@ -715,18 +715,23 @@ local function configStorage()
     }
 end
 
---- Whose the wizard's new car could be, from those in the game: everyone with a character loaded, the asking admin
---- first, then the rest by name (as the Player Manager lists them). Answers { { charId, name, source, me } }.
+--- Who is in the game, for the wizard's Owner and the Items page's Give to a player: everyone with a character loaded,
+--- the asking admin first, then the rest by name (as the Player Manager lists them), each with how far from the admin
+--- in whole metres (nil for one with no ped). Answers { { charId, name, source, me, distance } }.
 SecureCallback('whip_core:vmOnlinePlayers', {
     ace       = VM_ACE,
     rateLimit = 500,
     burst     = 3,
 }, function(source)
+    local myPed = GetPlayerPed(source)
+    local mine = myPed and myPed ~= 0 and GetEntityCoords(myPed) or nil
     local list = {}
     for src, p in pairs(Players) do
         if p.charId then
+            local ped = GetPlayerPed(src)
+            local at = mine and ped and ped ~= 0 and GetEntityCoords(ped) or nil
             list[#list + 1] = { charId = p.charId, name = p.fullName or ('Character #' .. p.charId), source = src,
-                                me = src == source }
+                                me = src == source, distance = at and math.floor(#(at - mine) + 0.5) or nil }
         end
     end
     table.sort(list, function(a, b)

@@ -136,7 +136,7 @@ RegisterNUICallback('vmCatalog', function(_, cb)
     end)
 end)
 
---- The wizard's Owner step: everyone in the game, you first.
+--- The wizard's Owner step and the Items page's Give to a player: everyone in the game, you first, how far each is.
 RegisterNUICallback('vmOnlinePlayers', function(_, cb)
     CreateThread(function()
         local res = Callback('whip_core:vmOnlinePlayers')

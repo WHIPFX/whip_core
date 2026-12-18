@@ -724,8 +724,6 @@
     width: 56px;
     text-align: center;
 }
-/* A count up to about ten digits (Items' Amount). */
-.wp-field .wp-input.wp-input-digits { flex: 0 0 auto; width: 11ch; }
 
 /* Standalone (toolbar) inputs get their own capsule. */
 .wp-toolbar > .wp-input {
@@ -3021,7 +3019,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-head .wp-section-title { margin: 0; }
 .ib-head > .wp-btn { margin: 0 0 0 auto; }
 .ib-head-note { font-size: var(--ui-fs-xs); color: var(--ui-text-label); }
-.ib-amount-why { font-size: var(--ui-fs-xs); color: var(--ui-error); }
 
 /* Info: the slot and the card over it, the inventory's own (inventory.js itemSlotElement, itemCardElement), at the
    carried grid's slot size; then the admin's facts behind a hairline. The three wrap under each other when the pane
@@ -3048,7 +3045,7 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-hand { flex-wrap: wrap; row-gap: var(--ui-sp-3); cursor: default; }
 .ib-hand:not(.active):hover { background: var(--ui-slot-bg-filled); border-color: var(--ui-slot-line-filled); }
 .ib-hand:not(.active):hover .wp-verb-disc { box-shadow: inset 0 0 0 2px var(--sh-disc-ring), var(--sh-disc-outline); }
-.ib-hand .wp-verb-text { flex: 1 1 140px; }
+.ib-hand .wp-verb-text { flex: 1 1 128px; }
 .ib-hand .wp-verb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ib-amts { display: flex; flex: none; gap: var(--ui-sp-2); margin-left: auto; }
 .ib-amt {
@@ -3075,10 +3072,30 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-amt.on { background: var(--ui-pill); border-color: var(--ui-pill); color: var(--ui-pill-ink); }
 .ib-amt:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ui-ring); }
 
-/* The open card's form under the cards: How many (and Give to me's or Drop's button), then who is in the game, or
-   every vehicle; long lists scroll in their own box. */
+/* … as a box for the number, in its place: as tall as the amounts and six digits wide, so the card keeps its one line
+   (wp/items.js amountBox has no stepper for that). Give to me's and Drop's tick after it, lit as the thing to press. */
+.ib-amt-typed { display: inline-flex; gap: var(--ui-sp-2); }
+.wp-input.ib-amt-box {
+    width: 68px;
+    height: 32px;
+    box-sizing: border-box;
+    padding: 0 var(--ui-sp-4);
+    background: var(--ui-surface-subtle);
+    border: 1px solid var(--ui-ring);
+    border-radius: var(--ui-radius-slot);
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+    font-size: var(--ui-fs-sm);
+    font-weight: var(--ui-fw-bold);
+    font-variant-numeric: tabular-nums;
+    outline: none;
+}
+.wp-input.ib-amt-box.bad { border-color: var(--ui-error); }
+.ib-amt-go { padding: 0; background: var(--ui-pill); border-color: var(--ui-pill); color: var(--ui-pill-ink); }
+
+/* The open card's list under the cards: the people nearest you, or every vehicle, each with a search over it; long
+   lists scroll in their own box. */
 .ib-form { max-width: 760px; padding: var(--ui-sp-2) 0 var(--ui-sp-4); }
-.ib-form-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-3) var(--ui-sp-5); margin-bottom: var(--ui-sp-4); }
 .ib-form .wp-hint { margin-bottom: var(--ui-sp-4); }
 .ib-form-list { max-height: 360px; overflow-y: auto; }
 .ib-form-find { margin-bottom: var(--ui-sp-3); }
@@ -3094,7 +3111,7 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-car:last-child { border-bottom: none; }
 .ib-car-pic { width: 64px; height: 36px; object-fit: contain; }
 .ib-car-text { min-width: 0; }
-.ib-cars-more { margin: var(--ui-sp-3) 0 0; }
+.ib-list-more { margin: var(--ui-sp-3) 0 0; }
 
 /* ---- The items at a glance ---- */
 .ib-facts-line { margin: 0 0 var(--ui-sp-4); }

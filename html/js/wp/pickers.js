@@ -13,9 +13,9 @@
 //               category, the pictures as tiles (whip_media_props/img/props), the one picked large; and
 //   propPortrait  a prop's picture, large (a container's page; the container wizard).
 //   personSearch / avatar   find a character by name; their initials in a disc (the job wizard).
-//   onlinePersonRow  one person in the game, as the Player Manager lists them (the vehicle wizard's Owner, the
-//               Items page's Give to a player).
-//   searchBox   the toolbars' search box standing alone (every picker here; the Items page's Put in a vehicle).
+//   onlinePersonRow  one person in the game, as the Player Manager lists them, how far away if asked (the vehicle
+//               wizard's Owner, the Items page's Give to a player).
+//   searchBox   the toolbars' search box standing alone (every picker here; the Items page's lists).
 //   vehiclePicker / vehiclePortrait   every vehicle the catalog has, a chip per class, wide pictures (the
 //               new-vehicle wizard).
 //   itemTiles   every item as a picture, searchable, with chips for groups of them (the Item Log's
@@ -896,11 +896,12 @@ export function avatar(name, onDuty, charId, large) {
 }
 
 /**
- *   list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give' }));
+ *   list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give', distance: true }));
  *
- * One person in the game ({ charId, name, source, me }, as vmOnlinePlayers lists them), as the Player Manager's list
- * has them: their face with the online light, their name (YOU for the one asking), their server id and character. A
- * row the section's `action` answers, with their charId; `pill` says what picking them does.
+ * One person in the game ({ charId, name, source, me, distance }, as vmOnlinePlayers lists them), as the Player
+ * Manager's list has them: their face with the online light, their name (YOU for the one asking), their server id and
+ * character, and with `distance` how far they are from you. A row the section's `action` answers, with their charId;
+ * `pill` says what picking them does.
  */
 export function onlinePersonRow(p, opts) {
     const row = WP.el('button', 'wp-list-item wp-has-icon');
@@ -918,7 +919,9 @@ export function onlinePersonRow(p, opts) {
     row.appendChild(top);
     const sub = WP.el('div', 'wp-item-sub');
     sub.appendChild(WP.el('span', 'wp-info-value-mono', '#' + p.source));
-    sub.appendChild(document.createTextNode(' · character #' + p.charId));
+    let where = '';
+    if (opts.distance && !p.me && typeof p.distance === 'number') where = ' · ' + p.distance.toLocaleString('en-US') + ' m from you';
+    sub.appendChild(document.createTextNode(' · character #' + p.charId + where));
     row.appendChild(sub);
     return row;
 }
