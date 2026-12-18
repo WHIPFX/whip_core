@@ -79,9 +79,6 @@ const NO_PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 /** A weight as people write it: to four places at most ("0.2 kg", "0.0001 kg"). */
 const kg = (n) => (typeof n === 'number' ? String(Math.round(n * 10000) / 10000) : '0') + ' kg';
 
-/** How many, as a sentence starts: "One", "1,000". */
-const howMany = (n) => (n === 1 ? 'One' : n.toLocaleString('en-US'));
-
 const keyOf = (s) => s.owner + '|' + s.path;
 const savedOf = (s) => settingValue(s, s.saved);
 const defaultOf = (s) => settingValue(s, s.default);
@@ -578,14 +575,6 @@ function loadForm(which) {
     }
 }
 
-/** Put in a vehicle's first line, which says how many: a typed number redraws only this. */
-function carHint() {
-    const money = isMoney(items[selectedKey] || {});
-    const n = money ? amountText(amount) : howMany(amount);
-    return WP.el('div', 'wp-hint ib-form-hint', 'Nearest first. ' + n + ' go' + (amount === 1 || money ? 'es' : '')
-        + ' into the one you pick, all of it or none, wherever the vehicle is.');
-}
-
 /** Give to a player, into its form: a search over the people nearest you, as the Player Manager lists them. */
 function playerForm(box) {
     const find = searchBox('Find a player by name…', peopleSearch, (q) => { peopleSearch = q; drawPeople(); }, true);
@@ -641,7 +630,6 @@ function carMatches(v, q) {
 
 /** Put in a vehicle, into its form: every vehicle, the ones near you first, each with its trunk and glovebox. */
 function vehicleForm(box) {
-    box.appendChild(carHint());
     const find = searchBox('Find a plate, model or owner…', carSearch, (q) => { carSearch = q; drawCars(); }, true);
     find.classList.add('ib-form-find');
     find.querySelector('input').dataset.k = 'ib-car-search';
@@ -1358,15 +1346,13 @@ WhipPanel.registerSection({
             amount = n;
             openForm(k, n);
         },
-        // The number as it is typed: an open list's sentence and the tick's words follow, the list stays. One that is
-        // not a whole number from 1 up is marked and not used.
+        // The number as it is typed: the tick's words follow, an open list stays. One that is not a whole number from 1
+        // up is marked and not used.
         ibAmount: (el) => {
             const n = amountOf(el);
             el.classList.toggle('bad', n === null && el.value !== '');
             if (n === null || n === amount) return;
             amount = n;
-            const hint = form === 'vehicle' && els.body && els.body.querySelector('.ib-form-hint');
-            if (hint) hint.replaceWith(carHint());
             const go = el.parentElement && el.parentElement.querySelector('.ib-amt-go');
             if (go && HAND_BY_KEY[typing]) sayGo(go, HAND_BY_KEY[typing]);
         },

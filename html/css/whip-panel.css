@@ -3096,7 +3096,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 /* The open card's list under the cards: the people nearest you, or every vehicle, each with a search over it; long
    lists scroll in their own box. */
 .ib-form { max-width: 760px; padding: var(--ui-sp-2) 0 var(--ui-sp-4); }
-.ib-form .wp-hint { margin-bottom: var(--ui-sp-4); }
 .ib-form-list { max-height: 360px; overflow-y: auto; }
 .ib-form-find { margin-bottom: var(--ui-sp-3); }
 .ib-cars { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
