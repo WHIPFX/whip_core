@@ -836,7 +836,11 @@ function whip_core:IsRadialOpen() end
 ---@field player { serverId: number, playerIdx: number, activeJob: string|false|nil, isDead: boolean|nil }|nil Aiming at a player; their name is GetPlayerFullName(serverId). Their statebags: Player(ctx.player.serverId).state — a statebag reader cannot cross resources, so ctx carries none you can use
 ---@field flash fun(r: number, g: number, b: number)|nil onSelect only. Tint the prompt for a moment (world prompts)
 ---@field status fun(text: string, ms: number|nil)|nil onSelect only. Say something on the prompt (a notification elsewhere)
----@field refuse fun(why: string|nil)|nil onSelect only. Amber flash and the reason (an error notification elsewhere)
+---@field refuse fun(why: string|nil)|nil onSelect only. Amber flash and the reason (an error notification elsewhere). Ends the work, as the three below do
+---@field succeed fun(text: string|nil)|nil onSelect only. How it went: a green flash and the text (a notification elsewhere)
+---@field warn fun(text: string|nil)|nil onSelect only. How it went: an amber flash and the text
+---@field fail fun(text: string|nil)|nil onSelect only. How it went: a red flash and the text
+---@field working fun(text: string|boolean|nil)|nil onSelect only. At work from now, saying `text` (true: 'In progress'): the ring runs and presses on the prompt are dropped. false ends it; it ends by itself when onSelect returns
 ---@field beginInput fun(opts: { max: number|nil, numeric: boolean|nil, title: string|nil, prefix: string|nil, commas: boolean|nil, placeholder: string|nil, value: string|nil, onSubmit: fun(text: string), onCancel: fun()|nil, onChange: fun(text: string)|nil }): boolean|nil onSelect only. Type a value: the prompt steps aside for a capsule (a keyboard: Enter gives it) or the 3D on-screen keyboard (a pad). A number by default (`numeric = false`: any text)
 ---@field cancelInput fun()|nil onSelect only
 ---@field inputText fun(): string|nil onSelect only. What is typed so far, or nil when not typing
@@ -908,6 +912,7 @@ function whip_core:IsRadialOpen() end
 ---@field press boolean|vector3|{ coords?: vector3, offset?: vector3, normal?: vector3 }|nil Used with the hand, falling back to the menu's, then the action's (WhipAction.press)
 ---@field options? WhipActionOption[]|fun(ctx: WhipActionCtx): WhipActionOption[] World prompts: a MENU — choosing it shows these on the prompt, with a Back (any number of levels; looking away folds it). Its options pass this one's require / canInteract too and take what they leave out from it. A function fills the menu each time it opens, in a thread of its own (it may wait: "One moment…" shows meanwhile, "Nothing here" for an empty list)
 ---@field stay boolean|nil Down a menu: after its onSelect the prompt stays on this menu (a filled one is filled again) instead of going back to the top
+---@field working? string|boolean|fun(ctx: WhipActionCtx): string At work while its onSelect runs, falling back to the menu's above it, then the action's (WhipAction.working)
 
 ---@class WhipAction
 ---@field id string|nil Yours; the same id again replaces it. Left out, one is made from the rest (stable)
@@ -928,6 +933,7 @@ function whip_core:IsRadialOpen() end
 ---@field onBlur nil|fun() World prompts: called when it stops being the one E acts on (fold a menu back up)
 ---@field style string|WhipPromptStyle|nil World prompts: how it looks and moves — a style's name ('subtle', Config.Interact3D.styles) or a table
 ---@field holdMs number|nil World prompts: hold E (A on a pad) this many ms to use it, a ring filling; letting go cancels. nil: a press
+---@field working? string|boolean|fun(ctx: WhipActionCtx): string At work while onSelect runs ('Tying down'; true: 'In progress'; a function is asked as it is chosen and must not wait): the label says it, a ring runs round the circle, and a press on the prompt is dropped so it is not started twice. Ends when onSelect returns (a red flash if it threw), or sooner with ctx.succeed / warn / fail / refuse or ctx.working(false). On the wheel: choosing it again meanwhile says the text
 ---@field press boolean|vector3|{ coords?: vector3, offset?: vector3, normal?: vector3 }|nil World prompts and car parts: used with the HAND — onSelect runs at once, and from where the player stands their hand goes out towards the point and straight back, only how it looks (never moves the player or takes control). true: towards the prompt's own point; a point; or { coords | offset (the entity's frame), normal (the way the surface faces) }. With no press clips installed it is a press of E (PlayPress)
 ---@field onGone nil|fun(ctx: { id: string, owner: string }) With at.entity: called when the entity has gone and the action with it
 ---@field onFound nil|fun(ctx: WhipActionPropCtx) With at.model: each prop of the model as it comes within 50 m (every one, seated too). Its own thread

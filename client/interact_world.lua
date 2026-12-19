@@ -702,6 +702,7 @@ end
 local TAU = math.pi * 2.0
 
 local K_HOLD = { 'holdA', 'holdFrom', 'holdTo', 'holdT' }
+local K_WORK = { 'workA', 'workFrom', 'workTo', 'workT' }
 
 -- The ring a hold to use fills (holdMs): geometry, short quads round the prompt sampling the atlas's white cell
 -- (column '__white'), painted by the colour argument (black track, the style's tint for the fill). It follows the prompt's
@@ -760,26 +761,85 @@ local function ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimet
              tx, ty, tz, ox, oy, oz, len, thick, u0, v0, u1, v1, a, r, g, b)
 end
 
+--- The stretch of the ring from `from` to `to` (0..1 of the way round, clockwise from the top; `to` may pass 1), in
+--- pieces that never cross a segment's end, so a curve stays as round as the whole ring.
+local function ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, to,
+                        u0, v0, u1, v1, a, r, g, b)
+    local seg = 1.0 / RING_SEGS
+    local s = from
+    while to - s > 0.0001 do
+        local e = math.min(to, (math.floor(s / seg + 0.0001) + 1) * seg)
+        ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, s, e, u0, v0, u1, v1, a, r, g, b)
+        s = e
+    end
+end
+
+--- The ring's length round: a circle of radius `half`, or with a `corner` a rounded square of half-side `half`.
+local function ringPerimeter(half, corner)
+    return corner and (8.0 * (half - corner) + 2.0 * math.pi * corner) or (TAU * half)
+end
+
+--- The dark track all the way round (white when `dark`: colours swapped as the prompt's are).
+local function ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, u0, v0, u1, v1, a, dark)
+    local trackA = math.floor(a * 0.55 + 0.5)
+    if trackA < 1 then return end
+    local track = dark and 255 or 0
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, 0.0, 1.0,
+             u0, v0, u1, v1, trackA, track, track, track)
+end
+
 --- The whole ring: a dark track all the way round, and over it the part filled so far (`p`, 0..1), clockwise from the top.
 --- `corner` nil is a circle; given, a rounded square. `dark`: track white, colours swapped as the prompt's are.
 local function drawHoldRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, p, a, r, g, b, dark)
     local col = columnForKey('__white')
     local u0, v0, u1, v1 = badgeUV(col, 0, 1, 0.3)
-    local perimeter = corner and (8.0 * (half - corner) + 2.0 * math.pi * corner) or (TAU * half)
-    local trackA = math.floor(a * 0.55 + 0.5)
-    local track = dark and 255 or 0
-    local seg = 1.0 / RING_SEGS
-    for i = 0, RING_SEGS - 1 do
-        local from = i * seg
-        if trackA >= 1 then
-            ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, from + seg,
-                    u0, v0, u1, v1, trackA, track, track, track)
-        end
-        if p > from then
-            ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, math.min(p, from + seg),
-                    u0, v0, u1, v1, a, r, g, b)
-        end
+    local perimeter = ringPerimeter(half, corner)
+    ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, u0, v0, u1, v1, a, dark)
+    if p > 0.0 then
+        ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, 0.0, math.min(p, 1.0),
+                 u0, v0, u1, v1, a, r, g, b)
     end
+end
+
+-- The ring of a prompt at work (Interactions.setWorking): the garage bay's ring (html/interact3d/garagebay.html) on the
+-- hold ring's track. Two strokes, from the top and the bottom, each draw half the way round, fast and settling, so they
+-- meet; it holds, fades, and starts again, the fade hiding the jump back. Its times are the bay's, shares of one loop.
+local WORK_LOOP_MS = 2800.0
+local WORK_DRAWN = 0.46      -- drawn on by here
+local WORK_FADE = 0.72       -- held until here, then fading
+local WORK_GONE = 0.90       -- faded by here, and nothing until the loop starts again
+
+--- How far each stroke has drawn (0..1 of its half) and how much of it shows (0..1), `ms` into the work.
+---@return number drawn, number shown
+local function workRingAt(ms)
+    local t = (ms % WORK_LOOP_MS) / WORK_LOOP_MS
+    if t < WORK_DRAWN then
+        -- Fast out, settling in (the bay's cubic-bezier(0.16, 1, 0.3, 1), near enough).
+        local q = 1.0 - t / WORK_DRAWN
+        return 1.0 - q * q * q * q, 1.0
+    end
+    if t < WORK_FADE then return 1.0, 1.0 end
+    if t < WORK_GONE then
+        local p = (t - WORK_FADE) / (WORK_GONE - WORK_FADE)
+        return 1.0, 1.0 - p * p
+    end
+    return 1.0, 0.0
+end
+
+--- The ring of a prompt at work, `ms` into its work: the track, and over it the two strokes.
+local function drawWorkRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, dark)
+    local col = columnForKey('__white')
+    local u0, v0, u1, v1 = badgeUV(col, 0, 1, 0.3)
+    local perimeter = ringPerimeter(half, corner)
+    ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, u0, v0, u1, v1, a, dark)
+    local drawn, shown = workRingAt(ms)
+    local sa = math.floor(a * shown + 0.5)
+    if sa < 1 or drawn <= 0.0 then return end
+    local len = 0.5 * drawn
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, 0.0, len,
+             u0, v0, u1, v1, sa, r, g, b)
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, 0.5, 0.5 + len,
+             u0, v0, u1, v1, sa, r, g, b)
 end
 
 --- Which way is right, and which way is up, for this prompt. Nil when it should not be drawn: a fixed sign seen from behind.
@@ -876,7 +936,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             -- Arriving: starts invisible so it fades up. `bornAt` starts a style's appear animation; `phase` offsets an idle
             -- one by position so a row of bobbing prompts does not move as one.
             f = { a = 0.0, state = stateOf(e.focused, e.active), prev = nil, blend = 1.0,
-                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, slide = e.sel or 1,
+                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, workA = 0.0, slide = e.sel or 1,
                   bornAt = now, phase = ((e.x or 0.0) * 1.7 + (e.y or 0.0)) % TAU }
             fx[id] = f
             arriving = true
@@ -895,6 +955,9 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- A hold to use (holdMs): how far through it is, and when one last finished.
         f.holdP, f.holdDoneAt = e.holdP, e.holdDoneAt
         if e.holdP then f.holdShown = e.holdP end
+        -- At work: when it began. Kept after it ends, so the ring keeps moving as it fades out.
+        f.workingAt = e.workingAt
+        if e.workingAt then f.workShownAt = e.workingAt end
 
         -- Sized at the range the prompt is read from: badgeM is derived for Config.InteractActiveRange and pxToMetres is linear in
         -- range, so the ratio keeps every prompt badgePx tall when it becomes usable. sizeRange, not activeRange (setRange can widen
@@ -925,8 +988,8 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             f._row = held[(sel - 1) % slots + 1]
         end
 
-        -- Only the focused prompt stacks; everything else in range is a plain ring.
-        f.wantStack = (e.focused and (e.availN or 1) > 1) and true or false
+        -- Only the focused prompt stacks; everything else in range is a plain ring. At work it shows the work, not its options.
+        f.wantStack = (e.focused and (e.availN or 1) > 1 and not e.workingAt) and true or false
 
         local want = stateOf(e.focused, e.active)
         if want ~= f.state then
@@ -987,8 +1050,9 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         tween(e, K_LABEL, (e.alive and e.wantLabel) and 1.0 or 0.0, dt, fade, fe)
         tween(e, K_IMAGE, (e.alive and e.wantImage) and 1.0 or 0.0, dt, fade, fe)
         tween(e, K_STACK, (e.alive and e.wantStack) and 1.0 or 0.0, dt, fade, fe)
-        -- The hold ring comes in with a hold and goes when it ends.
+        -- The hold ring comes in with a hold and goes when it ends; the work ring likewise with the work.
         tween(e, K_HOLD, (e.alive and e.holdP) and 1.0 or 0.0, dt, fade, fe)
+        tween(e, K_WORK, (e.alive and e.workingAt) and 1.0 or 0.0, dt, fade, fe)
 
         -- The slide, seeded to the current selection so a prompt arriving on its second option does not slide in from the top.
         if not e.slide then e.slide = e.sel or 1 end
@@ -1164,7 +1228,8 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
 
             -- The hold ring (holdMs): just outside the disc, in the cell's margin, so it reads as the rim filling. In the style's
             -- tint; on a dark prompt black over a white track.
-            if (e.holdA or 0.0) > 0.004 and e.holdShown then
+            -- A hold that ends in work hands its ring straight to the work ring below.
+            if (e.holdA or 0.0) > 0.004 and e.holdShown and not e.workingAt then
                 local ra = math.min(255, math.floor(a * e.holdA + 0.5))
                 if ra >= 1 then
                     local thick = bMs * 0.07
@@ -1175,6 +1240,21 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                     if st.darkShape then hr, hg, hb = 10, 12, 18 end
                     drawHoldRing(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, half, corner, thick,
                                  e.holdShown, ra, hr, hg, hb, st.darkShape)
+                end
+            end
+
+            -- The work ring (Interactions.setWorking): where the hold ring sits and in its colours, running from when the
+            -- work began until it ends, on every prompt at work in sight, focused or not.
+            if (e.workA or 0.0) > 0.004 and e.workShownAt then
+                local ra = math.min(255, math.floor(a * e.workA + 0.5))
+                if ra >= 1 then
+                    local thick = bMs * 0.07
+                    local half = bDraw * BADGE_DISC_FRAC * 0.5 + thick * 0.9
+                    local corner = (st.theme == 'keycap') and (bDraw * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
+                    local wr, wg, wb = tr, tg, tb
+                    if st.darkShape then wr, wg, wb = 10, 12, 18 end
+                    drawWorkRing(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, half, corner, thick,
+                                 now - e.workShownAt, ra, wr, wg, wb, st.darkShape)
                 end
             end
 

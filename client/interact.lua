@@ -33,6 +33,10 @@ local promptsBackAt = nil
 ---@type table|nil
 local inputState = nil
 
+-- Prompts at work, [id] = { text, at, by, owner }. See Interactions.setWorking. Kept apart from the registry, so a prompt
+-- removed and added again while its work runs (a car part's, walked away from and back to) still shows it.
+local working = {}
+
 -- Forward-declared: unregister() and setOptions() have to be able to kill a live input.
 local endInput
 
@@ -822,7 +826,46 @@ local function labelFor(data, opt)
         -- Expired: cleared lazily, when the prompt is next resolved.
         data._statusText, data._statusUntil = nil, nil
     end
+    -- At work: what the work says, whichever option is selected.
+    local w = working[data.id]
+    if w then return w.text end
     return resolveField(data, opt, 'label')
+end
+
+--- Show a prompt at work until Interactions.endWorking: its label says `text`, a ring runs round its circle
+--- (client/interact_world.lua), and a press, a hold or a scroll on it is dropped, so the same thing is not started
+--- twice. The same run calling it again changes the text and keeps the ring going.
+---@param id string
+---@param text string        what it says meanwhile
+---@param by any             the run it belongs to: only the same `by` ends it
+---@param owner string|nil   the resource whose work it is: its stopping ends it
+function Interactions.setWorking(id, text, by, owner)
+    if id == nil then return end
+    local w = working[id]
+    if w and w.by == by then
+        w.text = tostring(text)
+        return
+    end
+    working[id] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner }
+end
+
+--- End a prompt's work, when `by` is the run that began it.
+---@param id string
+---@param by any
+---@return boolean ended
+function Interactions.endWorking(id, by)
+    local w = id ~= nil and working[id] or nil
+    if not w or w.by ~= by then return false end
+    working[id] = nil
+    return true
+end
+
+--- What a prompt at work says, or nil when it is not at work.
+---@param id string
+---@return string|nil
+function Interactions.workingText(id)
+    local w = working[id]
+    return w and w.text or nil
 end
 
 -- Typing a value into a prompt (client/prompt_typing.lua): the prompt steps aside while it is typed into, and in its
@@ -1004,6 +1047,7 @@ end
 function Interactions.fire(id, optionId)
     local data = registry[id]
     if not data then return false, 'no such prompt' end
+    if working[id] then return false, 'it is still at work' end
     if not targetable(data, true) then return false, 'point is not reachable' end
     local opt
     for _, o in ipairs(data.options or {}) do
@@ -1502,6 +1546,9 @@ CreateThread(function()
         -- Progress through a hold to use, 0..1 or nil.
         e.holdP = data._holdP
         e.holdDoneAt = data._holdDoneAt
+        -- At work (Interactions.setWorking): when it began, for the ring; nil when not.
+        local w = working[data.id]
+        e.workingAt = w and w.at or nil
 
         e.sel = data._sel
     end
@@ -2046,9 +2093,10 @@ CreateThread(function()
         end
 
         -- Scroll: pick an option, only when the focused prompt has more than one. The wheel controls
-        -- (14-17) are held off meanwhile so scrolling does not cycle weapons. Not while typing or in a preview.
+        -- (14-17) are held off meanwhile so scrolling does not cycle weapons. Not while typing or in a preview, nor while
+        -- the prompt is at work (it shows the work, not its options).
         local scrolling = false
-        if currentFocusId and not inputState and not preview then
+        if currentFocusId and not inputState and not preview and not working[currentFocusId] then
             local data = registry[currentFocusId]
             local n = data and data._availN or 0
             if n > 1 then
@@ -2080,6 +2128,8 @@ CreateThread(function()
             -- Whatever the press changes shows on the next pass.
             scoreSoon = true
             local data = registry[currentFocusId]
+            -- At work: the press is dropped, so the same thing is not started twice.
+            if working[currentFocusId] then data = nil end
 
             -- The conditions may be up to CONDITION_MS old: asked again before anything fires, and the press is
             -- dropped when the prompt can no longer be used or the option under the cursor changed meanwhile.
@@ -2109,7 +2159,7 @@ CreateThread(function()
         if pressHold then
             local held = registry[pressHold.id]
             if not held or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or preview
-                or not selectHeld() then
+                or working[pressHold.id] or not selectHeld() then
                 if held then held._holdP = nil end
                 pressHold = nil
             else
@@ -2167,6 +2217,7 @@ AddEventHandler('onResourceStop', function(res)
 
         registry = {}
         grid = {}
+        working = {}
         interactOpen = false
         currentFocusId = nil
         -- Clear, then detach (detach releases the world renderer's browsers).
@@ -2175,6 +2226,11 @@ AddEventHandler('onResourceStop', function(res)
             if activeRenderer.detach then activeRenderer.detach() end
         end
         return
+    end
+
+    -- Its work ends with it: what was waiting on it may never come back to end it.
+    for id, w in pairs(working) do
+        if w.owner == res then working[id] = nil end
     end
 
     -- Another resource stopped: remove its prompts.

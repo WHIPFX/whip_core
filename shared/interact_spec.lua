@@ -47,6 +47,8 @@ InteractSpec.ACTION = {
     holdMs      = { kind = 'number', min = 0, max = 10000, on = { prompt = true } },
     -- Hand press: true, a point, or { coords?, offset?, normal? } (client/interact_press.lua)
     press       = { kind = 'any', on = { prompt = true, part = true } },
+    -- At work while onSelect runs: text, true ('In progress'), or a function(ctx) answering text (client/actions.lua)
+    working     = { kind = 'any' },
     -- With at.entity: called when the entity is gone and the action with it.
     onGone      = { kind = 'function', on = { prompt = true } },
     -- With at.model: called as each prop comes into range and as it goes.
@@ -126,6 +128,8 @@ InteractSpec.ACTION_OPTION = {
     press       = { kind = 'any' },
     options     = { kind = 'any' },
     first       = { kind = 'boolean' },
+    -- At work while its onSelect runs, falling back to the menus above it, then the action's.
+    working     = { kind = 'any' },
     -- Down a menu: after its onSelect the prompt stays on this menu (filled again, if it is filled) instead of
     -- going back to the top.
     stay        = { kind = 'boolean' },
@@ -205,6 +209,8 @@ local ACTION_HINT = {
     hold = "'holdMs' (how long, in milliseconds)", holdTime = "'holdMs'", holdDuration = "'holdMs'",
     touch = "'press' (used with the hand)", pressAnim = "'press'", handPress = "'press'",
     duration = "'holdMs' (to hold E) or 'style = { fadeMs = ... }'",
+    busy = "'working'", inProgress = "'working'", progress = "'working'", pending = "'working'",
+    loading = "'working'", workingText = "'working'", busyText = "'working'",
 }
 
 local AT_HINT = {
