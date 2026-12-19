@@ -786,8 +786,19 @@ function Interactions.setStyle(id, style)
     return true
 end
 
+--- Is `optionId` one of the prompt's options now? A menu offers its own level only: an option chosen down a menu is gone
+--- once the prompt folds back to the top.
+---@return boolean
+local function offers(data, optionId)
+    for _, o in ipairs(data.options or {}) do
+        if o.id == optionId then return true end
+    end
+    return false
+end
+
 --- Flash a prompt a colour, which then fades back to white (green unlock, red lock, amber refusal). With `optionId`,
---- that option's circle alone: the big one while it is selected, its own in the stack while another is.
+--- that option's circle alone: the big one while it is selected, its own in the stack while another is. An option the
+--- prompt no longer offers (chosen down a menu that has folded back) flashes the whole prompt instead.
 --- World renderer only. Stored on the registry, so it works on a prompt that is not visible.
 ---@param id string
 ---@param r number 0-255
@@ -797,7 +808,7 @@ end
 function Interactions.flash(id, r, g, b, optionId)
     local data = registry[id]
     if not data then return end
-    if optionId ~= nil then
+    if optionId ~= nil and offers(data, optionId) then
         local all = data._optFlash
         if not all then
             all = {}
@@ -811,7 +822,8 @@ function Interactions.flash(id, r, g, b, optionId)
 end
 
 --- Say something on a prompt for a moment, replacing its label, then go back to the label. With `optionId`, on that
---- option alone: shown while it is selected.
+--- option alone: shown while it is selected. An option the prompt no longer offers (chosen down a menu that has folded
+--- back) says it on the whole prompt instead.
 ---@param id string
 ---@param text string   what to say. Empty or nil clears any status immediately.
 ---@param ms number|nil how long to say it for, in milliseconds. Default 2000.
@@ -820,7 +832,7 @@ function Interactions.setStatus(id, text, ms, optionId)
     local data = registry[id]
     if not data then return end
 
-    if optionId ~= nil then
+    if optionId ~= nil and offers(data, optionId) then
         local all = data._optStatus
         if text == nil or text == '' then
             if all then all[optionId] = nil end
