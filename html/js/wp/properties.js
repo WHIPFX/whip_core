@@ -120,7 +120,7 @@ function renderList() {
     }
     if (shown === 0) {
         els.list.appendChild(WP.empty(rows.length === 0
-            ? 'No properties yet. An MLO with a property pack adds its own when it starts; to set one up by hand, stand in it and press New property.'
+            ? 'No properties yet'
             : 'Nothing matches'));
     }
     els.count.textContent = shown + ' of ' + rows.length;
@@ -154,8 +154,8 @@ function partsRows(d) {
 
     let spaceStatus = 'ok';
     let spaceText = d.shapes + ' shape' + (d.shapes === 1 ? '' : 's') + '  ·  ' + fixed(d.area, 1) + ' m²';
-    if (d.shapes === 0 && d.unresolved) { spaceStatus = 'warn'; spaceText = 'needs the interior\'s rooms (Verify will find them)'; }
-    else if (d.shapes === 0) { spaceStatus = 'err'; spaceText = 'none: furniture cannot be placed and nobody is "inside"'; }
+    if (d.shapes === 0 && d.unresolved) { spaceStatus = 'warn'; spaceText = 'needs the interior\'s rooms'; }
+    else if (d.shapes === 0) { spaceStatus = 'err'; spaceText = 'none'; }
     box.appendChild(WP.statusRow({ label: 'Space', status: spaceStatus, detail: spaceText,
                                    action: 'pcEditPart', arg: 'space', actionLabel: 'Edit' }));
 
@@ -166,7 +166,7 @@ function partsRows(d) {
         ? managed.map((x) => x.key + ' #' + x.doorId + (x.locked ? ' (locked)' : ' (open)')).join(', ')
         : 'none managed';
     if (d.status === 'attention' && String(d.statusReason || '').includes('door')) { doorStatus = 'err'; doorText = d.statusReason; }
-    else if (entrances.length === 0) { doorStatus = 'warn'; doorText = 'no entrance door, so nothing locks'; }
+    else if (entrances.length === 0) { doorStatus = 'warn'; doorText = 'no entrance door'; }
     // Two ways in (a door missed, or one added since): Add doors keeps
     // the ones it has and adds to them; Edit starts fresh, for doors that moved (an MLO update).
     const doorBtns = [WP.btn('Add doors', 'pcAddDoors', 'ghost'), WP.btn('Edit', 'pcEditPart', 'ghost', 'doors')];
@@ -198,14 +198,13 @@ function partsRows(d) {
     box.appendChild(WP.statusRow({
         label: 'Outside sign', status: d.hasSign ? 'ok' : 'warn',
         detail: d.hasSign ? 'for sale' + (d.signPost ? ' on a sign post, ' + d.signPost : '') + '  ·  ' + layer(d.signLayer)
-            : 'none: nobody can see it is for sale',
+            : 'none',
         control: signBtns,
     }));
     box.appendChild(WP.statusRow({
         label: 'Manager', status: d.hasManager ? 'ok' : (d.hasSign ? 'warn' : 'err'),
         detail: d.hasManager ? 'inside, for the owner and keyholders  ·  ' + layer(d.managerLayer)
-            : d.hasSign ? 'not placed: the owner uses the outside sign\'s spot until it is'
-            : 'not placed: once owned there is nowhere to reach Keys or Furnish',
+            : 'not placed',
         action: 'pcPlaceSign', arg: 'manager', actionLabel: d.hasManager ? 'Move' : 'Place',
     }));
     box.appendChild(WP.statusRow({
@@ -261,8 +260,6 @@ function ownershipGroup(d) {
     if (d.ownerCharId) ownerBtns.appendChild(WP.btn('Make unowned', 'pcClearOwner', 'ghost'));
     ownerRow.appendChild(ownerBtns);
     g.body.appendChild(ownerRow);
-    g.body.appendChild(WP.el('div', 'wp-hint',
-        'A new owner starts with no keyholders, and the doors lock as it changes hands.'));
 
     g.body.appendChild(WP.el('div', 'wp-field-label', 'Keyholders'));
     const holders = d.keyholders || [];
@@ -279,8 +276,6 @@ function ownershipGroup(d) {
     keyBtns.appendChild(WP.btn('Give key', 'pcGrantKey'));
     keyRow.appendChild(keyBtns);
     g.body.appendChild(keyRow);
-    g.body.appendChild(WP.el('div', 'wp-hint',
-        'Players hand keys over face to face at the sign; here an admin can give or take one for anybody.'));
     return g.root;
 }
 
@@ -347,16 +342,14 @@ function themeSwatches(themes, chosen, action) {
 function themesGroup(d) {
     const g = WP.group('pc-themes', 'Theme', false);
     const th = d.themes;
-    g.body.appendChild(WP.el('div', 'wp-hint', th.label + ' gives this home ' + th.themes.length
-        + ' looks (it is their ' + th.home + '). The owner changes it at the sign, beside Furnish; picking one here changes it now.'));
+    g.body.appendChild(WP.el('div', 'wp-hint', th.themes.length + ' looks from ' + th.label));
     g.body.appendChild(themeSwatches(th.themes, th.current, 'pcSetTheme'));
     return g.root;
 }
 
 function furnitureGroup(d) {
     const g = WP.group('pc-furniture', 'Furniture', false);
-    g.body.appendChild(WP.el('div', 'wp-hint', d.objects + ' of ' + (d.maxObjects || 0) + ' pieces placed. '
-        + 'Manage furniture takes you inside and opens the furnisher, as the owner has it.'));
+    g.body.appendChild(WP.el('div', 'wp-hint', d.objects + ' of ' + (d.maxObjects || 0) + ' pieces placed'));
     const row = WP.el('div', 'wp-actions-row');
     row.appendChild(WP.btn('Manage furniture', 'pcManageFurniture', 'primary'));
     row.appendChild(WP.el('span', 'wp-actions-split'));
@@ -391,7 +384,6 @@ function renderDetail() {
     body.innerHTML = '';
     if (!detail) {
         els.detailTitle.textContent = selectedId === null ? 'Select a property' : 'Loading…';
-        if (selectedId === null) body.appendChild(WP.empty('Pick a property from the list'));
         return;
     }
     const d = detail;
@@ -440,12 +432,11 @@ function renderTemplates(data) {
 
     const packs = WP.group('pc-packs', 'Packs', true);
     const list = (data.packs && data.packs.packs) || [];
-    if (list.length === 0) packs.body.appendChild(WP.el('div', 'wp-hint',
-        'No MLO has sent a property pack. A pack is one file an MLO ships (see whip_core/docs/properties.md).'));
+    if (list.length === 0) packs.body.appendChild(WP.el('div', 'wp-hint', 'No packs'));
     for (const p of list) {
         packs.body.appendChild(WP.statusRow({
             label: p.label || p.id, status: p.running ? 'ok' : 'warn',
-            detail: p.id + '  ·  v' + (p.version || '?') + '  ·  ' + p.resource + (p.running ? '' : ' (not running, so its homes are closed)'),
+            detail: p.id + '  ·  v' + (p.version || '?') + '  ·  ' + p.resource + (p.running ? '' : ' (not running)'),
         }));
     }
     for (const pr of (data.packs && data.packs.problems) || []) {
@@ -566,17 +557,12 @@ function renderRegister() {
 
     if (!reg.read) {
         body.appendChild(WP.statusRow({ label: 'Interior', status: 'err', detail: reg.why || 'Not read yet' }));
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Stand inside a copy of an interior whip already knows (one with a template) and press Read again.'));
         buttons(body, [['Read again', 'prRead', 'primary']]);
         return;
     }
     if (!(reg.templates || []).length) {
         body.appendChild(WP.statusRow({ label: 'Interior', status: 'warn',
             detail: 'hash ' + reg.hash + ': whip has no template for this interior yet' }));
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Set one of its homes up with New property first. Every other copy of the interior can then be registered '
-            + 'from here in one go.'));
         buttons(body, [['Read again', 'prRead']]);
         return;
     }
@@ -609,9 +595,6 @@ function renderRegister() {
     const row3 = WP.el('div', 'wp-cols-2');
     row3.appendChild(WP.field('Numbers start at', input('start', { type: 'number' })));
     body.appendChild(row3);
-    body.appendChild(WP.el('div', 'wp-hint',
-        'In a name: {b} building, {u} the unit\'s label, {f} floor, {n} a number, {nn} the number with two digits. '
-        + 'The number counts up from the start through the interior\'s units: "B{f}{nn}" on floor 8 from 5 is B805, B806…'));
 
     els.regUnits = WP.el('div');
     body.appendChild(els.regUnits);
@@ -653,9 +636,6 @@ function renderRegUnits() {
         ['Show units', 'prShow'],
         ['Stamp mode', 'prStamp'],
     ]);
-    box.appendChild(WP.el('div', 'wp-hint',
-        'Stamp mode flies you through the building: every copy of an interior with a template lights up, E registers it '
-        + 'with these names, PgUp and PgDn change the floor, Tab and Q the numbers.'));
 }
 
 function switchTab(key) {
@@ -681,9 +661,6 @@ function exportBox(data) {
     const g = WP.group('pc-export', 'Export a pack', true);
     if (chosen.length === 0) { g.body.appendChild(WP.el('div', 'wp-hint', 'That template is gone.')); return g.root; }
 
-    g.body.appendChild(WP.el('div', 'wp-hint',
-        'Writes the file an MLO ships (whip_core/docs/properties.md): put it in the MLO\'s resource as whip_properties.lua '
-        + 'and every server that ensures it gets these homes. One MLO is one pack: add every interior it has.'));
     const row = WP.el('div', 'wp-cols-2');
     els.exportId = WP.input({ value: exportFor.packId || '', placeholder: 'pack id, e.g. yourname.mlo (optional)' });
     row.appendChild(WP.field('Pack id', els.exportId));
@@ -715,7 +692,7 @@ function exportBox(data) {
         g.body.appendChild(WP.statusRow({ label: 'Not exported', status: 'err', detail: res.why || 'It did not work' }));
     } else if (res) {
         g.body.appendChild(WP.statusRow({ label: 'Written', status: res.path ? 'ok' : 'warn',
-            detail: res.path ? res.path : 'could not be saved to disk: copy it from below',
+            detail: res.path ? res.path : 'could not be saved to disk',
         }));
         g.body.appendChild(WP.statusRow({ label: 'In it', status: 'ok',
             detail: res.templates + ' interior' + (res.templates === 1 ? '' : 's') + ', '
@@ -850,10 +827,6 @@ function stepInterior(body) {
 
     if (d.mode === 'edit') {
         // Re-bind: the saved placement against the interior as it stands.
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Re-bind takes you inside the property and reads its interior as it is now. If the MLO was moved, or '
-            + 're-exported with a new origin, Save moves this property onto it, and its space, doors and signs all '
-            + 'follow. If an update changed its rooms, Save takes them as they are now.'));
         body.appendChild(WP.statusRow({ label: 'Saved placement', status: 'ok', detail: placeText(i.place) }));
         const m = i.moved;
         const lay = i.layout;
@@ -866,15 +839,14 @@ function stepInterior(body) {
                 + (lay && lay.changed ? '' : ': nothing to re-bind') }));
         } else {
             body.appendChild(WP.statusRow({ label: 'Here', status: 'warn',
-                detail: 'moved ' + fixed(m.dist, 2) + ' m and ' + fixed(m.yaw, 1) + '°: Save moves the property onto it' }));
+                detail: 'moved ' + fixed(m.dist, 2) + ' m and ' + fixed(m.yaw, 1) + '°' }));
         }
         // ITS ROOMS: an MLO update that changed them (a garage moved out of the home) would fail Verify
         // for good. Save takes the new layout, for every property on it.
         if (i.read && m && m.sameHash && lay) {
             body.appendChild(WP.statusRow(lay.changed
                 ? { label: 'Rooms', status: 'warn', detail: 'the MLO has changed: ' + lay.rooms + ' rooms and ' + lay.portals
-                    + ' doorways, it had ' + lay.wasRooms + ' and ' + lay.wasPortals
-                    + '. Save takes it as it is now, for every property built on it' }
+                    + ' doorways, it had ' + lay.wasRooms + ' and ' + lay.wasPortals }
                 : { label: 'Rooms', status: 'ok', detail: lay.rooms + ' rooms and ' + lay.portals + ' doorways, as saved' }));
         }
         buttons(body, [['Read again', 'pwRead', 'primary']]);
@@ -885,17 +857,12 @@ function stepInterior(body) {
         body.appendChild(WP.statusRow({ label: 'Interior', status: 'ok',
             detail: 'none: an open-world property, measured from where you stood' }));
         info(body, [['Measured from', placeText(i.place)]]);
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Its space is drawn by hand on the next step. To set up an MLO instead, stand inside it and read it.'));
         buttons(body, [['Read the interior instead', 'pwRead']]);
         return;
     }
 
     if (!i.read) {
         body.appendChild(WP.statusRow({ label: 'Interior', status: 'err', detail: i.why || 'Not read yet' }));
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Stand inside the MLO you want to set up and press Read. A house with no interior (a plain '
-            + 'building on the map) can be set up with No interior.'));
         buttons(body, [['Read', 'pwRead', 'primary'], ['No interior', 'pwWorld']]);
         return;
     }
@@ -922,9 +889,7 @@ function stepInterior(body) {
             detail: h.name + ' #' + h.id + '  ·  ' + h.unit }));
     }
     if ((k.here || []).length) {
-        body.appendChild(WP.el('div', 'wp-hint',
-            'This copy of the interior already has properties. Another one here must be a different part of it, '
-            + 'like a second flat on the same floor.'));
+        body.appendChild(WP.el('div', 'wp-hint', 'This copy already has properties'));
     }
     buttons(body, [
         ['Read again', 'pwRead'],
@@ -951,12 +916,7 @@ function stepSpace(body) {
     });
     body.appendChild(t.root);
 
-    if (active === 'interior') {
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Everything inside the interior is this property: right for a house, wrong for a floor of flats. '
-            + 'The rooms are the MLO\'s own boxes and are only as good as its author made them. Show them to check.'));
-    } else if (active === 'rooms') {
-        body.appendChild(WP.el('div', 'wp-hint', 'The rooms that are this property. Show them to see which is which.'));
+    if (active === 'rooms') {
         for (const r of d.rooms || []) {
             body.appendChild(WP.statusRow({
                 label: r.name, status: r.picked ? 'ok' : 'off',
@@ -964,10 +924,7 @@ function stepSpace(body) {
                 action: 'pwRoom', arg: r.name, actionLabel: r.picked ? 'Remove' : 'Add',
             }));
         }
-    } else {
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Aim at the floor and press E at each corner. R changes between a rectangle square to the interior, '
-            + 'a rectangle along a wall (two corners, then how deep) and an outline; the wheel sets the height.'));
+    } else if (active === 'draw') {
         (s.drawn || []).forEach((sh, n) => {
             body.appendChild(WP.statusRow({
                 label: 'Shape ' + (n + 1), status: 'ok',
@@ -987,8 +944,7 @@ function stepSpace(body) {
     body.appendChild(WP.statusRow({
         label: 'Stand-in point',
         status: !s.visitSet ? 'todo' : s.visitInside ? 'ok' : 'err',
-        detail: !s.visitSet ? 'the middle of the space, where Go inside puts you'
-            : s.visitInside ? 'where you stood' : 'outside the space: set it again from inside',
+        detail: !s.visitSet ? 'the middle of the space' : s.visitInside ? 'where you stood' : 'outside the space',
     }));
     buttons(body, [
         ['Show', 'pwShowSpace', null, undefined, !(s.shapes > 0)],
@@ -1003,20 +959,6 @@ function stepDoors(body) {
     const d = draft;
     const dl = (d.doors && d.doors.list) || [];
 
-    body.appendChild(WP.el('div', 'wp-hint',
-        'Scan finds the interior\'s doorways, anything door-shaped at the edge of the space, and garage doors near it. '
-        + 'Give each one a role, or walk round and pick them in the world: each door lights up in its role\'s colour, '
-        + 'E changes the role of the one you aim at, G adds any door you aim at (a garage door, one the scan missed), '
-        + 'L pairs the two leaves of a double door. Nothing is locked or changed until Save.'));
-    // Editing, the step starts fresh (tools/property_wizard.lua PropertyWizard.edit). Adding doors keeps
-    // the ones it has.
-    if (d.mode === 'edit' && d.adding) body.appendChild(WP.el('div', 'wp-hint',
-        'The doors it has are listed, as they are. Scan or pick in the world to add the ones it is missing '
-        + '(a door already listed is not added twice) and Save: the doors it had stay, and the new ones join them. '
-        + 'If its doors have moved, use Edit instead, which starts fresh.'));
-    else if (d.mode === 'edit') body.appendChild(WP.el('div', 'wp-hint',
-        'This starts fresh: the doors it had are not brought in. Scan, give each door its role, and Save: '
-        + 'the old doors are removed and these take their place.'));
     buttons(body, [
         ['Scan for doors', 'pwScan', d.doors && d.doors.scanned ? null : 'primary'],
         // No scan needed first: G adds a door by hand.
@@ -1057,25 +999,20 @@ function stepDoors(body) {
     }
     const entrances = dl.filter((c) => c.role === 'entrance').length;
     body.appendChild(WP.el('div', 'wp-hint', entrances
-        ? entrances + ' entrance' + (entrances === 1 ? '' : 's') + '. Entrances and garage doors lock to the owner and keyholders; '
-            + 'inner doors only if you pick "locked".'
-        : 'No entrance yet: without one, nothing about this property locks.'));
+        ? entrances + ' entrance' + (entrances === 1 ? '' : 's') : 'No entrance yet'));
 }
 
 // ---- step: signs ----
 
 function stepSigns(body) {
     const d = draft;
-    body.appendChild(WP.el('div', 'wp-hint',
-        'The outside sign shows while nobody owns it: its name, its price, that it is for sale. Once somebody does, '
-        + 'the manager inside takes over: keys, furniture, everything the people who live there need.'));
-    for (const [which, label, placed, none] of [
-        ['sign', 'Outside sign', d.sign, 'none: nobody can see it is for sale'],
-        ['manager', 'Manager', d.manager, 'none: once owned, the outside sign\'s spot is used'],
+    for (const [which, label, placed] of [
+        ['sign', 'Outside sign', d.sign],
+        ['manager', 'Manager', d.manager],
     ]) {
         const onPost = which === 'sign' && d.signPost;
         body.appendChild(WP.statusRow({ label, status: placed ? 'ok' : 'warn',
-            detail: onPost ? 'on a sign post, ' + d.signPost : placed ? 'placed' : none }));
+            detail: onPost ? 'on a sign post, ' + d.signPost : placed ? 'placed' : 'none' }));
         buttons(body, [
             ['Use suggested spot', 'pwSuggest', null, which, !d.canSuggest],
             // The outside sign on a sign post: the prompt goes on its board by itself.
@@ -1085,30 +1022,17 @@ function stepSigns(body) {
                 placed || (which === 'sign' && d.posts) ? null : 'primary', which],
             placed ? ['Clear', 'pwSignClear', 'ghost', which] : null,
         ]);
-        if (which === 'sign' && d.posts) {
-            body.appendChild(WP.el('div', 'wp-hint',
-                'A sign post stands in the garden with the listing printed on its board and More… to buy: aim at the ground where it goes, '
-                + 'Q / E turn it, X changes the sign, Enter puts it there. It comes down once somebody owns the place. '
-                + 'Prompt only puts the prompt on a wall instead, with no post.'));
-        }
     }
-    if (!d.canSuggest) body.appendChild(WP.el('div', 'wp-hint', 'A suggestion needs an entrance door: it goes beside it.'));
+    if (!d.canSuggest) body.appendChild(WP.el('div', 'wp-hint', 'A suggestion needs an entrance door'));
 }
 
 // ---- step: garage ----
 
 function stepGarage(body) {
     const bays = (draft.garage && draft.garage.bays) || [];
-    body.appendChild(WP.el('div', 'wp-hint',
-        'A private garage: its bays are for the owner and keyholders, nobody else, and it has no map blip. '
-        + 'Set them out with the bay tool every garage uses: aim at the ground where a car should park and press '
-        + 'Enter, or aim at a bay to pick it up and move it; Q / E turn it, ↑ / ↓ raise it, X takes it away. '
-        + 'The card in the corner shows the keys, and the controller\'s. '
-        + (draft.mode === 'new' ? 'No bays, no garage: Skip if it has none.' : 'Remove every bay to take the garage away.')));
     body.appendChild(WP.statusRow({
         label: 'Garage', status: bays.length ? 'ok' : 'off',
-        detail: bays.length ? bays.length + ' bay' + (bays.length === 1 ? '' : 's') + ', private'
-            : 'none' + (draft.mode === 'edit' ? ': Save takes it away, and its cars go to a public garage' : ''),
+        detail: bays.length ? bays.length + ' bay' + (bays.length === 1 ? '' : 's') + ', private' : 'none',
     }));
     for (const b of bays) {
         body.appendChild(WP.statusRow({
@@ -1168,8 +1092,7 @@ function stepSettings(body) {
     if (th) {
         if (form.theme === undefined || !th.themes.some((t) => t.id === form.theme)) form.theme = th.current;
         body.appendChild(WP.el('div', 'wp-section-title', 'Theme'));
-        body.appendChild(WP.el('div', 'wp-hint', th.label + ' has ' + th.themes.length
-            + ' looks for this home (' + th.home + '). Pick the one it starts with; its owner can change it at the sign.'));
+        body.appendChild(WP.el('div', 'wp-hint', th.themes.length + ' looks from ' + th.label));
         els.wThemes = themeSwatches(th.themes, form.theme, 'pwFormTheme');
         body.appendChild(els.wThemes);
     }
@@ -1232,7 +1155,7 @@ function stepReview(body) {
             const added = picked.filter((c) => c.source !== 'saved').length;
             body.appendChild(WP.statusRow({ label: partLabel(d), status: d.part === 'garage' && !bays ? 'warn' : 'ok',
                 detail: d.part === 'space' ? spaceText(s)
-                    : d.part === 'garage' ? (bays ? bays + ' bay' + (bays === 1 ? '' : 's') : 'none: the garage goes, its cars to a public one')
+                    : d.part === 'garage' ? (bays ? bays + ' bay' + (bays === 1 ? '' : 's') : 'none')
                     : picked.length + ' door' + (picked.length === 1 ? '' : 's') + ', ' + entrances + ' entrance' + (entrances === 1 ? '' : 's')
                         + (d.adding ? ' (' + added + ' new)' : '') }));
             if (d.unitUses > 1) {
@@ -1277,8 +1200,6 @@ function stepReview(body) {
             detail: themeName(th, form.theme === undefined ? th.current : form.theme) + '  ·  from ' + th.label,
             ...edit('settings') }));
     }
-    body.appendChild(WP.el('div', 'wp-hint',
-        'Save writes it all at once. Whip then makes (or takes over) its doors and locks them to the owner.'));
     if (d.saving) wiz.say('Saving…');
 }
 
@@ -1311,7 +1232,7 @@ function canLeave(from) {
         if (dl.some((c) => c.role !== 'none' && c.conflict)) return 'A door you picked already belongs to something else';
         if (!dl.some((c) => c.role === 'entrance') && !noEntranceOk) {
             noEntranceOk = true;
-            return 'No entrance picked, so nothing will lock. Press Next again to go on without one.';
+            return 'No entrance picked';
         }
         return true;
     }
@@ -1713,8 +1634,6 @@ WhipPanel.registerSection({
             if (ids.length === 0) { WP.result('Nothing in the list to verify', 'err'); return; }
             const ok = await WP.confirm({
                 title: 'Verify ' + ids.length + ' propert' + (ids.length === 1 ? 'y' : 'ies') + '?',
-                body: 'You are taken to each one in turn (the ones the list is showing now) and brought back here at the end. '
-                    + 'Space pauses, the right arrow skips one, Esc stops.',
                 confirmLabel: 'Verify',
             });
             if (!ok) return;

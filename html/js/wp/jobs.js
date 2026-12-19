@@ -293,7 +293,7 @@ function summaryRows(body, d, rowOpts, changed) {
         : 'none');
     row('Owner', 'owner', d.ownerCharId ? 'ok' : 'off', d.ownerCharId
         ? d.ownerName + '  ·  #' + d.ownerCharId + '  ·  holds ' + ((topRank(d) && topRank(d).name.trim()) || 'the top rank')
-        : 'nobody yet: no business account until it has one');
+        : 'nobody yet');
     const unranked = d.staff.filter((s) => !rankOf(d, s.rank)).length;
     row('Staff', 'staff', unranked ? 'err' : d.staff.length ? 'ok' : 'off', d.staff.length
         ? plural(d.staff.length, 'person', 'people') + ':  ' + d.staff.slice(0, 4).map((s) => s.name).join(', ')
@@ -318,9 +318,6 @@ function renderDetail() {
     const j = selectedJobId && jobs[selectedJobId];
     if (!j) {
         els.detailTitle.textContent = 'Jobs';
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Pick a job to see who works there and change it, or set a new one up: the wizard walks you through '
-            + 'its name, its ranks, its owner and its staff.'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new job', 'jmNew', 'primary'));
         body.appendChild(go);
@@ -331,7 +328,7 @@ function renderDetail() {
     const d = draftFromJob(id);
     const by = j.settings && typeof j.settings === 'object' && j.settings.declaredBy;
     body.appendChild(WP.el('div', 'wp-item-sub', 'Job #' + id + '  ·  key "' + (j.key || '') + '"'
-        + (by ? '  ·  declared by the resource ' + by + ' (EnsureJob)' : '') + '  ·  Change opens the wizard on that part'));
+        + (by ? '  ·  declared by the resource ' + by + ' (EnsureJob)' : '')));
     summaryRows(body, d, (key) => ({ action: 'jmEdit', arg: key, actionLabel: 'Change' }));
 
     // ---- who works there, at a glance ----
@@ -354,7 +351,7 @@ function renderDetail() {
     const accounts = Object.values(bankAccounts[id] || {});
     body.appendChild(WP.el('div', 'wp-section-title', 'Business account'));
     if (!accounts.length) {
-        body.appendChild(WP.el('div', 'wp-hint', j.ownerCharId ? 'None yet.' : 'None: one is made for the job when it has an owner.'));
+        body.appendChild(WP.el('div', 'wp-hint', 'None'));
     }
     for (const acc of accounts) {
         body.appendChild(WP.statusRow({ label: acc.label || 'Business account', status: acc.frozen ? 'err' : 'ok',
@@ -491,12 +488,11 @@ function stepName(body) {
     name.maxLength = 100;
     body.appendChild(WP.field('Name', name, true));
     if (draft.editing) {
-        body.appendChild(WP.statusRow({ label: 'Key', status: 'ok', detail: draft.key + '  ·  fixed: doors, shops and scripts know the job by it' }));
+        body.appendChild(WP.statusRow({ label: 'Key', status: 'ok', detail: draft.key + '  ·  fixed' }));
         const j = jobs[draft.editing];
         const by = j && j.settings && typeof j.settings === 'object' && j.settings.declaredBy;
         if (by) {
-            body.appendChild(WP.statusRow({ label: 'Declared by', status: 'warn',
-                detail: by + ': when it starts it may set the name back, and adds any rank of its own that is missing' }));
+            body.appendChild(WP.statusRow({ label: 'Declared by', status: 'warn', detail: 'Made by ' + by }));
         }
         return;
     }
@@ -506,8 +502,6 @@ function stepName(body) {
     const cols = WP.el('div', 'wp-cols-2 wp-after');
     cols.appendChild(WP.field('Key', key));
     body.appendChild(cols);
-    hint(body, 'Doors, shops and scripts know the job by its key. It is made from the name; change it only if a script '
-        + 'wants a particular one. It cannot be changed once the job is made.');
 }
 
 // ---- step: ranks ----
@@ -515,11 +509,8 @@ function stepName(body) {
 function stepRanks(body) {
     if (!draft.editing) {
         body.appendChild(WP.el('div', 'wp-section-title', 'Start from'));
-        body.appendChild(WP.toggles('jwTemplate', TEMPLATES, draft.template));
+        body.appendChild(WP.toggles('jwTemplate', TEMPLATES, draft.template)).classList.add('wp-after');
     }
-    hint(body, 'A level decides who outranks who: someone can only hire, fire or promote people on a lower level than '
-        + 'their own. The top rank, level 100, is the owner\'s, and has full control of the business account.')
-        .classList.add('wp-after');
 
     const list = WP.el('div', 'wp-ranks');
     const perms = permsFor(draft.editing);
@@ -569,10 +560,6 @@ function stepRanks(body) {
 // ---- step: owner ----
 
 function stepOwner(body) {
-    const top = topRank(draft);
-    hint(body, 'The owner holds the top rank (' + ((top && top.name.trim()) || 'level 100') + ') without being on the staff list, '
-        + 'and the job\'s business bank account is theirs: one is made for them if the job has none, and a new owner '
-        + 'takes it over.');
     body.appendChild(WP.statusRow({ label: 'Owner', status: draft.ownerCharId ? 'ok' : 'off',
         detail: draft.ownerCharId ? draft.ownerName + '  ·  #' + draft.ownerCharId : 'nobody yet' }));
     const hasAccount = draft.editing && Object.keys(bankAccounts[draft.editing] || {}).length > 0;
@@ -611,10 +598,6 @@ function rankSelect(s) {
 }
 
 function stepStaff(body) {
-    hint(body, draft.editing
-        ? 'Change anyone\'s rank, let people go, or hire someone new. It all happens when you Save: someone let go '
-          + 'loses the job and its account access.'
-        : 'Hire people now, or later from the job\'s page (and in the game, by its managers with the phone\'s Business app).');
     const lines = WP.el('div', 'wp-lines');
     if (draft.ownerCharId) {
         const top = topRank(draft);
@@ -622,7 +605,7 @@ function stepStaff(body) {
         line.appendChild(avatar(draft.ownerName, undefined, draft.ownerCharId));
         const text = WP.el('div');
         text.appendChild(WP.el('div', 'wp-item-title', draft.ownerName));
-        text.appendChild(WP.el('div', 'wp-item-sub', '#' + draft.ownerCharId + '  ·  the owner: change them on the Owner step'));
+        text.appendChild(WP.el('div', 'wp-item-sub', '#' + draft.ownerCharId + '  ·  the owner'));
         line.appendChild(text);
         line.appendChild(WP.el('span', 'wp-item-sub', 'holds ' + ((top && top.name.trim()) || 'the top rank')));
         lines.appendChild(line);
@@ -673,11 +656,7 @@ function stepReview(body) {
         if (diff.hire.length) body.appendChild(WP.statusRow({ label: 'Hired', status: 'ok', sub: true,
             detail: diff.hire.map((h) => h.name + ' as ' + rankName(h)).join(', ') }));
     }
-    const last = draft.editing
-        ? hint(body, changed.size ? 'Save changes writes what changed, and nothing else.' : 'Nothing has changed yet: Change any part above.')
-        : hint(body, 'Create makes the job with its ranks' + (draft.ownerCharId ? ', gives its owner the business account' : '')
-            + (draft.staff.length ? ' and hires its staff' : '') + '.');
-    last.classList.add('wp-apart');
+    if (changed && !changed.size) hint(body, 'Nothing has changed yet').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and saving ----
@@ -706,7 +685,7 @@ function canLeave(from) {
             const lv = Number(r.level);
             if (!Number.isInteger(lv) || lv < 1 || lv > 100) return '"' + n + '": a level is a whole number from 1 to 100';
         }
-        if (!d.ranks.some((r) => Number(r.level) === 100)) return 'The top rank must be level 100: the owner holds it';
+        if (!d.ranks.some((r) => Number(r.level) === 100)) return 'The top rank must be level 100';
         return true;
     }
     if (from === 'staff') {

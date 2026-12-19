@@ -513,7 +513,7 @@ function drawThread(app, os, number) {
     app.appendChild(list);
 
     const foot = WP.el('div', 'pr-composer');
-    foot.appendChild(WP.el('span', 'pr-composer-field', 'Read only: nothing is sent from here'));
+    foot.appendChild(WP.el('span', 'pr-composer-field', 'Read only'));
     os.appendChild(foot);
 }
 
@@ -672,7 +672,7 @@ function renderCalls() {
         strip.appendChild(all);
         body.appendChild(strip);
     }
-    if (!data.hasCalls) { body.appendChild(WP.empty('No call history: the phone has not run on this server yet.')); return; }
+    if (!data.hasCalls) { body.appendChild(WP.empty('No call history')); return; }
 
     const rows = data.calls.filter(callPasses);
     if (!rows.length) { body.appendChild(WP.empty(data.calls.length ? 'No calls like that' : 'No calls')); return; }
@@ -736,28 +736,18 @@ function callDetail(c) {
 
 function explain(c) {
     const them = nameOf(c.other);
-    if (c.held) {
-        // Nothing tells the caller (whip_phone): to them it ended as an unblocked call would have.
-        const seemed = (OUTCOME[c.status] || { word: c.status || 'Unknown' }).word;
-        return c.out
-            ? them + ' had blocked this phone, so it did not ring for them (or stopped when they blocked it). This phone '
-                + 'was not told: to it, the call ended "' + seemed + '".'
-            : 'This phone had blocked ' + them + ', so it did not ring here (or stopped when the block was made) and is '
-                + 'not in its Recents. ' + them + ' was not told: to them, the call ended "' + seemed + '".';
-    }
+    if (c.held) return c.out ? them + ' had blocked this phone' : 'This phone had blocked ' + them;
     switch (c.status) {
     case 'answered':
-        return c.endedAt ? 'Picked up and talked.' : 'Picked up; no end was recorded (still going, or the server stopped).';
+        return c.endedAt ? 'Picked up and talked' : 'Picked up; no end was recorded';
     case 'missed':
-        return c.out ? 'No one answered: it rang out, ' + them + ' was busy, or this phone hung up first.'
-            : 'This phone did not answer: it rang out, it was busy, or ' + them + ' hung up first.';
+        return c.out ? 'No one answered' : 'This phone did not answer';
     case 'declined':
-        return c.out ? them + ' declined it.' : 'This phone declined it.';
+        return c.out ? them + ' declined it' : 'This phone declined it';
     case 'unavailable':
-        return c.out ? them + '\'s phone was off or not on them: it never rang.'
-            : 'This phone was off or not on its owner: it never rang.';
+        return c.out ? them + '\'s phone was off' : 'This phone was off';
     case 'ringing':
-        return 'Never closed: the server stopped while it rang.';
+        return 'The server stopped while it rang';
     default:
         return c.status || 'Unknown';
     }
@@ -832,7 +822,6 @@ function renderActivity() {
     key.appendChild(WP.el('span', null, 'Texts'));
     key.appendChild(WP.el('i', 'pr-key-calls'));
     key.appendChild(WP.el('span', null, 'Calls'));
-    key.appendChild(WP.el('span', 'pr-key-note', 'Hours and days on this PC\'s clock'));
     body.appendChild(key);
 }
 
@@ -899,7 +888,7 @@ function renderPeople() {
     blocks('Blocked this phone', data.blockedBy, 'blocked it');
     if (data.blocks.length || data.blockedBy.length) groupTitle(body, 'Everyone', list.length);
 
-    if (!list.length) { body.appendChild(WP.empty('No one: it has texted, called and saved nobody.')); return; }
+    if (!list.length) { body.appendChild(WP.empty('No one')); return; }
     for (const p of list) {
         const bits = [];
         if (p.texts) bits.push(plural(p.texts, 'text'));

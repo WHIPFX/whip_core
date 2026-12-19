@@ -146,7 +146,7 @@ function fillInfo(body) {
         who.appendChild(avatar('?', undefined, null, true));
         const text = WP.el('div', 'vm-owner-text');
         text.appendChild(WP.el('div', 'vm-owner-name', 'Nobody'));
-        text.appendChild(WP.el('div', 'wp-item-sub', 'A street car whip adopted: nothing about it is kept'));
+        text.appendChild(WP.el('div', 'wp-item-sub', 'A street car'));
         who.appendChild(text);
     } else {
         const o = v.owner || {};
@@ -260,9 +260,6 @@ function verbForm(d) {
     const v = vehicle;
     const box = WP.el('div', 'vm-form');
     if (d.form === 'garage') {
-        box.appendChild(WP.el('div', 'wp-hint', v.state === 'out'
-            ? 'It is put away in the one you pick (nobody may be in it).'
-            : 'It is filed in the one you pick, and comes out there.'));
         const list = WP.el('div', 'wp-list wp-flush');
         const all = Object.keys(garages).sort((a, b) => String(garageName(a)).localeCompare(String(garageName(b))));
         if (!all.length) list.appendChild(WP.empty('No garages yet'));
@@ -291,10 +288,6 @@ function verbForm(d) {
         box.appendChild(row);
         statFill();
     } else {
-        box.appendChild(WP.el('div', 'wp-hint', d.form === 'anyone'
-            ? 'Anyone, in the game or not: the car is theirs, and listed on their phone.'
-            : d.key === 'warpIn' ? 'Players in the game now: each goes into its next free seat. Pick as many as you like.'
-                : 'Players in the game now.'));
         const find = personSearch({
             placeholder: 'Type a name or a character id…',
             onPick: (p) => {
@@ -486,19 +479,12 @@ function answered(key) {
     wiz.setStatus(key, null);
 }
 
-function hint(body, text) {
-    const el = WP.el('div', 'wp-hint', text);
-    body.appendChild(el);
-    return el;
-}
-
-function choice(action, arg, active, title, text) {
+function choice(action, arg, active, title) {
     const b = WP.el('button', 'wp-choice' + (active ? ' active' : ''));
     b.type = 'button';
     b.dataset.action = action;
     b.dataset.arg = arg;
     b.appendChild(WP.el('span', 'wp-choice-title', title));
-    b.appendChild(WP.el('span', 'wp-choice-text', text));
     return b;
 }
 
@@ -536,8 +522,6 @@ function loadPlayers() {
 }
 
 function stepOwner(body) {
-    hint(body, 'Whose it is: it is filed under them, they can store and bring it out at any garage they may use, '
-        + 'and it is listed on their phone. You get a key too if it is yours.');
     if (draft.owner) {
         const line = WP.el('div', 'wp-line');
         line.style.gridTemplateColumns = '36px minmax(0, 1fr) auto';
@@ -634,17 +618,15 @@ function stepWhere(body) {
     side.appendChild(whereMap());
 
     const row = WP.el('div', 'wp-choices');
-    row.appendChild(choice('vwPlace', 'here', draft.place === 'here', 'Spawn here',
-        'Brought out where you stand, in the world. It is filed under the default garage for when it is put away.'));
-    row.appendChild(choice('vwPlace', 'garage', draft.place === 'garage', 'In a garage',
-        'Stored there: its owner takes it out at that garage\'s bays.'));
+    row.appendChild(choice('vwPlace', 'here', draft.place === 'here', 'Spawn here'));
+    row.appendChild(choice('vwPlace', 'garage', draft.place === 'garage', 'In a garage'));
     main.appendChild(row);
     if (draft.place !== 'garage') return;
 
     main.appendChild(WP.el('div', 'wp-section-title', 'Which garage'));
     const list = WP.el('div', 'wp-list wp-flush');
     const all = garageList();
-    if (!all.length) list.appendChild(WP.empty('No garages yet: set one up in Vehicles → Garages, or bring it out here'));
+    if (!all.length) list.appendChild(WP.empty('No garages yet'));
     for (const { key, g } of all) {
         const item = WP.listItem({ title: g.name || key,
             sub: key + (g.private ? '  ·  private: ' + (g.managedBy || 'a property') + ', its owner and keyholders only' : ''),
@@ -674,8 +656,6 @@ function stepReview(body) {
     const g = d.garage && garages[d.garage];
     row('Where', 'where', d.place === 'here' || g ? 'ok' : 'err', d.place === 'here' ? 'spawned here, beside you'
         : g ? 'in ' + (g.name || d.garage) + (g.private ? ' (private)' : '') : 'no garage picked');
-    hint(main, 'Its plate is made up for it, and its trunk and glovebox are its model\'s (Vehicle Adjustments). '
-        + 'Create makes it at once, and its page opens.').classList.add('wp-apart');
 
     // What it comes to, on the right: the car and whose it will be side by side, where it will be under them.
     const glance = WP.el('div', 'vw-glance');
@@ -796,9 +776,6 @@ WhipPanel.registerSection({
         // With no vehicle picked: the way to the wizard.
         els.intro = WP.el('div');
         els.intro.appendChild(WP.el('div', 'wp-pane-title', 'Vehicles'));
-        els.intro.appendChild(WP.el('div', 'wp-hint',
-            'Pick a vehicle to see it and change it, or set a new one up: the wizard walks you through the model, '
-            + 'whose it is, and where it goes (spawned beside you, or into a garage).'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new vehicle', 'vwNew', 'primary'));
         els.intro.appendChild(go);

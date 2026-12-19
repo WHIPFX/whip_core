@@ -238,7 +238,6 @@ function setInlineForm(name) {
         els.tempbanForm.style.display = '';
         els.actionsGroup.classList.add('open');
     } else if (inlineForm === 'permaban') {
-        els.permaWarn.textContent = who + ' can’t join again until someone unbans them in Ban History.';
         els.permaGo.textContent = 'Ban ' + who + ' for good';
         els.permaForm.style.display = '';
         els.actionsGroup.classList.add('open');
@@ -744,7 +743,7 @@ function renderDetail() {
         els.detailBody.style.display = 'none';
         els.detailEmpty.style.display = '';
         els.detailEmpty.textContent = selectedUserId !== null
-            ? 'Loading…' : 'Select a player to view details';
+            ? 'Loading…' : '';
         return;
     }
     els.detailEmpty.style.display = 'none';
@@ -1095,8 +1094,6 @@ function buildBanForms(parent) {
     // Perma ban: warning + reason (the old permaban dialog). setInlineForm names the player in both.
     els.permaForm = WP.el('div');
     els.permaForm.style.display = 'none';
-    els.permaWarn = WP.el('div', 'wp-dialog-body');
-    els.permaForm.appendChild(els.permaWarn);
     els.permaReason = WP.input({ placeholder: 'Reason for permanent ban…', enterAction: 'pmgPermaBanConfirm' });
     els.permaForm.appendChild(WP.field('Ban reason', els.permaReason, true));
     row = WP.el('div', 'wp-dialog-actions');
@@ -1132,9 +1129,6 @@ function buildRenameForm(parent) {
     els.renameForm.appendChild(WP.field('First name', els.renameFirst, true));
     els.renameLast = WP.input({ placeholder: 'Last name', enterAction: 'pmgRenameConfirm' });
     els.renameForm.appendChild(WP.field('Last name', els.renameLast, true));
-    els.renameForm.appendChild(WP.el('div', 'wp-hint',
-        'Only the name changes. The character ID stays, and so does everything they own: money, items, cars, property, '
-        + 'phone, bank and jobs. A note on the account records it.'));
     const row = WP.el('div', 'wp-dialog-actions');
     row.appendChild(WP.btn('Cancel', 'pmgFormCancel', 'ghost'));
     row.appendChild(WP.btn('Save Name', 'pmgRenameConfirm', 'primary'));
@@ -1191,7 +1185,7 @@ WhipPanel.registerSection({
 
         // -- detail pane --
         const pane = WP.el('div', 'wp-detail');
-        els.detailEmpty = WP.empty('Select a player to view details');
+        els.detailEmpty = WP.empty('');
         pane.appendChild(els.detailEmpty);
 
         els.detailBody = WP.el('div');
@@ -1432,7 +1426,7 @@ WhipPanel.registerSection({
         pmgKickConfirm: () => {
             if (!detail || !detail.online) return;
             const reason = els.kickReason.value.trim();
-            if (!reason) { WP.fieldError(els.kickReason, 'Write why. They see it as they are dropped, and it goes in their notes.'); return; }
+            if (!reason) { WP.fieldError(els.kickReason, 'Write why'); return; }
             nuiCallback('plmKick', { targetSource: detail.source, reason });
             setInlineForm(null);
         },
@@ -1444,7 +1438,7 @@ WhipPanel.registerSection({
         pmgTempBanConfirm: () => {
             if (!detail) return;
             if (!els.tempbanReason.value.trim()) {
-                WP.fieldError(els.tempbanReason, 'Write why. They see it as they are dropped, and it is kept in their ban history.');
+                WP.fieldError(els.tempbanReason, 'Write why');
                 return;
             }
             const dur = parseDuration(els.tempbanDuration.value);
@@ -1472,7 +1466,7 @@ WhipPanel.registerSection({
         pmgPermaBanConfirm: () => {
             if (!detail) return;
             const reason = els.permaReason.value.trim();
-            if (!reason) { WP.fieldError(els.permaReason, 'Write why. They see it as they are dropped, and it is kept in their ban history.'); return; }
+            if (!reason) { WP.fieldError(els.permaReason, 'Write why'); return; }
             nuiCallback('plmBan', { userId: detail.userId, reason, permanent: true });
             setInlineForm(null);
         },

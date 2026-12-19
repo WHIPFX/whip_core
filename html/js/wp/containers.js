@@ -72,9 +72,9 @@ const SIZES = [
 
 // 'one' and 'nobody' are the keys a container kept before there could be several (a draft's openBy).
 const OPEN_BY = [
-    { key: 'anyone', title: 'Anyone near it', text: 'Whoever walks up to it can open it.' },
-    { key: 'one', title: 'Specific players only', text: 'Only the players you pick. Everyone else is told no.' },
-    { key: 'nobody', title: 'Admin only', text: 'Locked shut. Only an admin can open it, from this page.' },
+    { key: 'anyone', title: 'Anyone near it' },
+    { key: 'one', title: 'Specific players only' },
+    { key: 'nobody', title: 'Admin only' },
 ];
 
 /* WHO CAN OPEN IT, SEVERAL: its rules' `charIds`, any one of whom may open it (Containers.canAccess: the
@@ -248,7 +248,7 @@ function spotText(p) {
 }
 
 function openText(d, then) {
-    if (d.openBy === 'nobody') return 'admin only: locked (an admin can, from here)';
+    if (d.openBy === 'nobody') return 'admin only: locked';
     if (d.openBy === 'one') {
         if (!d.access.length) return 'specific players, none picked yet';
         const names = d.access.slice(0, 3).map((id) => personText(id, then));
@@ -283,7 +283,7 @@ function summaryRows(body, d, rowOpts, changed, then, noMap) {
     row('Takes', 'items', d.onlyItems && !d.allowed.length ? 'err' : 'ok', itemsText(d));
     if (otherRules(d.requirements)) {
         body.appendChild(WP.statusRow({ label: 'Set by a resource', status: 'warn',
-            detail: 'it also has rules a resource gave it (who may open it); those stay as they are' }));
+            detail: 'also has a resource\'s rules' }));
     }
 }
 
@@ -351,9 +351,6 @@ function renderDetail() {
     const c = selectedId && containers[selectedId];
     if (!c) {
         els.detailTitle.textContent = 'Containers';
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Pick a container to change it, or set a new one up: the wizard walks you through its model, '
-            + 'where it stands, what it holds and who can open it.'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new container', 'cmNew', 'primary'));
         body.appendChild(go);
@@ -370,7 +367,7 @@ function renderDetail() {
     const left = WP.el('div');
     left.style.flex = '1';
     left.style.minWidth = '0';
-    left.appendChild(WP.el('div', 'wp-item-sub', 'Container #' + c.containerId + '  ·  Change opens the wizard on that part'));
+    left.appendChild(WP.el('div', 'wp-item-sub', 'Container #' + c.containerId));
     summaryRows(left, d, (key) => ({ action: 'cmEdit', arg: key, actionLabel: 'Change' }), null, again, true);
     split.appendChild(left);
     // On the right, its picture and, under it, where it is on the map (out from under Where).
@@ -492,7 +489,7 @@ function hint(body, text) {
     return el;
 }
 
-/** A row of choice cards (.wp-choice): `list` of { key, title, text }, the one `value` picked. */
+/** A row of choice cards (.wp-choice): `list` of { key, title, text? }, the one `value` picked. */
 function choices(body, list, value, action) {
     const row = WP.el('div', 'wp-choices');
     for (const k of list) {
@@ -522,7 +519,7 @@ function nameField() {
 function stepNameModel(body) {
     if (draft.noProp && !draft.prop) {
         body.appendChild(WP.statusRow({ label: 'No prop', status: 'warn',
-            detail: 'it was made with no prop (only its prompt shows): pick one to give it one' }));
+            detail: 'no prop' }));
     }
     if (!catalog) {
         body.appendChild(nameField());
@@ -556,7 +553,7 @@ function stepModelTyped(body) {
     top.appendChild(nameField());
     top.appendChild(iconInput({ icon: 'model', placeholder: 'Input model name…', value: draft.prop, inputAction: 'cwProp' }));
     body.appendChild(top);
-    hint(body, 'The props\' pictures could not be read, so type the model\'s name.');
+    hint(body, 'The props\' pictures could not be read');
 }
 
 // ---- step: where ----
@@ -571,8 +568,6 @@ function stepWhere(body) {
     row.appendChild(WP.btn('Where I stand', 'cwHere'));
     row.appendChild(WP.btn(draft.spot ? 'Place it again' : 'Place it in the world', 'cwPlace', 'primary'));
     body.appendChild(row);
-    hint(body, 'Place it in the world: the panel steps aside and a see-through '
-        + (propName(draft.prop) || 'copy') + ' goes where you aim. The card at the top right says the keys.');
 }
 
 // ---- step: holds ----
@@ -608,7 +603,7 @@ function stepHolds(body) {
     cols.appendChild(WP.field('Slots', slots));
     cols.appendChild(WP.field('Max kg', weight));
     left.appendChild(cols);
-    hint(left, 'Or set your own: 1 to 1,000 slots, up to 10,000 kg.');
+    hint(left, '1 to 1,000 slots, up to 10,000 kg');
 
     right.appendChild(WP.el('div', 'wp-section-title', 'Opened, it looks like this'));
     els.cwPreview = WP.el('div');
@@ -669,14 +664,12 @@ function paintAccess() {
     if (draft.openBy === 'one') {
         const n = draft.access.length;
         els.cwWho.appendChild(whoRow('access', 'Can open it', draft.access[0],
-            n ? plural(n, 'player') + (whoFor === 'access' ? ': click in the list to add or take away' : ': click to add more')
-              : whoFor === 'access' ? 'nobody yet: pick from the list' : 'nobody yet: click to pick',
+            n ? plural(n, 'player') : 'nobody yet',
             n ? 'cwClearAccess' : null));
         for (const id of draft.access) els.cwWho.appendChild(accessRow(id));
     }
     els.cwWho.appendChild(whoRow('owner', 'Belongs to (optional)', draft.owner,
-        draft.owner ? personText(draft.owner, paintAccess)
-            : whoFor === 'owner' ? 'nobody yet: pick from the list' : 'nobody yet: click to pick',
+        draft.owner ? personText(draft.owner, paintAccess) : 'nobody yet',
         draft.owner ? 'cwClearOwner' : null));
     els.cwWhoTitle.textContent = whoFor === 'access' ? 'Pick who can open it' : 'Pick whose it is';
     if (els.cwPeople) els.cwPeople.refresh();
@@ -695,7 +688,6 @@ function stepAccess(body) {
     left.appendChild(WP.el('div', 'wp-section-title', 'Who'));
     els.cwWho = WP.el('div', 'cw-who-list');   // not a .wp-list: that scrolls on its own; the column scrolls instead
     left.appendChild(els.cwWho);
-    hint(left, 'Belongs to is a record, for you and for scripts. Who can open it is the rule above.');
 
     els.cwWhoTitle = WP.el('div', 'wp-section-title');
     right.appendChild(els.cwWhoTitle);
@@ -737,8 +729,8 @@ function paintItemsSide() {
     if (!side || !side.isConnected) return;
     side.innerHTML = '';
     choices(side, [
-        { key: 'any', title: 'Anything', text: 'It takes whatever fits.' },
-        { key: 'only', title: 'Only the items picked', text: 'Pick them from the pictures. Anything else is refused.' },
+        { key: 'any', title: 'Anything' },
+        { key: 'only', title: 'Only the items picked' },
     ], draft.onlyItems ? 'only' : 'any', 'cwOnly');
     if (!draft.onlyItems || !draft.allowed.length) return;
     const scroll = WP.el('div', 'wp-pick-scroll');
@@ -780,11 +772,7 @@ function stepReview(body) {
     const changed = draft.editing ? changedParts(draft) : null;
     if (draft.onlyItems && !items) loadItems().then((it) => { if (it && wiz && wiz.current() === 'review') redrawStep(); });
     summaryRows(body, draft, (key) => ({ action: 'cwJump', arg: key, actionLabel: 'Change' }), changed, redrawStep);
-    const last = draft.editing
-        ? hint(body, changed.size ? 'Save changes writes what changed. A new model or spot moves the prop at once.'
-            : 'Nothing has changed yet: Change any part above.')
-        : hint(body, 'Create makes it at once: the prop appears where you put it, ready to open.');
-    last.classList.add('wp-apart');
+    if (changed && !changed.size) hint(body, 'Nothing has changed yet').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and saving ----

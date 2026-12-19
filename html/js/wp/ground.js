@@ -201,8 +201,6 @@ function renderOverview() {
 
     // The sweeps, on the page that shows what they would sweep.
     body.appendChild(WP.el('div', 'wp-section-title', 'Clean up'));
-    body.appendChild(WP.el('div', 'wp-hint', 'The ground is cut into squares of ' + cellSize + ' m (Ground Items Debug shows them). '
-        + '"Delete what is in my square" clears the one you are standing in; "Delete everything" clears the lot.'));
     const actions = WP.el('div', 'wp-actions-row');
     const cell = WP.btn('Delete what is in my square', 'gimDeleteCell', 'danger');
     const all = WP.btn('Delete everything (' + list.length + ')', 'gimDeleteAll', 'danger');

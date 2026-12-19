@@ -165,14 +165,9 @@ function renderDetail() {
     els.formTitle.textContent = g.name || editingKey;
     const managed = !!g.private;
     const d = draftFromGarage(g, spotsFor === editingKey ? spots : null);
-    body.appendChild(WP.el('div', 'wp-item-sub', 'Key ' + editingKey
-        + (managed ? '  ·  private' : '  ·  Change opens the wizard on that part')));
+    body.appendChild(WP.el('div', 'wp-item-sub', 'Key ' + editingKey + (managed ? '  ·  private' : '')));
     summaryRows(body, d, managed ? () => ({}) : (key) => ({ action: 'gmEdit', arg: key, actionLabel: 'Change' }));
-    if (managed) {
-        body.appendChild(WP.el('div', 'wp-hint', 'Private: ' + (g.managedBy || 'managed elsewhere')
-            + '. Its name, position and bays follow the property: change them in /whip → Properties. Only its '
-            + 'owner and keyholders can use it.'));
-    }
+    if (managed) body.appendChild(WP.el('div', 'wp-hint', 'Private: ' + (g.managedBy || 'managed elsewhere')));
     // Destructive far-left, the rest far-right — Delete never neighbours the others.
     const actions = WP.el('div', 'wp-actions-row');
     if (!managed) actions.appendChild(WP.btn('Delete', 'gmDelete', 'danger'));
@@ -227,13 +222,8 @@ function renderSpots() {
     els.spotList.innerHTML = '';
 
     if (spots.length === 0) {
-        // THE STRONGEST WORDING ON THIS SCREEN, because this is the one state that silently
-        // breaks a garage: bays are the only way in, so no bays means the cars listed below are
-        // unreachable. The old copy said the garage "still works from its own position", which
-        // stopped being true when the old prompt was removed.
-        els.spotList.appendChild(WP.empty(
-            'No parking bays, so players cannot reach this garage. '
-            + 'Go to it and press Change on Bays.'));
+        // Bays are a garage's only way in: with none, the cars listed below are unreachable.
+        els.spotList.appendChild(WP.empty('No parking bays'));
         return;
     }
 
@@ -493,18 +483,11 @@ function stepName(body) {
     const cols = WP.el('div', 'wp-cols-2');
     cols.appendChild(WP.field('Key', key));
     body.appendChild(cols);
-    hint(body, draft.editing
-        ? 'Players see the name on the map and over its bays. The key stays: every car parked here is filed under it.'
-        : 'Players see the name on the map and over its bays. The key is how it is stored: every car parked '
-            + 'here is filed under it, so it is made from the name and cannot change once the garage exists.');
 }
 
 // ---- step: bays ----
 
 function stepBays(body) {
-    hint(body, 'Go to the car park and set its bays out in the world: aim at the ground where a car will park, turn '
-        + 'the bay to face the way the car parks, and put it down. Players reach the garage from any of its bays, '
-        + 'and a car comes out in the one they are standing in.');
     const n = draft.bays.length;
     body.appendChild(WP.statusRow({ label: 'Bays', status: n ? 'ok' : 'todo',
         detail: n ? plural(n, 'bay') + ' set out' + (n >= GW_MAX_BAYS ? '  ·  the most a garage has here' : '') : 'none yet' }));
@@ -513,11 +496,6 @@ function stepBays(body) {
         [n ? 'Place & Edit Garage Locations' : 'Set out bays in the world', 'gwBays', 'primary'],
         n ? ['Take them all away', 'gwBaysClear', 'ghost'] : null,
     ]);
-    hint(body, 'In the world: Enter puts a bay down, or picks up the one you aim at to move it (Enter again puts it '
-        + 'down). Q / E turn it, ↑ / ↓ raise or lower it (Alt, slowly; the height is kept as you aim), X takes the one '
-        + 'you aim at away, Esc is done and C puts a carried bay back, or undoes the lot. On a controller: A, LT / RT, '
-        + 'the D-pad, X, Menu and B. The card in the corner shows them.'
-        + (draft.editing ? ' Nothing changes for players until Save changes.' : ''));
     // Bays are picked, then taken away together (the bar). Picked by their place in the list: any change to the
     // list clears the picks (bayPicks.clear).
     if (n) body.appendChild(bayPicks.bar());
@@ -550,7 +528,6 @@ function stepMap(body) {
         draft.markerSet ? ['Back to the middle of the bays', 'gwMarkerMiddle', 'ghost'] : null,
         moved ? ['Back to where it is', 'gwMarkerSaved', 'ghost'] : null,
     ]);
-    hint(body, 'Where its blip sits on the map. Cars come out at its bays, not here.');
 
     const colour = (BLIP_COLOURS.find((c) => c[0] === Number(draft.blipColor)) || BLIP_COLOURS[0])[2];
     body.appendChild(WP.el('div', 'wp-section-title', 'Icon'));
@@ -600,14 +577,7 @@ function stepMap(body) {
 function stepReview(body) {
     const changed = draft.editing ? changedParts(draft) : null;
     summaryRows(body, draft, (key) => ({ action: 'gwJump', arg: key, actionLabel: 'Change' }), changed);
-    const last = !draft.editing
-        ? hint(body, 'Create makes the garage and all its bays at once. Press it at the car park: the server '
-            + 'refuses bays that are far from you (Config.GarageWizardReach), so a garage is made from where it is.')
-        : changed.size
-        ? hint(body, 'Save changes writes what changed, at once. A moved marker or bay must be near you '
-            + '(Config.GarageWizardReach): save at the car park. A new name or icon saves from anywhere.')
-        : hint(body, 'Nothing has changed yet: Change any part above.');
-    last.classList.add('wp-apart');
+    if (changed && !changed.size) hint(body, 'Nothing has changed yet').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and creating ----
@@ -623,7 +593,7 @@ function canLeave(from) {
         if (garages[key] && key !== d.editing) return 'A garage with the key "' + key + '" exists already';
         return true;
     }
-    if (from === 'bays') return d.bays.length ? true : 'Set out at least one bay: bays are the only way into a garage';
+    if (from === 'bays') return d.bays.length ? true : 'Set out at least one bay';
     if (from === 'map') {
         const n = Number(d.blipSprite);
         if (!(Number.isInteger(n) && n >= 1 && n <= 999)) return 'An icon number is 1 to 999';
@@ -740,9 +710,6 @@ WhipPanel.registerSection({
         // With no garage picked: the way to the wizard, in the form's place.
         els.intro = WP.el('div');
         els.intro.appendChild(WP.el('div', 'wp-pane-title', 'Garages'));
-        els.intro.appendChild(WP.el('div', 'wp-hint',
-            'Pick a garage to see it and change it, or set a new one up: the wizard walks you through its name, '
-            + 'setting its bays out in the world, and its map icon.'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new garage', 'gwNew', 'primary'));
         els.intro.appendChild(go);
@@ -764,10 +731,6 @@ WhipPanel.registerSection({
         els.spotGroup = WP.group('bays', 'Parking Bays', true);
         els.spotTitle = els.spotGroup.root.querySelector('.wp-group-label');
         // ONE WAY TO CHANGE THEM: Change on the Bays row, the wizard's Bays step and the one bay tool.
-        els.spotGroup.body.appendChild(WP.el('div', 'wp-hint',
-            'The spaces players use to reach this garage. Cars come out in the bay the player is '
-            + 'standing in: a car park is one garage with many bays, not many garages. Change on Bays '
-            + 'sets them out in the world: add, move and take them away.'));
         els.spotList = WP.el('div');
         els.spotGroup.body.appendChild(els.spotList);
         els.form.appendChild(els.spotGroup.root);

@@ -28,7 +28,6 @@ const NOTIFY_MESSAGES = {
 const DEMOS = [
     {
         key: 'notify', label: 'Notifications', cols: 4,
-        desc: 'Stackable toast notifications (top-right, max 5). The panel hides for the toast’s 3s life.',
         buttons: [
             { label: 'Success', action: 'uitTestNotify', arg: 'success' },
             { label: 'Error',   action: 'uitTestNotify', arg: 'error' },
@@ -38,7 +37,6 @@ const DEMOS = [
     },
     {
         key: 'progress', label: 'Progress Bar', cols: 2,
-        desc: 'Bottom-center bar, fills over duration. Blocks movement.',
         buttons: [
             { label: 'Start 5s',              action: 'uitTestProgress', arg: 'false' },
             { label: 'Start 5s (Cancelable)', action: 'uitTestProgress', arg: 'true' },
@@ -46,14 +44,12 @@ const DEMOS = [
     },
     {
         key: 'input', label: 'Input Dialog', cols: 2,
-        desc: 'Modal with text, number, select, checkbox fields.',
         buttons: [
             { label: 'Open Sample Form', action: 'uitTestInput' },
         ],
     },
     {
         key: 'skillcheck', label: 'Skill Check', cols: 3,
-        desc: 'The ring: push the dot onto the lit part and hold it. Mouse or right stick.',
         buttons: [
             { label: 'Easy',   action: 'uitTestSkillCheck', arg: 'easy' },
             { label: 'Medium', action: 'uitTestSkillCheck', arg: 'medium' },
@@ -62,21 +58,18 @@ const DEMOS = [
     },
     {
         key: 'alert', label: 'Alert Dialog', cols: 2,
-        desc: 'Simple OK modal.',
         buttons: [
             { label: 'Show Alert', action: 'uitTestAlert' },
         ],
     },
     {
         key: 'confirm', label: 'Confirm Dialog', cols: 2,
-        desc: 'Yes/No modal. Returns true/false.',
         buttons: [
             { label: 'Show Confirm', action: 'uitTestConfirm' },
         ],
     },
     {
         key: 'drawtext', label: 'DrawText UI', cols: 3,
-        desc: 'The band at the bottom (or top) of the screen, the same element the progress bar draws into. Each preview runs ~2.5s.',
         buttons: [
             { label: 'Show at Bottom', action: 'uitTestDrawtext' },
             { label: 'Show at Top',    action: 'uitTestDrawtextTop' },
@@ -85,7 +78,6 @@ const DEMOS = [
     },
     {
         key: 'radial', label: 'Radial Menu', cols: 2,
-        desc: 'Registers three sample options, then opens the wheel. Real options come from AddAction with at = { radial = true }. Press F1 in a vehicle for the built-in ones.',
         buttons: [
             { label: 'Register + Open', action: 'uitTestRadial' },
             { label: 'Remove Samples',  action: 'uitTestRadialClear' },
@@ -93,7 +85,6 @@ const DEMOS = [
     },
     {
         key: 'interact', label: '3D Interaction', cols: 2,
-        desc: 'Spawns a temporary interact point 3m ahead, for 30s: close the panel and walk up to it.',
         buttons: [
             { label: 'Spawn Test Indicator', action: 'uitTestInteract' },
         ],
@@ -107,7 +98,6 @@ function buildCard(demo) {
     // Closed by default — eight open demo cards made the section a wall; scan the
     // labels, open the one you're testing.
     const g = WP.group(demo.key, demo.label, false);
-    g.body.appendChild(WP.el('div', 'wp-item-sub', demo.desc));
     const row = WP.el('div', 'wp-cols-' + demo.cols);
     for (const b of demo.buttons) {
         row.appendChild(WP.btn(b.label, b.action, null, b.arg));
@@ -131,11 +121,9 @@ let wizGroup = null;
 
 function wizStep(key, _from, body) {
     if (key === 'name') {
-        body.appendChild(WP.el('div', 'wp-hint', 'Next refuses until there is a name, and says why in the footer.'));
         const input = WP.input({ value: wizDemo.name, placeholder: 'e.g. Mega A 3-1', inputAction: 'uitWizName' });
         body.appendChild(WP.field('Name', input, true));
     } else if (key === 'kind') {
-        body.appendChild(WP.el('div', 'wp-hint', 'WP.tabs, inline. The choice survives going Back.'));
         const tabs = WP.tabs({
             id: 'uit-wiz-kind', inline: true, active: wizDemo.kind,
             tabs: [{ key: 'house', label: 'House' }, { key: 'apartment', label: 'Apartment' }, { key: 'studio', label: 'Studio' }],
@@ -143,7 +131,6 @@ function wizStep(key, _from, body) {
         });
         body.appendChild(tabs.root);
     } else if (key === 'garage') {
-        body.appendChild(WP.el('div', 'wp-hint', 'An optional step: Skip is offered, and skipping it is shown on the rail.'));
         body.appendChild(WP.btn('Garage: ' + (wizDemo.garage ? 'ON' : 'OFF'), 'uitWizGarage', wizDemo.garage ? 'primary' : 'ghost'));
     } else if (key === 'review') {
         body.appendChild(WP.statusRow({ label: 'Name', status: wizDemo.name ? 'ok' : 'err',
@@ -159,8 +146,6 @@ function wizStep(key, _from, body) {
 function buildWizardDemo() {
     const g = WP.group('wizard', 'Wizard, tabs and status rows', false);
     wizGroup = g.root;
-    g.body.appendChild(WP.el('div', 'wp-item-sub',
-        'WP.stepper with WP.tabs and WP.statusRow inside it. Escape steps back while this card is open.'));
     wiz = WP.stepper({
         id: 'uit-wizard',
         steps: [

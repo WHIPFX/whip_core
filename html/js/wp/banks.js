@@ -224,7 +224,6 @@ function renderOverview() {
     stats.appendChild(WP.stat('Last 24 hours', money(t.movedAmount), plural(t.movedCount, 'transaction')));
     stats.appendChild(WP.stat('Frozen', String(t.frozen), t.frozen === 1 ? 'account' : 'accounts'));
     els.body.appendChild(stats);
-    els.body.appendChild(WP.empty('Pick a player or a business to see their money'));
 }
 
 function holderHead() {
@@ -375,7 +374,7 @@ function renderAccountsList(open, closed, d) {
             tr.appendChild(td(date(a.closedAt)));
             tbody.appendChild(tr);
         }
-        if (closed.length > 100) g.body.appendChild(WP.el('div', 'wp-hint', 'The newest 100 of ' + closed.length + '. Every one of their statements is in the log.'));
+        if (closed.length > 100) g.body.appendChild(WP.el('div', 'wp-hint', 'The newest 100 of ' + closed.length));
         els.body.appendChild(g.root);
     }
 }
@@ -518,7 +517,7 @@ function renderWorth(w) {
             }
         }
         if (items.unpriced.length) {
-            body.appendChild(WP.el('div', 'wp-hint wp-after', 'No shop sells these, so they count as $0: '
+            body.appendChild(WP.el('div', 'wp-hint wp-after', 'Counted as $0: '
                 + items.unpriced.map((it) => it.name + (it.amount > 1 ? ' x' + it.amount.toLocaleString('en-US') : '')).join(', ')));
         }
     }));
@@ -541,9 +540,7 @@ function renderWorth(w) {
     const total = worthLine('Total', w.total);
     total.classList.add('bk-worth-total');
     els.body.appendChild(total);
-    els.body.appendChild(WP.el('div', 'wp-hint', dash.kind === 'business'
-        ? 'An estimate: its accounts, and its shelves at the average price of the shops selling each item.'
-        : 'An estimate: vehicles at what the sellers ask, properties at their listed price, and items at the average price of the shops selling them, in pockets, boots and stashes.'));
+    els.body.appendChild(WP.el('div', 'wp-hint', 'An estimate'));
 }
 
 // ---- money in and out ----
@@ -776,8 +773,7 @@ function fillAccountPage() {
         del.disabled = !!locked;
         acc.danger.appendChild(del);
         if (locked) {
-            acc.danger.appendChild(WP.el('span', 'wp-hint', 'This is ' + (a.ownerName || 'their') + '\'s main account. '
-                + (account.siblings.length ? 'Make another one their main first.' : 'Open them another one and make it their main first.')));
+            acc.danger.appendChild(WP.el('span', 'wp-hint', 'This is ' + (a.ownerName || 'their') + '\'s main account'));
         }
     }
 
@@ -794,7 +790,7 @@ function buildChangeGroup(a) {
     const g = WP.group('ac-change', 'Change', true);
     const lore = !!a.loreName;
     if (lore) {
-        g.body.appendChild(WP.el('div', 'wp-hint', 'Its name is ' + a.loreName + '\'s bank name: change it on the Lore page.'));
+        g.body.appendChild(WP.el('div', 'wp-hint', a.loreName + '\'s bank name'));
     } else {
         const row = WP.el('div', 'wp-actions-row');
         acc.name = WP.input({ value: a.label || '', enterAction: 'bkRename' });
@@ -804,7 +800,7 @@ function buildChangeGroup(a) {
         g.body.appendChild(row);
     }
     if (a.jobId) {
-        g.body.appendChild(WP.el('div', 'wp-hint', 'A business account. Its owner follows the business: change it on the Jobs page.'));
+        g.body.appendChild(WP.el('div', 'wp-hint', 'A business account'));
     } else if (!lore) {
         const row = WP.el('div', 'wp-actions-row');
         if (!a.isDefault) {
@@ -820,7 +816,7 @@ function buildChangeGroup(a) {
             ownerRow.appendChild(WP.btn('Change Owner', 'bkOwner'));
             g.body.appendChild(ownerRow);
         } else {
-            g.body.appendChild(WP.el('div', 'wp-hint', 'Their main account: it stays personal, and stays theirs. To change that, make another one their main first.'));
+            g.body.appendChild(WP.el('div', 'wp-hint', 'Their main account'));
         }
     }
     const flags = WP.el('div', 'wp-actions-row');
@@ -1044,7 +1040,7 @@ WhipPanel.registerSection({
             const opening = readMoney(form.opening, true);
             if (opening === null) return;
             const reason = form.reason.value.trim();
-            if (opening > 0 && !reason) { WP.fieldError(form.reason, 'Say why: it goes on the statement.'); return; }
+            if (opening > 0 && !reason) { WP.fieldError(form.reason, 'Say why'); return; }
             bank('bankCreate', {
                 kind: sel.kind, id: sel.id, charId: form.owner ? Number(form.owner.value) : 0, label: form.label.value.trim(),
                 accountType: dash.kind === 'business' ? 'business' : form.type.value, opening, reason,
@@ -1110,7 +1106,7 @@ function sendMoney(way) {
     const amount = readMoney(acc.amount, false);
     if (amount === null) return;
     const reason = acc.reason.value.trim();
-    if (!reason) { WP.fieldError(acc.reason, 'Say why: it goes on the statement.'); return; }
+    if (!reason) { WP.fieldError(acc.reason, 'Say why'); return; }
     const to = acc.to.value.trim();
     if (way === 'move' && !to) { WP.fieldError(acc.to, 'Which account does it go to?'); return; }
     bank('bankMoney', { accountId: a.accountId, way, amount, reason, to }).then((res) => {

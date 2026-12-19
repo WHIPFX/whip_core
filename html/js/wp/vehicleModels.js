@@ -310,8 +310,7 @@ function invPanel(k, sub) {
     panel.appendChild(header);
     if (!on) {
         panel.classList.add('vmm-inv-off');
-        panel.appendChild(WP.el('div', 'vmm-inv-none', bike ? 'A bicycle has no glovebox' : 'No ' + k.label.toLowerCase()
-            + ': it is not offered, and cannot be opened'));
+        panel.appendChild(WP.el('div', 'vmm-inv-none', bike ? 'A bicycle has no glovebox' : 'No ' + k.label.toLowerCase()));
         return panel;
     }
     const grid = WP.el('div', 'inv-slots-grid');
@@ -355,10 +354,6 @@ function renderPane() {
     els.preview = null;
     if (!pick) {
         p.appendChild(WP.el('div', 'wp-pane-title', 'Vehicle Adjustments'));
-        p.appendChild(WP.el('div', 'wp-hint', 'The trunk and glovebox of a whole category (every motorbike, every SUV), '
-            + 'or of one model over its category. Pick a category to set it for all of them, or open it and pick a '
-            + 'vehicle. A car\'s own size (given when it was made) comes first, then its model\'s, then its category\'s, '
-            + 'then config.lua.'));
         const set = [...byClass.keys()].filter((cls) => classRows[cls] && classRows[cls].row);
         if (set.length) {
             p.appendChild(WP.el('div', 'wp-section-title', 'Categories with their own'));

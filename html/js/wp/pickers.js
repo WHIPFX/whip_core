@@ -209,7 +209,7 @@ export function pedPicker(opts) {
         hero.replaceWith(next);
         hero = next;
         name.textContent = value ? pedName(value) : 'Nobody picked yet';
-        sub.textContent = value || 'Pick someone from the pictures';
+        sub.textContent = value || '';
     }
 
     function draw() {
@@ -373,7 +373,7 @@ export function propPicker(opts) {
         if (hero) hero.replaceWith(next); else heroSlot.appendChild(next);
         hero = next;
         name.textContent = value ? (p && p.name) || value : 'Nothing picked yet';
-        sub.textContent = value || 'Pick one from the pictures';
+        sub.textContent = value || '';
     }
 
     // DRAWN IN CHUNKS AS IT SCROLLS (the furnisher's way): every prop in the game is in the catalog (some 16,500), and
@@ -555,7 +555,7 @@ export function vehiclePicker(opts) {
         if (hero) hero.replaceWith(next); else heroSlot.appendChild(next);
         hero = next;
         name.textContent = value ? (c && c.name) || value : 'Nothing picked yet';
-        sub.textContent = value ? value + (c && VEHICLE_CLASSES[c.cls] ? '  ·  ' + VEHICLE_CLASSES[c.cls] : '') : 'Pick one from the pictures';
+        sub.textContent = value ? value + (c && VEHICLE_CLASSES[c.cls] ? '  ·  ' + VEHICLE_CLASSES[c.cls] : '') : '';
     }
 
     function draw() {
@@ -648,7 +648,7 @@ export function itemTiles(opts) {
         if (chip === 'all') return Object.keys(items).sort((a, b) => label(a).localeCompare(label(b)));
         const g = groupList(chip);
         if (g === 'loading') return 'Reading the log…';
-        if (g === 'failed') return 'The log could not be read for that: try a shorter one, or All';
+        if (g === 'failed') return 'The log could not be read for that';
         return g.map((x) => x.key);
     }
 
@@ -696,7 +696,7 @@ export function itemTiles(opts) {
         if (!keys.length) {
             const c = chips.find((x) => x.key === chip);
             grid.appendChild(WP.empty(search.trim() ? 'No item matches that'
-                : 'Nothing ' + (c ? c.label.replace(/^Moved /, 'moved ') : 'here') + '. Try a longer time, or All.'));
+                : 'Nothing ' + (c ? c.label.replace(/^Moved /, 'moved ') : 'here')));
         }
         count.textContent = keys.length + (keys.length === 1 ? ' item' : ' items');
     }
@@ -793,7 +793,7 @@ export function itemPicker(opts) {
         for (const k of keys) grid.appendChild(tile(k));
         if (!keys.length) {
             grid.appendChild(WP.empty(state.search.trim() ? 'No item matches that'
-                : state.chip === 'picked' ? 'Nothing picked yet: pick from All' : 'No items here'));
+                : state.chip === 'picked' ? 'Nothing picked yet' : 'No items here'));
         }
         count.textContent = keys.length + (keys.length === 1 ? ' item' : ' items');
     }
@@ -1066,8 +1066,8 @@ export function personList(opts) {
         const people = shown();
         for (const p of people) list.appendChild(row(p));
         if (!people.length) list.appendChild(WP.empty(state.search.trim() ? 'Nobody by that name' : 'Nobody has made a character yet'));
-        count.textContent = people.length + (people.length === 1 ? ' person' : ' people')
-            + (charList.more && !state.search.trim() ? ', the most recent: search for anyone older' : '');
+        count.textContent = charList.more && !state.search.trim() ? people.length + ' most recent'
+            : people.length + (people.length === 1 ? ' person' : ' people');
     }
 
     function askOlder() {

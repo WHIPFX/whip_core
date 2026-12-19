@@ -411,7 +411,7 @@ function renderFeed(loading) {
     } else if (feedError) {
         els.feedList.appendChild(WP.empty(feedError));
     } else if (!feedRows.length) {
-        els.feedList.appendChild(WP.empty('Nothing happened that matches. Try a longer time, or fewer filters.'));
+        els.feedList.appendChild(WP.empty('Nothing happened that matches'));
     }
     for (const r of feedRows) els.feedList.appendChild(buildLogRow(r, { showWho: true, linkWho: true }));
     els.older.style.display = feedMore ? '' : 'none';
@@ -459,8 +459,7 @@ function renderFilters() {
     min.min = 0;
     min.dataset.change = 'ilMin';
     col.appendChild(WP.field('At least', min));
-    col.appendChild(WP.el('div', 'wp-hint', 'Catches a big pile of cash, or a lot of one thing, appearing at once. The log keeps '
-        + keepDays + ' days.'));
+    col.appendChild(WP.el('div', 'wp-hint', 'The log keeps ' + keepDays + ' days'));
 }
 
 let findTimer = null;
@@ -569,7 +568,7 @@ function renderItemHead() {
 function renderItem(loading) {
     els.back.style.display = '';
     els.title.textContent = 'One item’s life';
-    els.sub.textContent = 'Newest first · everything that happened to it, and to what was inside it';
+    els.sub.textContent = 'Newest first';
     renderItemHead();
     els.feedList.innerHTML = '';
     if (loading) els.feedList.appendChild(WP.empty(loading));
@@ -873,15 +872,14 @@ function renderEconomy() {
     const p = econ.period || econPeriod(econ.when);
     const buckets = econBuckets(d, p);
     const per = p.bucket === 3600 ? 'hour' : 'day';
-    const idleInOut = 'Point at a ' + per + ' for its numbers. Busiest: ' + (() => {
+    const idleInOut = 'Busiest: ' + (() => {
         const top = buckets.reduce((m, e) => (e.in > m.in ? e : m), buckets[0] || { in: 0 });
         return top && top.in > 0 ? bucketLabel(p, top.b) + ', ' + fmtAmount(econ.itemKey, top.in) + ' came in' : 'none came in';
     })();
     chartCard(body, 'Came in and went out, per ' + per, [['wp-chart-key-in', 'came in'], ['wp-chart-key-out', 'went out']],
         (host, readout) => inOutChart(host, buckets, p, readout, idleInOut), idleInOut);
     if (census) {
-        const idleStock = 'About ' + fmtAmount(econ.itemKey, census.total) + ' now. Worked out from today\'s count and the log, '
-            + 'so it leaves out what the log never saw (cash inside wallets, a resource\'s own storage).';
+        const idleStock = 'About ' + fmtAmount(econ.itemKey, census.total) + ' now';
         chartCard(body, 'How many there were', null,
             (host, readout) => stockChart(host, buckets, p, census.total, readout, idleStock), idleStock);
     }
@@ -916,7 +914,7 @@ function renderEconomy() {
     const have = WP.el('div', 'wp-tallies');
     const holders = (census && census.holders) || [];
     const drawHave = tally(holders.map((h) => h.total), (h) => h.who || 'Character #' + h.charId, (h) => h.total,
-        () => 'in their pockets · click for their activity', false, 'ilHolder', (h) => ({ char: h.charId, name: h.who || '' }));
+        () => 'in their pockets', false, 'ilHolder', (h) => ({ char: h.charId, name: h.who || '' }));
     for (const h of holders) have.appendChild(drawHave(h));
     if (!holders.length) have.appendChild(WP.empty('Nobody has any in their pockets'));
     colHave.appendChild(have);
@@ -924,7 +922,7 @@ function renderEconomy() {
     colGained.appendChild(WP.el('div', 'wp-section-title', 'Who gained the most'));
     const gained = WP.el('div', 'wp-tallies');
     const drawWho = tally(d.gainers.map((g) => g.total), (g) => g.who || 'Character #' + g.charId, (g) => g.total,
-        (g) => g.n + ' time' + (g.n === 1 ? '' : 's') + ' · click for what they gained', false, 'ilGainer',
+        (g) => g.n + ' time' + (g.n === 1 ? '' : 's'), false, 'ilGainer',
         (g) => ({ char: g.charId, name: g.who || '' }));
     for (const g of d.gainers) gained.appendChild(drawWho(g));
     if (!d.gainers.length) gained.appendChild(WP.empty('Nobody gained any'));

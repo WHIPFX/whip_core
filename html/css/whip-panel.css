@@ -3553,8 +3553,6 @@ button.ib-pic-frame:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--u
 .wd-person { display: inline-flex; align-items: center; gap: var(--ui-sp-4); min-width: 0; }
 .wd-person .wp-avatar { flex: none; width: 26px; height: 26px; font-size: var(--ui-fs-xs); }
 .wd-person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Dungeon Mode: what it does, under its title, at a reading width. */
-.wd-live-lead { margin: 0 0 var(--ui-sp-6); max-width: 76ch; color: var(--ui-text-label); line-height: 1.5; }
 .wd-map.wp-place { width: 100%; height: 230px; margin: 0; }
 /* A mark's card on that map (placeCard): the thing's picture (its glyph until one loads), name and kind; what it
    does; its settings. A ped's picture is the whole of them: closed in on the head, as the lore faces are. */
@@ -3644,9 +3642,6 @@ button.ib-pic-frame:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--u
 .wl-frame.wl-frame-on { cursor: grab; box-shadow: 0 0 0 2px var(--ui-ring), 0 12px 28px rgba(0, 0, 0, 0.45); }
 .wl-frame.wl-frame-on:active { cursor: grabbing; }
 .wl-frame.wl-frame-on > img { visibility: visible; }
-.wl-frame-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--ui-sp-7);
-    font-size: var(--ui-fs-sm); line-height: 1.4; color: var(--ui-text-label); }
-.wl-frame.wl-frame-on > .wl-frame-none { display: none; }
 .wl-zoom-row { width: 100%; display: flex; align-items: center; gap: var(--ui-sp-4); color: var(--ui-text-label); }
 .wl-zoom { flex: 1; min-width: 0; height: 4px; margin: 6px 0; appearance: none; background: var(--ui-border-hover);
     border-radius: var(--ui-radius-hair); outline: none; cursor: pointer; }
@@ -3670,7 +3665,6 @@ button.ib-pic-frame:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--u
 .wl-main > .wp-tabs { flex: none; margin: 0; padding: var(--ui-sp-6) var(--ui-sp-7) var(--ui-sp-5); }
 .wl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--ui-sp-7) var(--ui-sp-7); }
 .wl-body > .wp-section-title:first-child, .wl-body > .wp-stats:first-child { margin-top: 0; }
-.wl-lead { max-width: 64ch; margin-bottom: var(--ui-sp-5); font-size: var(--ui-fs-caption); line-height: 1.45; color: var(--ui-text-mid); }
 .wl-help { font-size: var(--ui-fs-caption); line-height: 1.45; color: var(--ui-text-label); }
 
 /* Details: the fields at a readable width, their ped standing beside them. */
@@ -3721,7 +3715,6 @@ button.ib-pic-frame:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--u
 .wl-line-name { font-size: var(--ui-fs-md); font-weight: var(--ui-fw-bold); color: var(--ui-text); }
 .wl-line-count { font-size: var(--ui-fs-sm); color: var(--ui-text-mid); font-variant-numeric: tabular-nums; }
 .wl-line-empty .wl-line-count { color: var(--ui-text-dim); }
-.wl-line-help { margin-top: var(--ui-sp-1); font-size: var(--ui-fs-sm); line-height: 1.4; color: var(--ui-text-label); }
 .wl-add { display: inline-flex; align-items: center; gap: var(--ui-sp-2); flex: none; }
 .wl-add .wl-ico { width: 11px; height: 11px; }
 /* A line's If talking: a small select beside its buttons. */

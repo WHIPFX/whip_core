@@ -336,10 +336,10 @@ function renderDetail() {
     if (!d) return;
     d.innerHTML = '';
     const L = st.data;
-    if (L && !L.ready) { d.appendChild(WP.empty('Lore characters are unavailable: see the server console')); return; }
+    if (L && !L.ready) { d.appendChild(WP.empty('Lore characters are unavailable')); return; }
     const c = st.sel && st.sel !== NEW ? loreOf(st.sel) : null;
     if (!st.draft || (!c && st.sel !== NEW)) {
-        d.appendChild(WP.empty(loreList().length ? 'Pick a lore character on the left' : 'No lore characters yet: New lore character makes one'));
+        if (!loreList().length) d.appendChild(WP.empty('No lore characters yet'));
         return;
     }
     const dash = WP.el('div', 'wl-dash');
@@ -459,9 +459,6 @@ function pictureEditor(c) {
     img.alt = '';
     img.draggable = false;
     box.appendChild(img);
-    const none = WP.el('span', 'wl-frame-none', c && lorePortrait(c)
-        ? 'Paste a picture\'s link below: it shows instead of their portrait' : 'Paste the picture\'s link below');
-    box.appendChild(none);
     wrap.appendChild(box);
 
     const zoomRow = WP.el('div', 'wl-zoom-row');
@@ -504,7 +501,7 @@ function pictureEditor(c) {
         rm.hidden = !u;
         box.classList.toggle('wl-frame-on', ok);
         zoom.disabled = !ok;
-        why.textContent = bad || (ok ? 'Drag it to move it. Phones show it like this.' : '');
+        why.textContent = bad || '';
         why.classList.toggle('wl-why-bad', !!bad);
         save.disabled = !!bad;
         if (ok && img.getAttribute('src') !== u) img.src = u;
@@ -603,21 +600,10 @@ function detailsTab(b) {
         two3.appendChild(WP.field('Hat texture', tex));
         fields.appendChild(two3);
     }
-    fields.appendChild(WP.el('div', 'wl-help', 'Bank name is who their payments say they are from (their name when empty). '
-        + (isLook
-            ? 'Their look was made in the character editor: Edit look puts you back in it (you wear it while you edit), '
-              + 'and its Save takes a new portrait. Copy my look gives them your character\'s look instead, as you are now. '
-              + 'The portrait is their face wherever they have no picture of their own.'
-            : 'The ped is the spawn name their NPC wears. Hat is the number of the ped\'s hat (blank for none) and Hat texture '
-              + 'its colour: every NPC that is them wears it. Dundee\'s is hat 0, texture 0.'
-              + ' Male or Female makes them a look of their own in the character editor instead, and Copy my look '
-              + 'gives them your character\'s, as you are now: either way with a portrait.')));
-
     const notes = WP.el('textarea', 'wp-input wl-notes');
     notes.rows = 6;
     notes.maxLength = 2000;
     notes.spellcheck = false;
-    notes.placeholder = 'Who they are, how they talk, what they want: for whoever writes their lines and texts';
     notes.value = d.notes || '';
     notes.addEventListener('input', () => { d.notes = notes.value; changed('notes'); });
     const notesField = WP.field('Notes', notes);
@@ -744,8 +730,6 @@ function testStrip() {
         head.appendChild(WP.el('span', 'wp-dot wp-dot-ok'));
         head.appendChild(WP.el('span', null, `${name} is standing in front of you until ${clock(st.test.endsAt)}`));
         words.appendChild(head);
-        words.appendChild(WP.el('div', 'wl-test-help',
-            'Say plays a line from them, and Play a single variant. Close the panel to walk up to them, bump into them or aim at them: they react with their saved lines.'));
         strip.appendChild(words);
         strip.appendChild(WP.btn('Remove', 'wlTestOff'));
         return strip;
@@ -755,9 +739,8 @@ function testStrip() {
     if (!c) why = 'Create them first.';
     else if (c.retired) why = 'Bring them back first.';
     else if (!c.model) why = 'Give them a ped (Details) and save first.';
-    words.appendChild(WP.el('div', 'wl-test-help', why || (other
-        ? `You are testing ${other.name} until ${clock(st.test.endsAt)}. Spawning ${name} takes them away.`
-        : `Spawns ${name} in front of you for 10 minutes, to hear their lines from them and try their reactions.`)));
+    const note = why || (other ? `Testing ${other.name} until ${clock(st.test.endsAt)}` : '');
+    if (note) words.appendChild(WP.el('div', 'wl-test-help', note));
     strip.appendChild(words);
     const go = WP.btn('Spawn to test', 'wlTestOn', 'primary');
     go.disabled = !!why;
@@ -782,13 +765,9 @@ function audioTab(b) {
     const V = st.data && st.data.voice;
     if (!V) return;
     if (!V.on) {
-        b.appendChild(WP.el('div', 'wl-lead', 'Voice lines are off: Config, "Lore characters speak" (or see the server console).'));
+        b.appendChild(WP.empty('Voice lines are off'));
         return;
     }
-    b.appendChild(WP.el('div', 'wl-lead',
-        'Said out loud from their NPC, heard like a player\'s voice by the players near it. Give a line as many variants as you like: they are said in turn. '
-        + 'One line at a time: if they are already talking, a line is skipped, unless you set it to be said after or to cut in. '
-        + (testing() ? 'Play says one from your test NPC.' : 'Play hears one at you.')));
     b.appendChild(testStrip());
     const d = st.draft;
     d.voice = d.voice || {};
@@ -814,7 +793,6 @@ function voiceLine(d, line, V) {
     const count = WP.el('span', 'wl-line-count');
     top.appendChild(count);
     words.appendChild(top);
-    words.appendChild(WP.el('div', 'wl-line-help', line.help));
     head.appendChild(words);
     // Testing: Say plays this line from the test NPC, its variants in turn (as typed here, saved or not).
     let sayBtn = null;
@@ -949,7 +927,7 @@ function interactionsTab(b) {
     b.appendChild(WP.el('div', 'wp-section-title', 'In scenarios'));
     if (A.scenariosWhy) b.appendChild(WP.el('div', 'wl-help', A.scenariosWhy));
     else if (!scen.length) {
-        b.appendChild(WP.el('div', 'wl-help', 'No scenario uses them yet. Make an NPC this lore character in the world builder, or pick them in a card\'s From.'));
+        b.appendChild(WP.el('div', 'wl-help', 'No scenario uses them yet'));
     } else {
         const rows = WP.el('div', 'wl-rows');
         for (const s of scen) {
@@ -970,7 +948,7 @@ function interactionsTab(b) {
 
     // Their phone: whip_phone gives each lore character a number.
     b.appendChild(WP.el('div', 'wp-section-title', 'Phone'));
-    if (!phone) b.appendChild(WP.el('div', 'wl-help', 'No phone number. whip_phone gives each lore character one while it runs.'));
+    if (!phone) b.appendChild(WP.el('div', 'wl-help', 'No phone number'));
     else {
         const box = WP.el('div', 'wl-phone');
         box.appendChild(WP.el('div', 'wl-phone-number', phoneNumber(phone.number)));
@@ -987,7 +965,7 @@ function interactionsTab(b) {
 
     // What they have paid players (Send Money, PayAsLore), newest first.
     b.appendChild(WP.el('div', 'wp-section-title', 'Payments'));
-    if (!pay || !pay.n) b.appendChild(WP.el('div', 'wl-help', 'They have paid nobody yet. The Send Money card pays from their account.'));
+    if (!pay || !pay.n) b.appendChild(WP.el('div', 'wl-help', 'They have paid nobody yet'));
     else {
         const wrap = WP.el('div', 'wp-table-wrap');
         const t = WP.el('table', 'wp-table');
@@ -1032,7 +1010,7 @@ function updateBar() {
     const show = !!d && dirty();
     els.bar.hidden = !show;
     if (!show) return;
-    els.barText.textContent = d.isNew ? 'A new lore character: name them, then Create' : 'Changes not saved yet';
+    els.barText.textContent = d.isNew ? 'A new lore character' : 'Changes not saved yet';
     els.barUndo.textContent = d.isNew ? 'Cancel' : 'Discard';
     els.barSave.textContent = d.isNew ? 'Create' : 'Save';
 }

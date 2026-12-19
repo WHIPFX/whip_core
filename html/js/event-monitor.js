@@ -700,8 +700,7 @@ function renderFeed() {
         let text;
         if (emHasActiveFilters()) text = onlyProblems && !emFacetEvent && !emFacetSrc && !emFeedSearch
             ? 'No problems. Nothing has been refused and nothing broke.' : 'Nothing matches.';
-        else text = showStats ? 'Nothing yet: traffic appears here as it happens.'
-            : 'Nothing but stat updates yet. Traffic appears here as it happens.';
+        else text = showStats ? 'Nothing yet' : 'Nothing but stat updates yet';
         feedListEl.appendChild(el('div', 'wp-empty mon-empty', text));
     }
 
@@ -954,9 +953,8 @@ function renderRail(r) {
         const words = el('div');
         words.appendChild(el('div', 'mon-line-title', snData.enabled
             ? 'Watching ' + plural(watching, 'key') + ' for tampering' : 'Off: nothing is watched'));
-        words.appendChild(el('div', 'mon-line-sub', snData.enabled
-            ? (snData.autoKick ? 'A player is kicked at ' + snData.autoKick + ' strikes' : 'It logs; it kicks nobody')
-            : 'Turn it on in config.lua'));
+        if (snData.enabled) words.appendChild(el('div', 'mon-line-sub',
+            snData.autoKick ? 'A player is kicked at ' + snData.autoKick + ' strikes' : 'It logs; it kicks nobody'));
         state.appendChild(words);
         box.appendChild(state);
     });
@@ -1109,7 +1107,7 @@ function snRow(entry) {
 function snRender() {
     const pane = els.views.keys;
     pane.innerHTML = '';
-    const head = viewHead(pane, 'Sentinel', 'catches a player\'s game changing what only the server may change');
+    const head = viewHead(pane, 'Sentinel');
     const clear = WP.btn('Clear detections', null, 'ghost');
     clear.classList.add('wp-btn-sm');
     clear.addEventListener('click', () => nuiCallback('snClearLog', {}));

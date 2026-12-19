@@ -1001,7 +1001,7 @@ export function makeSettingsSection(def) {
         const head = WP.el('div', 'cfg-hero-head');
         head.appendChild(WP.el('span', 'cfg-hero-sum', lines.length
             ? lines.length + ' scene' + (lines.length === 1 ? '' : 's')
-            : 'No scenes: the picture just comes back'));
+            : 'No scenes'));
         head.appendChild(WP.el('span', 'cfg-spacer'));
         const add = smallBtn('Add scenes', 'primary', () => arrivalAdd(s));
         add.disabled = !arrivalCatalogue.length;
@@ -1041,7 +1041,7 @@ export function makeSettingsSection(def) {
         const box = WP.el('div', 'cfg-heroes cfg-points');
         box.appendChild(WP.el('span', 'cfg-hero-sum', rows.length
             ? rows.length + ' on the map'
-            : 'None yet: Edit on the map adds them'));
+            : 'None yet'));
         box.appendChild(WP.place({
             name: s.label, marks: rows.map((r, i) => pointMark(s, r, i + 1)),
             openLabel: 'Edit on the map', onOpen: () => mapPointsEdit(s),
@@ -1108,7 +1108,6 @@ export function makeSettingsSection(def) {
                 });
                 body.appendChild(WP.field(name.label || 'Name', input, true));
             }
-            body.appendChild(WP.el('span', 'wp-hint', 'Drag the icon to move it.'));
             body.appendChild(smallBtn('Remove', 'danger', () => {
                 const i = list.indexOf(it);
                 if (i < 0) return;
@@ -1122,7 +1121,6 @@ export function makeSettingsSection(def) {
 
         area = WP.openPlace({
             name: s.label,
-            hint: 'Drag an icon to move it, click one to rename or remove it. Apply saves the changes.',
             marks: marks(), card,
             onMove: (mark, x, y) => {
                 const it = list.find((i) => i.id === mark.id);
@@ -1775,7 +1773,7 @@ export function makeSettingsSection(def) {
         els.detail.innerHTML = '';
         if (!page) {
             els.detail.appendChild(WP.empty(gone
-                ? def.owner + ' is not running. Its settings come back when it starts, and unsaved edits here wait for it.'
+                ? def.owner + ' is not running'
                 : 'Loading settings…'));
             return;
         }
@@ -1804,7 +1802,7 @@ export function makeSettingsSection(def) {
     function renderBar(msg, isErr) {
         const n = pending.size;
         els.barText.textContent = msg || (sending ? 'Saving…'
-            : n === 0 ? 'No unsaved changes · ' + (def.title || 'Settings saved here are applied over config.lua')
+            : n === 0 ? 'No unsaved changes'
             : n + ' unsaved change' + (n === 1 ? '' : 's') + (gone ? ', waiting for ' + def.owner : ''));
         els.barText.classList.toggle('cfg-bar-err', !!isErr);
         // Locked while a save is on its way (a second Apply would send everything twice), and while
@@ -2404,8 +2402,7 @@ export function makeSettingsSection(def) {
 }
 
 // Server Dev Mode: the one group of whip_core's marked for a page of its own (shared/config_schema.lua).
-makeSettingsSection({ id: 'serverDev', owner: 'whip_core', section: 'serverDev', label: 'Server Dev Mode', order: 5,
-    title: 'Each one counts from a player\'s next join' });
+makeSettingsSection({ id: 'serverDev', owner: 'whip_core', section: 'serverDev', label: 'Server Dev Mode', order: 5 });
 makeSettingsSection({ id: 'config', owner: 'whip_core', label: 'Config', order: 10 });
 
 // EACH SATELLITE'S PAGE IS A SECTION OF ITS OWN, after Config, made from the list the server sends
@@ -2430,7 +2427,6 @@ WhipPanel.addOpenHook((data) => {
         if (WhipPanel.hasSection(id)) return;
         const def = {
             id, owner: p.owner, label: p.label || p.owner, order: 20 + i,
-            title: 'Settings saved here are applied over ' + p.owner + '\'s own defaults',
             hidden: () => !livePages.has(p.owner),
         };
         satelliteDefs.set(p.owner, def);

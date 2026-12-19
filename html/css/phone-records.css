@@ -525,7 +525,6 @@ button.pr-tr.open { background: var(--ui-slot-bg-chosen); box-shadow: 0 0 0 1px 
 .pr-key i { width: 9px; height: 9px; border-radius: var(--ui-radius-hair); }
 .pr-key-msgs { background: var(--ui-accent); }
 .pr-key-calls { background: var(--ui-text-mid); margin-left: var(--ui-sp-3); }
-.pr-key-note { margin-left: auto; }
 
 /* ---- 04 people ---- */
 

@@ -51,12 +51,9 @@ const MODE_PILL = { npc: '', infinite: '', stocked: '' };
 // ---- the wizard's choices ----
 
 const KINDS = [
-    { mode: 'npc', title: 'Open to everyone',
-      text: 'Run by the server. Sells from a list you set and never runs out. The money it takes leaves the economy.' },
-    { mode: 'infinite', title: 'A business, never runs out',
-      text: 'Sells from a list you set and never runs out. A job runs it, and the money goes to its business account.' },
-    { mode: 'stocked', title: 'A business with real stock',
-      text: 'Sells only what its staff put in its stock room, so it can sell out. The money goes to the job.' },
+    { mode: 'npc', title: 'Open to everyone' },
+    { mode: 'infinite', title: 'A business, never runs out' },
+    { mode: 'stocked', title: 'A business with real stock' },
 ];
 
 /** People who look like they work in a shop: the Shopkeeper step's first chip. */
@@ -228,7 +225,7 @@ function summaryRows(body, d, rowOpts, changed) {
     if (d.spot) body.appendChild(WP.place({ x: d.spot.x, y: d.spot.y, name: (d.name || '').trim() || 'The shop' }));
     row('Shopkeeper', 'keeper', 'ok',
         d.keeper === 'person' ? pedName(d.npcModel) + '  ·  ' + d.npcModel
-            : d.keeper === 'prop' ? 'the prop ' + d.prop : 'nobody: no counter, so players cannot open it');
+            : d.keeper === 'prop' ? 'the prop ' + d.prop : 'nobody');
     if (d.mode === 'stocked') {
         const room = stockRooms.find((c) => Number(c.containerId) === Number(d.containerId));
         row('Stock room', 'stock', room ? 'ok' : 'err',
@@ -239,7 +236,7 @@ function summaryRows(body, d, rowOpts, changed) {
         d.goodsLoading ? 'todo' : d.goods.length ? 'ok' : (d.mode === 'stocked' ? 'warn' : 'err'),
         d.goodsLoading ? 'reading its prices…'
             : d.goods.length ? plural(d.goods.length, 'item') + ':  ' + names.join(', ') + (d.goods.length > 4 ? ', …' : '')
-            : (d.mode === 'stocked' ? 'none on sale: priced in the game, from Manage Stock' : 'nothing to sell'));
+            : (d.mode === 'stocked' ? 'none on sale' : 'nothing to sell'));
     const icon = BLIPS.find((b) => b[0] === Number(d.blipSprite));
     const colour = BLIP_COLOURS.find((c) => c[0] === Number(d.blipColor));
     row('Map', 'map', d.onMap ? 'ok' : 'off',
@@ -313,9 +310,6 @@ function renderDetail() {
     const s = selectedId && shops[selectedId];
     if (!s) {
         els.detailTitle.textContent = 'Shops';
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Pick a shop to change it, or set a new one up: the wizard walks you through where it stands, '
-            + 'who serves, what it sells and its map icon.'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new shop', 'smNew', 'primary'));
         body.appendChild(go);
@@ -336,13 +330,12 @@ function renderDetail() {
     left.style.minWidth = '0';
     const origin = originOf(s);
     left.appendChild(WP.el('div', 'wp-item-sub', 'Shop #' + s.shopId
-        + (origin ? '  ·  ' + origin : '') + '  ·  Change opens the wizard on that part'));
+        + (origin ? '  ·  ' + origin : '')));
     summaryRows(left, d, (key) => ({ action: 'smEdit', arg: key, actionLabel: 'Change' }));
     split.appendChild(left);
     if (d.keeper === 'person') split.appendChild(pedPortrait(d.npcModel));
     body.appendChild(split);
 
-    body.appendChild(WP.el('div', 'wp-hint', 'Its shelf order and tabs are arranged in the game: Edit Shelf, on the shop screen.'));
     // Destructive far-left, the rest far-right — Delete never neighbours the others.
     const actions = WP.el('div', 'wp-actions-row');
     actions.appendChild(WP.btn('Delete', 'smDelete', 'danger'));
@@ -498,20 +491,14 @@ function stepKind(body) {
         b.dataset.action = 'swKind';
         b.dataset.arg = k.mode;
         b.appendChild(WP.el('span', 'wp-choice-title', k.title));
-        b.appendChild(WP.el('span', 'wp-choice-text', k.text));
         row.appendChild(b);
     }
     body.appendChild(row);
-    if (draft.editing && draft.original && draft.original.mode !== draft.mode) {
-        body.appendChild(WP.statusRow({ label: 'New kind', status: 'warn',
-            detail: 'anybody shopping there when you save has their basket put back' }));
-    }
 
     if (business(draft.mode)) {
         const list = jobList();
         if (!list.length) {
-            body.appendChild(WP.statusRow({ label: 'Job', status: 'err',
-                detail: 'there are no jobs yet: make the business in Jobs first' }));
+            body.appendChild(WP.statusRow({ label: 'Job', status: 'err', detail: 'there are no jobs yet' }));
             return;
         }
         const sel = WP.select([{ value: '0', label: '— pick the job that runs it —' }]
@@ -522,17 +509,12 @@ function stepKind(body) {
         const cols = WP.el('div', 'wp-cols-2');
         cols.appendChild(WP.field('Job', sel));
         body.appendChild(cols);
-        hint(body, draft.mode === 'stocked'
-            ? "The job's managers restock it and arrange its shelf; the money goes to the job's business account."
-            : "The job's managers arrange its shelf; the money goes to the job's business account.");
     }
 }
 
 // ---- step: where ----
 
 function stepWhere(body) {
-    hint(body, 'Go to the counter and stand where the shopkeeper will stand, facing the way they will face '
-        + '(towards the customers). Its prompt is on the shopkeeper, or floats over this spot when there is none.');
     body.appendChild(WP.statusRow({ label: 'Shopkeeper stands', status: draft.spot ? 'ok' : 'todo',
         detail: draft.spot ? spotText(draft.spot) : 'not set yet' }));
     if (draft.spot) body.appendChild(WP.place({ x: draft.spot.x, y: draft.spot.y, name: (draft.name || '').trim() || 'The shop' }));
@@ -544,7 +526,7 @@ function stepWhere(body) {
             const d = dist(s, draft.spot);
             if (d < 3) {
                 body.appendChild(WP.statusRow({ label: 'Close by', status: 'warn', sub: true,
-                    detail: '"' + (s.name || 'Shop') + '" (#' + s.shopId + ') is ' + fixed(d) + ' m away: its prompt and this one may overlap' }));
+                    detail: '"' + (s.name || 'Shop') + '" (#' + s.shopId + ') is ' + fixed(d) + ' m away' }));
             }
         }
     }
@@ -571,13 +553,10 @@ function stepKeeper(body) {
         const cols = WP.el('div', 'wp-cols-2');
         cols.appendChild(WP.field('Prop model', prop));
         body.appendChild(cols);
-        hint(body, 'A prop stands on the spot instead of a person (a till, a vending machine), and the prompt floats over it. '
-            + 'Check the name against the furnisher or the game\'s object list: a prop the game does not have shows nothing.');
         return;
     }
     if (draft.keeper === 'none') {
-        hint(body, 'Nobody and nothing stands there, so the shop has no counter prompt and players cannot open it. '
-            + 'Pick a person or a prop to give it one.');
+        hint(body, 'No counter prompt');
         return;
     }
 
@@ -586,9 +565,7 @@ function stepKeeper(body) {
         value: draft.npcModel,
         suggested: SHOP_STAFF,
         suggestedLabel: 'Shop staff',
-        side: [WP.el('div', 'wp-hint', draft.spot
-            ? 'Standing on the shop\'s spot, through a camera. ←/→ shows the next person in this list.'
-            : 'Set Where first to see them on the spot.'), WP.btn('See them in the world', 'swPreview', 'primary')],
+        side: [WP.btn('See them in the world', 'swPreview', 'primary')],
         onPick: (m) => { draft.npcModel = m; },
     });
     els.pedPick = pick;
@@ -598,8 +575,6 @@ function stepKeeper(body) {
 // ---- step: stock room ----
 
 function stepStock(body) {
-    hint(body, 'A stocked shop sells what its staff put in this container, and its Manage Stock opens it. '
-        + 'Not here yet? Make it in Containers, then come back. A room that already has prices brings them to the next step.');
     const box = WP.input({ placeholder: 'Search containers…', value: draft.stockSearch || '', inputAction: 'swStockSearch' });
     box.classList.add('wp-section-search');
     const cols = WP.el('div', 'wp-cols-2');
@@ -687,18 +662,12 @@ function renderLines() {
     }
     for (const g of draft.goods) box.appendChild(goodsLine(g));
     if (!draft.goods.length) {
-        box.appendChild(WP.empty(draft.mode === 'stocked'
-            ? 'Nothing priced yet. Pick from the list what this shop will sell.'
-            : 'Nothing on the shelf yet. Pick from the list what this shop sells.'));
+        box.appendChild(WP.empty(draft.mode === 'stocked' ? 'Nothing priced yet' : 'Nothing on the shelf yet'));
     }
     els.linesCount.textContent = plural(draft.goods.length, 'item');
 }
 
 function stepGoods(body) {
-    hint(body, draft.mode === 'stocked'
-        ? 'A stocked shop sells whatever its staff put in its stock room. Price the goods it will sell here; '
-          + 'anything else can be priced in the game, from Manage Stock. Removing one takes it off sale.'
-        : 'Pick what it sells from the list. Each one gets a price, in whole dollars; 0 gives it away.');
     const pick = WP.el('div', 'wp-pick');
     const list = itemList({
         id: 'sm-items',
@@ -769,7 +738,7 @@ function stepMap(body) {
     });
     body.appendChild(tabs.root);
     if (!draft.onMap) {
-        hint(body, 'Nobody finds it from the map: they have to know where it is.');
+        hint(body, 'Not on the map');
         return;
     }
     const colour = (BLIP_COLOURS.find((c) => c[0] === Number(draft.blipColor)) || BLIP_COLOURS[0])[2];
@@ -821,11 +790,7 @@ function stepMap(body) {
 function stepReview(body) {
     const changed = draft.editing ? changedParts(draft) : null;
     summaryRows(body, draft, (key) => ({ action: 'swJump', arg: key, actionLabel: 'Change' }), changed);
-    const last = draft.editing
-        ? hint(body, changed.size ? 'Save changes writes what changed. A new shopkeeper or a new spot makes the counter again.'
-            : 'Nothing has changed yet: Change any part above.')
-        : hint(body, 'Create makes it at once: the shopkeeper appears and the shop is open.');
-    last.classList.add('wp-apart');
+    if (changed && !changed.size) hint(body, 'Nothing has changed yet').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and saving ----

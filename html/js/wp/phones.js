@@ -136,9 +136,6 @@ function holdsText(h) {
 
 function renderIntro(body) {
     els.detailTitle.textContent = 'Phones';
-    body.appendChild(WP.el('div', 'wp-hint',
-        'Every phone number on the server, with whose it is. Pick one to see what it holds, change it, delete it, '
-        + 'or hand yourself its SIM card. A character with no number can be given one here.'));
     if (!assigning) {
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Give a character a number', 'pmAssignOpen', 'primary'));
@@ -146,9 +143,6 @@ function renderIntro(body) {
         return;
     }
     body.appendChild(WP.el('div', 'wp-section-title', 'Give a character a number'));
-    body.appendChild(WP.el('div', 'wp-hint',
-        'Find them by name or character id: they get a new number at once, and its page opens. Give me its SIM '
-        + 'card there puts a SIM for it in your hands, to pass on. Someone who has a number already is not offered.'));
     const owners = new Set(entries.map((e) => Number(e.charId)));
     const find = personSearch({
         placeholder: 'Type a name or a character id…',
@@ -209,19 +203,15 @@ function renderDetail() {
         form.appendChild(WP.btn('Cancel', 'pmChangeCancel', 'ghost'));
         form.appendChild(WP.btn('Save', 'pmEditNumber', 'primary'));
         body.appendChild(form);
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Its contacts, messages, calls and blocks move to the new number, and its SIM cards take it the next time '
-            + 'their phone is used. The old number is retired: it is never given out again.'));
         setTimeout(() => { if (els.editNumber) { els.editNumber.focus(); els.editNumber.select(); } }, 0);
     }
     // A lore character's number (whip_phone, the Director's lore characters): no character owns it, no SIM carries it.
     body.appendChild(e.lore
-        ? WP.statusRow({ label: 'Owner', status: 'ok', detail: 'A lore character: ' + fullName(e) + '. Texts to it are kept, calls ring out.' })
+        ? WP.statusRow({ label: 'Owner', status: 'ok', detail: 'A lore character: ' + fullName(e) })
         : WP.statusRow({ label: 'Owner', status: e.online ? 'ok' : 'off',
             detail: fullName(e) + '  ·  #' + e.charId + (e.online ? '  ·  online now' + (e.source ? ' (#' + e.source + ')' : '') : '  ·  offline') }));
     body.appendChild(WP.statusRow({ label: 'SIM', status: e.locked ? 'warn' : 'ok',
-        detail: e.locked ? 'Locked by its owner: its SIM card works in no phone until they unlock it'
-            : 'Working: its SIM card works in any phone' }));
+        detail: e.locked ? 'Locked by its owner' : 'Working' }));
     body.appendChild(WP.statusRow({ label: 'Since', status: 'ok', detail: date(e.createdAt, 'not known') }));
     const h = holds[e.phoneNumber];
     body.appendChild(WP.statusRow({ label: 'Holds', status: h === 'loading' ? 'todo' : h ? 'ok' : 'warn',

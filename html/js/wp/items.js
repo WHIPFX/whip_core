@@ -292,12 +292,10 @@ function renderOverview() {
     body.appendChild(WP.el('div', 'wp-item-sub ib-facts-line', plural(keys.length, 'item') + ' from '
         + plural(resources.length, 'resource') + '  ·  ' + changed.length + ' changed here  ·  '
         + own.length + ' with settings of their own'));
-    body.appendChild(WP.el('div', 'wp-hint', 'Pick one to hand some out (to you, a player, a vehicle or the ground), '
-        + 'or to change its name, description, weight and pictures.'));
 
     body.appendChild(WP.el('div', 'wp-section-title ib-part', 'Changed here'));
     if (!changed.length) {
-        body.appendChild(WP.el('div', 'wp-hint', 'Nothing yet: every item is as its resource made it.'));
+        body.appendChild(WP.el('div', 'wp-hint', 'Nothing changed yet'));
     } else {
         const grid = WP.el('div', 'ib-changed');
         for (const key of changed) {
@@ -606,7 +604,7 @@ function drawPeople() {
     for (const p of shown.slice(0, cap)) list.appendChild(onlinePersonRow(p, { action: 'ibGiveTo', pill: 'Give', distance: true }));
     if (!shown.length) list.appendChild(WP.empty(q ? 'Nobody in the game matches' : 'Nobody is in the game'));
     else if (shown.length > cap) {
-        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - cap) + ' more: find them by name'));
+        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - cap) + ' more'));
     }
 }
 
@@ -653,7 +651,7 @@ function drawCars() {
     for (const v of shown.slice(0, LIST_SHOWN)) list.appendChild(carRow(v));
     if (!shown.length) list.appendChild(WP.empty(q ? 'No vehicle matches' : 'No vehicles yet'));
     else if (shown.length > LIST_SHOWN) {
-        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - LIST_SHOWN) + ' more: find one by its plate'));
+        list.appendChild(WP.el('div', 'wp-hint ib-list-more', (shown.length - LIST_SHOWN) + ' more'));
     }
 }
 
@@ -1030,9 +1028,8 @@ function renderMakers(into, root, path) {
             const have = found.filter((f) => f.ok).map((f) => f.m);
             const missing = found.filter((f) => !f.ok).map((f) => f.m);
             note.textContent = have.length
-                ? 'Pictures for ' + have.length + ' of the ' + list.length + ' makers this game has cars from. The rest show Default.'
-                : 'No maker has a picture yet, so every one shows Default. Name a picture after the maker, in small letters: '
-                    + path.split('/').pop().replace('{make}', list[0]) + '.';
+                ? 'Pictures for ' + have.length + ' of the ' + list.length + ' makers'
+                : 'No maker has a picture yet';
             for (const m of have) strip.appendChild(picTile({ url: root + path.replace(/\{make\}/g, m), caption: m }));
             if (missing.length) {
                 rest.textContent = 'Not made yet: ' + missing.join(', ');
@@ -1062,9 +1059,6 @@ function renderPictures(body, key, it) {
         reset.classList.add('wp-btn-sm');
         head.appendChild(reset);
     }
-    part.appendChild(WP.el('div', 'wp-hint', rows.length
-        ? 'What players see: the first from the left that fits, Default when none does.'
-        : 'What players see. Add a picture to show another one by what the item holds: how many, a flavour.'));
 
     const strip = WP.el('div', 'ib-pics');
     // Default goes through the inventory's path and fallback, as everywhere else.
@@ -1133,7 +1127,7 @@ function renderBar(msg, isErr) {
     if (!els.bar) return;
     const n = pending.size;
     els.barText.textContent = msg || (sending ? 'Saving…'
-        : n === 0 ? 'No unsaved changes · Saved over each item\'s defaults'
+        : n === 0 ? 'No unsaved changes'
         : n + ' unsaved change' + (n === 1 ? '' : 's'));
     els.barText.classList.toggle('cfg-bar-err', !!isErr);
     els.apply.disabled = n === 0 || !!sending;

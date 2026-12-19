@@ -318,7 +318,7 @@ function renderOverview() {
 
     const days = everyDay(o);
     const busiest = days.reduce((m, d) => (d.runs > m.runs ? d : m), { runs: 0 });
-    const idle = busiest.runs ? `Point at a day for its runs. Busiest: ${busiest.label}, ${plural(busiest.runs, 'run')}` : 'No runs in this period';
+    const idle = busiest.runs ? `Busiest: ${busiest.label}, ${plural(busiest.runs, 'run')}` : 'No runs in this period';
     const card = WP.el('div', 'wp-chart-card');
     const ch = WP.el('div', 'wp-chart-head');
     ch.appendChild(WP.el('div', 'wp-section-title', 'Runs a day'));
@@ -390,7 +390,7 @@ function statusPill(s) {
     if (s.status === 'disabled') return ['Off', ''];
     // Meant to be on, but not in the world: a shipped one waits for its pack to start again; any other
     // did not come back on (its check, a missing model: the console says).
-    if (s.status === 'active') return [s.pack ? 'Waits for its pack' : 'Not on: see the console', 'wp-pill-warn'];
+    if (s.status === 'active') return [s.pack ? 'Waits for its pack' : 'Not on', 'wp-pill-warn'];
     return ['Draft', ''];
 }
 
@@ -408,7 +408,7 @@ function renderList() {
         if (st.sel === s.key) item.classList.add('active');
         els.list.appendChild(item);
     }
-    if (!list.length) els.list.appendChild(WP.empty(q ? `No scenarios match "${st.search}"` : 'No scenarios yet: New scenario makes one'));
+    if (!list.length) els.list.appendChild(WP.empty(q ? `No scenarios match "${st.search}"` : 'No scenarios yet'));
     els.count.textContent = `${list.length} of ${scenarios().length}`;
 }
 
@@ -424,7 +424,7 @@ function renderDetail() {
     d.innerHTML = '';
     const s = selected();
     if (!s) {
-        d.appendChild(WP.empty(st.hub && st.hub.off ? st.hub.off : 'Pick a scenario on the left'));
+        if (st.hub && st.hub.off) d.appendChild(WP.empty(st.hub.off));
         return;
     }
     d.appendChild(WP.el('div', 'wp-pane-title', s.name || s.key));
@@ -433,7 +433,7 @@ function renderDetail() {
     const head = WP.el('div', 'wd-head');
     const about = WP.el('div', 'wd-head-about');
     about.appendChild(WP.el('div', 'wd-desc' + (s.description ? '' : ' wd-desc-none'),
-        s.description || (s.pack ? 'No description.' : 'No description yet: the Blueprint\'s Description field gives it one.')));
+        s.description || (s.pack ? 'No description.' : 'No description yet')));
     // Its variants (Multi Run Variants), when it has more than one: each run plays one of them.
     const vs = arr(s.variants);
     if (vs.length > 1) about.appendChild(WP.el('div', 'wd-desc', `${vs.length} variants: ${vs.join(', ')}`));
@@ -476,8 +476,8 @@ function activeSwitch(s) {
     box.appendChild(b);
     const sw = s.switchedBy && typeof s.switchedBy === 'object' ? s.switchedBy : null;
     let note = '';
-    if (s.on && s.onRev !== s.draftRev) note = `Revision ${s.onRev} is live: switch it off and on to use your newest edits (revision ${s.draftRev}).`;
-    else if (!s.on && s.status === 'active') note = s.pack ? 'Waits for its pack to start again.' : 'Meant to be on, but it is not: the server console says why.';
+    if (s.on && s.onRev !== s.draftRev) note = `Revision ${s.onRev} is live (newest ${s.draftRev}).`;
+    else if (!s.on && s.status === 'active') note = s.pack ? 'Waits for its pack to start again.' : 'Meant to be on, but it is not.';
     if (sw) note = (note ? note + ' ' : '') + `Switched ${sw.on ? 'on' : 'off'} by ${sw.by}.`;
     if (s.pack) note = (note ? note + ' ' : '') + `Shipped by ${s.pack}: read-only here.`;
     if (note) box.appendChild(WP.el('div', 'wp-hint', note));
@@ -653,7 +653,7 @@ function requiresText(p) {
     if (req.format) parts.push('format ' + req.format);
     let text = parts.length ? 'Missing ' + parts.join('; ') : 'Everything it needs is here';
     if (arr(req.models).length) text += ' · models: ' + arr(req.models).join(', ');
-    if (!p.passes) text += ` · ${p.problems || 'some'} thing${p.problems === 1 ? '' : 's'} to fix before it can go on (place it from a copy)`;
+    if (!p.passes) text += ` · ${p.problems || 'some'} thing${p.problems === 1 ? '' : 's'} to fix`;
     return text;
 }
 
@@ -763,10 +763,6 @@ async function renderLive() {
     head.appendChild(WP.btn('Refresh', 'wdLiveRefresh', 'ghost'));
     head.appendChild(WP.btn('Start Dungeon Mode', 'wdLive', 'primary'));
     pane.appendChild(head);
-    pane.appendChild(WP.el('p', 'wd-live-lead',
-        'The world builder on the live world. What you put down is made for everyone at once, and a click on anything '
-        + '(a prop, a car, an NPC, a player) opens its options. It all lasts until the server restarts, or until you remove it. '
-        + 'Options that would last past a restart are an admin\'s only.'));
 
     const r = await call('liveList');
     if (draw !== liveDraw || !showing('live')) return;
@@ -786,7 +782,7 @@ async function renderLive() {
     pane.appendChild(yours);
     pane.appendChild(mine.length
         ? table(['What', 'Name', 'Model', 'Where', 'Made', ''], mine.map((v) => liveRow(v, false)))
-        : WP.empty('Nothing yet: Start Dungeon Mode, pick something and put it down'));
+        : WP.empty('Nothing yet'));
 
     // Effects on (smoke, flames ...): theirs, and an admin's everyone's. Clear takes them with the things.
     const fx = arr(r.data.effects);
@@ -985,9 +981,7 @@ const actions = {
         const d = r.data;
         await WP.confirm({ title: 'Exported', confirmLabel: 'Done',
             body: `Revision ${d.rev} is written to ${d.path}`
-                + (d.manifestPath ? `, with its manifest beside it (${d.manifestPath}).` : '.')
-                + `\n\nTo share it as a resource: make a folder for it, put the scenario file in it as ${d.file}`
-                + `, and the manifest as fxmanifest.lua. Any server running whip that ensures it offers the scenario to its Director admins.` });
+                + (d.manifestPath ? `, with its manifest beside it (${d.manifestPath}).` : '.') });
     },
     wdRestore: async (el) => {
         const rev = Number(el.dataset.arg);

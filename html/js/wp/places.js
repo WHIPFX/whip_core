@@ -162,7 +162,6 @@ export function placeCard(p) {
             ul.appendChild(li);
         });
         el.appendChild(ul);
-        el.appendChild(WP.el('div', 'wp-hint', takes.length === 1 ? 'Its line on the map is where it drives.' : 'Each line on the map is where it drives in that driving event.'));
     }
     return el;
 }

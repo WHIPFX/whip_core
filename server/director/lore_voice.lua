@@ -29,15 +29,15 @@ local REPORT_RANGE_M = 60.0     -- a player reporting a reaction must be this ne
 local MAX_VARIANTS, MAX_TOTAL, MAX_TEXT = 50, 200, 160
 
 local LINES = {
-    { key = 'hello',     label = 'Hello',           group = 'Generic',   help = 'A player walks up to it.' },
-    { key = 'goodbye',   label = 'Goodbye',         group = 'Generic',   help = 'A player it said hello to walks away.' },
-    { key = 'positive',  label = 'React positive',  group = 'Generic',   help = 'Said when a Lore Says card or a script asks: something went its way.' },
-    { key = 'negative',  label = 'React negative',  group = 'Generic',   help = 'Said when a Lore Says card or a script asks: something did not.' },
-    { key = 'bumped',    label = 'Bumped into',     group = 'Reactions', help = 'A player walks or runs into it.' },
-    { key = 'hitByCar',  label = 'Hit by a vehicle', group = 'Reactions', help = 'A player drives into it.' },
-    { key = 'aimedAt',   label = 'Gun aimed at it', group = 'Reactions', help = 'A player points a weapon at it.' },
-    { key = 'gunfire',   label = 'Gunfire nearby',  group = 'Reactions', help = 'A player shoots near it.' },
-    { key = 'carStolen', label = 'Its vehicle stolen', group = 'Reactions', help = 'A player takes the driver\'s seat of the vehicle it was in.' },
+    { key = 'hello',     label = 'Hello',              group = 'Generic' },     -- a player walks up to it
+    { key = 'goodbye',   label = 'Goodbye',            group = 'Generic' },     -- a player it said hello to walks away
+    { key = 'positive',  label = 'React positive',     group = 'Generic' },     -- a Lore Says card or a script asks
+    { key = 'negative',  label = 'React negative',     group = 'Generic' },     -- a Lore Says card or a script asks
+    { key = 'bumped',    label = 'Bumped into',        group = 'Reactions' },   -- a player walks or runs into it
+    { key = 'hitByCar',  label = 'Hit by a vehicle',   group = 'Reactions' },   -- a player drives into it
+    { key = 'aimedAt',   label = 'Gun aimed at it',    group = 'Reactions' },   -- a player points a weapon at it
+    { key = 'gunfire',   label = 'Gunfire nearby',     group = 'Reactions' },   -- a player shoots near it
+    { key = 'carStolen', label = 'Its vehicle stolen', group = 'Reactions' },   -- a player takes the driver's seat of its vehicle
 }
 local BY_KEY, BY_LABEL, LABELS = {}, {}, {}
 for _, l in ipairs(LINES) do BY_KEY[l.key] = l; BY_LABEL[l.label] = l.key; LABELS[#LABELS + 1] = l.label end
@@ -143,7 +143,7 @@ end
 --- What the Lore form needs to show the lines (the hub's 'lore' answer carries it).
 function DirectorLore.voiceInfo()
     local lines = {}
-    for i, l in ipairs(LINES) do lines[i] = { key = l.key, label = l.label, group = l.group, help = l.help } end
+    for i, l in ipairs(LINES) do lines[i] = { key = l.key, label = l.label, group = l.group } end
     return { lines = lines, links = LoreVoice.links(), on = cfg().enabled == true,
              maxVariants = MAX_VARIANTS, maxText = MAX_TEXT }
 end

@@ -534,7 +534,7 @@ local function flagPack(pack)
         if rec.source == source then
             local issue = nil
             if not listed[rec.propertyKey] then
-                issue = 'orphaned: the pack no longer lists it — adopt it or delete it'
+                issue = 'orphaned: the pack no longer lists it'
             else
                 local t = Properties.getTemplate(rec.templateId)
                 local u = t and t.units[rec.unitKey]
@@ -543,8 +543,7 @@ local function flagPack(pack)
                     local parts = {}
                     for part in pairs(c) do parts[#parts + 1] = part end
                     table.sort(parts)
-                    issue = ('conflict: the pack changed %s, which an admin had changed — keep yours or use the pack\'s')
-                        :format(table.concat(parts, ', '))
+                    issue = ('conflict: the pack changed %s'):format(table.concat(parts, ', '))
                 end
             end
             Properties.setPackState(id, true, issue)

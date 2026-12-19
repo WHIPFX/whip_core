@@ -179,9 +179,6 @@ function clearDetail() {
     selectedId = null;
     els.detailTitle.textContent = 'Doors';
     els.detailBody.innerHTML = '';
-    els.detailBody.appendChild(WP.el('div', 'wp-hint',
-        'Pick a door to lock it, find it, or change who can unlock it. Or set a new one up: the wizard walks you '
-        + 'through picking it in the world (a double door too), its name, how it locks, and who can open it.'));
     const go = WP.el('div', 'wp-actions-row');
     go.appendChild(WP.btn('Set up a new door', 'dwNew', 'primary'));
     els.detailBody.appendChild(go);
@@ -241,7 +238,7 @@ function renderDetail(d) {
         // A managed door's link is its manager's to change.
         if (!mb) controls.push(rowBtn('Unlink', 'dmUnlink'));
         body.appendChild(WP.statusRow({ label: 'Linked to', status: 'ok',
-            detail: '#' + d.linkedDoorId + (other && other.label ? '  ·  ' + other.label : '') + '  ·  they open and lock together',
+            detail: '#' + d.linkedDoorId + (other && other.label ? '  ·  ' + other.label : ''),
             control: controls }));
     }
     if (mb) {
@@ -263,10 +260,7 @@ function renderDetail(d) {
     // time it reconciles. The name and folder above stay editable.
     if (mb) {
         const res = managerResource(mb);
-        body.appendChild(WP.el('div', 'wp-hint', res
-            ? 'Who can unlock it and when it locks itself are set by the ' + res + ' resource. Release gives the '
-              + 'door back as it was, and only works while ' + res + ' is stopped.'
-            : 'Who can unlock it and when it locks itself are set by ' + managerName(mb) + '. Change them there.'));
+        body.appendChild(WP.el('div', 'wp-hint', 'Set by ' + (res || managerName(mb))));
         if (res) {
             const actions = WP.el('div', 'wp-actions-row');
             actions.appendChild(WP.btn('Release', 'dmRelease', 'danger'));
@@ -287,8 +281,7 @@ function renderDetail(d) {
     lockControls.push(toggle('Locks itself', !!d.autolock, 'dmToggleAutolock'));
     // A press or a script unlocking it starts the clock; a pick does not (server/doors.lua, M48).
     body.appendChild(WP.statusRow({ label: 'Auto-lock', status: d.autolock ? 'ok' : 'off',
-        detail: d.autolock ? 'locks again ' + (d.autolockDelay || 10) + ' s after someone unlocks it'
-            + (req.lockpick ? ' (a picked door stays open)' : '') : 'stays as it is left',
+        detail: d.autolock ? 'locks again after ' + (d.autolockDelay || 10) + ' s' : 'stays as it is left',
         control: lockControls }));
     // Not an access rule: a pick is its own way in (server/doors.lua, "The lockpick").
     body.appendChild(WP.statusRow({ label: 'Lockpick', status: req.lockpick ? 'warn' : 'off',
@@ -305,11 +298,7 @@ function renderDetail(d) {
     const charsNobody = req.charIds != null && chars.length === 0;
     const itemsNobody = req.items != null && items.length === 0;
     const anyRule = jobs.length || req.onDuty || req.ace || chars.length || items.length || charsNobody || itemsNobody;
-    body.appendChild(WP.el('div', 'wp-hint', anyRule
-        ? 'Anyone who matches any one of these can.'
-        : req.lockpick
-            ? 'Nothing set below, and it can be picked: nobody can unlock it but with a lockpick.'
-            : 'Nothing set below: everybody can.'));
+    if (!anyRule) body.appendChild(WP.el('div', 'wp-hint', req.lockpick ? 'Nobody but a lockpick' : 'Everybody'));
     body.appendChild(WP.statusRow({ label: 'Jobs', status: jobs.length ? 'ok' : 'off',
         detail: jobs.length ? 'whoever works at ' + jobs.join(', ') : 'no job named',
         control: [rowInput(jobs.join(', '), 'e.g. police, ems', 'dmSetReqJobs').field] }));
@@ -457,13 +446,12 @@ function hint(body, text) {
     return el;
 }
 
-function choice(action, arg, active, title, text) {
+function choice(action, arg, active, title) {
     const b = WP.el('button', 'wp-choice' + (active ? ' active' : ''));
     b.type = 'button';
     b.dataset.action = action;
     b.dataset.arg = arg;
     b.appendChild(WP.el('span', 'wp-choice-title', title));
-    b.appendChild(WP.el('span', 'wp-choice-text', text));
     return b;
 }
 
@@ -485,9 +473,6 @@ function smallBtn(label, action, arg) {
 // ---- step: door ----
 
 function stepDoor(body) {
-    hint(body, 'Pick it in the world: the panel steps aside and the door editor opens. Aim at the door and press G '
-        + '(A on a pad) to take it, then Enter (☰) to come back. A double door: take its other leaf too, and the two '
-        + 'open and lock together. Nothing in the world changes until Create.');
     const n = draft.leaves.length;
     if (!n) body.appendChild(WP.statusRow({ label: 'Door', status: 'todo', detail: 'not picked yet' }));
     draft.leaves.forEach((l, i) => {
@@ -495,7 +480,7 @@ function stepDoor(body) {
             detail: 'model ' + l.model, control: [smallBtn('Teleport', 'dwTeleport', i)] }));
     });
     if (n) body.appendChild(WP.place({ x: draft.leaves[0].x, y: draft.leaves[0].y, name: draft.label.trim() || 'The door' }));
-    if (n === 2) hint(body, 'A double door: the two leaves are linked, so they open and lock together.');
+    if (n === 2) hint(body, 'A double door');
     const row = WP.el('div', 'wp-actions-row');
     row.appendChild(WP.btn(n ? 'Pick again' : 'Pick it in the world', 'dwPick', 'primary'));
     body.appendChild(row);
@@ -512,8 +497,6 @@ function stepName(body) {
     name.maxLength = 100;
     body.appendChild(WP.field('Name', name, true));
     setTimeout(() => name.focus(), 0);
-    hint(body, 'What the Doors list calls it. Its folder keeps it with the others of a place (a police station, a '
-        + 'house): pick one it has, or type a new one. A folder is optional.');
     const folder = WP.input({ placeholder: 'none', value: draft.folder, inputAction: 'dwFolder' });
     folder.maxLength = 100;
     els.dwFolder = folder;
@@ -530,9 +513,8 @@ function stepName(body) {
 
 function stepLocking(body) {
     const row = WP.el('div', 'wp-choices');
-    row.appendChild(choice('dwLocked', 'locked', draft.locked, 'Starts locked', 'Locked from the moment it is saved.'));
-    row.appendChild(choice('dwLocked', 'open', !draft.locked, 'Starts unlocked',
-        'Open from the moment it is saved, until someone locks it.'));
+    row.appendChild(choice('dwLocked', 'locked', draft.locked, 'Starts locked'));
+    row.appendChild(choice('dwLocked', 'open', !draft.locked, 'Starts unlocked'));
     body.appendChild(row);
 
     body.appendChild(WP.el('div', 'wp-section-title', 'Locking'));
@@ -559,23 +541,17 @@ function stepLocking(body) {
 function stepAccess(body) {
     const row = WP.el('div', 'wp-choices');
     // With nobody named, a door that can be picked opens for nobody but a pick (server/doors.lua requirementsMet).
-    row.appendChild(draft.lockpick
-        ? choice('dwAccess', 'anyone', draft.access === 'anyone', 'Nobody but a lockpick',
-            'It can be picked (Locking) and nobody is named, so only a pick gets it open.')
-        : choice('dwAccess', 'anyone', draft.access === 'anyone', 'Anyone', 'Everybody can lock and unlock it.'));
-    row.appendChild(choice('dwAccess', 'some', draft.access === 'some', 'Only some people',
-        'Whoever has one of the jobs, the permission or is one of the characters you name here.'));
+    row.appendChild(choice('dwAccess', 'anyone', draft.access === 'anyone', draft.lockpick ? 'Nobody but a lockpick' : 'Anyone'));
+    row.appendChild(choice('dwAccess', 'some', draft.access === 'some', 'Only some people'));
     body.appendChild(row);
     if (draft.access !== 'some') return;
-
-    hint(body, 'Anyone who matches any one of these can.').classList.add('wp-after');
 
     body.appendChild(WP.el('div', 'wp-section-title', 'Jobs'));
     if (!jobs) {
         loadJobs();
         body.appendChild(WP.empty('Reading the jobs…'));
     } else if (!jobs.length) {
-        hint(body, 'There are no jobs yet: make them in Jobs.');
+        hint(body, 'There are no jobs yet');
     } else {
         const list = WP.el('div', 'wp-toggles wp-toggles-many');
         for (const j of jobs) list.appendChild(chip(j.name || j.key, draft.jobs.includes(j.key), 'dwJob', j.key));
@@ -638,7 +614,6 @@ function stepReview(body) {
     const rules = accessRules(d);
     row('Access', 'access', 'ok', d.access === 'some' ? 'only ' + rules.join(' or ')
         : d.lockpick ? 'nobody but a lockpick' : 'anyone');
-    hint(body, 'Create saves it at once, and its page opens.').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and creating ----

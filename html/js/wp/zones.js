@@ -54,15 +54,15 @@ const STEPS = [
 ];
 
 const SHAPES = [
-    { key: 'box', type: 'box', title: 'A box', text: 'Four straight sides and a height: a room, a car park, a building.' },
-    { key: 'sphere', type: 'sphere', title: 'A sphere', text: 'Everything within so many metres of a point.' },
-    { key: 'poly', type: 'poly', title: 'A polygon', text: 'Click its corners one by one: any outline, with a floor and a ceiling.' },
-    { key: 'scan', type: 'poly', title: 'Scan a room', text: 'Walk round inside and the walls are traced for you: an odd-shaped room.' },
+    { key: 'box', type: 'box', title: 'A box' },
+    { key: 'sphere', type: 'sphere', title: 'A sphere' },
+    { key: 'poly', type: 'poly', title: 'A polygon' },
+    { key: 'scan', type: 'poly', title: 'Scan a room' },
 ];
 
 /** What each rule does, in the words the page uses. ejectUnauthorized is Who's, not here. */
 const RULES = [
-    { key: 'noPvP', label: 'No fighting', text: 'nobody can shoot or punch anyone, and nobody in it can be hurt by players' },
+    { key: 'noPvP', label: 'No fighting', text: 'nobody can be hurt by players' },
     { key: 'disableFiring', label: 'No shooting', text: 'guns do not fire' },
     { key: 'noMelee', label: 'No punching', text: 'no fists or melee' },
     { key: 'noWeapons', label: 'Weapons away', text: 'weapons are put away while they are in it' },
@@ -162,7 +162,7 @@ function whoText(d, then) {
     if (d.jobs.length) bits.push('works at ' + d.jobs.join(', '));
     if (d.ace) bits.push('has the ' + d.ace + ' permission');
     if (d.chars.length) bits.push(d.chars.length <= 2 ? d.chars.map((c) => personText(c, then)).join(', ') : plural(d.chars.length, 'character'));
-    return bits.length ? 'only whoever ' + bits.join(', or ') + ': anyone else is put out' : 'only some people: none named yet';
+    return bits.length ? 'only whoever ' + bits.join(', or ') : 'only some people: none named yet';
 }
 
 function summaryRows(body, d, rowOpts, changed, then) {
@@ -173,11 +173,11 @@ function summaryRows(body, d, rowOpts, changed, then) {
     row('Name', 'name', d.label.trim() ? 'ok' : 'err', (d.label.trim() || 'none') + (d.group.trim() ? '  ·  group ' + d.group.trim() : ''));
     row('Shape', 'shape', d.geo ? 'ok' : 'err', shapeText(d.geo));
     const on = rulesOn(d.rules);
-    row('Rules', 'rules', on.length ? 'ok' : 'off', on.length ? on.join(', ') : 'none: it only knows who is in it');
+    row('Rules', 'rules', on.length ? 'ok' : 'off', on.length ? on.join(', ') : 'none');
     row('Who may be in it', 'who', d.eject && !(d.jobs.length || d.ace || d.chars.length) ? 'err' : 'ok', whoText(d, then));
     row('Says when you', 'options', d.notify ? 'ok' : 'off', d.notify ? 'come in and leave' : 'nothing');
     row('Keeps track of cars', 'options', d.trackVehicles ? 'ok' : 'off', d.trackVehicles ? 'in it, for scripts' : 'no');
-    row('Priority', 'options', 'ok', String(d.priority) + (d.priority ? '  ·  where zones overlap, the higher number\'s speed limit and weather win' : ''));
+    row('Priority', 'options', 'ok', String(d.priority));
 }
 
 // ---- list ----
@@ -270,9 +270,6 @@ function renderDetail() {
     const z = selectedId && findZone(selectedId);
     if (!z) {
         els.detailTitle.textContent = 'Zones';
-        body.appendChild(WP.el('div', 'wp-hint',
-            'Pick a zone to change it, or set a new one up: the wizard walks you through drawing it in the world, '
-            + 'what happens inside it and who may be there. Open the editor to work on every zone at once.'));
         const go = WP.el('div', 'wp-actions-row');
         go.appendChild(WP.btn('Set up a new zone', 'zmNew', 'primary'));
         body.appendChild(go);
@@ -281,11 +278,10 @@ function renderDetail() {
     els.detailTitle.textContent = z.label || z.id;
     const d = draftFrom(z);
     const again = () => { if (selectedId === z.id && !draft) renderDetail(); };
-    body.appendChild(WP.el('div', 'wp-item-sub', z.id + (z._dbZone ? '  ·  saved' : '  ·  made by ' + (z._owner || 'a script'))
-        + '  ·  Change opens the wizard on that part'));
+    body.appendChild(WP.el('div', 'wp-item-sub', z.id + (z._dbZone ? '  ·  saved' : '  ·  made by ' + (z._owner || 'a script'))));
     if (!z._dbZone) {
         body.appendChild(WP.statusRow({ label: 'Made by a script', status: 'warn',
-            detail: (z._owner || 'a resource') + ' makes it: changes here last until it starts again' }));
+            detail: (z._owner || 'a resource') + ' makes it' }));
     }
     summaryRows(body, d, (key) => ({ action: 'zmEdit', arg: key, actionLabel: 'Change' }), null, again);
     body.appendChild(WP.statusRow({ label: 'You', status: z.inside ? 'ok' : 'off', detail: z.inside ? 'are inside it' : 'are not in it' }));
@@ -473,7 +469,6 @@ function stepName(body) {
     const group = WP.input({ placeholder: 'e.g. police (optional)', value: draft.group, inputAction: 'zwGroup' });
     group.maxLength = 60;
     body.appendChild(WP.field('Group', group, true));
-    hint(body, 'A group is a name scripts find zones by ("every police zone"). Leave it empty if nothing asks.');
 }
 
 // ---- step: shape ----
@@ -506,35 +501,25 @@ function adjustRows(body, g) {
     } else if (g.type === 'poly') {
         const corners = (g.points || []).length;
         body.appendChild(WP.statusRow({ label: 'Corners', status: 'ok',
-            detail: plural(corners, 'corner') + ': move them, add them or take them off where they are',
+            detail: plural(corners, 'corner'),
             control: [WP.btn('Move corners', 'zwAdjust', 'primary')] }));
-        body.appendChild(WP.statusRow({ label: 'Ceiling', status: 'ok', detail: 'how high it reaches (the map\'s height, in metres)',
+        body.appendChild(WP.statusRow({ label: 'Ceiling', status: 'ok', detail: 'how high it reaches',
             control: [geoBox(g.maxZ, 'maxZ', '0.25'), m('m')] }));
         body.appendChild(WP.statusRow({ label: 'Floor', status: 'ok', detail: 'how low it goes',
             control: [geoBox(g.minZ, 'minZ', '0.25'), m('m')] }));
-        hint(body, 'Move corners opens the zone editor over it: aim at a corner and E picks it up, E again puts it down; '
-            + 'F adds a corner where you aim, R takes the aimed one off; scroll raises the ceiling, Ctrl+scroll the floor. '
-            + 'G brings it back here, Esc leaves it as it was. Nothing is saved until Save changes.');
     }
 }
 
 function stepShape(body) {
     const fixedType = draft.editing && draft.geo ? draft.geo.type : null;
     choices(body, SHAPES, draft.drawShape, 'zwShape', (k) => fixedType && k.type !== fixedType);
-    if (fixedType) hint(body, 'A zone keeps its kind of shape once made: redraw it as ' + (fixedType === 'poly' ? 'a polygon (or scan the room again)' : 'a ' + fixedType) + '.');
+    if (fixedType) hint(body, 'A zone keeps its kind of shape once made');
     body.appendChild(WP.statusRow({ label: 'Shape', status: draft.geo ? 'ok' : 'todo', detail: shapeText(draft.geo) }));
     const row = WP.el('div', 'wp-actions-row');
     if (draft.geo && draft.geo.pos) row.appendChild(WP.btn('Teleport there', 'zwTeleport'));
     row.appendChild(WP.el('span', 'wp-actions-split'));
     row.appendChild(WP.btn(draft.geo ? 'Draw it again' : 'Draw it in the world', 'zwDraw', draft.geo ? '' : 'primary'));
     body.appendChild(row);
-    const how = {
-        box: 'The panel steps aside and the zone editor opens on a box where you look: fly with WASD, scroll to size it, G to put it down.',
-        sphere: 'The zone editor opens on a sphere where you look: fly with WASD, scroll to size it, G to put it down.',
-        poly: 'The zone editor opens for corners: G drops one where you look, F closes the outline, scroll sets its height, G again to finish.',
-        scan: 'The zone editor opens: press H, walk round the room and its walls are traced, then G to finish.',
-    }[draft.drawShape];
-    if (how) hint(body, (draft.geo ? 'Draw it again: ' : '') + how + ' Esc comes back here.');
     if (draft.geo) adjustRows(body, draft.geo);
 }
 
@@ -542,7 +527,6 @@ function stepShape(body) {
 
 // Each rule a yes or no: its tick or cross is the switch, as is its name.
 function stepRules(body) {
-    hint(body, 'Click a tick or a cross to switch a rule on or off.');
     const r = draft.rules;
     for (const rule of RULES) {
         const controls = rule.key === 'heal' && r.heal
@@ -560,11 +544,10 @@ function stepRules(body) {
 
 function stepWho(body) {
     choices(body, [
-        { key: 'everyone', title: 'Everyone', text: 'Anyone can be in it. The rules apply to them all.' },
-        { key: 'some', title: 'Only some people', text: 'Anyone who is not one of them is put out as they come in.' },
+        { key: 'everyone', title: 'Everyone' },
+        { key: 'some', title: 'Only some people' },
     ], draft.eject ? 'some' : 'everyone', 'zwWho');
     if (!draft.eject) return;
-    hint(body, 'Matching any one of these lets them stay.');
     const jobs = WP.input({ placeholder: 'e.g. police, ems', value: draft.jobs.join(', ') });
     jobs.dataset.change = 'zwJobs';
     const jf = WP.el('label', 'wp-field');
@@ -599,7 +582,7 @@ function stepOptions(body) {
         detail: draft.trackVehicles ? 'kept track of, for scripts that ask' : 'not tracked',
         yesNo: { on: !!draft.trackVehicles, action: 'zwVehicles' } }));
     body.appendChild(WP.statusRow({ label: 'Priority', status: 'ok',
-        detail: 'where zones overlap, the higher number acts first (0 to 100)',
+        detail: '0 to 100',
         control: [numberBox(String(draft.priority), '0', 'zwPriority')] }));
 }
 
@@ -608,10 +591,7 @@ function stepOptions(body) {
 function stepReview(body) {
     const changed = draft.editing ? changedParts(draft) : null;
     summaryRows(body, draft, (key) => ({ action: 'zwJump', arg: key, actionLabel: 'Change' }), changed, redrawStep);
-    const last = draft.editing
-        ? hint(body, changed.size ? 'Save changes writes what changed, for everyone at once.' : 'Nothing has changed yet: Change any part above.')
-        : hint(body, 'Create makes it at once, for everyone: its rules start the moment someone walks in.');
-    last.classList.add('wp-apart');
+    if (changed && !changed.size) hint(body, 'Nothing has changed yet').classList.add('wp-apart');
 }
 
 // ---- leaving a step, and saving ----
