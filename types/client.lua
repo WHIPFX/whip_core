@@ -834,8 +834,8 @@ function whip_core:IsRadialOpen() end
 ---@field entity number|nil The entity aimed at, the car of a part, or the entity a prompt rides on
 ---@field coords vector3|nil Where the prompt was / where the aim hit
 ---@field player { serverId: number, playerIdx: number, activeJob: string|false|nil, isDead: boolean|nil }|nil Aiming at a player; their name is GetPlayerFullName(serverId). Their statebags: Player(ctx.player.serverId).state — a statebag reader cannot cross resources, so ctx carries none you can use
----@field flash fun(r: number, g: number, b: number)|nil onSelect only. Tint the prompt for a moment (world prompts)
----@field status fun(text: string, ms: number|nil)|nil onSelect only. Say something on the prompt (a notification elsewhere)
+---@field flash fun(r: number, g: number, b: number)|nil onSelect only. Tint this option's circle for a moment (world prompts)
+---@field status fun(text: string, ms: number|nil)|nil onSelect only. Say something in this option's label, shown while it is selected (a notification elsewhere)
 ---@field refuse fun(why: string|nil)|nil onSelect only. Amber flash and the reason (an error notification elsewhere). Ends the work, as the three below do
 ---@field succeed fun(text: string|nil)|nil onSelect only. How it went: a green flash and the text (a notification elsewhere)
 ---@field warn fun(text: string|nil)|nil onSelect only. How it went: an amber flash and the text

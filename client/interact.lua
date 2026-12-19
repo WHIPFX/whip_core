@@ -786,26 +786,53 @@ function Interactions.setStyle(id, style)
     return true
 end
 
---- Flash a prompt a colour, which then fades back to white (green unlock, red lock, amber refusal).
+--- Flash a prompt a colour, which then fades back to white (green unlock, red lock, amber refusal). With `optionId`,
+--- that option's circle alone: the big one while it is selected, its own in the stack while another is.
 --- World renderer only. Stored on the registry, so it works on a prompt that is not visible.
 ---@param id string
 ---@param r number 0-255
 ---@param g number 0-255
 ---@param b number 0-255
-function Interactions.flash(id, r, g, b)
+---@param optionId string|nil
+function Interactions.flash(id, r, g, b, optionId)
     local data = registry[id]
     if not data then return end
+    if optionId ~= nil then
+        local all = data._optFlash
+        if not all then
+            all = {}
+            data._optFlash = all
+        end
+        all[optionId] = { at = GetGameTimer(), r = r, g = g, b = b }
+        return
+    end
     data._flashR, data._flashG, data._flashB = r, g, b
     data._flashAt = GetGameTimer()
 end
 
---- Say something on a prompt for a moment, replacing its label, then go back to the label.
+--- Say something on a prompt for a moment, replacing its label, then go back to the label. With `optionId`, on that
+--- option alone: shown while it is selected.
 ---@param id string
 ---@param text string   what to say. Empty or nil clears any status immediately.
 ---@param ms number|nil how long to say it for, in milliseconds. Default 2000.
-function Interactions.setStatus(id, text, ms)
+---@param optionId string|nil
+function Interactions.setStatus(id, text, ms, optionId)
     local data = registry[id]
     if not data then return end
+
+    if optionId ~= nil then
+        local all = data._optStatus
+        if text == nil or text == '' then
+            if all then all[optionId] = nil end
+            return
+        end
+        if not all then
+            all = {}
+            data._optStatus = all
+        end
+        all[optionId] = { text = tostring(text), untilAt = GetGameTimer() + (tonumber(ms) or 2000) }
+        return
+    end
 
     if text == nil or text == '' then
         data._statusText, data._statusUntil = nil, nil
@@ -826,6 +853,13 @@ local function labelFor(data, opt)
         end
         -- Expired: cleared lazily, when the prompt is next resolved.
         data._statusText, data._statusUntil = nil, nil
+    end
+    -- The selected option's own status (setStatus with an option), likewise.
+    local own = opt and data._optStatus
+    local s = own and own[opt.id]
+    if s then
+        if GetGameTimer() < s.untilAt then return s.text end
+        own[opt.id] = nil
     end
     -- At work: what the work says, while that option is the one selected.
     local list = opt and working[data.id]
@@ -855,8 +889,8 @@ local function workKeepsBack(data, opt, quiet)
     local w = holderOf(data.id, opt.id)
     if not w then return false end
     if not quiet then
-        Interactions.flash(data.id, 255, 170, 60)
-        Interactions.setStatus(data.id, w.text, 2500)
+        Interactions.flash(data.id, 255, 170, 60, opt.id)
+        Interactions.setStatus(data.id, w.text, 2500, opt.id)
     end
     return true
 end
@@ -1602,11 +1636,14 @@ CreateThread(function()
         -- Progress through a hold to use, 0..1 or nil.
         e.holdP = data._holdP
         e.holdDoneAt = data._holdDoneAt
+        local list = working[data.id]
+        local flashes = data._optFlash
+        local sel = (list or flashes) and selectedOption(data) or nil
+        -- The selected option's own flash (Interactions.flash with an option), for the big circle; nil when none.
+        e.selFlash = flashes and sel and flashes[sel.id] or nil
         -- Work (Interactions.setWorking): when the selected option's began, for the ring round the circle, and when the
         -- first of any option's did, for the ring seen while the prompt is not the focused one. nil when none.
-        local list = working[data.id]
         if list then
-            local sel = selectedOption(data)
             local w = sel and list[sel.id]
             e.workingAt = w and w.at or nil
             local first = nil
@@ -2034,6 +2071,10 @@ CreateThread(function()
                     local works = fe.optWork
                     if not works then works = {}; fe.optWork = works end
                     local list = working[bestId]
+                    -- Each option's own flash (false: none), so a flash for one option tints its circle alone.
+                    local flashes = fe.optFlash
+                    if not flashes then flashes = {}; fe.optFlash = flashes end
+                    local own = fd._optFlash
 
                     local avail, n = fd._avail, fd._availN or 0
                     for k = 1, n do
@@ -2043,10 +2084,12 @@ CreateThread(function()
                         labels[k] = resolveField(fd, opt, 'label') or ''
                         local w = list and opt and list[opt.id]
                         works[k] = w and w.at or false
+                        flashes[k] = own and opt and own[opt.id] or false
                     end
                     for k = n + 1, #icons do icons[k] = nil end
                     for k = n + 1, #labels do labels[k] = nil end
                     for k = n + 1, #works do works[k] = nil end
+                    for k = n + 1, #flashes do flashes[k] = nil end
                 end
             end
 

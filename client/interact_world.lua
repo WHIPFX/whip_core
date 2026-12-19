@@ -609,14 +609,14 @@ local function flashAmount(curve, k)
     return 0.0
 end
 
---- The badge's tint: the style's own, unless a flash is running (Interactions.flash).
+--- A circle's tint: the style's own, unless a flash that began `at` in colour (fr, fg, fb) is running.
 ---@return number r, number g, number b
-local function flashTint(e, st)
+local function tintAt(st, at, fr, fg, fb)
     local br, bg, bb = st.tintR, st.tintG, st.tintB
-    if not e.flashAt then return br, bg, bb end
+    if not at then return br, bg, bb end
 
     local dur = st.flashMs
-    local age = GetGameTimer() - e.flashAt
+    local age = GetGameTimer() - at
     if age < 0 or age >= dur then return br, bg, bb end
 
     local amt = flashAmount(st.flash == 'fade' and FLASH_FADE or FLASH_CURVE, age / dur)
@@ -624,11 +624,26 @@ local function flashTint(e, st)
 
     -- Toward the style's tint by (1 - amt). The dark glyph is unaffected, so it stays readable through the flash.
     local inv = 1.0 - amt
-    local fr, fg, fb = e.flashR or br, e.flashG or bg, e.flashB or bb
+    fr, fg, fb = fr or br, fg or bg, fb or bb
     local r = fr + (br - fr) * inv
     local g = fg + (bg - fg) * inv
     local b = fb + (bb - fb) * inv
     return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
+end
+
+--- The big circle's tint: the newer of the prompt's flash and the selected option's own (Interactions.flash).
+---@return number r, number g, number b
+local function flashTint(e, st)
+    local own = e.selFlash
+    if own and (not e.flashAt or own.at >= e.flashAt) then return tintAt(st, own.at, own.r, own.g, own.b) end
+    return tintAt(st, e.flashAt, e.flashR, e.flashG, e.flashB)
+end
+
+--- A stack circle's tint: the newer of the prompt's flash and that option's own (`own`, or false).
+---@return number r, number g, number b
+local function stackTint(e, st, own)
+    if own and (not e.flashAt or own.at >= e.flashAt) then return tintAt(st, own.at, own.r, own.g, own.b) end
+    return tintAt(st, e.flashAt, e.flashR, e.flashG, e.flashB)
 end
 
 -- Animation: every transition is a number advanced by hand (no CSS). Four things move separately:
@@ -976,6 +991,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- it). `scale` makes a family of prompts bigger.
         f.sizeScale = ((e.sizeRange or defaultActive) / defaultActive) * (e.scale or 1.0)
         f.flashAt, f.flashR, f.flashG, f.flashB = e.flashAt, e.flashR, e.flashG, e.flashB
+        f.selFlash = e.selFlash   -- the selected option's own flash, for the big circle
         f.image = e.image
         -- A picture only for the focused prompt: there is one preview browser.
         f.wantImage = (e.focused and e.image and e.image ~= '') and true or false
@@ -991,6 +1007,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         f.optIcons  = e.optIcons
         f.optLabels = e.optLabels
         f.optWork   = e.optWork
+        f.optFlash  = e.optFlash
 
         -- Which row the label quad samples, chosen every frame (rows are allocated on score frames): the selected option's
         -- slot in the window (ensureRow), (n - 1) % slots + 1. A UV change, so instant.
@@ -1287,16 +1304,18 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                                 if kicon == 'E' or kicon == nil then kicon = liveE end
                                 local kcol = columnForKey(kicon)
                                 local ku0, kv0, ku1, kv1 = badgeUV(kcol, 2, 3)
+                                -- Its own tint: a flash for one option colours that option's circle alone.
+                                local kr, kg, kb = stackTint(e, st, e.optFlash and e.optFlash[k])
                                 drawQuad(btxd, TEX_BADGE,
                                          cx + ux * koff, cy + uy * koff, cz + uz * koff,
                                          rx, ry, rz, ux, uy, uz, bMs, bMs,
                                          ku0, kv0, ku1, kv1,
-                                         ka, tr, tg, tb)
+                                         ka, kr, kg, kb)
                                 -- An option at work rings its own circle, so it shows while another is selected.
                                 local kw = e.optWork and e.optWork[k]
                                 if kw then
                                     workRingRound(cx + ux * koff, cy + uy * koff, cz + uz * koff, rx, ry, rz, ux, uy, uz,
-                                                  bMs, bMs, st, now - kw, ka, tr, tg, tb)
+                                                  bMs, bMs, st, now - kw, ka, kr, kg, kb)
                                 end
                             end
                         end

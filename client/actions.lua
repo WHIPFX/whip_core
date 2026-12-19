@@ -58,8 +58,8 @@
 --   ctx.typed                  what is typed so far with a blinking caret, or false (world prompts only);
 --                              a value, not a function, since functions are repacked on every crossing
 -- onSelect's ctx alone has the verbs:
---   ctx.flash(r, g, b)         tint the prompt for a moment (world prompts)
---   ctx.status(text, ms)       say something on the prompt (a toast elsewhere)
+--   ctx.flash(r, g, b)         tint this option's circle for a moment (world prompts)
+--   ctx.status(text, ms)       say something in this option's label, while it is selected (a toast elsewhere)
 --   ctx.refuse(why)            amber flash and the reason (an error toast elsewhere)
 --   ctx.succeed(text), ctx.warn(text), ctx.fail(text)   how it went: a green, amber or red flash and the text
 --                              (a toast elsewhere); each ends the work first, as ctx.refuse does
@@ -547,16 +547,18 @@ local function workVerb(run)
     end
 end
 
---- Give a fresh ctx the verbs that speak through a world prompt.
+--- Give a fresh ctx the verbs that speak through a world prompt. Each speaks for the option chosen (run.opt): its circle
+--- alone flashes, and what it says shows while that option is the one selected.
 local function promptVerbs(ctx, pid, run)
-    ctx.flash = function(r, g, b) if pid then Interactions.flash(pid, r, g, b) end end
-    ctx.status = function(text, ms) if pid then Interactions.setStatus(pid, tostring(text or ''), ms) end end
+    local opt = run.opt
+    ctx.flash = function(r, g, b) if pid then Interactions.flash(pid, r, g, b, opt) end end
+    ctx.status = function(text, ms) if pid then Interactions.setStatus(pid, tostring(text or ''), ms, opt) end end
     -- How it went: the work ends first, so the ring stops as the colour comes; then the flash and what it says.
     local function went(r, g, b, text)
         workOff(run)
         if not pid then return end
-        Interactions.flash(pid, r, g, b)
-        if text then Interactions.setStatus(pid, tostring(text), OUTCOME_MS) end
+        Interactions.flash(pid, r, g, b, opt)
+        if text then Interactions.setStatus(pid, tostring(text), OUTCOME_MS, opt) end
     end
     ctx.refuse = function(why) went(WARN_R, WARN_G, WARN_B, why) end
     ctx.warn = function(text) went(WARN_R, WARN_G, WARN_B, text) end
@@ -722,7 +724,7 @@ local function fire(entry, o, pid, extra, here, handless, after)
         if not ok then report(entry.key, 'onSelect', err) end
         -- The work ends with onSelect, whatever it said; one that threw ends red.
         run.done = true
-        if workOff(run) and not ok and pid then Interactions.flash(pid, BAD_R, BAD_G, BAD_B) end
+        if workOff(run) and not ok and pid then Interactions.flash(pid, BAD_R, BAD_G, BAD_B, run.opt) end
         if after then after() end
     end)
 end
