@@ -33,8 +33,9 @@ local promptsBackAt = nil
 ---@type table|nil
 local inputState = nil
 
--- Prompts at work, [id] = { text, at, by, owner }. See Interactions.setWorking. Kept apart from the registry, so a prompt
--- removed and added again while its work runs (a car part's, walked away from and back to) still shows it.
+-- Options at work, [prompt id] = { [option id] = { text, at, by, owner, blocks } }. See Interactions.setWorking. Kept
+-- apart from the registry, so a prompt removed and added again while its work runs (a car part's, walked away from and
+-- back to) still shows it.
 local working = {}
 
 -- Forward-declared: unregister() and setOptions() have to be able to kill a live input.
@@ -826,45 +827,100 @@ local function labelFor(data, opt)
         -- Expired: cleared lazily, when the prompt is next resolved.
         data._statusText, data._statusUntil = nil, nil
     end
-    -- At work: what the work says, whichever option is selected.
-    local w = working[data.id]
+    -- At work: what the work says, while that option is the one selected.
+    local list = opt and working[data.id]
+    local w = list and list[opt.id]
     if w then return w.text end
     return resolveField(data, opt, 'label')
 end
 
---- Show a prompt at work until Interactions.endWorking: its label says `text`, a ring runs round its circle
---- (client/interact_world.lua), and a press, a hold or a scroll on it is dropped, so the same thing is not started
---- twice. The same run calling it again changes the text and keeps the ring going.
----@param id string
----@param text string        what it says meanwhile
----@param by any             the run it belongs to: only the same `by` ends it
----@param owner string|nil   the resource whose work it is: its stopping ends it
-function Interactions.setWorking(id, text, by, owner)
-    if id == nil then return end
-    local w = working[id]
+--- The work on another option of this prompt that keeps option `optId` back (its `blocks` names it, or is true), or nil.
+---@return table|nil
+local function holderOf(pid, optId)
+    local list = working[pid]
+    if not list then return nil end
+    for oid, w in pairs(list) do
+        if oid ~= optId and (w.blocks == true or (type(w.blocks) == 'table' and w.blocks[optId])) then return w end
+    end
+    return nil
+end
+
+--- Does work keep a press on this option back? Its own work does, quietly: it is not started twice. Another option's
+--- work that holds it does too, and unless `quiet` the prompt flashes amber and says what that work says.
+---@return boolean
+local function workKeepsBack(data, opt, quiet)
+    local list = opt and working[data.id]
+    if not list then return false end
+    if list[opt.id] then return true end
+    local w = holderOf(data.id, opt.id)
+    if not w then return false end
+    if not quiet then
+        Interactions.flash(data.id, 255, 170, 60)
+        Interactions.setStatus(data.id, w.text, 2500)
+    end
+    return true
+end
+
+--- The first option offered that is at work (its place among those offered), or nil.
+---@return number|nil
+local function firstAtWork(data)
+    local list = working[data.id]
+    if not list or not data._avail then return nil end
+    for k = 1, data._availN or 0 do
+        local o = data.options and data.options[data._avail[k]]
+        if o and list[o.id] then return k end
+    end
+    return nil
+end
+
+--- Put one option of a prompt at work until Interactions.endWorking. While that option is selected its label says
+--- `text`, and a ring runs round the circle (client/interact_world.lua); while another is, the ring runs round that
+--- option's own circle in the stack. A press or hold on it is dropped, so it is not started twice. The prompt's other
+--- options can still be scrolled to and used, but the ones `blocks` names are refused meanwhile, saying `text`. The same
+--- run calling it again changes the text and keeps the ring going.
+---@param id string              the prompt
+---@param optionId string        the option, by its id among the prompt's options
+---@param text string            what it says meanwhile
+---@param by any                 the run it belongs to: only the same `by` ends it
+---@param owner string|nil       the resource whose work it is: its stopping ends it
+---@param blocks true|table|nil  the other options it keeps back: true for every one, or a set ([option id] = true)
+function Interactions.setWorking(id, optionId, text, by, owner, blocks)
+    if id == nil or optionId == nil then return end
+    local list = working[id]
+    if not list then
+        list = {}
+        working[id] = list
+    end
+    local w = list[optionId]
     if w and w.by == by then
         w.text = tostring(text)
         return
     end
-    working[id] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner }
+    list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks }
 end
 
---- End a prompt's work, when `by` is the run that began it.
+--- End an option's work, when `by` is the run that began it.
 ---@param id string
+---@param optionId string
 ---@param by any
 ---@return boolean ended
-function Interactions.endWorking(id, by)
-    local w = id ~= nil and working[id] or nil
-    if not w or w.by ~= by then return false end
-    working[id] = nil
+function Interactions.endWorking(id, optionId, by)
+    if id == nil or optionId == nil then return false end
+    local list = working[id]
+    local w = list and list[optionId]
+    if not list or not w or w.by ~= by then return false end
+    list[optionId] = nil
+    if next(list) == nil then working[id] = nil end
     return true
 end
 
---- What a prompt at work says, or nil when it is not at work.
+--- What an option at work says, or nil when it is not at work.
 ---@param id string
+---@param optionId string
 ---@return string|nil
-function Interactions.workingText(id)
-    local w = working[id]
+function Interactions.workingText(id, optionId)
+    local list = working[id]
+    local w = list and optionId ~= nil and list[optionId] or nil
     return w and w.text or nil
 end
 
@@ -1047,12 +1103,12 @@ end
 function Interactions.fire(id, optionId)
     local data = registry[id]
     if not data then return false, 'no such prompt' end
-    if working[id] then return false, 'it is still at work' end
     if not targetable(data, true) then return false, 'point is not reachable' end
     local opt
     for _, o in ipairs(data.options or {}) do
         if optionId == nil or tostring(o.id) == tostring(optionId) then opt = o break end
     end
+    if workKeepsBack(data, opt, true) then return false, 'it is at work, or kept back by work' end
     local cb = (opt and opt.callback) or data.callback
     if not cb then return false, 'it has nothing to run' end
     CreateThread(function()
@@ -1546,9 +1602,21 @@ CreateThread(function()
         -- Progress through a hold to use, 0..1 or nil.
         e.holdP = data._holdP
         e.holdDoneAt = data._holdDoneAt
-        -- At work (Interactions.setWorking): when it began, for the ring; nil when not.
-        local w = working[data.id]
-        e.workingAt = w and w.at or nil
+        -- Work (Interactions.setWorking): when the selected option's began, for the ring round the circle, and when the
+        -- first of any option's did, for the ring seen while the prompt is not the focused one. nil when none.
+        local list = working[data.id]
+        if list then
+            local sel = selectedOption(data)
+            local w = sel and list[sel.id]
+            e.workingAt = w and w.at or nil
+            local first = nil
+            for _, x in pairs(list) do
+                if not first or x.at < first then first = x.at end
+            end
+            e.anyWorkAt = first
+        else
+            e.workingAt, e.anyWorkAt = nil, nil
+        end
 
         e.sel = data._sel
     end
@@ -1945,10 +2013,10 @@ CreateThread(function()
                 local fe = newVisible[bestId]
                 local fd = registry[bestId]
                 if fe and fd then
-                    -- Selection restarts at the top on focus gain only.
+                    -- Selection restarts on focus gain only: on the first option at work, else at the top.
                     if bestId ~= currentFocusId then
-                        fd._sel = 1
-                        fe.sel = 1
+                        fd._sel = firstAtWork(fd) or 1
+                        fe.sel = fd._sel
                         -- labelFor, so a status message survives a focus change.
                         fe.label = labelFor(fd, selectedOption(fd))
                         fe.icon  = resolveField(fd, selectedOption(fd), 'icon')
@@ -1961,15 +2029,24 @@ CreateThread(function()
                     local labels = fe.optLabels
                     if not labels then labels = {}; fe.optLabels = labels end
 
+                    -- When each option's work began (false: none), so the stack rings an option at work while another
+                    -- is selected.
+                    local works = fe.optWork
+                    if not works then works = {}; fe.optWork = works end
+                    local list = working[bestId]
+
                     local avail, n = fd._avail, fd._availN or 0
                     for k = 1, n do
                         local opt = fd.options[avail[k]]
                         icons[k] = resolveField(fd, opt, 'icon') or 'E'
                         -- resolveField, not labelFor: a status covers the selected option only.
                         labels[k] = resolveField(fd, opt, 'label') or ''
+                        local w = list and opt and list[opt.id]
+                        works[k] = w and w.at or false
                     end
                     for k = n + 1, #icons do icons[k] = nil end
                     for k = n + 1, #labels do labels[k] = nil end
+                    for k = n + 1, #works do works[k] = nil end
                 end
             end
 
@@ -2093,10 +2170,9 @@ CreateThread(function()
         end
 
         -- Scroll: pick an option, only when the focused prompt has more than one. The wheel controls
-        -- (14-17) are held off meanwhile so scrolling does not cycle weapons. Not while typing or in a preview, nor while
-        -- the prompt is at work (it shows the work, not its options).
+        -- (14-17) are held off meanwhile so scrolling does not cycle weapons. Not while typing or in a preview.
         local scrolling = false
-        if currentFocusId and not inputState and not preview and not working[currentFocusId] then
+        if currentFocusId and not inputState and not preview then
             local data = registry[currentFocusId]
             local n = data and data._availN or 0
             if n > 1 then
@@ -2128,8 +2204,6 @@ CreateThread(function()
             -- Whatever the press changes shows on the next pass.
             scoreSoon = true
             local data = registry[currentFocusId]
-            -- At work: the press is dropped, so the same thing is not started twice.
-            if working[currentFocusId] then data = nil end
 
             -- The conditions may be up to CONDITION_MS old: asked again before anything fires, and the press is
             -- dropped when the prompt can no longer be used or the option under the cursor changed meanwhile.
@@ -2140,6 +2214,9 @@ CreateThread(function()
 
             -- The selected option's callback, else the prompt's own.
             local opt = data and selectedOption(data)
+            -- Work: an option at work drops the press, so it is not started twice; one that another option's work keeps
+            -- back is refused, saying what that work says.
+            if data and workKeepsBack(data, opt) then data, opt = nil, nil end
             local cb = (opt and opt.callback) or (data and data.callback)
 
             if data and cb then
@@ -2159,7 +2236,7 @@ CreateThread(function()
         if pressHold then
             local held = registry[pressHold.id]
             if not held or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or preview
-                or working[pressHold.id] or not selectHeld() then
+                or workKeepsBack(held, selectedOption(held), true) or not selectHeld() then
                 if held then held._holdP = nil end
                 pressHold = nil
             else
@@ -2229,8 +2306,11 @@ AddEventHandler('onResourceStop', function(res)
     end
 
     -- Its work ends with it: what was waiting on it may never come back to end it.
-    for id, w in pairs(working) do
-        if w.owner == res then working[id] = nil end
+    for id, list in pairs(working) do
+        for oid, w in pairs(list) do
+            if w.owner == res then list[oid] = nil end
+        end
+        if next(list) == nil then working[id] = nil end
     end
 
     -- Another resource stopped: remove its prompts.

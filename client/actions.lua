@@ -67,9 +67,12 @@
 --   ctx.beginInput(opts), ctx.cancelInput(), ctx.inputText()   type a number into the prompt
 --
 -- WORK: `working = 'Tying down'` (text, true for 'In progress', or function(ctx) asked as it is chosen; also on an
--- option) puts the prompt at work as onSelect starts: its label says that, a ring runs round its circle, and a press,
--- hold or scroll on it is dropped, so it is not started twice. It ends by itself when onSelect returns (red if it
--- threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing it again meanwhile says the text.
+-- option) puts the option chosen at work as onSelect starts: selected, its label says that and a ring runs round the
+-- circle; another selected, the ring runs round its circle in the stack. A press or hold on it is dropped, so it is not
+-- started twice; the prompt's other options can still be used. `blocks = { 'run' }` (option ids, or true for all of
+-- them) keeps those back too while it works, a press on one saying the work's text. It ends by itself when onSelect
+-- returns (red if it threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing an entry kept
+-- back says the text.
 --
 -- World prompt look and competition (ignored by the other places):
 --   reach = 2.0                how close to use it, metres (0.5-25)
@@ -437,9 +440,28 @@ local function condCtx(entry, o)
     return o._ctx
 end
 
--- Work: a run is one onSelect, at work from `working` or ctx.working until it returns or says how it went. On a prompt
--- the engine keeps the state (Interactions.setWorking: the ring, the text, presses dropped). The wheel has no circle, so
--- its runs are kept here, [entry key .. '#' .. option id] = run, and choosing one again meanwhile says what it is doing.
+--- The id an option is mounted as where the engine needs one of its own: the action's key, and the option's id when
+--- it has several.
+local function engineId(entry, o)
+    if #entry.opts > 1 then return ('act:%s#%s'):format(entry.key, tostring(o.id)) end
+    return 'act:' .. entry.key
+end
+
+--- The id an option of this action has among its prompt's options: on a car part its engine id, on another prompt's
+--- list that with its owner (client/interact.lua withAddOns); everywhere else its own.
+local function promptOptionId(entry, o)
+    local m = mounted[entry.key]
+    local kind = m and m.kind
+    if kind == 'part' then return engineId(entry, o) end
+    if kind == 'list' then return ('+%s:%s'):format(entry.owner, engineId(entry, o)) end
+    return o.id
+end
+
+-- Work: a run is one onSelect, at work from `working` or ctx.working until it returns or says how it went. The work is
+-- the chosen option's: the prompt's other options can still be scrolled to and used, except the ones its `blocks` names.
+-- On a prompt the engine keeps the state (Interactions.setWorking: the ring, the text, the presses kept back). The wheel
+-- has no circle, so its runs are kept here, [entry key .. '#' .. option id] = run, and choosing one kept back says what
+-- it waits for.
 local wheelRuns = {}
 
 local WORKING_TEXT = 'In progress'
@@ -457,7 +479,7 @@ local function workOn(run, text)
     local was = run.text
     run.text = tostring(text)
     if run.pid then
-        Interactions.setWorking(run.pid, run.text, run, run.owner)
+        Interactions.setWorking(run.pid, run.opt, run.text, run, run.owner, run.blocks)
     else
         wheelRuns[run.key] = run
         if not was then UI.Notify(run.text, 'info', OUTCOME_MS) end
@@ -470,7 +492,7 @@ local function workOff(run)
     if not run.text then return false end
     run.text = nil
     if run.pid then
-        Interactions.endWorking(run.pid, run)
+        Interactions.endWorking(run.pid, run.opt, run)
     elseif wheelRuns[run.key] == run then
         wheelRuns[run.key] = nil
     end
@@ -493,6 +515,25 @@ local function workingText(entry, o, ctx)
     local text = resolveText(entry, o, 'working', ctx)
     if text == nil or text == '' then return nil end
     return text
+end
+
+--- What an option keeps back while it is at work (its own `blocks`, else the menus' it is under, else the action's),
+--- by the ids its prompt knows them by: true for every other option, a set ([id] = true), or nil for none.
+---@return true|table|nil
+local function blocksOf(entry, o)
+    local v = o.blocks
+    local up = o._up
+    while v == nil and up do
+        v = up.blocks
+        up = up._up
+    end
+    if v == nil then v = entry.def.blocks end
+    if v == true then return true end
+    if type(v) == 'string' then v = { v } end
+    if type(v) ~= 'table' then return nil end
+    local set = {}
+    for _, id in ipairs(v) do set[promptOptionId(entry, { id = id })] = true end
+    return next(set) ~= nil and set or nil
 end
 
 --- ctx.working: text (or true, WORKING_TEXT) puts the run at work; false or nil ends it.
@@ -613,16 +654,27 @@ end
 ---@param handless boolean|nil  the F1 wheel: `press` is not read there (shared/interact_spec.lua)
 ---@param after function|nil  called once onSelect has finished (a `stay` option's menu filled again)
 local function fire(entry, o, pid, extra, here, handless, after)
-    -- On the wheel, one still at work is not started again: it says what it is doing instead. (A prompt at work drops
-    -- the press itself.)
+    -- On the wheel, an entry at work, or one another of the action's entries keeps back while at work, is not started:
+    -- it says what that work says. (On a prompt the engine keeps the press back itself.)
     local key = pid == nil and (entry.key .. '#' .. tostring(o.id)) or nil
-    local busy = key and wheelRuns[key]
-    if busy then
-        UI.Notify(busy.text or WORKING_TEXT, 'info', OUTCOME_MS)
-        return
+    if key then
+        local busy = wheelRuns[key]
+        if not busy then
+            for _, r in pairs(wheelRuns) do
+                if r.entry == entry.key and (r.blocks == true or (r.blocks and r.blocks[o.id])) then
+                    busy = r
+                    break
+                end
+            end
+        end
+        if busy then
+            UI.Notify(busy.text or WORKING_TEXT, 'info', OUTCOME_MS)
+            return
+        end
     end
 
-    local run = { pid = pid, key = key, entry = entry.key, owner = entry.owner }
+    local run = { pid = pid, opt = promptOptionId(entry, o), key = key, entry = entry.key, owner = entry.owner,
+                  blocks = blocksOf(entry, o) }
     local ctx = { id = entry.id, owner = entry.owner, option = o.id }
     if extra then for k, v in pairs(extra) do ctx[k] = v end end
     if pid then promptVerbs(ctx, pid, run) else menuVerbs(ctx, run) end
@@ -676,11 +728,6 @@ local function fire(entry, o, pid, extra, here, handless, after)
 end
 
 -- Mounting into the engines
-
-local function engineId(entry, o)
-    if #entry.opts > 1 then return ('act:%s#%s'):format(entry.key, tostring(o.id)) end
-    return 'act:' .. entry.key
-end
 
 local xyz = PromptOffset.xyz
 

@@ -49,6 +49,8 @@ InteractSpec.ACTION = {
     press       = { kind = 'any', on = { prompt = true, part = true } },
     -- At work while onSelect runs: text, true ('In progress'), or a function(ctx) answering text (client/actions.lua)
     working     = { kind = 'any' },
+    -- What else it keeps back while at work: option ids (a list, or one), or true for every other option
+    blocks      = { kind = 'any' },
     -- With at.entity: called when the entity is gone and the action with it.
     onGone      = { kind = 'function', on = { prompt = true } },
     -- With at.model: called as each prop comes into range and as it goes.
@@ -128,8 +130,10 @@ InteractSpec.ACTION_OPTION = {
     press       = { kind = 'any' },
     options     = { kind = 'any' },
     first       = { kind = 'boolean' },
-    -- At work while its onSelect runs, falling back to the menus above it, then the action's.
+    -- At work while its onSelect runs, and what else it keeps back meanwhile, each falling back to the menus above it,
+    -- then the action's.
     working     = { kind = 'any' },
+    blocks      = { kind = 'any' },
     -- Down a menu: after its onSelect the prompt stays on this menu (filled again, if it is filled) instead of
     -- going back to the top.
     stay        = { kind = 'boolean' },
@@ -211,6 +215,7 @@ local ACTION_HINT = {
     duration = "'holdMs' (to hold E) or 'style = { fadeMs = ... }'",
     busy = "'working'", inProgress = "'working'", progress = "'working'", pending = "'working'",
     loading = "'working'", workingText = "'working'", busyText = "'working'",
+    block = "'blocks'", locks = "'blocks'", exclusive = "'blocks = true'",
 }
 
 local AT_HINT = {

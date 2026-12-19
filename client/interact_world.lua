@@ -842,6 +842,17 @@ local function drawWorkRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, th
              u0, v0, u1, v1, sa, r, g, b)
 end
 
+--- The work ring round a circle drawn `size` across (its resting size `rest` sets the ring's weight), in the prompt's
+--- style: where the hold ring sits, in its colours (dark on a dark prompt).
+local function workRingRound(px, py, pz, rx, ry, rz, ux, uy, uz, rest, size, st, ms, a, r, g, b)
+    local thick = rest * 0.07
+    local half = size * BADGE_DISC_FRAC * 0.5 + thick * 0.9
+    -- The square prompt's corners: badge.html's 26% of the disc, grown by the gap.
+    local corner = (st.theme == 'keycap') and (size * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
+    if st.darkShape then r, g, b = 10, 12, 18 end
+    drawWorkRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, st.darkShape)
+end
+
 --- Which way is right, and which way is up, for this prompt. Nil when it should not be drawn: a fixed sign seen from behind.
 ---@return number|nil rx, number|nil ry, number|nil rz, number|nil ux, number|nil uy, number|nil uz
 local function signOrientation(e, camX, camY, camZ)
@@ -955,9 +966,10 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- A hold to use (holdMs): how far through it is, and when one last finished.
         f.holdP, f.holdDoneAt = e.holdP, e.holdDoneAt
         if e.holdP then f.holdShown = e.holdP end
-        -- At work: when it began. Kept after it ends, so the ring keeps moving as it fades out.
-        f.workingAt = e.workingAt
-        if e.workingAt then f.workShownAt = e.workingAt end
+        -- Work: the ring round the circle while the selected option is at work, or, not the focused prompt, while any
+        -- option is. When it began; kept after it ends, so the ring keeps moving as it fades out.
+        f.workingAt = e.workingAt or (not e.focused and e.anyWorkAt) or nil
+        if f.workingAt then f.workShownAt = f.workingAt end
 
         -- Sized at the range the prompt is read from: badgeM is derived for Config.InteractActiveRange and pxToMetres is linear in
         -- range, so the ratio keeps every prompt badgePx tall when it becomes usable. sizeRange, not activeRange (setRange can widen
@@ -978,6 +990,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         f.sel       = e.sel or 1
         f.optIcons  = e.optIcons
         f.optLabels = e.optLabels
+        f.optWork   = e.optWork
 
         -- Which row the label quad samples, chosen every frame (rows are allocated on score frames): the selected option's
         -- slot in the window (ensureRow), (n - 1) % slots + 1. A UV change, so instant.
@@ -988,8 +1001,8 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             f._row = held[(sel - 1) % slots + 1]
         end
 
-        -- Only the focused prompt stacks; everything else in range is a plain ring. At work it shows the work, not its options.
-        f.wantStack = (e.focused and (e.availN or 1) > 1 and not e.workingAt) and true or false
+        -- Only the focused prompt stacks; everything else in range is a plain ring.
+        f.wantStack = (e.focused and (e.availN or 1) > 1) and true or false
 
         local want = stateOf(e.focused, e.active)
         if want ~= f.state then
@@ -1244,17 +1257,11 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             end
 
             -- The work ring (Interactions.setWorking): where the hold ring sits and in its colours, running from when the
-            -- work began until it ends, on every prompt at work in sight, focused or not.
+            -- work began until it ends.
             if (e.workA or 0.0) > 0.004 and e.workShownAt then
                 local ra = math.min(255, math.floor(a * e.workA + 0.5))
                 if ra >= 1 then
-                    local thick = bMs * 0.07
-                    local half = bDraw * BADGE_DISC_FRAC * 0.5 + thick * 0.9
-                    local corner = (st.theme == 'keycap') and (bDraw * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
-                    local wr, wg, wb = tr, tg, tb
-                    if st.darkShape then wr, wg, wb = 10, 12, 18 end
-                    drawWorkRing(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, half, corner, thick,
-                                 now - e.workShownAt, ra, wr, wg, wb, st.darkShape)
+                    workRingRound(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bMs, bDraw, st, now - e.workShownAt, ra, tr, tg, tb)
                 end
             end
 
@@ -1285,6 +1292,12 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                                          rx, ry, rz, ux, uy, uz, bMs, bMs,
                                          ku0, kv0, ku1, kv1,
                                          ka, tr, tg, tb)
+                                -- An option at work rings its own circle, so it shows while another is selected.
+                                local kw = e.optWork and e.optWork[k]
+                                if kw then
+                                    workRingRound(cx + ux * koff, cy + uy * koff, cz + uz * koff, rx, ry, rz, ux, uy, uz,
+                                                  bMs, bMs, st, now - kw, ka, tr, tg, tb)
+                                end
                             end
                         end
                     end
