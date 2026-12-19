@@ -2995,10 +2995,6 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .cfg-row-edit .wp-input.cfg-input-num { min-width: 0; width: 120px; font-family: var(--ui-mono); font-variant-numeric: tabular-nums; }
 /* Names and lists of names: room for several model names before the box scrolls. */
 .cfg-row-edit .wp-input.cfg-input-text { flex: 1 1 320px; max-width: 640px; }
-/* The Items page (wp/items.js): each box as long as what goes in it, longer text scrolling inside.
-   A name is one line of about 30 characters, a description a short paragraph (taller if dragged). */
-.cfg-row-edit .wp-input.cfg-input-name { flex: 0 0 auto; min-width: 0; max-width: 100%; width: calc(30ch + 2 * var(--ui-sp-4) + 2px); }
-.cfg-row-edit .wp-input.cfg-input-long { flex: 0 0 auto; min-width: 0; max-width: 100%; width: calc(46ch + 2 * var(--ui-sp-4) + 2px); line-height: 1.4; resize: vertical; }
 /* Its default beside the box, and Reset to default under it. */
 .cfg-default-stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-sp-2); margin-left: var(--ui-sp-3); }
 .cfg-default-stack .cfg-default { margin-left: 0; }
@@ -3166,49 +3162,63 @@ button.wp-tally:hover { background: var(--ui-surface-hover); }
 .ib-res-pics img { width: 34px; height: 34px; object-fit: contain; }
 .ib-res-more { padding-left: var(--ui-sp-2); font-size: var(--ui-fs-sm); color: var(--ui-text-label); }
 
-/* ---- Its settings: the Config page's fields side by side on a 12-column grid, a line of ROWS each. A field is a
-   label over its box, no card of its own; an edited one is tinted as the Config page's cards are. ---- */
-.ib-fields {
+/* ---- Settings and Pictures side by side, Pictures three across; Pictures under Settings when the pane is narrow ---- */
+.ib-split { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-7) var(--ui-sp-8); }
+.ib-set-part { flex: 1 1 440px; min-width: 0; }
+.ib-split > .ib-pics-part { flex: 0 1 364px; min-width: 0; }
+
+/* ---- Its settings: rows of name | box in a box of a few. A changed one has a dot by its name and its own value with
+   Reset after the box; under the box, why a typed value is refused and who changed it. An unsent edit is tinted and
+   ringed, as the Config page's rows are. Each box is as long as what the setting takes (items.js editor: --ch). ---- */
+.ib-rows {
+    margin-top: var(--ui-sp-4);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pop);
+    background: var(--ui-surface-subtle);
+    overflow: hidden;
+}
+.ib-head + .ib-rows { margin-top: var(--ui-sp-2); }
+.cfg-row.ib-row {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-items: start;   /* each cell its own height: a description's box does not stretch the name's */
-    gap: var(--ui-sp-2) var(--ui-sp-4);
+    grid-template-columns: 124px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--ui-sp-6);
+    min-height: 52px;
+    padding: var(--ui-sp-3) var(--ui-sp-6);
+    border: none;
+    border-top: 1px solid var(--ui-border);
+    border-radius: 0;
 }
-.ib-sub-title {
-    margin: var(--ui-sp-6) 0 var(--ui-sp-2);
-    font-size: var(--ui-fs-sm);
-    font-weight: var(--ui-fw-semibold);
-    color: var(--ui-text-mid);
-}
-.cfg-row.ib-cell {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-4);
-    border: 1px solid transparent;
-    border-radius: var(--ui-radius-slot);
-}
-.cfg-row.ib-cell.cfg-row-edited { background: var(--ui-accent-subtle); border-color: var(--ui-accent-medium); box-shadow: none; }
-.ib-cell .cfg-help { margin: 0 0 var(--ui-sp-3); font-size: var(--ui-fs-xs); }
-.ib-cell .cfg-row-edit { flex-wrap: nowrap; }
-/* Every box as wide as its cell: the cell is the measure, not the text's length. */
-.ib-cell .cfg-row-edit .wp-input,
-.ib-cell .cfg-row-edit .wp-input.cfg-input-num,
-.ib-cell .cfg-row-edit .wp-input.cfg-input-name,
-.ib-cell .cfg-row-edit .wp-input.cfg-input-long,
-.ib-cell .cfg-row-edit .wp-select { flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; }
-.ib-cell .cfg-row-edit .cfg-toggle { flex: 0 0 auto; }
-.ib-cell-foot {
+.cfg-row.ib-row:first-child { border-top: none; }
+.cfg-row.ib-row.cfg-row-edited { border-top-color: var(--ui-border); border-radius: 0; box-shadow: inset 0 0 0 1px var(--ui-accent-medium); }
+.ib-row-label {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--ui-sp-2) var(--ui-sp-3);
-    margin-top: var(--ui-sp-2);
+    gap: var(--ui-sp-4);
+    min-width: 0;
+    font-size: var(--ui-fs-md);
+    font-weight: var(--ui-fw-semibold);
+    color: var(--ui-text);
+    overflow-wrap: anywhere;
 }
-/* Its own value and Reset on one line (.cfg-row-compact puts a default on a line of its own). */
-.ib-cell-foot .cfg-default { flex: 0 1 auto; margin-left: 0; font-size: var(--ui-fs-xs); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ib-cell .cfg-fixed { margin: 0; }
-.ib-cell .cfg-meta { margin-top: var(--ui-sp-2); }
+.ib-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-accent); }
+.ib-row-value { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-sp-2); min-width: 0; }
+.ib-row .cfg-row-edit { gap: var(--ui-sp-3) var(--ui-sp-5); max-width: 100%; }
+.ib-row .cfg-row-edit .wp-input.ib-input-text { flex: 0 1 auto; min-width: 0; max-width: 100%; width: calc(var(--ch) * 1ch + 2 * var(--ui-sp-4) + 2px); }
+.ib-row .cfg-row-edit .wp-input.ib-input-long { flex: 0 1 auto; min-width: 0; max-width: 100%; width: calc(46ch + 2 * var(--ui-sp-4) + 2px); line-height: 1.4; resize: vertical; }
+/* Room after the digits for the stepper (ui-controls.js). */
+.ib-row .cfg-row-edit .wp-input.ib-input-num { flex: none; min-width: 128px; width: calc(var(--ch) * 1ch + 2 * var(--ui-sp-4) + 72px); }
+.ib-row.ib-row-bad .cfg-row-edit .wp-input { border-color: var(--ui-error); }
+.ib-onoff { flex-wrap: nowrap; }
+.ib-own { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-sp-2) var(--ui-sp-3); min-width: 0; }
+.ib-own-value { font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ib-own .wp-btn.wp-btn-sm { font-size: var(--ui-fs-sm); }
+.ib-row .cfg-fixed { margin: 0; }
+.ib-row .cfg-error { margin: 0; }
+.ib-row .cfg-meta { margin: 0; font-size: var(--ui-fs-sm); }
+/* A resource's own settings: its name over them. */
+.ib-set-from { margin: var(--ui-sp-6) 0 0 2px; font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-semibold); color: var(--ui-text-mid); }
+.ib-set-from + .ib-rows { margin-top: var(--ui-sp-3); }
 
 /* ---- Its pictures: each one filling its square, its name under it, outside. ---- */
 .ib-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-sp-5) var(--ui-sp-4); margin-top: var(--ui-sp-2); }

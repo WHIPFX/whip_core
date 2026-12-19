@@ -686,14 +686,33 @@ function carRow(v) {
 
 // ---- one item: its settings ----
 
-/** One setting's editor, as the Config page's (wp/config.js): a switch, a list, a box. */
+/** How many characters a number box is sized for: the digits of its largest value, a minus, its step's decimals. */
+function numChars(s) {
+    const has = (x) => x !== undefined && x !== null && x !== '';
+    const top = Math.max(Math.abs(Number(has(s.max) ? s.max : 0)), Math.abs(Number(has(s.min) ? s.min : 0)));
+    let n = has(s.max) ? String(Math.trunc(top)).length : 8;
+    if (has(s.min) && Number(s.min) < 0) n += 1;
+    const dec = /\.(\d+)$/.exec(String(s.step || ''));
+    if (dec) n += 1 + dec[1].length;
+    return Math.max(3, Math.min(12, n));
+}
+
+/** One setting's editor, as the Config page's (wp/config.js): On and Off, a list, a box. A box is as long as what the
+ *  setting takes: a text its longest (12 to 46 characters), a number its numChars. */
 function editor(s) {
     const v = current(s);
     const k = keyOf(s);
     if (s.type === 'bool') {
-        const b = WP.btn(v ? 'On' : 'Off', 'ibToggle', v ? 'primary' : null, k);
-        b.classList.add('cfg-toggle');
-        return b;
+        const pair = WP.el('div', 'wp-toggles ib-onoff');
+        for (const on of [true, false]) {
+            const b = WP.el('button', 'wp-toggle' + (!!v === on ? ' active' : ''), on ? 'On' : 'Off');
+            b.type = 'button';
+            b.dataset.action = 'ibSetBool';
+            b.dataset.arg = k;
+            b.dataset.on = on ? '1' : '0';
+            pair.appendChild(b);
+        }
+        return pair;
     }
     if (s.type === 'enum') {
         const sel = WP.select(listOf(s.options).map((o) => ({ value: o.value, label: o.label || String(o.value) })), { changeAction: 'ibEdit' });
@@ -705,7 +724,7 @@ function editor(s) {
     let box;
     // A long text (a description) gets a short paragraph's box; longer text scrolls inside it.
     if (s.type === 'string' && (s.maxLen || 0) > 80) {
-        box = WP.el('textarea', 'wp-input cfg-input-long');
+        box = WP.el('textarea', 'wp-input ib-input-long');
         box.rows = 2;
         box.dataset.input = 'ibEdit';
         box.value = v === null || v === undefined ? '' : String(v);
@@ -715,9 +734,11 @@ function editor(s) {
             if (s.min !== undefined && s.min !== null) box.min = s.min;
             if (s.max !== undefined && s.max !== null) box.max = s.max;
             box.step = s.step || (s.type === 'int' ? 1 : 'any');
-            box.classList.add('cfg-input-num');
+            box.classList.add('cfg-input-num', 'ib-input-num');
+            box.style.setProperty('--ch', String(numChars(s)));
         } else {
-            box.classList.add('cfg-input-name');
+            box.classList.add('ib-input-text');
+            box.style.setProperty('--ch', String(Math.max(12, Math.min(46, Number(s.maxLen) || 30))));
         }
     }
     if (s.nullable) box.placeholder = 'none';
@@ -725,98 +746,115 @@ function editor(s) {
     return box;
 }
 
-// The item's own fields, a line each, sharing it by weight: its name, weight and stacking; its description across the
-// whole line; then (config.lua's items) how many to a slot, the cooldown and its kind. A field in none of these goes
-// on a last line.
-const ROWS = [
-    { name: 3, weight: 2, stack: 1 },
-    { desc: 1 },
-    { maxStack: 1, cooldown: 1, type: 1 },
-];
+// The item's own fields in blocks: what it is called, how it packs, its kind and cooldown (config.lua's items). A field
+// in none of these goes in a last block; a block of one field joins the block above it.
+const BLOCKS = [['name', 'desc'], ['weight', 'stack', 'maxStack'], ['type', 'cooldown']];
 // Set elsewhere: how it is picked up and the player's walk (Edit hand position), whether it is used and its prop
 // (config.lua).
 const ELSEWHERE = new Set(['grab', 'playerWalk', 'usable', 'prop']);
 const fieldOf = (s) => String(s.path).split('.').pop();
 
-/** One setting's cell: its name, the editor, and when it is not its own value, its own with Reset; who changed it
- *  last. Its help only for a resource's own settings (`withHelp`). Read only when this admin may not change it. */
-function settingCell(s, mayEdit, span, withHelp) {
-    const k = keyOf(s);
-    const r = WP.el('div', 'cfg-row cfg-row-compact ib-cell');
-    r.style.gridColumn = 'span ' + span;
-    r.dataset.k = k;
-    const edited = pending.has(k);
-    if (edited) r.classList.add('cfg-row-edited');
-    const head = WP.el('div', 'cfg-row-head');
-    head.appendChild(WP.el('span', 'cfg-row-label', s.label || s.path));
-    r.appendChild(head);
-    if (withHelp && s.help) r.appendChild(WP.el('div', 'wp-hint cfg-help', s.help));
-    const isChanged = !sameSetting(current(s), defaultOf(s));
+/** A value as a row says it: text as it is, the rest as the Config page says it. */
+const said = (s, v) => (s.type === 'string' ? (v === null || v === undefined || v === '' ? 'none' : String(v)) : describeSetting(s, v));
 
+/** A row's marks as the setting is now: the dot by its name and its own value with Reset after the box when it is not
+ *  its own value; who changed it last unless an edit is waiting. Typing redraws only these, never the box. */
+function markRow(r, s, mayEdit) {
+    const changed = !sameSetting(current(s), defaultOf(s));
+    const label = r.querySelector('.ib-row-label');
+    const dot = label.querySelector('.ib-dot');
+    if (changed && !dot) label.insertBefore(WP.el('span', 'ib-dot'), label.firstChild);
+    if (!changed && dot) dot.remove();
+    const line = r.querySelector('.cfg-row-edit');
+    const was = line.querySelector('.ib-own');
+    if (was) was.remove();
+    if (changed) {
+        const own = WP.el('div', 'ib-own');
+        own.appendChild(WP.el('span', 'ib-own-value', 'Its own: ' + said(s, defaultOf(s))));
+        if (mayEdit) {
+            const reset = WP.btn('Reset', 'ibReset', 'ghost', keyOf(s));
+            reset.classList.add('wp-btn-sm');
+            own.appendChild(reset);
+        }
+        line.appendChild(own);
+    }
+    const by = r.querySelector('.ib-by');
+    if (by) by.hidden = pending.has(keyOf(s));
+}
+
+/** One setting's row: its name, the editor, its marks (markRow), and under the box why a typed value is refused. Read
+ *  only when this admin may not change it. */
+function settingRow(s, mayEdit) {
+    const k = keyOf(s);
+    const r = WP.el('div', 'cfg-row ib-row');
+    r.dataset.k = k;
+    if (pending.has(k)) r.classList.add('cfg-row-edited');
+
+    const label = WP.el('div', 'ib-row-label');
+    label.appendChild(WP.el('span', null, s.label || s.path));
+    r.appendChild(label);
+
+    const value = WP.el('div', 'ib-row-value');
+    const line = WP.el('div', 'cfg-row-edit');
     if (!mayEdit) {
-        r.appendChild(WP.el('div', 'cfg-fixed', describeSetting(s, savedOf(s))));
-        if (isChanged) r.appendChild(WP.el('div', 'cfg-default', 'Its own: ' + describeSetting(s, defaultOf(s))));
+        line.appendChild(WP.el('div', 'cfg-fixed', said(s, savedOf(s))));
     } else {
-        const line = WP.el('div', 'cfg-row-edit');
         const num = s.type === 'int' || s.type === 'number';
         const u = unitParts(s);
         if (num && u.before) line.appendChild(WP.el('span', 'cfg-unit', u.before));
         line.appendChild(editor(s));
         if (num && u.after) line.appendChild(WP.el('span', 'cfg-unit', u.after));
-        r.appendChild(line);
-        if (isChanged) {
-            const foot = WP.el('div', 'ib-cell-foot');
-            foot.appendChild(WP.el('span', 'cfg-default', 'Its own: ' + describeSetting(s, defaultOf(s))));
-            const reset = WP.btn('Reset', 'ibReset', 'ghost', k);
-            reset.classList.add('wp-btn-sm');
-            foot.appendChild(reset);
-            r.appendChild(foot);
-        }
+    }
+    value.appendChild(line);
+    if (mayEdit) {
         const err = WP.el('div', 'wp-field-msg cfg-error');
         err.style.display = 'none';
-        r.appendChild(err);
+        value.appendChild(err);
     }
-    if (s.changedBy && !edited) {
-        r.appendChild(WP.el('div', 'cfg-meta', 'Changed by ' + s.changedBy + (s.changedAt ? ', ' + s.changedAt : '')));
+    if (s.changedBy) {
+        value.appendChild(WP.el('div', 'cfg-meta ib-by', 'Changed by ' + s.changedBy + (s.changedAt ? ', ' + s.changedAt : '')));
     }
+    r.appendChild(value);
+    markRow(r, s, mayEdit);
     return r;
 }
 
-/** The item's own fields in ROWS, each line's fields sharing its 12 columns by their weight. */
-function itemCells(list, mayEdit) {
-    const by = new Map(list.map((s) => [fieldOf(s), s]));
-    const lines = ROWS.map((row) => Object.keys(row).filter((f) => by.has(f)).map((f) => ({ s: by.get(f), w: row[f] })));
-    const rest = list.filter((s) => !ROWS.some((row) => row[fieldOf(s)] !== undefined));
-    for (let i = 0; i < rest.length; i += 4) lines.push(rest.slice(i, i + 4).map((s) => ({ s, w: 1 })));
-    const cells = [];
-    for (const line of lines) {
-        const total = line.reduce((n, x) => n + x.w, 0);
-        let left = 12;
-        line.forEach((x, i) => {
-            const span = i === line.length - 1 ? left : Math.max(2, Math.round((12 * x.w) / total));
-            left -= span;
-            cells.push(settingCell(x.s, mayEdit, span, false));
-        });
-    }
-    return cells;
+/** Settings as one box of rows. */
+function settingRows(list, mayEdit) {
+    const box = WP.el('div', 'ib-rows');
+    for (const s of list) box.appendChild(settingRow(s, mayEdit));
+    return box;
 }
 
-/** A resource's own setting: a long text across the whole line, the rest half of it. */
-const ownSpan = (s) => (s.type === 'string' && (s.maxLen || 0) > 80 ? 12 : 6);
+/** The item's own fields in BLOCKS. */
+function itemBlocks(list) {
+    const by = new Map(list.map((s) => [fieldOf(s), s]));
+    const known = new Set(BLOCKS.flat());
+    const blocks = BLOCKS.map((b) => b.filter((f) => by.has(f)).map((f) => by.get(f)));
+    blocks.push(list.filter((s) => !known.has(fieldOf(s))));
+    const out = [];
+    for (const b of blocks) {
+        if (b.length === 1 && out.length) out[out.length - 1].push(b[0]);
+        else if (b.length) out.push(b);
+    }
+    return out;
+}
 
-function renderSettings(body, key) {
-    const head = WP.el('div', 'ib-head ib-part');
+function renderSettings(into, key) {
+    const part = WP.el('div', 'ib-set-part');
+    into.appendChild(part);
+    const head = WP.el('div', 'ib-head');
     head.appendChild(WP.el('div', 'wp-section-title', 'Settings'));
     if (detail && detail.key === key && detail.groups && !detail.mayEdit) {
         head.appendChild(WP.el('span', 'ib-head-note', 'Only an admin from server.cfg can change these'));
     }
-    body.appendChild(head);
+    part.appendChild(head);
     if (!detail || detail.key !== key || detail.loading) {
-        body.appendChild(WP.el('div', 'wp-hint', 'Reading its settings…'));
+        part.appendChild(WP.el('div', 'wp-hint', 'Reading its settings…'));
         return;
     }
     if (detail.why) {
-        body.appendChild(WP.el('div', 'wp-hint', detail.why));
+        part.appendChild(WP.el('div', 'wp-hint', detail.why));
         return;
     }
     for (const g of listOf(detail.groups)) {
@@ -824,14 +862,12 @@ function renderSettings(body, key) {
         const own = g.id === 'own';
         const list = listOf(g.settings).filter((s) => own || !ELSEWHERE.has(fieldOf(s)));
         if (!list.length) continue;
-        const grid = WP.el('div', 'ib-fields');
         if (own) {
-            body.appendChild(WP.el('div', 'ib-sub-title', 'Its own, from ' + ((items[key] && items[key].resource) || 'its resource')));
-            for (const s of list) grid.appendChild(settingCell(s, detail.mayEdit, ownSpan(s), true));
+            part.appendChild(WP.el('div', 'ib-set-from', 'From ' + ((items[key] && items[key].resource) || 'its resource')));
+            part.appendChild(settingRows(list, detail.mayEdit));
         } else {
-            for (const cell of itemCells(list, detail.mayEdit)) grid.appendChild(cell);
+            for (const b of itemBlocks(list)) part.appendChild(settingRows(b, detail.mayEdit));
         }
-        body.appendChild(grid);
     }
 }
 
@@ -1014,7 +1050,7 @@ function renderPictures(body, key, it) {
     const s = picSetting();
     const part = WP.el('div', 'ib-pics-part');
     body.appendChild(part);
-    const head = WP.el('div', 'ib-head ib-part');
+    const head = WP.el('div', 'ib-head');
     head.appendChild(WP.el('div', 'wp-section-title', 'Pictures'));
     part.appendChild(head);
 
@@ -1063,8 +1099,11 @@ function renderItem() {
     els.back.style.display = '';
     renderInfo(body, key, it);
     renderActions(body);
-    renderSettings(body, key);
-    renderPictures(body, key, it);
+    // Settings and Pictures side by side.
+    const split = WP.el('div', 'ib-split ib-part');
+    body.appendChild(split);
+    renderSettings(split, key);
+    renderPictures(split, key, it);
 }
 
 function renderDetail() {
@@ -1160,6 +1199,7 @@ function showRowError(k, why) {
     if (!e) return;
     e.textContent = why || '';
     e.style.display = why ? '' : 'none';
+    r.classList.toggle('ib-row-bad', !!why);
 }
 
 /** Record an edit, or drop it when it puts the value back to what is saved. */
@@ -1181,10 +1221,13 @@ function typed(el) {
         showRowError(keyOf(s), null);
         setPending(s, c.value);
     }
-    // Only the row's ring, the list and the bar redraw while typing: redrawing the row would take the
+    // Only the row's ring and marks, the list and the bar redraw while typing: redrawing the row would take the
     // caret out of the box.
     const r = el.closest('.cfg-row');
-    if (r) r.classList.toggle('cfg-row-edited', pending.has(keyOf(s)));
+    if (r) {
+        r.classList.toggle('cfg-row-edited', pending.has(keyOf(s)));
+        markRow(r, s, true);
+    }
     renderList();
     renderBar();
 }
@@ -1395,10 +1438,10 @@ WhipPanel.registerSection({
 
         // ---- its settings ----
         ibEdit: (el) => typed(el),
-        ibToggle: (el) => {
+        ibSetBool: (el) => {
             const s = settingAt(el.dataset.arg);
             if (!s) return;
-            setPending(s, !current(s));
+            setPending(s, el.dataset.on === '1');
             renderAll();
         },
         ibReset: (el) => {
