@@ -25,6 +25,7 @@
 --       talk     = true,                        -- a Talk on an NPC (icon 'talk' unless given): see "A Talk that cannot be talked to"
 --       quietFor = { people = { source } },     -- with talk: who sees nothing (not "busy") while it is off
 --       tag      = 'run:42',                    -- ReleaseTag('run:42') removes it
+--       working  = 'Handing over',              -- optional: at work until onUse returns (WORK below)
 --       onUse    = function(source, use) end,   -- use = { pointId, option, path, useId, coords, netId }
 --   })
 --
@@ -47,6 +48,15 @@
 -- its onUse gets use.option (its id) and use.path, the ids from the top ('tools/hack/firewall'). The
 -- menu is walked on the player's game; the press is checked here, the whole path, every option's
 -- require on it.
+--
+-- WORK. `working = 'Handing over'` (text, or true for 'In progress'; on the point or an option, an
+-- option's own first, then the menus above it, then the point's) puts the option pressed at work on the
+-- player's prompt until onUse returns: a ring round its circle, its label saying that, a second press
+-- dropped. Chosen down a menu, the menu's circle shows it once the prompt folds back. `blocks = { 'bye' }`
+-- (ids, down a menu 'menu/option' or the option's own id; or true for every other option) keeps those
+-- back meanwhile, drawn dimmed. When onUse is done the prompt says how it went: `return true, 'Handed
+-- over'` green, `return false, why` amber (and nothing after a plain return). The press is the same
+-- press, checked the same way; it is only answered (whip_core:server:useWorkingPoint).
 --
 -- Ids are above 2^32. On a client the point is the core action 'rpoint:<pointId>'
 -- (client/runtime_points.lua). Not saved: a resource adds its points again when it starts.
@@ -208,6 +218,37 @@ local function readRequire(raw, where)
     return req
 end
 
+--- `working` (WORK above): text, at most 60 letters, or true for 'In progress'. nil: none; false: why not.
+---@return string|true|false|nil
+---@return string|nil why
+local function readWork(v, where)
+    if v == nil or v == false then return nil end
+    if v == true then return true end
+    if type(v) ~= 'string' or v == '' then return false, where .. " is text (what it says while at work), or true for 'In progress'" end
+    return Sanitize.string(v, 60, '')
+end
+
+--- `blocks` (WORK above): true, or the ids it keeps back (one, or a list of up to 40; down a menu 'menu/option', or
+--- the option's own id). nil: none; false: why not.
+---@return true|string[]|false|nil
+---@return string|nil why
+local function readBlocks(v, where)
+    if v == nil or v == false then return nil end
+    if v == true then return true end
+    if type(v) == 'string' then v = { v } end
+    if type(v) ~= 'table' or callable(v) or #v == 0 or #v > MAX_ALL then
+        return false, where .. ' is true (every other option), or the option ids it keeps back while at work'
+    end
+    local out = {}
+    for i, id in ipairs(v) do
+        if type(id) ~= 'string' or #id > 40 * MAX_DEPTH + MAX_DEPTH - 1 or not id:match('^[%w_%-/]+$') then
+            return false, ('%s[%d] is an option id (down a menu, \'menu/option\')'):format(where, i)
+        end
+        out[i] = id
+    end
+    return out
+end
+
 --- One level of options: each { id, label, icon, require, options? }; an option with options of its
 --- own opens them (MENUS above). `count` is shared by every level, for the whole menu's cap. A field
 --- an option does not have goes into `warn` (shared/interact_spec.lua).
@@ -248,8 +289,18 @@ local function readLevel(raw, depth, count, under, warn)
         if o.reach ~= nil and o.reach ~= false then
             reach = InteractSpec.number(o.reach, ('option "%s" reach'):format(id), 0.5, 25, warn) or nil
         end
+        -- false on an option: none, not even the menu's above it or the point's.
+        local work, blocks = o.working, o.blocks
+        if work ~= false then
+            work, why = readWork(work, ('option "%s" working'):format(id))
+            if work == false then return false, why end
+        end
+        if blocks ~= false then
+            blocks, why = readBlocks(blocks, ('option "%s" blocks'):format(id))
+            if blocks == false then return false, why end
+        end
         out[#out + 1] = { id = id, label = o.label and Sanitize.string(o.label, 80, '') or nil, icon = o.icon, requires = req,
-                          options = kids, reach = reach }
+                          options = kids, reach = reach, working = work, blocks = blocks }
     end
     return out
 end
@@ -360,11 +411,18 @@ local function readDef(def, warn)
     -- Its size (AddAction's `scale`: 1 is a prompt's own). false clears it (UpdatePoint).
     local scale = nil
     if def.scale ~= nil and def.scale ~= false then scale = InteractSpec.number(def.scale, 'scale', 0.25, 4, warn) end
+    -- At work until onUse answers, and what it keeps back meanwhile (WORK above). false clears them (UpdatePoint).
+    local work, blocks
+    work, why = readWork(def.working, 'working')
+    if work == false then return false, why end
+    blocks, why = readBlocks(def.blocks, 'blocks')
+    if blocks == false then return false, why end
     local out = {
         label = Sanitize.string(def.label or '', 80, ''), icon = icon, reach = reach, seeFrom = seeFrom,
         focusMode = def.focusMode or nil, requires = requires, options = options,
         audience = audience or 'everyone', enabled = def.enabled ~= false, onUse = def.onUse,
         talk = def.talk == true, quietFor = quietFor, style = style, holdMs = holdMs, scale = scale,
+        working = work, blocks = blocks,
     }
     -- An option that reaches further than the point (or the default) widens the prompt to it; each nearer option
     -- is then held to its own on the player's game (client/runtime_points.lua) and here (useRuntimePoint).
@@ -416,7 +474,7 @@ local function wireOptions(list, src, player)
             if o.options then kids = wireOptions(o.options, src, player) end
             if not kids or #kids > 0 then
                 out[#out + 1] = { id = o.id, label = o.label, icon = o.icon, requires = shownRequire(o.requires), options = kids,
-                                  reach = o.reach }
+                                  reach = o.reach, working = o.working, blocks = o.blocks }
             end
         end
     end
@@ -497,6 +555,7 @@ local function wireFor(rec, src, player)
         reach = rec.promptReach or rec.reach, pointReach = rec.promptReach and (rec.reach or Config.InteractActiveRange or 2.0) or nil,
         seeFrom = rec.seeFrom, focusMode = rec.focusMode, enabled = rec.enabled,
         requires = shownRequire(rec.requires), options = opts, style = rec.style, holdMs = rec.holdMs,
+        working = rec.working, blocks = rec.blocks,
     })
 end
 
@@ -815,21 +874,30 @@ local function aliveSettled(req)
     return t
 end
 
-SecureEvent('whip_core:server:useRuntimePoint', {
-    -- A point can be for the downed (require.alive = false): decided below, not by the gate.
-    whileDead = true,
-    rateLimit = 500,
-    -- The option's path: up to MAX_DEPTH ids of 40, with a / between.
-    params    = { {'pointId', 'id'}, {'optionId', 'string', 40 * MAX_DEPTH + MAX_DEPTH - 1, ''} },
-    near      = {
-        at = function(_, _, pointId)
-            local rec = points[pointId]
-            if rec then return position(rec) end
-        end,
-        range = 27.0,          -- the widest any point may reach (25) and some slack
-        allowUnknown = true,   -- removed as they pressed E: the handler says so
-    },
-}, function(source, player, pointId, optionId)
+--- What a press is checked against, as a press and as a press on an option at work alike: a new table for each.
+local function pressSchema()
+    return {
+        -- A point can be for the downed (require.alive = false): decided below, not by the gate.
+        whileDead = true,
+        rateLimit = 500,
+        -- The option's path: up to MAX_DEPTH ids of 40, with a / between.
+        params    = { {'pointId', 'id'}, {'optionId', 'string', 40 * MAX_DEPTH + MAX_DEPTH - 1, ''} },
+        near      = {
+            at = function(_, _, pointId)
+                local rec = points[pointId]
+                if rec then return position(rec) end
+            end,
+            range = 27.0,          -- the widest any point may reach (25) and some slack
+            allowUnknown = true,   -- removed as they pressed E: the handler says so
+        },
+    }
+end
+
+--- A press on one of a point's options: checked the whole way down, then its onUse. Answers false and why, or true and
+--- what onUse said of how it went (`return true, 'text'`), else nil.
+---@return boolean ok
+---@return string|nil said
+local function usePoint(source, player, pointId, optionId)
     local rec = points[pointId]
     if not rec then return false, 'That is not available' end
     local busy = busyFor(rec, source)
@@ -882,6 +950,21 @@ SecureEvent('whip_core:server:useRuntimePoint', {
         return false, 'Something went wrong'
     end
     if res == false then return false, reason end
+    if res == true and type(reason) == 'string' and reason ~= '' then return true, reason end
+    return true, nil
+end
+
+SecureEvent('whip_core:server:useRuntimePoint', pressSchema(), function(source, player, pointId, optionId)
+    local ok, why = usePoint(source, player, pointId, optionId)
+    if not ok then return false, why end
+end)
+
+-- A press on an option at work (WORK above): the same press, answered once onUse is done, so the prompt's work ends
+-- then and shows how it went.
+SecureCallback('whip_core:server:useWorkingPoint', pressSchema(), function(source, player, pointId, optionId)
+    local ok, said = usePoint(source, player, pointId, optionId)
+    if not ok then return false, said end
+    return true, said or false
 end)
 
 AddEventHandler('playerDropped', function() lastUse[source] = nil end)

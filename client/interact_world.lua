@@ -718,6 +718,16 @@ local TAU = math.pi * 2.0
 
 local K_HOLD = { 'holdA', 'holdFrom', 'holdTo', 'holdT' }
 local K_WORK = { 'workA', 'workFrom', 'workTo', 'workT' }
+local K_BACK = { 'backA', 'backFrom', 'backTo', 'backT' }
+
+-- An option another option's work keeps back (Interactions.setWorking's `blocks`) is drawn at this much of its opacity.
+local KEPT_BACK = 0.45
+
+-- A hold to cancel work (Interactions.cancelWork) fills its ring in amber, a refusal's colour.
+local CANCEL_R, CANCEL_G, CANCEL_B = 255, 170, 60
+
+-- How quickly a work ring's fill (Interactions.setWorkProgress) catches up with a new amount, in seconds.
+local WORK_FILL_S = 0.25
 
 -- The ring a hold to use fills (holdMs): geometry, short quads round the prompt sampling the atlas's white cell
 -- (column '__white'), painted by the colour argument (black track, the style's tint for the fill). It follows the prompt's
@@ -858,14 +868,19 @@ local function drawWorkRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, th
 end
 
 --- The work ring round a circle drawn `size` across (its resting size `rest` sets the ring's weight), in the prompt's
---- style: where the hold ring sits, in its colours (dark on a dark prompt).
-local function workRingRound(px, py, pz, rx, ry, rz, ux, uy, uz, rest, size, st, ms, a, r, g, b)
+--- style: where the hold ring sits, in its colours (dark on a dark prompt). With `p` (how far the work has got, 0..1) it
+--- fills that far as the hold ring does, rather than running round.
+local function workRingRound(px, py, pz, rx, ry, rz, ux, uy, uz, rest, size, st, ms, a, r, g, b, p)
     local thick = rest * 0.07
     local half = size * BADGE_DISC_FRAC * 0.5 + thick * 0.9
     -- The square prompt's corners: badge.html's 26% of the disc, grown by the gap.
     local corner = (st.theme == 'keycap') and (size * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
     if st.darkShape then r, g, b = 10, 12, 18 end
-    drawWorkRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, st.darkShape)
+    if p then
+        drawHoldRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, p, a, r, g, b, st.darkShape)
+    else
+        drawWorkRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, st.darkShape)
+    end
 end
 
 --- Which way is right, and which way is up, for this prompt. Nil when it should not be drawn: a fixed sign seen from behind.
@@ -962,7 +977,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             -- Arriving: starts invisible so it fades up. `bornAt` starts a style's appear animation; `phase` offsets an idle
             -- one by position so a row of bobbing prompts does not move as one.
             f = { a = 0.0, state = stateOf(e.focused, e.active), prev = nil, blend = 1.0,
-                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, workA = 0.0, slide = e.sel or 1,
+                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, workA = 0.0, backA = 0.0, slide = e.sel or 1,
                   bornAt = now, phase = ((e.x or 0.0) * 1.7 + (e.y or 0.0)) % TAU }
             fx[id] = f
             arriving = true
@@ -981,10 +996,25 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- A hold to use (holdMs): how far through it is, and when one last finished.
         f.holdP, f.holdDoneAt = e.holdP, e.holdDoneAt
         if e.holdP then f.holdShown = e.holdP end
+        -- E held to cancel work: the hold ring in amber.
+        f.holdCancel = e.holdCancel
         -- Work: the ring round the circle while the selected option is at work, or, not the focused prompt, while any
-        -- option is. When it began; kept after it ends, so the ring keeps moving as it fades out.
-        f.workingAt = e.workingAt or (not e.focused and e.anyWorkAt) or nil
-        if f.workingAt then f.workShownAt = f.workingAt end
+        -- option is. When it began and how far it has got (nil: running round); both kept after it ends, so the ring
+        -- keeps moving as it fades out.
+        if e.workingAt then
+            f.workingAt, f.workP = e.workingAt, e.workP
+        elseif not e.focused and e.anyWorkAt then
+            f.workingAt, f.workP = e.anyWorkAt, e.anyWorkP
+        else
+            f.workingAt = nil
+        end
+        if f.workingAt then
+            -- Other work than the ring showed: its fill starts where it is, not where the last one was.
+            if f.workingAt ~= f.workShownAt then f.workPShown = nil end
+            f.workShownAt = f.workingAt
+        end
+        -- Another option's work keeps the selected one back: drawn dimmed.
+        f.selBack = e.selBack
 
         -- Sized at the range the prompt is read from: badgeM is derived for Config.InteractActiveRange and pxToMetres is linear in
         -- range, so the ratio keeps every prompt badgePx tall when it becomes usable. sizeRange, not activeRange (setRange can widen
@@ -1007,6 +1037,8 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         f.optIcons  = e.optIcons
         f.optLabels = e.optLabels
         f.optWork   = e.optWork
+        f.optWorkP  = e.optWorkP
+        f.optBack   = e.optBack
         f.optFlash  = e.optFlash
 
         -- Which row the label quad samples, chosen every frame (rows are allocated on score frames): the selected option's
@@ -1083,6 +1115,14 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- The hold ring comes in with a hold and goes when it ends; the work ring likewise with the work.
         tween(e, K_HOLD, (e.alive and e.holdP) and 1.0 or 0.0, dt, fade, fe)
         tween(e, K_WORK, (e.alive and e.workingAt) and 1.0 or 0.0, dt, fade, fe)
+        -- Kept back: dimmed as it is selected, back as it is freed.
+        tween(e, K_BACK, (e.alive and e.selBack) and 1.0 or 0.0, dt, fade, fe)
+        -- The work ring's fill eases to a new amount; with none it runs round, and it starts full where it is.
+        if e.workP then
+            e.workPShown = e.workPShown and approach(e.workPShown, e.workP, dt, WORK_FILL_S) or e.workP
+        elseif e.workingAt then
+            e.workPShown = nil
+        end
 
         -- The slide, seeded to the current selection so a prompt arriving on its second option does not slide in from the top.
         if not e.slide then e.slide = e.sel or 1 end
@@ -1234,9 +1274,12 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
 
             -- Mid-crossfade both cells are drawn, coplanar (no z-fighting). Written out twice to avoid a closure per prompt per frame.
             --
-            -- (Held under 255: a 'back' crossfade overshoots 1.)
-            local outA = (e.prev and e.blend < 1.0) and math.floor(a * (1.0 - e.blend) + 0.5) or 0
-            local inA  = (e.prev and e.blend < 1.0) and math.min(255, math.floor(a * e.blend + 0.5)) or a
+            -- (Held under 255: a 'back' crossfade overshoots 1.) An option kept back by another's work is dimmed, circle and
+            -- words (`selA`: the prompt's opacity with that).
+            local selA = a
+            if (e.backA or 0.0) > 0.004 then selA = math.floor(a * (1.0 - (1.0 - KEPT_BACK) * e.backA) + 0.5) end
+            local outA = (e.prev and e.blend < 1.0) and math.floor(selA * (1.0 - e.blend) + 0.5) or 0
+            local inA  = (e.prev and e.blend < 1.0) and math.min(255, math.floor(selA * e.blend + 0.5)) or selA
 
             -- The flash tints the badge only; the label keeps its own colour (a green word is harder to read).
             local tr, tg, tb = flashTint(e, st)
@@ -1258,8 +1301,9 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
 
             -- The hold ring (holdMs): just outside the disc, in the cell's margin, so it reads as the rim filling. In the style's
             -- tint; on a dark prompt black over a white track.
-            -- A hold that ends in work hands its ring straight to the work ring below.
-            if (e.holdA or 0.0) > 0.004 and e.holdShown and not e.workingAt then
+            -- A hold that ends in work hands its ring straight to the work ring below. A hold on work to cancel it is drawn
+            -- over the work, in amber, in place of the work's ring.
+            if (e.holdA or 0.0) > 0.004 and e.holdShown and (not e.workingAt or e.holdP) then
                 local ra = math.min(255, math.floor(a * e.holdA + 0.5))
                 if ra >= 1 then
                     local thick = bMs * 0.07
@@ -1267,18 +1311,20 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                     -- The square prompt's corners: badge.html's 26% of the disc, grown by the gap.
                     local corner = (st.theme == 'keycap') and (bDraw * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
                     local hr, hg, hb = tr, tg, tb
-                    if st.darkShape then hr, hg, hb = 10, 12, 18 end
+                    if e.holdCancel then hr, hg, hb = CANCEL_R, CANCEL_G, CANCEL_B
+                    elseif st.darkShape then hr, hg, hb = 10, 12, 18 end
                     drawHoldRing(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, half, corner, thick,
                                  e.holdShown, ra, hr, hg, hb, st.darkShape)
                 end
             end
 
             -- The work ring (Interactions.setWorking): where the hold ring sits and in its colours, running from when the
-            -- work began until it ends.
-            if (e.workA or 0.0) > 0.004 and e.workShownAt then
+            -- work began until it ends, or filled as far as it has got (Interactions.setWorkProgress).
+            if (e.workA or 0.0) > 0.004 and e.workShownAt and not (e.workingAt and e.holdP) then
                 local ra = math.min(255, math.floor(a * e.workA + 0.5))
                 if ra >= 1 then
-                    workRingRound(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bMs, bDraw, st, now - e.workShownAt, ra, tr, tg, tb)
+                    workRingRound(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bMs, bDraw, st, now - e.workShownAt, ra, tr, tg, tb,
+                                  e.workPShown)
                 end
             end
 
@@ -1299,6 +1345,8 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                                 local past = math.max(rowsUp - fit.above, -fit.below - rowsUp, 0.0)
                                 ka = math.floor(sa * math.max(0.0, 1.0 - past * 2.0) + 0.5)
                             end
+                            -- Kept back by another option's work: dimmed.
+                            if e.optBack and e.optBack[k] then ka = math.floor(ka * KEPT_BACK + 0.5) end
                             if ka >= 1 then
                                 local kicon = e.optIcons[k]
                                 if kicon == 'E' or kicon == nil then kicon = liveE end
@@ -1314,8 +1362,9 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                                 -- An option at work rings its own circle, so it shows while another is selected.
                                 local kw = e.optWork and e.optWork[k]
                                 if kw then
+                                    local kp = e.optWorkP and e.optWorkP[k]
                                     workRingRound(cx + ux * koff, cy + uy * koff, cz + uz * koff, rx, ry, rz, ux, uy, uz,
-                                                  bMs, bMs, st, now - kw, ka, kr, kg, kb)
+                                                  bMs, bMs, st, now - kw, ka, kr, kg, kb, kp or nil)
                                 end
                             end
                         end
@@ -1326,7 +1375,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             -- Label, offset along `right` to hang off the badge's edge (the badge stays on the world point). Hung off the
             -- selected badge (pcx) so it rides the slide. Its own alpha (focus) times the prompt's.
             if e._row and e.labelA > 0.004 then
-                local la = math.min(255, math.floor(a * e.labelA + 0.5))
+                local la = math.min(255, math.floor(selA * e.labelA + 0.5))
                 if la >= 1 then
                     local lw, lh = labelWs * wordSize, labelHs * wordSize
                     local offset = (bMs * 0.5) + gapMs + (lw * 0.5)

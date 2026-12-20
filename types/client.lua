@@ -834,13 +834,15 @@ function whip_core:IsRadialOpen() end
 ---@field entity number|nil The entity aimed at, the car of a part, or the entity a prompt rides on
 ---@field coords vector3|nil Where the prompt was / where the aim hit
 ---@field player { serverId: number, playerIdx: number, activeJob: string|false|nil, isDead: boolean|nil }|nil Aiming at a player; their name is GetPlayerFullName(serverId). Their statebags: Player(ctx.player.serverId).state — a statebag reader cannot cross resources, so ctx carries none you can use
----@field flash fun(r: number, g: number, b: number)|nil onSelect only. Tint this option's circle for a moment (world prompts)
----@field status fun(text: string, ms: number|nil)|nil onSelect only. Say something in this option's label, shown while it is selected (a notification elsewhere)
----@field refuse fun(why: string|nil)|nil onSelect only. Amber flash and the reason (an error notification elsewhere). Ends the work, as the three below do
----@field succeed fun(text: string|nil)|nil onSelect only. How it went: a green flash and the text (a notification elsewhere)
+---@field succeed fun(text: string|nil)|nil onSelect only. How it went: a green flash on this option's circle and the text in its label (a notification elsewhere). Ends the work, as warn / fail / refuse do
 ---@field warn fun(text: string|nil)|nil onSelect only. How it went: an amber flash and the text
 ---@field fail fun(text: string|nil)|nil onSelect only. How it went: a red flash and the text
+---@field refuse fun(why: string|nil)|nil onSelect only. The same as warn: why it could not be done (an error notification on the wheel)
 ---@field working fun(text: string|boolean|nil)|nil onSelect only. This option at work from now, saying `text` (true: 'In progress'), as the `working` field does; again to change the text, false to end it. It ends by itself when onSelect returns
+---@field progress fun(p: number|nil)|nil onSelect only. How far the work has got, 0 to 1: the ring fills that far instead of running round (at work from now if it was not). nil: back to running round. A few times a second is plenty
+---@field isCancelled fun(): boolean onSelect only. true once the player has cancelled the work (onCancel)
+---@field status fun(text: string, ms: number|nil)|nil onSelect only. Say something in this option's label, shown while it is selected (a notification elsewhere)
+---@field flash fun(r: number, g: number, b: number)|nil onSelect only. A colour of your own on this option's circle (world prompts). succeed / warn / fail keep every prompt's colours the same
 ---@field beginInput fun(opts: { max: number|nil, numeric: boolean|nil, title: string|nil, prefix: string|nil, commas: boolean|nil, placeholder: string|nil, value: string|nil, onSubmit: fun(text: string), onCancel: fun()|nil, onChange: fun(text: string)|nil }): boolean|nil onSelect only. Type a value: the prompt steps aside for a capsule (a keyboard: Enter gives it) or the 3D on-screen keyboard (a pad). A number by default (`numeric = false`: any text)
 ---@field cancelInput fun()|nil onSelect only
 ---@field inputText fun(): string|nil onSelect only. What is typed so far, or nil when not typing
@@ -914,11 +916,12 @@ function whip_core:IsRadialOpen() end
 ---@field stay boolean|nil Down a menu: after its onSelect the prompt stays on this menu (a filled one is filled again) instead of going back to the top
 ---@field working? string|boolean|fun(ctx: WhipActionCtx): string At work while its onSelect runs, falling back to the menu's above it, then the action's (WhipAction.working)
 ---@field blocks? true|string|string[] What else it keeps back while at work, falling back to the menu's above it, then the action's (WhipAction.blocks)
+---@field onCancel nil|fun(ctx: WhipActionCtx) Lets the player cancel its work, falling back to the menu's above it, then the action's (WhipAction.onCancel)
 
 ---@class WhipAction
 ---@field id string|nil Yours; the same id again replaces it. Left out, one is made from the rest (stable)
 ---@field at WhipActionAt Where it lives (required)
----@field label? string|fun(ctx: WhipActionCtx): string What it says; a function is asked each draw and must not wait
+---@field label? string|fun(ctx: WhipActionCtx): string What it says; a function is asked many times a second while shown (its answer kept a quarter of a second, and asked again after a press) and must not wait
 ---@field icon? WhipGlyph|fun(ctx: WhipActionCtx): string
 ---@field image? string|fun(ctx: WhipActionCtx): string
 ---@field description? string|fun(ctx: WhipActionCtx): string The F1 wheel: what it does, in the pill under the wheel while it is aimed at ('Start or stop the engine')
@@ -934,8 +937,9 @@ function whip_core:IsRadialOpen() end
 ---@field onBlur nil|fun() World prompts: called when it stops being the one E acts on (fold a menu back up)
 ---@field style string|WhipPromptStyle|nil World prompts: how it looks and moves — a style's name ('subtle', Config.Interact3D.styles) or a table
 ---@field holdMs number|nil World prompts: hold E (A on a pad) this many ms to use it, a ring filling; letting go cancels. nil: a press
----@field working? string|boolean|fun(ctx: WhipActionCtx): string The option chosen is at work while onSelect runs ('Tying down'; true: 'In progress'; a function is asked as it is chosen and must not wait): selected, its label says it and a ring runs round the circle; another selected, the ring runs round its circle in the stack. A press on it is dropped so it is not started twice; the other options can still be used (see blocks). Ends when onSelect returns (a red flash if it threw), or sooner with ctx.succeed / warn / fail / refuse or ctx.working(false). On the wheel: choosing it again meanwhile says the text
----@field blocks? true|string|string[] While an option is at work, the other options it keeps back: their ids ({ 'run', 'tune' }), or true for every one on the prompt. A press on one is refused with an amber flash and the work's text. Left out: only the option at work itself
+---@field working? string|boolean|fun(ctx: WhipActionCtx): string The option chosen is at work while onSelect runs ('Tying down'; true: 'In progress'; a function is asked as it is chosen and must not wait): selected, its label says it and a ring runs round the circle; another selected, the ring runs round its circle in the stack. A press on it is dropped so it is not started twice; the other options can still be used (see blocks). Chosen down a menu, the menu's circle shows it once the prompt folds back. Ends when onSelect returns (a red flash if it threw), or sooner with ctx.succeed / warn / fail / refuse or ctx.working(false). ctx.progress(0..1) fills the ring instead. On the wheel: choosing it again meanwhile says the text
+---@field blocks? true|string|string[] While an option is at work, the other options it keeps back: their ids ({ 'run', 'tune' }; one down a menu by its own id or as 'menu/option'), or true for every one on the prompt. They are drawn dimmed, and a press on one is refused with an amber flash and the work's text. Left out: only the option at work itself
+---@field onCancel nil|fun(ctx: WhipActionCtx) Lets the player cancel the work: E held on the option at work fills its ring in amber, saying Cancel, then this runs in its own thread with onSelect's ctx. The work says 'Cancelling' until onSelect returns, and ctx.isCancelled() answers true in onSelect so its waits can stop. No outcome said after it: it ends amber, saying 'Cancelled'. On the wheel: choosing the entry again cancels it
 ---@field press boolean|vector3|{ coords?: vector3, offset?: vector3, normal?: vector3 }|nil World prompts and car parts: used with the HAND — onSelect runs at once, and from where the player stands their hand goes out towards the point and straight back, only how it looks (never moves the player or takes control). true: towards the prompt's own point; a point; or { coords | offset (the entity's frame), normal (the way the surface faces) }. With no press clips installed it is a press of E (PlayPress)
 ---@field onGone nil|fun(ctx: { id: string, owner: string }) With at.entity: called when the entity has gone and the action with it
 ---@field onFound nil|fun(ctx: WhipActionPropCtx) With at.model: each prop of the model as it comes within 50 m (every one, seated too). Its own thread
@@ -968,6 +972,7 @@ function whip_core:IsRadialOpen() end
 ---
 --- A field it does not have, a value of the wrong kind or a number out of range is WARNED about
 --- (F8, and the third return value), not refused; `require` is still refused on an unknown word.
+--- Test the first answer (`local id, why = ...; if not id then`): the second is false, not nil, when it was added.
 ---@param def WhipAction
 ---@return string|false id The id, or false when refused
 ---@return string|false why Why it was refused; false when added (so the warnings get through the export)

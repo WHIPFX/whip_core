@@ -33,10 +33,14 @@ local promptsBackAt = nil
 ---@type table|nil
 local inputState = nil
 
--- Options at work, [prompt id] = { [option id] = { text, at, by, owner, blocks } }. See Interactions.setWorking. Kept
--- apart from the registry, so a prompt removed and added again while its work runs (a car part's, walked away from and
--- back to) still shows it.
+-- Options at work, [prompt id] = { [option id] = { text, at, by, owner, blocks, cancel, p } }. See Interactions.setWorking.
+-- Kept apart from the registry, so a prompt removed and added again while its work runs (a car part's, walked away from
+-- and back to) still shows it.
 local working = {}
+
+-- What the label says while E is held to cancel an option's work (Interactions.setWorking's `cancel`), and how long.
+local CANCEL_TEXT = 'Cancel'
+local CANCEL_HOLD_MS = 800
 
 -- Forward-declared: unregister() and setOptions() have to be able to kill a live input.
 local endInput
@@ -796,9 +800,50 @@ local function offers(data, optionId)
     return false
 end
 
+-- Down a menu an option's id is the ids from the top with '/' between ('pay/cash', client/actions.lua), so what an
+-- option chosen down a menu says or does shows on the menu once the prompt has folded back to it.
+
+--- The id up to its last '/' (the menu an option is down), or nil at the top.
+---@return string|nil
+local function menuOf(optionId)
+    return type(optionId) == 'string' and optionId:match('^(.+)/[^/]*$') or nil
+end
+
+--- Is option `k` down the menu `optionId` names (any level below it)?
+---@return boolean
+local function isUnder(k, optionId)
+    if type(k) ~= 'string' or type(optionId) ~= 'string' then return false end
+    local n = #optionId
+    return #k > n + 1 and k:byte(n + 1) == 47 and k:sub(1, n) == optionId
+end
+
+--- Which of the prompt's options shows something said for `optionId`: itself, else the nearest menu it is down that the
+--- prompt offers now. nil when none is (the whole prompt says it).
+---@return string|nil
+local function shownAs(data, optionId)
+    local id = optionId
+    while id ~= nil do
+        if offers(data, id) then return id end
+        id = menuOf(id)
+    end
+    return nil
+end
+
+--- The work an option shows: its own, else that of an option down its menu. nil when none.
+---@return table|nil
+local function shownWork(list, optionId)
+    if not list or optionId == nil then return nil end
+    local w = list[optionId]
+    if w then return w end
+    for k, x in pairs(list) do
+        if isUnder(k, optionId) then return x end
+    end
+    return nil
+end
+
 --- Flash a prompt a colour, which then fades back to white (green unlock, red lock, amber refusal). With `optionId`,
 --- that option's circle alone: the big one while it is selected, its own in the stack while another is. An option the
---- prompt no longer offers (chosen down a menu that has folded back) flashes the whole prompt instead.
+--- prompt no longer offers (chosen down a menu that has folded back) flashes the menu it was in, or the whole prompt.
 --- World renderer only. Stored on the registry, so it works on a prompt that is not visible.
 ---@param id string
 ---@param r number 0-255
@@ -808,13 +853,14 @@ end
 function Interactions.flash(id, r, g, b, optionId)
     local data = registry[id]
     if not data then return end
-    if optionId ~= nil and offers(data, optionId) then
+    local shown = optionId ~= nil and shownAs(data, optionId) or nil
+    if shown ~= nil then
         local all = data._optFlash
         if not all then
             all = {}
             data._optFlash = all
         end
-        all[optionId] = { at = GetGameTimer(), r = r, g = g, b = b }
+        all[shown] = { at = GetGameTimer(), r = r, g = g, b = b }
         return
     end
     data._flashR, data._flashG, data._flashB = r, g, b
@@ -823,7 +869,7 @@ end
 
 --- Say something on a prompt for a moment, replacing its label, then go back to the label. With `optionId`, on that
 --- option alone: shown while it is selected. An option the prompt no longer offers (chosen down a menu that has folded
---- back) says it on the whole prompt instead.
+--- back) says it on the menu it was in, or the whole prompt.
 ---@param id string
 ---@param text string   what to say. Empty or nil clears any status immediately.
 ---@param ms number|nil how long to say it for, in milliseconds. Default 2000.
@@ -832,7 +878,8 @@ function Interactions.setStatus(id, text, ms, optionId)
     local data = registry[id]
     if not data then return end
 
-    if optionId ~= nil and offers(data, optionId) then
+    optionId = optionId ~= nil and shownAs(data, optionId) or nil
+    if optionId ~= nil then
         local all = data._optStatus
         if text == nil or text == '' then
             if all then all[optionId] = nil end
@@ -873,20 +920,36 @@ local function labelFor(data, opt)
         if GetGameTimer() < s.untilAt then return s.text end
         own[opt.id] = nil
     end
-    -- At work: what the work says, while that option is the one selected.
+    -- At work: what the work says, while that option (or one down its menu) is at work and selected. Held to cancel:
+    -- what letting go too soon leaves alone.
     local list = opt and working[data.id]
-    local w = list and list[opt.id]
-    if w then return w.text end
+    local w = list and shownWork(list, opt.id)
+    if w then
+        if data._cancelHold ~= nil and data._cancelHold == opt.id then return CANCEL_TEXT end
+        return w.text
+    end
     return resolveField(data, opt, 'label')
 end
 
+--- Does a `blocks` keep option `optId` back? true keeps every one; a set names ids, and an option down a menu is named
+--- by its own id too ('cash' keeps 'pay/cash' back).
+---@return boolean
+local function blocksIt(blocks, optId)
+    if blocks == true then return true end
+    if type(blocks) ~= 'table' then return false end
+    if blocks[optId] then return true end
+    local own = type(optId) == 'string' and optId:match('/([^/]+)$') or nil
+    return own ~= nil and blocks[own] == true
+end
+
 --- The work on another option of this prompt that keeps option `optId` back (its `blocks` names it, or is true), or nil.
+--- A menu with the work down it is never kept back by that work: the way to it stays open.
 ---@return table|nil
 local function holderOf(pid, optId)
     local list = working[pid]
     if not list then return nil end
     for oid, w in pairs(list) do
-        if oid ~= optId and (w.blocks == true or (type(w.blocks) == 'table' and w.blocks[optId])) then return w end
+        if oid ~= optId and not isUnder(oid, optId) and blocksIt(w.blocks, optId) then return w end
     end
     return nil
 end
@@ -907,30 +970,32 @@ local function workKeepsBack(data, opt, quiet)
     return true
 end
 
---- The first option offered that is at work (its place among those offered), or nil.
+--- The first option offered that is at work, or has work down its menu (its place among those offered), or nil.
 ---@return number|nil
 local function firstAtWork(data)
     local list = working[data.id]
     if not list or not data._avail then return nil end
     for k = 1, data._availN or 0 do
         local o = data.options and data.options[data._avail[k]]
-        if o and list[o.id] then return k end
+        if o and shownWork(list, o.id) then return k end
     end
     return nil
 end
 
 --- Put one option of a prompt at work until Interactions.endWorking. While that option is selected its label says
 --- `text`, and a ring runs round the circle (client/interact_world.lua); while another is, the ring runs round that
---- option's own circle in the stack. A press or hold on it is dropped, so it is not started twice. The prompt's other
---- options can still be scrolled to and used, but the ones `blocks` names are refused meanwhile, saying `text`. The same
---- run calling it again changes the text and keeps the ring going.
+--- option's own circle in the stack. Chosen down a menu that has folded back, the menu's circle shows it. A press or hold
+--- on it is dropped, so it is not started twice, unless the work can be cancelled: then E held on it cancels it. The
+--- prompt's other options can still be scrolled to and used, but the ones `blocks` names are drawn dimmed and refused
+--- meanwhile, saying `text`. The same run calling it again changes the text and keeps the ring going.
 ---@param id string              the prompt
 ---@param optionId string        the option, by its id among the prompt's options
 ---@param text string            what it says meanwhile
 ---@param by any                 the run it belongs to: only the same `by` ends it
 ---@param owner string|nil       the resource whose work it is: its stopping ends it
 ---@param blocks true|table|nil  the other options it keeps back: true for every one, or a set ([option id] = true)
-function Interactions.setWorking(id, optionId, text, by, owner, blocks)
+---@param cancel function|nil    called once when E held on the option cancels the work; none: it cannot be cancelled
+function Interactions.setWorking(id, optionId, text, by, owner, blocks, cancel)
     if id == nil or optionId == nil then return end
     local list = working[id]
     if not list then
@@ -942,7 +1007,39 @@ function Interactions.setWorking(id, optionId, text, by, owner, blocks)
         w.text = tostring(text)
         return
     end
-    list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks }
+    list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks,
+                       cancel = cancel }
+end
+
+--- How far an option's work has got, 0..1: its ring fills that far instead of running round. nil: back to running round.
+--- Only the run that began the work (`by`) moves it.
+---@param id string
+---@param optionId string
+---@param p number|nil
+---@param by any
+function Interactions.setWorkProgress(id, optionId, p, by)
+    local list = working[id]
+    local w = list and optionId ~= nil and list[optionId] or nil
+    if not w or w.by ~= by then return end
+    p = tonumber(p)
+    if p ~= nil and p ~= p then p = nil end
+    w.p = p and math.max(0.0, math.min(1.0, p)) or nil
+end
+
+--- Cancel an option's work as E held on it does: its `cancel` is called, once. Answers whether the work could be.
+---@param id string
+---@param optionId string
+---@return boolean
+function Interactions.cancelWork(id, optionId)
+    local list = working[id]
+    if not list or optionId == nil then return false end
+    local w = list[optionId]
+    if not w or not w.cancel then return false end
+    local fn = w.cancel
+    w.cancel = nil
+    local ok, err = pcall(fn)
+    if not ok then reportThrow(id, 'cancel', err) end
+    return true
 end
 
 --- End an option's work, when `by` is the run that began it.
@@ -960,14 +1057,16 @@ function Interactions.endWorking(id, optionId, by)
     return true
 end
 
---- What an option at work says, or nil when it is not at work.
+--- What an option at work says, and how far it has got (nil: its ring runs round), or nil when it is not at work.
 ---@param id string
 ---@param optionId string
----@return string|nil
+---@return string|nil text
+---@return number|nil progress
 function Interactions.workingText(id, optionId)
     local list = working[id]
     local w = list and optionId ~= nil and list[optionId] or nil
-    return w and w.text or nil
+    if not w then return nil end
+    return w.text, w.p
 end
 
 -- Typing a value into a prompt (client/prompt_typing.lua): the prompt steps aside while it is typed into, and in its
@@ -1517,7 +1616,8 @@ local function selectHeld()
     return WhipPadActive and not WhipPadModHeld and IsDisabledControlPressed(0, 201) and true or false
 end
 
---- A prompt being held to use it (holdMs): { id, sel, start, ms }, or nil.
+--- A prompt being held to use it (holdMs), or to cancel an option's work (`cancel`: that work's record):
+--- { id, sel, start, ms, cancel? }, or nil.
 local pressHold = nil
 BindNav('up',     'whip_interact_up',   'Interact: Option Up',   'MOUSE_WHEEL', 'IOM_WHEEL_UP',   nil)
 BindNav('down',   'whip_interact_down', 'Interact: Option Down', 'MOUSE_WHEEL', 'IOM_WHEEL_DOWN', nil)
@@ -1653,19 +1753,26 @@ CreateThread(function()
         local sel = (list or flashes) and selectedOption(data) or nil
         -- The selected option's own flash (Interactions.flash with an option), for the big circle; nil when none.
         e.selFlash = flashes and sel and flashes[sel.id] or nil
-        -- Work (Interactions.setWorking): when the selected option's began, for the ring round the circle, and when the
-        -- first of any option's did, for the ring seen while the prompt is not the focused one. nil when none.
+        -- Work (Interactions.setWorking): when the selected option's began, for the ring round the circle, and how far
+        -- it has got (nil: the ring runs round); the same of the first of any option's, for the ring seen while the
+        -- prompt is not the focused one; and whether another option's work keeps the selected one back (it is drawn
+        -- dimmed). nil when none.
         if list then
-            local w = sel and list[sel.id]
+            local w = sel and shownWork(list, sel.id)
             e.workingAt = w and w.at or nil
+            e.workP = w and w.p or nil
             local first = nil
             for _, x in pairs(list) do
-                if not first or x.at < first then first = x.at end
+                if not first or x.at < first.at then first = x end
             end
-            e.anyWorkAt = first
+            e.anyWorkAt = first and first.at or nil
+            e.anyWorkP = first and first.p or nil
+            e.selBack = (sel and not w and holderOf(data.id, sel.id)) and true or nil
         else
-            e.workingAt, e.anyWorkAt = nil, nil
+            e.workingAt, e.anyWorkAt, e.workP, e.anyWorkP, e.selBack = nil, nil, nil, nil, nil
         end
+        -- E held to cancel work rather than to use: its ring is drawn in amber.
+        e.holdCancel = data._cancelHold ~= nil or nil
 
         e.sel = data._sel
     end
@@ -1682,7 +1789,7 @@ CreateThread(function()
         -- A hold to use does not survive the prompt leaving the screen.
         if pressHold then
             local held = registry[pressHold.id]
-            if held then held._holdP = nil end
+            if held then held._holdP, held._cancelHold = nil, nil end
             pressHold = nil
         end
         -- A key released while a screen had the keys never sends its release.
@@ -2078,10 +2185,15 @@ CreateThread(function()
                     local labels = fe.optLabels
                     if not labels then labels = {}; fe.optLabels = labels end
 
-                    -- When each option's work began (false: none), so the stack rings an option at work while another
-                    -- is selected.
+                    -- When each option's work began (false: none) and how far it has got (false: running round), so
+                    -- the stack rings an option at work while another is selected.
                     local works = fe.optWork
                     if not works then works = {}; fe.optWork = works end
+                    local workPs = fe.optWorkP
+                    if not workPs then workPs = {}; fe.optWorkP = workPs end
+                    -- Each option another's work keeps back, so the stack draws it dimmed.
+                    local backs = fe.optBack
+                    if not backs then backs = {}; fe.optBack = backs end
                     local list = working[bestId]
                     -- Each option's own flash (false: none), so a flash for one option tints its circle alone.
                     local flashes = fe.optFlash
@@ -2094,13 +2206,17 @@ CreateThread(function()
                         icons[k] = resolveField(fd, opt, 'icon') or 'E'
                         -- resolveField, not labelFor: a status covers the selected option only.
                         labels[k] = resolveField(fd, opt, 'label') or ''
-                        local w = list and opt and list[opt.id]
+                        local w = list and opt and shownWork(list, opt.id)
                         works[k] = w and w.at or false
+                        workPs[k] = w and w.p or false
+                        backs[k] = (list and opt and not w and holderOf(bestId, opt.id)) and true or false
                         flashes[k] = own and opt and own[opt.id] or false
                     end
                     for k = n + 1, #icons do icons[k] = nil end
                     for k = n + 1, #labels do labels[k] = nil end
                     for k = n + 1, #works do works[k] = nil end
+                    for k = n + 1, #workPs do workPs[k] = nil end
+                    for k = n + 1, #backs do backs[k] = nil end
                     for k = n + 1, #flashes do flashes[k] = nil end
                 end
             end
@@ -2269,9 +2385,22 @@ CreateThread(function()
 
             -- The selected option's callback, else the prompt's own.
             local opt = data and selectedOption(data)
-            -- Work: an option at work drops the press, so it is not started twice; one that another option's work keeps
-            -- back is refused, saying what that work says.
-            if data and workKeepsBack(data, opt) then data, opt = nil, nil end
+            -- Work: an option at work drops the press, so it is not started twice, unless its work can be cancelled:
+            -- then the press starts a hold that cancels it, as a hold to use does, saying Cancel. One that another
+            -- option's work keeps back is refused, saying what that work says.
+            local mine = nil
+            if data and opt then
+                local list = working[data.id]
+                mine = list and list[opt.id] or nil
+            end
+            if data and opt and mine and mine.cancel then
+                pressHold = { id = currentFocusId, sel = data._sel, start = now, ms = CANCEL_HOLD_MS, cancel = mine }
+                data._holdP = 0.0
+                data._cancelHold = opt.id
+                data, opt = nil, nil
+            elseif data and workKeepsBack(data, opt) then
+                data, opt = nil, nil
+            end
             local cb = (opt and opt.callback) or (data and data.callback)
 
             if data and cb then
@@ -2290,9 +2419,27 @@ CreateThread(function()
         -- down; anything else cancels it. `_holdP` (0..1) is what the renderer draws the ring from.
         if pressHold then
             local held = registry[pressHold.id]
-            if not held or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or preview
-                or workKeepsBack(held, selectedOption(held), true) or not selectHeld() then
-                if held then held._holdP = nil end
+            local cancelling = pressHold.cancel
+            -- A hold to use stops when work keeps the option back; a hold to cancel, when that work has ended or can no
+            -- longer be cancelled.
+            local stopped
+            if not held then
+                stopped = true
+            elseif cancelling then
+                local o = selectedOption(held)
+                local list = working[held.id]
+                stopped = not o or not list or list[o.id] ~= cancelling or not cancelling.cancel
+            else
+                stopped = workKeepsBack(held, selectedOption(held), true)
+            end
+            if stopped or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or preview or not selectHeld() then
+                if held then
+                    held._holdP = nil
+                    if held._cancelHold ~= nil then
+                        held._cancelHold = nil
+                        scoreSoon = true   -- its label back to the work's
+                    end
+                end
                 pressHold = nil
             else
                 local p = (now - pressHold.start) / pressHold.ms
@@ -2304,8 +2451,13 @@ CreateThread(function()
                     scoreSoon = true
                     pressHold = nil
                     local opt = selectedOption(held)
-                    local cb = (opt and opt.callback) or held.callback
-                    if cb then fireSelected(held, opt, cb) end
+                    if cancelling then
+                        held._cancelHold = nil
+                        if opt then Interactions.cancelWork(held.id, opt.id) end
+                    else
+                        local cb = (opt and opt.callback) or held.callback
+                        if cb then fireSelected(held, opt, cb) end
+                    end
                 end
             end
         end

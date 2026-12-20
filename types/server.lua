@@ -3899,6 +3899,8 @@ function whip_core:IsPlaceableProp(model) end
 ---@field require WhipActionRequire|nil Its own requirements, on top of the point's (and of the menus above it)
 ---@field reach number|nil Its own reach, 0.5-25 m (a menu's goes to its options unless they give theirs). The prompt reaches as far as the furthest option; a nearer one shows only within its own. On foot 2.5 and from the car 7 on one point
 ---@field options WhipPointOption[]|nil A menu: choosing it opens these, with a Back (at most 3 deep, 6 to a level, 40 in all). It is never pressed itself
+---@field working string|boolean|nil At work until onUse returns, falling back to the menu's above it, then the point's (WhipPointDef.working)
+---@field blocks true|string|string[]|nil What else it keeps back meanwhile, falling back to the menu's above it, then the point's (WhipPointDef.blocks)
 
 ---@class WhipPointUse
 ---@field pointId number
@@ -3923,7 +3925,9 @@ function whip_core:IsPlaceableProp(model) end
 ---@field holdMs number|nil Hold E this long to use it (only the options that are pressed; Back stays a press). onUse is still the check. false clears it
 ---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
----@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player
+---@field working string|boolean|nil The option pressed is at work on the player's prompt until onUse returns ('Handing over'; true: 'In progress'): a ring round its circle, its label saying it, a second press dropped. Then the prompt says how it went: onUse's `true, 'text'` green, `false, 'why'` amber. Also on an option. false clears it
+---@field blocks true|string|string[]|nil While an option is at work, the other options it keeps back: their ids (down a menu 'menu/option', or the option's own id), or true for every one. Drawn dimmed; a press on one says the work's text. Also on an option. false clears it
+---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player. With `working`, true, 'text' says how it went on the prompt (green)
 
 ---@class WhipPointInfo
 ---@field pointId number

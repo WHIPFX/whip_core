@@ -57,22 +57,33 @@
 --   ctx.player                 aiming at a player: { serverId, playerIdx, isDead, activeJob }
 --   ctx.typed                  what is typed so far with a blinking caret, or false (world prompts only);
 --                              a value, not a function, since functions are repacked on every crossing
--- onSelect's ctx alone has the verbs:
---   ctx.flash(r, g, b)         tint this option's circle for a moment (world prompts)
---   ctx.status(text, ms)       say something in this option's label, while it is selected (a toast elsewhere)
---   ctx.refuse(why)            amber flash and the reason (an error toast elsewhere)
---   ctx.succeed(text), ctx.warn(text), ctx.fail(text)   how it went: a green, amber or red flash and the text
---                              (a toast elsewhere); each ends the work first, as ctx.refuse does
+-- onSelect's ctx alone has the verbs. Another resource gets them as functions of whip_core's: call them, never test
+-- them with type() (a function across resources is not type 'function').
+--   ctx.succeed(text), ctx.warn(text), ctx.fail(text)   how it went: a green, amber or red flash on this option's
+--                              circle and the text in its label (a toast elsewhere); each ends the work first
+--   ctx.refuse(why)            the same as ctx.warn: why it could not be done
 --   ctx.working(text)          at work from now, saying `text` (true: 'In progress'); false ends it
+--   ctx.progress(p)            how far the work has got, 0..1: the ring fills that far (at work from now if it was
+--                              not); nil: back to running round
+--   ctx.isCancelled()          true once the player has cancelled the work (onCancel below)
+--   ctx.status(text, ms)       say something in this option's label, while it is selected (a toast elsewhere)
+--   ctx.flash(r, g, b)         a colour of your own on this option's circle (world prompts); succeed / warn / fail
+--                              keep every prompt's colours the same
 --   ctx.beginInput(opts), ctx.cancelInput(), ctx.inputText()   type a number into the prompt
 --
 -- WORK: `working = 'Tying down'` (text, true for 'In progress', or function(ctx) asked as it is chosen; also on an
 -- option) puts the option chosen at work as onSelect starts: selected, its label says that and a ring runs round the
--- circle; another selected, the ring runs round its circle in the stack. A press or hold on it is dropped, so it is not
--- started twice; the prompt's other options can still be used. `blocks = { 'run' }` (option ids, or true for all of
--- them) keeps those back too while it works, a press on one saying the work's text. It ends by itself when onSelect
--- returns (red if it threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing an entry kept
--- back says the text.
+-- circle; another selected, the ring runs round its circle in the stack. Chosen down a menu that folds back, the menu's
+-- circle shows it. A press or hold on it is dropped, so it is not started twice; the prompt's other options can still
+-- be used. `blocks = { 'run' }` (option ids, one down a menu by its own id or as 'menu/option', or true for all of
+-- them) keeps those back too while it works: they are drawn dimmed, and a press on one says the work's text. It ends by itself
+-- when onSelect returns (red if it threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing
+-- an entry kept back says the text.
+--
+-- CANCEL: `onCancel = function(ctx) end` (also on an option) lets the player cancel the work: E held on the option at
+-- work fills its ring in amber, saying Cancel, and then onCancel runs in its own thread. The work says 'Cancelling' until
+-- onSelect returns, and ctx.isCancelled() answers true in onSelect, so a wait in it can stop early. With no outcome
+-- verb after the cancel, it ends amber, saying 'Cancelled'. On the wheel, choosing the entry at work again cancels it.
 --
 -- World prompt look and competition (ignored by the other places):
 --   reach = 2.0                how close to use it, metres (0.5-25)
@@ -325,6 +336,11 @@ end
 
 -- Reading an action
 
+-- Another resource's label, icon or image function is a call across resources, and a prompt asks it many times a second
+-- while shown: its answer is kept this long, while what it is told (the typing, the entity) stays the same. A press
+-- forgets it, so what the press changes shows at once.
+local TEXT_KEEP_MS = 250
+
 --- A text field (label, icon, image, description) of an option, falling back to the action's: a string
 --- is the value, anything else is called with ctx.
 local function resolveText(entry, o, field, ctx)
@@ -338,13 +354,36 @@ local function resolveText(entry, o, field, ctx)
     if v == nil then v = entry.def[field] end
     if v == nil then return nil end
     if type(v) == 'string' then return v end
+    -- Kept only for what is shown (ctx is the option's own condCtx), never for onSelect's ctx.
+    local kept
+    if entry.owner ~= CORE and ctx ~= nil and ctx == o._ctx then
+        kept = o._kept
+        if not kept then
+            kept = {}
+            o._kept = kept
+        end
+        local k = kept[field]
+        local now = GetGameTimer()
+        if k and k.gen == entry.textGen and now >= k.at and now - k.at < TEXT_KEEP_MS and k.typed == ctx.typed
+            and k.entity == ctx.entity then
+            return k.value
+        end
+    end
     local ok, res = pcall(v, ctx)
     if not ok then
         report(entry.key, field, res)
-        return nil
+        res = nil
     end
-    if res == nil then return nil end
-    return tostring(res)
+    if res ~= nil then res = tostring(res) end
+    if kept then
+        local k = kept[field]
+        if not k then
+            k = {}
+            kept[field] = k
+        end
+        k.at, k.gen, k.typed, k.entity, k.value = GetGameTimer(), entry.textGen, ctx.typed, ctx.entity, res
+    end
+    return res
 end
 
 local function checkCallbacks(entry, o, ctx)
@@ -447,14 +486,26 @@ local function engineId(entry, o)
     return 'act:' .. entry.key
 end
 
+--- An option's id on a world prompt: its own at the top; down a menu, the ids from the top with '/' between
+--- ('pay/cash'), so options on different levels never share one and what one down a menu does shows on the menu once the
+--- prompt folds back to it (client/interact.lua).
+---@return string
+local function pathOf(o)
+    local p = o._path
+    if p then return p end
+    p = o._up and (pathOf(o._up) .. '/' .. tostring(o.id)) or tostring(o.id)
+    o._path = p
+    return p
+end
+
 --- The id an option of this action has among its prompt's options: on a car part its engine id, on another prompt's
---- list that with its owner (client/interact.lua withAddOns); everywhere else its own.
+--- list that with its owner (client/interact.lua withAddOns); everywhere else its own, or its path down a menu.
 local function promptOptionId(entry, o)
     local m = mounted[entry.key]
     local kind = m and m.kind
     if kind == 'part' then return engineId(entry, o) end
     if kind == 'list' then return ('+%s:%s'):format(entry.owner, engineId(entry, o)) end
-    return o.id
+    return pathOf(o)
 end
 
 -- Work: a run is one onSelect, at work from `working` or ctx.working until it returns or says how it went. The work is
@@ -465,6 +516,8 @@ end
 local wheelRuns = {}
 
 local WORKING_TEXT = 'In progress'
+local CANCELLING_TEXT = 'Cancelling'
+local CANCELLED_TEXT = 'Cancelled'
 
 -- How it went: the colour the prompt flashes and how long what it says stays. Green and red are the ATM's; amber is a
 -- refusal's.
@@ -479,11 +532,28 @@ local function workOn(run, text)
     local was = run.text
     run.text = tostring(text)
     if run.pid then
-        Interactions.setWorking(run.pid, run.opt, run.text, run, run.owner, run.blocks)
+        -- Cancelled once, it cannot be cancelled again.
+        Interactions.setWorking(run.pid, run.opt, run.text, run, run.owner, run.blocks,
+            (run.onCancel ~= nil and not run.cancelled) and run.cancel or nil)
     else
         wheelRuns[run.key] = run
         if not was then UI.Notify(run.text, 'info', OUTCOME_MS) end
     end
+end
+
+--- The player cancelled a run's work (E held on it, or its wheel entry chosen again): it says so until onSelect returns,
+--- ctx.isCancelled() answers true, and onCancel runs in its own thread. Once.
+local function cancelRun(run)
+    if run.done or run.cancelled or not run.text or run.onCancel == nil then return end
+    run.cancelled = true
+    -- (An outcome verb from here on is how it went; none, and it ends saying it was cancelled.)
+    run.told = false
+    workOn(run, CANCELLING_TEXT)
+    local fn, ctx = run.onCancel, run.ctx
+    CreateThread(function()
+        local ok, err = pcall(fn, ctx)
+        if not ok then report(run.entry, 'onCancel', err) end
+    end)
 end
 
 --- End a run's work. Answers whether it was at work.
@@ -536,6 +606,18 @@ local function blocksOf(entry, o)
     return next(set) ~= nil and set or nil
 end
 
+--- An option's onCancel (its own, else the menus' it is under, else the action's), or nil: its work cannot be cancelled.
+local function onCancelOf(entry, o)
+    local fn = o.onCancel
+    local up = o._up
+    while fn == nil and up do
+        fn = up.onCancel
+        up = up._up
+    end
+    if fn == nil then fn = entry.def.onCancel end
+    return fn
+end
+
 --- ctx.working: text (or true, WORKING_TEXT) puts the run at work; false or nil ends it.
 local function workVerb(run)
     return function(text)
@@ -547,43 +629,76 @@ local function workVerb(run)
     end
 end
 
+--- ctx.progress: how far the work has got, 0..1, putting the run at work first if it was not (saying its `working`, else
+--- WORKING_TEXT); nil: back to the ring running round. A prompt's ring shows it; the wheel has none.
+local function progressVerb(run)
+    return function(p)
+        if run.done then return end
+        p = tonumber(p)
+        if p ~= nil and not run.text then workOn(run, run.workText or WORKING_TEXT) end
+        if run.pid and run.text then Interactions.setWorkProgress(run.pid, run.opt, p, run) end
+    end
+end
+
+--- The verbs every place shares: at work, how far, cancelled.
+local function workVerbs(ctx, run)
+    ctx.working = workVerb(run)
+    ctx.progress = progressVerb(run)
+    ctx.isCancelled = function() return run.cancelled == true end
+end
+
 --- Give a fresh ctx the verbs that speak through a world prompt. Each speaks for the option chosen (run.opt): its circle
 --- alone flashes, and what it says shows while that option is the one selected.
 local function promptVerbs(ctx, pid, run)
     local opt = run.opt
     ctx.flash = function(r, g, b) if pid then Interactions.flash(pid, r, g, b, opt) end end
     ctx.status = function(text, ms) if pid then Interactions.setStatus(pid, tostring(text or ''), ms, opt) end end
-    -- How it went: the work ends first, so the ring stops as the colour comes; then the flash and what it says.
-    local function went(r, g, b, text)
+    -- How it went ('good', 'warn' or 'bad'): the work ends first, so the ring stops as the colour comes; then the flash
+    -- and what it says.
+    local function went(how, text)
+        run.told = true
         workOff(run)
         if not pid then return end
-        Interactions.flash(pid, r, g, b, opt)
+        if how == 'good' then Interactions.flash(pid, GOOD_R, GOOD_G, GOOD_B, opt)
+        elseif how == 'bad' then Interactions.flash(pid, BAD_R, BAD_G, BAD_B, opt)
+        else Interactions.flash(pid, WARN_R, WARN_G, WARN_B, opt) end
         if text then Interactions.setStatus(pid, tostring(text), OUTCOME_MS, opt) end
     end
-    ctx.refuse = function(why) went(WARN_R, WARN_G, WARN_B, why) end
-    ctx.warn = function(text) went(WARN_R, WARN_G, WARN_B, text) end
-    ctx.succeed = function(text) went(GOOD_R, GOOD_G, GOOD_B, text) end
-    ctx.fail = function(text) went(BAD_R, BAD_G, BAD_B, text) end
-    ctx.working = workVerb(run)
+    run.went = went
+    ctx.refuse = function(why) went('warn', why) end
+    ctx.warn = function(text) went('warn', text) end
+    ctx.succeed = function(text) went('good', text) end
+    ctx.fail = function(text) went('bad', text) end
+    workVerbs(ctx, run)
     ctx.beginInput = function(opts) if pid then return Interactions.beginInput(pid, opts) end return false end
     ctx.cancelInput = function() if pid then Interactions.cancelInput(pid) end end
     ctx.inputText = function() if pid then return Interactions.inputText(pid) end return nil end
     ctx.typed = pid and Interactions.inputDisplay(pid) or false   -- a value, as in condCtx
 end
 
+-- How it went, as the wheel's notification kind.
+local NOTIFY_KIND = { good = 'success', warn = 'warning', bad = 'error' }
+
 --- ...and the ones for the wheel, which has no circle to flash: what it says is a notification.
 local function menuVerbs(ctx, run)
-    local function went(kind, text)
+    local function went(how, text)
+        run.told = true
         workOff(run)
-        if text then UI.Notify(tostring(text), kind, 3000) end
+        if text then UI.Notify(tostring(text), NOTIFY_KIND[how] or 'warning', 3000) end
     end
+    run.went = went
     ctx.flash = function() end
     ctx.status = function(text, ms) if text then UI.Notify(tostring(text), 'info', ms or 2500) end end
-    ctx.refuse = function(why) went('error', why) end
-    ctx.warn = function(text) went('warning', text) end
-    ctx.succeed = function(text) went('success', text) end
-    ctx.fail = function(text) went('error', text) end
-    ctx.working = workVerb(run)
+    -- A refusal on the wheel is said as an error, as it always was.
+    ctx.refuse = function(why)
+        run.told = true
+        workOff(run)
+        if why then UI.Notify(tostring(why), 'error', 3000) end
+    end
+    ctx.warn = function(text) went('warn', text) end
+    ctx.succeed = function(text) went('good', text) end
+    ctx.fail = function(text) went('bad', text) end
+    workVerbs(ctx, run)
     ctx.beginInput = function() return false end
     ctx.cancelInput = function() end
     ctx.inputText = function() return nil end
@@ -657,10 +772,16 @@ end
 ---@param after function|nil  called once onSelect has finished (a `stay` option's menu filled again)
 local function fire(entry, o, pid, extra, here, handless, after)
     -- On the wheel, an entry at work, or one another of the action's entries keeps back while at work, is not started:
-    -- it says what that work says. (On a prompt the engine keeps the press back itself.)
+    -- it says what that work says. Its own work that can be cancelled is cancelled instead. (On a prompt the engine keeps
+    -- the press back itself, and E held cancels.)
     local key = pid == nil and (entry.key .. '#' .. tostring(o.id)) or nil
     if key then
         local busy = wheelRuns[key]
+        if busy and busy.onCancel ~= nil and not busy.cancelled then
+            cancelRun(busy)
+            UI.Notify(CANCELLING_TEXT, 'info', OUTCOME_MS)
+            return
+        end
         if not busy then
             for _, r in pairs(wheelRuns) do
                 if r.entry == entry.key and (r.blocks == true or (r.blocks and r.blocks[o.id])) then
@@ -676,12 +797,17 @@ local function fire(entry, o, pid, extra, here, handless, after)
     end
 
     local run = { pid = pid, opt = promptOptionId(entry, o), key = key, entry = entry.key, owner = entry.owner,
-                  blocks = blocksOf(entry, o) }
+                  blocks = blocksOf(entry, o), onCancel = onCancelOf(entry, o) }
+    -- What the engine calls when E held on the option cancels its work: made once, so every setWorking hands the same.
+    if run.onCancel ~= nil then run.cancel = function() cancelRun(run) end end
     local ctx = { id = entry.id, owner = entry.owner, option = o.id }
     if extra then for k, v in pairs(extra) do ctx[k] = v end end
     if pid then promptVerbs(ctx, pid, run) else menuVerbs(ctx, run) end
+    run.ctx = ctx
 
     if not check(entry, o, ctx) then return end
+    -- What a press changes shows at once: another resource's labels are asked again (resolveText).
+    entry.textGen = (entry.textGen or 0) + 1
 
     -- The option's own, else the menus it is under (nearest first), else the action's. ctx.under: the menu it is in.
     local fn = o.onSelect
@@ -717,14 +843,22 @@ local function fire(entry, o, pid, extra, here, handless, after)
 
     -- `working`: at work from here, before onSelect's thread starts, so a press meanwhile is already dropped.
     local text = workingText(entry, o, ctx)
+    run.workText = text
     if text then workOn(run, text) end
 
     CreateThread(function()
         local ok, err = pcall(fn, ctx)
         if not ok then report(entry.key, 'onSelect', err) end
-        -- The work ends with onSelect, whatever it said; one that threw ends red.
+        -- The work ends with onSelect, whatever it said; one that threw ends red, and one cancelled with nothing said
+        -- after ends amber, saying so.
         run.done = true
-        if workOff(run) and not ok and pid then Interactions.flash(pid, BAD_R, BAD_G, BAD_B, run.opt) end
+        local wasAtWork = workOff(run)
+        if wasAtWork and not ok and pid then
+            Interactions.flash(pid, BAD_R, BAD_G, BAD_B, run.opt)
+        elseif ok and run.cancelled and not run.told then
+            run.went('warn', CANCELLED_TEXT)
+        end
+        entry.textGen = (entry.textGen or 0) + 1
         if after then after() end
     end)
 end
@@ -1003,7 +1137,8 @@ local function promptOptions(entry, pid, entityNow, whereNow, about, gate)
         local menu = isMenu(o)
         local displayCache = { ctx = {} }
         options[#options + 1] = {
-            id        = o.id,
+            -- Down a menu, its path: 'pay/cash' (pathOf).
+            id        = pathOf(o),
             -- Hold to use: the option's own, else the action's. A menu entry is always a press.
             holdMs    = not menu and not o._quiet and (o.holdMs or def.holdMs) or nil,
             label     = function()
@@ -1035,13 +1170,17 @@ local function promptOptions(entry, pid, entityNow, whereNow, about, gate)
                     if m == nil or m ~= o._up or Interactions.inputActive(pid) then return end
                     local function again()
                         show()
-                        Interactions.setSelection(pid, o.id)
+                        Interactions.setSelection(pid, pathOf(o))
                     end
                     if fills(m) then fill(entry, pid, m, extra, again, true) else again() end
                 end or nil)
+                -- Back to the top, on the menu it was chosen down: where its work and what it says show.
                 if menuAt[pid] and not stay then
+                    local top = o
+                    while top._up do top = top._up end
                     atTop(pid)
                     show()
+                    Interactions.setSelection(pid, pathOf(top))
                 end
             end,
         }
@@ -2038,6 +2177,16 @@ function Actions.get(owner, id)
                                           offered = ok, why = why }
     end
     return out
+end
+
+--- Select one of `owner`'s action's options on its world prompt, as scrolling to it would (by its id on the prompt:
+--- down a menu, its path). Only an action at one spot (at.coords, at.entity, at.netId) has one prompt to select on.
+---@return boolean ok
+function Actions.select(owner, id, optionId)
+    local m = mounted[reg:keyOf(owner, tostring(id))]
+    if not m or m.kind ~= 'prompt' or not m.ids[1] then return false end
+    Interactions.setSelection(m.ids[1], optionId)
+    return true
 end
 
 -- The API for other resources: each reads its caller first (Registry.caller), before anything can yield,
