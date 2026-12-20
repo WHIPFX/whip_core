@@ -167,6 +167,8 @@ server_scripts {
     'server/themes.lua',
     'server/requirements.lua',
     'server/runtime_points.lua',
+    -- what happens on a prompt, told to the players near it: after secure.lua, lifecycle.lua and helpers.lua
+    'server/prompt_share.lua',
     'server/conversations.lua',
     'server/player_text.lua',
     'server/blips.lua',
@@ -395,6 +397,8 @@ client_scripts {
     'client/interact_press.lua',
     -- after interact.lua, vehicle_prompts.lua, radial.lua and the helpers it reads
     'client/actions.lua',
+    -- what happens on a prompt, shown on the games of the players near it: after interact.lua and actions.lua
+    'client/prompt_share.lua',
     'client/runtime_points.lua',
     'client/conversations.lua',
     'client/director.lua',

@@ -489,6 +489,9 @@ function Interactions.register(data)
 
     gridInsert(id, registry[id])
 
+    -- What another player did on it while it was not here, waiting for it (client/prompt_share.lua).
+    if PromptShare and PromptShare.waiting then PromptShare.appeared(id) end
+
     return id
 end
 
@@ -954,13 +957,21 @@ local function holderOf(pid, optId)
     return nil
 end
 
---- Does work keep a press on this option back? Its own work does, quietly: it is not started twice. Another option's
---- work that holds it does too, and unless `quiet` the prompt flashes amber and says what that work says.
+--- Does work keep a press on this option back? Its own work does, quietly: it is not started twice. Another player's
+--- work on it, and another option's work that holds it, do too, and unless `quiet` the prompt flashes amber and says
+--- what that work says.
 ---@return boolean
 local function workKeepsBack(data, opt, quiet)
     local list = opt and working[data.id]
     if not list then return false end
-    if list[opt.id] then return true end
+    local own = list[opt.id]
+    if own then
+        if own.remote and not quiet then
+            Interactions.flash(data.id, 255, 170, 60, opt.id)
+            Interactions.setStatus(data.id, own.text, 2500, opt.id)
+        end
+        return true
+    end
     local w = holderOf(data.id, opt.id)
     if not w then return false end
     if not quiet then
@@ -970,14 +981,16 @@ local function workKeepsBack(data, opt, quiet)
     return true
 end
 
---- The first option offered that is at work, or has work down its menu (its place among those offered), or nil.
+--- The first option offered that this game has at work, or has its work down its menu (its place among those offered),
+--- or nil. Another player's work does not move this player's selection.
 ---@return number|nil
 local function firstAtWork(data)
     local list = working[data.id]
     if not list or not data._avail then return nil end
     for k = 1, data._availN or 0 do
         local o = data.options and data.options[data._avail[k]]
-        if o and shownWork(list, o.id) then return k end
+        local w = o and shownWork(list, o.id)
+        if w and not w.remote then return k end
     end
     return nil
 end
@@ -1009,6 +1022,38 @@ function Interactions.setWorking(id, optionId, text, by, owner, blocks, cancel)
     end
     list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks,
                        cancel = cancel }
+end
+
+--- Another player's work on one option of this prompt (client/prompt_share.lua): drawn as this game's own is, and it keeps
+--- back what its `blocks` names, but it cannot be cancelled here and a press on it says what it says. This game's own
+--- work on that option stands: another player's never replaces it. The same `by` again changes the text, what it keeps
+--- back and how far it has got. Ended by Interactions.endWorking with the same `by`. Answers whether it was put on.
+---@param id string
+---@param optionId string
+---@param text string
+---@param by string             who is at work ('remote:<server id>')
+---@param owner string|nil      the resource whose prompt it is: its stopping here ends it
+---@param blocks true|table|nil
+---@param p number|nil          how far it has got, 0..1; nil: its ring runs round
+---@return boolean
+function Interactions.setRemoteWorking(id, optionId, text, by, owner, blocks, p)
+    if id == nil or optionId == nil then return false end
+    local list = working[id]
+    local w = list and list[optionId]
+    if w and not w.remote then return false end
+    p = tonumber(p)
+    if p ~= nil then p = (p == p) and math.max(0.0, math.min(1.0, p)) or nil end
+    if w and w.by == by then
+        w.text, w.blocks, w.p = tostring(text), blocks, p
+        return true
+    end
+    if not list then
+        list = {}
+        working[id] = list
+    end
+    list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks, p = p,
+                       remote = true }
+    return true
 end
 
 --- How far an option's work has got, 0..1: its ring fills that far instead of running round. nil: back to running round.

@@ -54,6 +54,8 @@ InteractSpec.ACTION = {
     -- The player may cancel the work (E held on it, or the wheel entry chosen again): called in its own thread with
     -- onSelect's ctx
     onCancel    = { kind = 'function' },
+    -- false: what happens on it shows to the player who used it alone, not to the players near it (client/prompt_share.lua)
+    shared      = { kind = 'boolean', on = { prompt = true, part = true } },
     -- With at.entity: called when the entity is gone and the action with it.
     onGone      = { kind = 'function', on = { prompt = true } },
     -- With at.model: called as each prop comes into range and as it goes.
@@ -138,6 +140,9 @@ InteractSpec.ACTION_OPTION = {
     working     = { kind = 'any' },
     blocks      = { kind = 'any' },
     onCancel    = { kind = 'function' },
+    -- false: what happens on it shows to the player who used it alone, falling back to the menus above it, then the
+    -- action's.
+    shared      = { kind = 'boolean' },
     -- Down a menu: after its onSelect the prompt stays on this menu (filled again, if it is filled) instead of
     -- going back to the top.
     stay        = { kind = 'boolean' },
@@ -171,6 +176,7 @@ InteractSpec.POINT = {
     at = true, label = true, icon = true, options = true, require = true, audience = true,
     talk = true, quietFor = true, tag = true, reach = true, seeFrom = true, focusMode = true,
     enabled = true, onUse = true, style = true, holdMs = true, scale = true, working = true, blocks = true,
+    shared = true,
 }
 
 --- A point's `at`.
@@ -182,6 +188,7 @@ InteractSpec.POINT_AT = {
 --- One of a point's options (and of a menu's, any level down).
 InteractSpec.POINT_OPTION = {
     id = true, label = true, icon = true, require = true, options = true, reach = true, working = true, blocks = true,
+    shared = true,
 }
 
 --- The words a `require` may use, on an action and on a point.
@@ -224,6 +231,8 @@ local ACTION_HINT = {
     block = "'blocks'", locks = "'blocks'", exclusive = "'blocks = true'",
     cancel = "'onCancel'", onAbort = "'onCancel'", onStop = "'onCancel'", cancellable = "'onCancel'",
     canCancel = "'onCancel'", onInterrupt = "'onCancel'",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
+    personal = "'shared = false'", localOnly = "'shared = false'", broadcast = "nothing — it is shared by itself",
 }
 
 local AT_HINT = {
@@ -245,6 +254,7 @@ local POINT_HINT = {
     busy = "'working'", inProgress = "'working'", progress = "'working'", pending = "'working'",
     block = "'blocks'", exclusive = "'blocks = true'",
     onCancel = "nothing — a point's work runs on the server, in onUse, and cannot be cancelled from the prompt",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
 }
 
 local STYLE_HINT = {
@@ -279,6 +289,7 @@ local POINT_OPTION_HINT = {
     onSelect = "nothing — an option has no onSelect of its own: the point's onUse gets use.option",
     requires = "'require'",
     busy = "'working'", inProgress = "'working'", block = "'blocks'", exclusive = "'blocks = true'",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
 }
 
 --- Words people copy into a `require`.

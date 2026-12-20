@@ -54,7 +54,9 @@
 -- player's prompt until onUse returns: a ring round its circle, its label saying that, a second press
 -- dropped. Chosen down a menu, the menu's circle shows it once the prompt folds back. `blocks = { 'bye' }`
 -- (ids, down a menu 'menu/option' or the option's own id; or true for every other option) keeps those
--- back meanwhile, greyed out. When onUse is done the prompt says how it went: `return true, 'Handed
+-- back meanwhile, greyed out. The work and how it went show to every player near the point who can see it
+-- (server/prompt_share.lua), unless `shared = false`; a refusal shows to the player who pressed alone. When onUse is
+-- done the prompt says how it went: `return true, 'Handed
 -- over'` green, `return false, why` amber (and nothing after a plain return). The press is the same
 -- press, checked the same way; it is only answered (whip_core:server:useWorkingPoint).
 --
@@ -299,8 +301,11 @@ local function readLevel(raw, depth, count, under, warn)
             blocks, why = readBlocks(blocks, ('option "%s" blocks'):format(id))
             if blocks == false then return false, why end
         end
+        -- Shared with the players near it unless it says false (client/prompt_share.lua), as the menus above it and the
+        -- point may.
         out[#out + 1] = { id = id, label = o.label and Sanitize.string(o.label, 80, '') or nil, icon = o.icon, requires = req,
-                          options = kids, reach = reach, working = work, blocks = blocks }
+                          options = kids, reach = reach, working = work, blocks = blocks,
+                          shared = o.shared == false and false or nil }
     end
     return out
 end
@@ -422,7 +427,7 @@ local function readDef(def, warn)
         focusMode = def.focusMode or nil, requires = requires, options = options,
         audience = audience or 'everyone', enabled = def.enabled ~= false, onUse = def.onUse,
         talk = def.talk == true, quietFor = quietFor, style = style, holdMs = holdMs, scale = scale,
-        working = work, blocks = blocks,
+        working = work, blocks = blocks, shared = def.shared == false and false or nil,
     }
     -- An option that reaches further than the point (or the default) widens the prompt to it; each nearer option
     -- is then held to its own on the player's game (client/runtime_points.lua) and here (useRuntimePoint).
@@ -474,7 +479,7 @@ local function wireOptions(list, src, player)
             if o.options then kids = wireOptions(o.options, src, player) end
             if not kids or #kids > 0 then
                 out[#out + 1] = { id = o.id, label = o.label, icon = o.icon, requires = shownRequire(o.requires), options = kids,
-                                  reach = o.reach, working = o.working, blocks = o.blocks }
+                                  reach = o.reach, working = o.working, blocks = o.blocks, shared = o.shared }
             end
         end
     end
@@ -555,7 +560,7 @@ local function wireFor(rec, src, player)
         reach = rec.promptReach or rec.reach, pointReach = rec.promptReach and (rec.reach or Config.InteractActiveRange or 2.0) or nil,
         seeFrom = rec.seeFrom, focusMode = rec.focusMode, enabled = rec.enabled,
         requires = shownRequire(rec.requires), options = opts, style = rec.style, holdMs = rec.holdMs,
-        working = rec.working, blocks = rec.blocks,
+        working = rec.working, blocks = rec.blocks, shared = rec.shared,
     })
 end
 

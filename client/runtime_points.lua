@@ -209,11 +209,14 @@ function mount(pointId, p, ent, spot)
             if work then
                 entry.working = work
                 entry.blocks = workField(p, path, o, 'blocks')
+                -- Shown to the players near it too, unless it, a menu above it or the point says false.
+                entry.shared = workField(p, path, o, 'shared')
                 entry.onSelect = function(ctx)
                     foldUp(pointId, full[1])
                     local ok, said = Callback('whip_core:server:useWorkingPoint', pointId, named)
                     if ok == false then
-                        ctx.warn(type(said) == 'string' and said ~= '' and said or nil)
+                        -- A refusal: why this player could not, said to them alone (ctx.refuse).
+                        ctx.refuse(type(said) == 'string' and said ~= '' and said or nil)
                     elseif type(said) == 'string' and said ~= '' then
                         ctx.succeed(said)
                     end

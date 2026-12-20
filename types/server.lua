@@ -3901,6 +3901,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field options WhipPointOption[]|nil A menu: choosing it opens these, with a Back (at most 3 deep, 6 to a level, 40 in all). It is never pressed itself
 ---@field working string|boolean|nil At work until onUse returns, falling back to the menu's above it, then the point's (WhipPointDef.working)
 ---@field blocks true|string|string[]|nil What else it keeps back meanwhile, falling back to the menu's above it, then the point's (WhipPointDef.blocks)
+---@field shared boolean|nil false: its work and how it went show to the player who pressed alone, falling back to the menu's above it, then the point's (WhipPointDef.shared)
 
 ---@class WhipPointUse
 ---@field pointId number
@@ -3925,8 +3926,9 @@ function whip_core:IsPlaceableProp(model) end
 ---@field holdMs number|nil Hold E this long to use it (only the options that are pressed; Back stays a press). onUse is still the check. false clears it
 ---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
----@field working string|boolean|nil The option pressed is at work on the player's prompt until onUse returns ('Handing over'; true: 'In progress'): a ring round its circle, its label saying it, a second press dropped. Then the prompt says how it went: onUse's `true, 'text'` green, `false, 'why'` amber. Also on an option. false clears it
+---@field working string|boolean|nil The option pressed is at work on the player's prompt until onUse returns ('Handing over'; true: 'In progress'): a ring round its circle, its label saying it, a second press dropped. Then the prompt says how it went: onUse's `true, 'text'` green (shown to the players near it too), `false, 'why'` amber (to the player who pressed alone). Also on an option. false clears it
 ---@field blocks true|string|string[]|nil While an option is at work, the other options it keeps back: their ids (down a menu 'menu/option', or the option's own id), or true for every one. Greyed out; a press on one says the work's text. Also on an option. false clears it
+---@field shared boolean|nil The work and how it went show on the game of every player near the point who can see it, without asking. false: to the player who pressed alone. A refusal (`false, 'why'`) is never shared. Also on an option
 ---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player. With `working`, true, 'text' says how it went on the prompt (green)
 
 ---@class WhipPointInfo

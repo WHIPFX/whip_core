@@ -61,7 +61,7 @@
 -- them with type() (a function across resources is not type 'function').
 --   ctx.succeed(text), ctx.warn(text), ctx.fail(text)   how it went: a green, amber or red flash on this option's
 --                              circle and the text in its label (a toast elsewhere); each ends the work first
---   ctx.refuse(why)            the same as ctx.warn: why it could not be done
+--   ctx.refuse(why)            why THIS player could not: amber, as ctx.warn, but to them alone (SHARED below)
 --   ctx.working(text)          at work from now, saying `text` (true: 'In progress'); false ends it
 --   ctx.progress(p)            how far the work has got, 0..1: the ring fills that far (at work from now if it was
 --                              not); nil: back to running round
@@ -84,6 +84,13 @@
 -- work fills its ring in amber, saying Cancel, and then onCancel runs in its own thread. The work says 'Cancelling' until
 -- onSelect returns, and ctx.isCancelled() answers true in onSelect, so a wait in it can stop early. With no outcome
 -- verb after the cancel, it ends amber, saying 'Cancelled'. On the wheel, choosing the entry at work again cancels it.
+--
+-- SHARED: what happens on a prompt shows on the game of every player near it, with nothing to write: the work and its
+-- text, how far it has got, how it went (succeed / warn / fail), ctx.flash and ctx.status (client/prompt_share.lua). A
+-- player who comes near while it is going sees it as it is. ctx.refuse is never shared (why THIS player could not), nor
+-- is which option a player has selected, typing, or the wheel. `shared = false` (also on an option) keeps it to the
+-- player who used it: a bank balance. A prompt on a thing only this game has (a local prop) or an aimed-at one is not
+-- shared.
 --
 -- World prompt look and competition (ignored by the other places):
 --   reach = 2.0                how close to use it, metres (0.5-25)
@@ -535,6 +542,8 @@ local function workOn(run, text)
         -- Cancelled once, it cannot be cancelled again.
         Interactions.setWorking(run.pid, run.opt, run.text, run, run.owner, run.blocks,
             (run.onCancel ~= nil and not run.cancelled) and run.cancel or nil)
+        -- ...and on the games of the players near it (client/prompt_share.lua).
+        if run.share then PromptShare.work(run.share, run.text, run.blocks) end
     else
         wheelRuns[run.key] = run
         if not was then UI.Notify(run.text, 'info', OUTCOME_MS) end
@@ -563,6 +572,7 @@ local function workOff(run)
     run.text = nil
     if run.pid then
         Interactions.endWorking(run.pid, run.opt, run)
+        if run.share then PromptShare.stop(run.share) end
     elseif wheelRuns[run.key] == run then
         wheelRuns[run.key] = nil
     end
@@ -606,6 +616,20 @@ local function blocksOf(entry, o)
     return next(set) ~= nil and set or nil
 end
 
+--- Is what happens on this option shown to the players near its prompt (client/prompt_share.lua)? Yes, unless it, a menu
+--- it is under (nearest first) or the action says `shared = false`.
+---@return boolean
+local function sharedOf(entry, o)
+    local v = o.shared
+    local up = o._up
+    while v == nil and up do
+        v = up.shared
+        up = up._up
+    end
+    if v == nil then v = entry.def.shared end
+    return v ~= false
+end
+
 --- An option's onCancel (its own, else the menus' it is under, else the action's), or nil: its work cannot be cancelled.
 local function onCancelOf(entry, o)
     local fn = o.onCancel
@@ -636,7 +660,10 @@ local function progressVerb(run)
         if run.done then return end
         p = tonumber(p)
         if p ~= nil and not run.text then workOn(run, run.workText or WORKING_TEXT) end
-        if run.pid and run.text then Interactions.setWorkProgress(run.pid, run.opt, p, run) end
+        if run.pid and run.text then
+            Interactions.setWorkProgress(run.pid, run.opt, p, run)
+            if run.share then PromptShare.progress(run.share, p) end
+        end
     end
 end
 
@@ -648,24 +675,36 @@ local function workVerbs(ctx, run)
 end
 
 --- Give a fresh ctx the verbs that speak through a world prompt. Each speaks for the option chosen (run.opt): its circle
---- alone flashes, and what it says shows while that option is the one selected.
+--- alone flashes, and what it says shows while that option is the one selected. What they show is shown on the games of
+--- the players near the prompt too (run.share, client/prompt_share.lua), but for ctx.refuse: why THIS player could not.
 local function promptVerbs(ctx, pid, run)
     local opt = run.opt
-    ctx.flash = function(r, g, b) if pid then Interactions.flash(pid, r, g, b, opt) end end
-    ctx.status = function(text, ms) if pid then Interactions.setStatus(pid, tostring(text or ''), ms, opt) end end
+    local function flash(r, g, b, personal)
+        if not pid then return end
+        Interactions.flash(pid, r, g, b, opt)
+        if run.share and not personal then PromptShare.flash(run.share, r, g, b) end
+    end
+    local function say(text, ms, personal)
+        if not pid then return end
+        Interactions.setStatus(pid, text, ms, opt)
+        if run.share and not personal then PromptShare.status(run.share, text, ms) end
+    end
+    ctx.flash = function(r, g, b) flash(r, g, b) end
+    ctx.status = function(text, ms) say(tostring(text or ''), ms) end
     -- How it went ('good', 'warn' or 'bad'): the work ends first, so the ring stops as the colour comes; then the flash
-    -- and what it says.
-    local function went(how, text)
+    -- and what it says. `personal`: to this player alone.
+    local function went(how, text, personal)
         run.told = true
         workOff(run)
-        if not pid then return end
-        if how == 'good' then Interactions.flash(pid, GOOD_R, GOOD_G, GOOD_B, opt)
-        elseif how == 'bad' then Interactions.flash(pid, BAD_R, BAD_G, BAD_B, opt)
-        else Interactions.flash(pid, WARN_R, WARN_G, WARN_B, opt) end
-        if text then Interactions.setStatus(pid, tostring(text), OUTCOME_MS, opt) end
+        if how == 'good' then flash(GOOD_R, GOOD_G, GOOD_B, personal)
+        elseif how == 'bad' then flash(BAD_R, BAD_G, BAD_B, personal)
+        else flash(WARN_R, WARN_G, WARN_B, personal) end
+        if text then say(tostring(text), OUTCOME_MS, personal) end
     end
     run.went = went
-    ctx.refuse = function(why) went('warn', why) end
+    run.flash = flash
+    -- Why this player could not: theirs alone. The work it ends still ends for everyone.
+    ctx.refuse = function(why) went('warn', why, true) end
     ctx.warn = function(text) went('warn', text) end
     ctx.succeed = function(text) went('good', text) end
     ctx.fail = function(text) went('bad', text) end
@@ -800,6 +839,9 @@ local function fire(entry, o, pid, extra, here, handless, after)
                   blocks = blocksOf(entry, o), onCancel = onCancelOf(entry, o) }
     -- What the engine calls when E held on the option cancels its work: made once, so every setWorking hands the same.
     if run.onCancel ~= nil then run.cancel = function() cancelRun(run) end end
+    -- Shown to the players near the prompt too, unless the option says `shared = false` or its prompt is on something
+    -- only this game has (client/prompt_share.lua). Not the wheel's.
+    if pid and sharedOf(entry, o) then run.share = PromptShare.begin(pid, run.opt, entry.owner) end
     local ctx = { id = entry.id, owner = entry.owner, option = o.id }
     if extra then for k, v in pairs(extra) do ctx[k] = v end end
     if pid then promptVerbs(ctx, pid, run) else menuVerbs(ctx, run) end
@@ -853,8 +895,8 @@ local function fire(entry, o, pid, extra, here, handless, after)
         -- after ends amber, saying so.
         run.done = true
         local wasAtWork = workOff(run)
-        if wasAtWork and not ok and pid then
-            Interactions.flash(pid, BAD_R, BAD_G, BAD_B, run.opt)
+        if wasAtWork and not ok and run.flash then
+            run.flash(BAD_R, BAD_G, BAD_B)
         elseif ok and run.cancelled and not run.told then
             run.went('warn', CANCELLED_TEXT)
         end
@@ -1293,7 +1335,8 @@ local function mountPrompt(entry)
         live = true
     end
 
-    mounted[entry.key] = { kind = 'prompt', ids = { pid }, reg = reg }
+    -- `ent`: the thing it rides, for sharing what happens on it (Actions.promptPlace).
+    mounted[entry.key] = { kind = 'prompt', ids = { pid }, reg = reg, ent = rides and entityNow or nil }
     if rides then
         riding[entry.key] = { key = entry.key, pid = pid, at = at, owner = entry.owner, id = entry.id,
                               def = def, live = live, placement = placement }
@@ -2187,6 +2230,30 @@ function Actions.select(owner, id, optionId)
     if not m or m.kind ~= 'prompt' or not m.ids[1] then return false end
     Interactions.setSelection(m.ids[1], optionId)
     return true
+end
+
+--- What one of the actions' prompts is on, for sharing what happens on it (client/prompt_share.lua): 'place' for one at a
+--- spot or on a prop of a model (a prop's prompt is known by where the prop stands, so it has the same id on every game),
+--- or 'entity' and the thing it rides now (nil while that is not here). nil for a prompt that is no action's, or one that
+--- is never shared: an aimed-at prompt (each player aims at their own thing), the wheel.
+---@param pid string
+---@return 'place'|'entity'|nil kind
+---@return number|nil entity
+function Actions.promptPlace(pid)
+    if type(pid) ~= 'string' or pid:sub(1, 4) ~= 'act:' then return nil end
+    local key = pid:sub(5)
+    local m = mounted[key]
+    if m then
+        if m.kind ~= 'prompt' then return nil end
+        if m.ent then return 'entity', m.ent() end
+        return 'place', nil
+    end
+    -- A prop's prompt: its kind ('act:' .. the action's key), then where the prop stands and, with two faces, which
+    -- (client/prop_finder.lua idFor).
+    local base = key:match('^(.+)_%-?%d+_%-?%d+_%-?%d+$') or key:match('^(.+)_%-?%d+_%-?%d+_%-?%d+_[ab]$')
+    local pm = base and mounted[base]
+    if pm and pm.kind == 'props' then return 'place', nil end
+    return nil
 end
 
 -- The API for other resources: each reads its caller first (Registry.caller), before anything can yield,
