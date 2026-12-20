@@ -986,7 +986,7 @@ end
 --- `text`, and a ring runs round the circle (client/interact_world.lua); while another is, the ring runs round that
 --- option's own circle in the stack. Chosen down a menu that has folded back, the menu's circle shows it. A press or hold
 --- on it is dropped, so it is not started twice, unless the work can be cancelled: then E held on it cancels it. The
---- prompt's other options can still be scrolled to and used, but the ones `blocks` names are drawn dimmed and refused
+--- prompt's other options can still be scrolled to and used, but the ones `blocks` names are greyed out and refused
 --- meanwhile, saying `text`. The same run calling it again changes the text and keeps the ring going.
 ---@param id string              the prompt
 ---@param optionId string        the option, by its id among the prompt's options
@@ -1756,7 +1756,7 @@ CreateThread(function()
         -- Work (Interactions.setWorking): when the selected option's began, for the ring round the circle, and how far
         -- it has got (nil: the ring runs round); the same of the first of any option's, for the ring seen while the
         -- prompt is not the focused one; and whether another option's work keeps the selected one back (it is drawn
-        -- dimmed). nil when none.
+        -- greyed out). nil when none.
         if list then
             local w = sel and shownWork(list, sel.id)
             e.workingAt = w and w.at or nil
@@ -2191,7 +2191,7 @@ CreateThread(function()
                     if not works then works = {}; fe.optWork = works end
                     local workPs = fe.optWorkP
                     if not workPs then workPs = {}; fe.optWorkP = workPs end
-                    -- Each option another's work keeps back, so the stack draws it dimmed.
+                    -- Each option another's work keeps back, so the stack draws it greyed out.
                     local backs = fe.optBack
                     if not backs then backs = {}; fe.optBack = backs end
                     local list = working[bestId]

@@ -54,7 +54,7 @@
 -- player's prompt until onUse returns: a ring round its circle, its label saying that, a second press
 -- dropped. Chosen down a menu, the menu's circle shows it once the prompt folds back. `blocks = { 'bye' }`
 -- (ids, down a menu 'menu/option' or the option's own id; or true for every other option) keeps those
--- back meanwhile, drawn dimmed. When onUse is done the prompt says how it went: `return true, 'Handed
+-- back meanwhile, greyed out. When onUse is done the prompt says how it went: `return true, 'Handed
 -- over'` green, `return false, why` amber (and nothing after a plain return). The press is the same
 -- press, checked the same way; it is only answered (whip_core:server:useWorkingPoint).
 --

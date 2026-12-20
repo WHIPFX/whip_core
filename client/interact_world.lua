@@ -1047,7 +1047,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             if f.workingAt ~= f.workShownAt then f.workPShown = nil end
             f.workShownAt = f.workingAt
         end
-        -- Another option's work keeps the selected one back: drawn dimmed.
+        -- Another option's work keeps the selected one back: greyed out.
         f.selBack = e.selBack
 
         -- Sized at the range the prompt is read from: badgeM is derived for Config.InteractActiveRange and pxToMetres is linear in

@@ -76,7 +76,7 @@
 -- circle; another selected, the ring runs round its circle in the stack. Chosen down a menu that folds back, the menu's
 -- circle shows it. A press or hold on it is dropped, so it is not started twice; the prompt's other options can still
 -- be used. `blocks = { 'run' }` (option ids, one down a menu by its own id or as 'menu/option', or true for all of
--- them) keeps those back too while it works: they are drawn dimmed, and a press on one says the work's text. It ends by itself
+-- them) keeps those back too while it works: they are greyed out, and a press on one says the work's text. It ends by itself
 -- when onSelect returns (red if it threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing
 -- an entry kept back says the text.
 --

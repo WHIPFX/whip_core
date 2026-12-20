@@ -3926,7 +3926,7 @@ function whip_core:IsPlaceableProp(model) end
 ---@field scale number|nil Its size, 0.25-4 (1: a prompt's own), as AddAction's. false clears it
 ---@field tag string|nil Your run tag: ReleaseTag removes it
 ---@field working string|boolean|nil The option pressed is at work on the player's prompt until onUse returns ('Handing over'; true: 'In progress'): a ring round its circle, its label saying it, a second press dropped. Then the prompt says how it went: onUse's `true, 'text'` green, `false, 'why'` amber. Also on an option. false clears it
----@field blocks true|string|string[]|nil While an option is at work, the other options it keeps back: their ids (down a menu 'menu/option', or the option's own id), or true for every one. Drawn dimmed; a press on one says the work's text. Also on an option. false clears it
+---@field blocks true|string|string[]|nil While an option is at work, the other options it keeps back: their ids (down a menu 'menu/option', or the option's own id), or true for every one. Greyed out; a press on one says the work's text. Also on an option. false clears it
 ---@field onUse fun(source: number, use: WhipPointUse): (boolean|nil), string? Runs on the server after distance, audience and requirements pass. false, 'why' refuses and tells the player. With `working`, true, 'text' says how it went on the prompt (green)
 
 ---@class WhipPointInfo
