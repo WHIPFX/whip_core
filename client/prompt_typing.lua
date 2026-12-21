@@ -84,12 +84,13 @@ local stateOf     -- below: what the page shows for a session
 
 -- The page draws nothing until told what to show, and a browser made as typing begins may not be listening yet for
 -- the first message: the box would stay empty (the prompt stepped aside, nothing in its place) until the next
--- change. So what it shows now is its setup, sent again a moment after it is up, as the prompts' own pages are.
+-- change. So what it shows now is its setup, sent again soon after it is up, as the prompts' own pages are: early
+-- and often (the player is waiting on this box), each one a small message.
 local page = DuiPage.new({
     name = 'typing', url = 'interact3d/typing.html', width = PAGE_W, height = PAGE_H, txd = TXD, tex = TEX,
     idleMs = 60000, without = 'typing into a prompt draws nothing (the keys still work)',
     setup = function() return s and stateOf(s) or { look = 'off' } end,
-    again = { 500, 1500 },
+    again = { 100, 250, 500, 1500 },
 })
 
 -- ---- text ----
