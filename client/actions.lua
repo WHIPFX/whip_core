@@ -84,7 +84,7 @@
 -- work fills its ring in amber, saying Cancel, and then onCancel runs in its own thread. The work says 'Cancelling' until
 -- onSelect returns, and ctx.isCancelled() answers true in onSelect, so a wait in it can stop early. With no outcome
 -- verb after the cancel, it ends amber, saying 'Cancelled'. On the wheel, choosing the entry at work again cancels it.
--- `othersCancel = true` (also on an option) lets another player near the prompt cancel it too, an emergency stop: E held
+-- `anyoneCancels = true` (also on an option) lets another player near the prompt cancel it too, an emergency stop: E held
 -- on it there runs onCancel on THEIR game, with a ctx of their own (ctx.worker: the server id of the player at work), so
 -- it asks your server, which tells the game at work. Only a world prompt's.
 --
@@ -645,17 +645,17 @@ local function onCancelOf(entry, o)
     return fn
 end
 
---- May another player near the prompt cancel this option's work (its own `othersCancel`, else the menus' it is under,
+--- May another player near the prompt cancel this option's work (its own `anyoneCancels`, else the menus' it is under,
 --- else the action's)? Only with an onCancel to run.
 ---@return boolean
-local function othersCancelOf(entry, o)
-    local v = o.othersCancel
+local function anyoneCancelsOf(entry, o)
+    local v = o.anyoneCancels
     local up = o._up
     while v == nil and up do
-        v = up.othersCancel
+        v = up.anyoneCancels
         up = up._up
     end
-    if v == nil then v = entry.def.othersCancel end
+    if v == nil then v = entry.def.anyoneCancels end
     return v == true and onCancelOf(entry, o) ~= nil
 end
 
@@ -761,7 +761,7 @@ local function menuVerbs(ctx, run)
     ctx.typed = false
 end
 
---- Another player's work on this option, cancelled from here (`othersCancel`: E held on it, client/interact.lua): its
+--- Another player's work on this option, cancelled from here (`anyoneCancels`: E held on it, client/interact.lua): its
 --- onCancel runs on this game, in its own thread, with a ctx of this player's (ctx.worker: the server id of the player at
 --- work). What its verbs say is this player's alone, and it puts nothing at work here.
 ---@param extra table|nil  entity, coords, player, as a press here would have
@@ -1221,8 +1221,8 @@ local function promptOptions(entry, pid, entityNow, whereNow, about, gate)
             id        = pathOf(o),
             -- Hold to use: the option's own, else the action's. A menu entry is always a press.
             holdMs    = not menu and not o._quiet and (o.holdMs or def.holdMs) or nil,
-            -- Another player's work on it may be cancelled from here (othersCancel): E held on it calls this.
-            othersCancel = not menu and not o._quiet and othersCancelOf(entry, o)
+            -- Another player's work on it may be cancelled from here (anyoneCancels): E held on it calls this.
+            anyoneCancels = not menu and not o._quiet and anyoneCancelsOf(entry, o)
                 and function(worker) cancelOthers(entry, o, pid, extraNow(), worker) end or nil,
             label     = function()
                 local text = resolveText(entry, o, 'label', current())

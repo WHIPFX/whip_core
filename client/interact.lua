@@ -267,8 +267,8 @@ local function buildOptions(data, promptId, group)
                 callback  = o.callback,
                 -- Hold to use, in ms; nil inherits the prompt's.
                 holdMs    = tonumber(o.holdMs),
-                -- Called by E held on another player's work on it (client/actions.lua's othersCancel); nil: never.
-                othersCancel = o.othersCancel,
+                -- Called by E held on another player's work on it (client/actions.lua's anyoneCancels); nil: never.
+                anyoneCancels = o.anyoneCancels,
             }
         end
         return withAddOns(out, promptId, group)
@@ -1039,7 +1039,7 @@ end
 
 --- Another player's work on one option of this prompt (client/prompt_share.lua): drawn as this game's own is, and it keeps
 --- back what its `blocks` names, and a press on it says what it says. It is cancelled here only when the option lets
---- other players (its `othersCancel`, client/actions.lua): E held on it calls that, and it says Cancelling until that
+--- other players (its `anyoneCancels`, client/actions.lua): E held on it calls that, and it says Cancelling until that
 --- player says something new, then it may be cancelled again. This game's own work on that option stands: another
 --- player's never replaces it. The same `by` again changes the text, what it keeps back and how far it has got. Ended
 --- by Interactions.endWorking with the same `by`. Answers whether it was put on.
@@ -1076,10 +1076,10 @@ function Interactions.setRemoteWorking(id, optionId, text, by, owner, blocks, p)
     return true
 end
 
---- What E held on another player's work calls, when its option lets other players cancel it: the option's othersCancel,
+--- What E held on another player's work calls, when its option lets other players cancel it: the option's anyoneCancels,
 --- told who is at work ('remote:<server id>'). Here it says Cancelling until that player says something new.
 ---@param w table          the work, as setRemoteWorking keeps it
----@param fn function      the option's othersCancel
+---@param fn function      the option's anyoneCancels
 ---@return function
 local function remoteCancel(w, fn)
     return function()
@@ -2470,10 +2470,10 @@ CreateThread(function()
                 local list = working[data.id]
                 mine = list and list[opt.id] or nil
             end
-            -- Another player's work, on an option that lets other players cancel it (othersCancel): E held cancels it
+            -- Another player's work, on an option that lets other players cancel it (anyoneCancels): E held cancels it
             -- here too, once until that player says something new.
-            if opt and mine and mine.remote and not mine.cancel and not mine.cancelSent and opt.othersCancel then
-                mine.cancel = remoteCancel(mine, opt.othersCancel)
+            if opt and mine and mine.remote and not mine.cancel and not mine.cancelSent and opt.anyoneCancels then
+                mine.cancel = remoteCancel(mine, opt.anyoneCancels)
             end
             if data and opt and mine and mine.cancel then
                 pressHold = { id = currentFocusId, sel = data._sel, list = data._listGen, start = now,
