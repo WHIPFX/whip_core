@@ -308,7 +308,11 @@ local function refreshOptions(data)
 
     data._availN = n
 
-    -- An option asked for by id (Interactions.setSelection) before the list existed.
+    -- A new list (setOptions) starts at the top, here and not before: the old list is never drawn with the new
+    -- selection. An option asked for by id (Interactions.setSelection) before the list existed is selected instead.
+    if data._selReset then
+        data._sel, data._selReset = 1, nil
+    end
     if data._wantSel ~= nil then
         for k = 1, n do
             if opts[avail[k]].id == data._wantSel then data._sel = k break end
@@ -656,7 +660,8 @@ function Interactions.updateLabel(id, label)
     end
 end
 
---- Replace what a prompt can do, at runtime. The selection resets.
+--- Replace what a prompt can do, at runtime. The selection goes to the top as the new list is built (the next pass), or
+--- to the option Interactions.setSelection names after this: a menu drawn again keeps its place without a jump.
 ---@param id string
 ---@param options table|nil  nil restores the implicit single option from the flat fields
 function Interactions.setOptions(id, options)
@@ -672,7 +677,11 @@ function Interactions.setOptions(id, options)
     }, id, data.group)
     data._src = options
 
-    data._sel = 1
+    -- The selection stays where it is until the list is built (refreshOptions): the renderer draws the last list until
+    -- then, and a selection put on its first row meanwhile would show as a jump to the top and back.
+    data._selReset = true
+    -- A hold begun on the old list ends (the hold below checks this): it was on an option that may be gone.
+    data._listGen = (data._listGen or 0) + 1
     -- The next score frame rebuilds the available list (and asks the conditions again: conditionsOk).
     data._availN = nil
     data._condAt = nil
@@ -2467,7 +2476,8 @@ CreateThread(function()
                 mine.cancel = remoteCancel(mine, opt.othersCancel)
             end
             if data and opt and mine and mine.cancel then
-                pressHold = { id = currentFocusId, sel = data._sel, start = now, ms = CANCEL_HOLD_MS, cancel = mine }
+                pressHold = { id = currentFocusId, sel = data._sel, list = data._listGen, start = now,
+                              ms = CANCEL_HOLD_MS, cancel = mine }
                 data._holdP = 0.0
                 data._cancelHold = opt.id
                 data, opt = nil, nil
@@ -2480,7 +2490,7 @@ CreateThread(function()
                 -- An option that asks to be held starts the hold here; the block below runs it.
                 local holdMs = (opt and opt.holdMs) or data.holdMs
                 if holdMs and holdMs > 0 then
-                    pressHold = { id = currentFocusId, sel = data._sel, start = now, ms = holdMs }
+                    pressHold = { id = currentFocusId, sel = data._sel, list = data._listGen, start = now, ms = holdMs }
                     data._holdP = 0.0
                 else
                     fireSelected(data, opt, cb)
@@ -2505,7 +2515,8 @@ CreateThread(function()
             else
                 stopped = workKeepsBack(held, selectedOption(held), true)
             end
-            if stopped or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or preview or not selectHeld() then
+            if stopped or currentFocusId ~= pressHold.id or held._sel ~= pressHold.sel or held._listGen ~= pressHold.list
+                or preview or not selectHeld() then
                 if held then
                     held._holdP = nil
                     if held._cancelHold ~= nil then
