@@ -10,6 +10,7 @@
 --         require  = { job = 'gunsmith', item = 'toolkit' },   -- see REQUIRE below
 --         canInteract = function(ctx) return true end,         -- optional, your own rule
 --         onSelect    = function(ctx) ... end,                 -- may wait: it runs in its own thread
+--         working     = 'Opening',                             -- optional: at work while onSelect runs (WORK below)
 --     })
 --
 -- AT
@@ -56,11 +57,43 @@
 --   ctx.player                 aiming at a player: { serverId, playerIdx, isDead, activeJob }
 --   ctx.typed                  what is typed so far with a blinking caret, or false (world prompts only);
 --                              a value, not a function, since functions are repacked on every crossing
--- onSelect's ctx alone has the verbs:
---   ctx.flash(r, g, b)         tint the prompt for a moment (world prompts)
---   ctx.status(text, ms)       say something on the prompt (a toast elsewhere)
---   ctx.refuse(why)            amber flash and the reason (an error toast elsewhere)
+-- onSelect's ctx alone has the verbs. Another resource gets them as functions of whip_core's: call them, never test
+-- them with type() (a function across resources is not type 'function').
+--   ctx.succeed(text), ctx.warn(text), ctx.fail(text)   how it went: a green, amber or red flash on this option's
+--                              circle and the text in its label (a toast elsewhere); each ends the work first
+--   ctx.refuse(why)            why THIS player could not: amber, as ctx.warn, but to them alone (SHARED below)
+--   ctx.working(text)          at work from now, saying `text` (true: 'In progress'); false ends it
+--   ctx.progress(p)            how far the work has got, 0..1: the ring fills that far (at work from now if it was
+--                              not); nil: back to running round
+--   ctx.isCancelled()          true once the player has cancelled the work (onCancel below)
+--   ctx.status(text, ms)       say something in this option's label, while it is selected (a toast elsewhere)
+--   ctx.flash(r, g, b)         a colour of your own on this option's circle (world prompts); succeed / warn / fail
+--                              keep every prompt's colours the same
 --   ctx.beginInput(opts), ctx.cancelInput(), ctx.inputText()   type a number into the prompt
+--
+-- WORK: `working = 'Tying down'` (text, true for 'In progress', or function(ctx) asked as it is chosen; also on an
+-- option) puts the option chosen at work as onSelect starts: selected, its label says that and a ring runs round the
+-- circle; another selected, the ring runs round its circle in the stack. Chosen down a menu that folds back, the menu's
+-- circle shows it. A press or hold on it is dropped, so it is not started twice; the prompt's other options can still
+-- be used. `blocks = { 'run' }` (option ids, one down a menu by its own id or as 'menu/option', or true for all of
+-- them) keeps those back too while it works: they are greyed out, and a press on one says the work's text. It ends by itself
+-- when onSelect returns (red if it threw), or sooner with an outcome verb or ctx.working(false). On the wheel, choosing
+-- an entry kept back says the text.
+--
+-- CANCEL: `onCancel = function(ctx) end` (also on an option) lets the player cancel the work: E held on the option at
+-- work fills its ring in amber, saying Cancel, and then onCancel runs in its own thread. The work says 'Cancelling' until
+-- onSelect returns, and ctx.isCancelled() answers true in onSelect, so a wait in it can stop early. With no outcome
+-- verb after the cancel, it ends amber, saying 'Cancelled'. On the wheel, choosing the entry at work again cancels it.
+-- `anyoneCancels = true` (also on an option) lets another player near the prompt cancel it too, an emergency stop: E held
+-- on it there runs onCancel on THEIR game, with a ctx of their own (ctx.worker: the server id of the player at work), so
+-- it asks your server, which tells the game at work. Only a world prompt's.
+--
+-- SHARED: what happens on a prompt shows on the game of every player near it, with nothing to write: the work and its
+-- text, how far it has got, how it went (succeed / warn / fail), ctx.flash and ctx.status (client/prompt_share.lua). A
+-- player who comes near while it is going sees it as it is. ctx.refuse is never shared (why THIS player could not), nor
+-- is which option a player has selected, typing, or the wheel. `shared = false` (also on an option) keeps it to the
+-- player who used it: a bank balance. A prompt on a thing only this game has (a local prop) or an aimed-at one is not
+-- shared.
 --
 -- World prompt look and competition (ignored by the other places):
 --   reach = 2.0                how close to use it, metres (0.5-25)
@@ -313,6 +346,11 @@ end
 
 -- Reading an action
 
+-- Another resource's label, icon or image function is a call across resources, and a prompt asks it many times a second
+-- while shown: its answer is kept this long, while what it is told (the typing, the entity) stays the same. A press
+-- forgets it, so what the press changes shows at once.
+local TEXT_KEEP_MS = 250
+
 --- A text field (label, icon, image, description) of an option, falling back to the action's: a string
 --- is the value, anything else is called with ctx.
 local function resolveText(entry, o, field, ctx)
@@ -326,13 +364,36 @@ local function resolveText(entry, o, field, ctx)
     if v == nil then v = entry.def[field] end
     if v == nil then return nil end
     if type(v) == 'string' then return v end
+    -- Kept only for what is shown (ctx is the option's own condCtx), never for onSelect's ctx.
+    local kept
+    if entry.owner ~= CORE and ctx ~= nil and ctx == o._ctx then
+        kept = o._kept
+        if not kept then
+            kept = {}
+            o._kept = kept
+        end
+        local k = kept[field]
+        local now = GetGameTimer()
+        if k and k.gen == entry.textGen and now >= k.at and now - k.at < TEXT_KEEP_MS and k.typed == ctx.typed
+            and k.entity == ctx.entity then
+            return k.value
+        end
+    end
     local ok, res = pcall(v, ctx)
     if not ok then
         report(entry.key, field, res)
-        return nil
+        res = nil
     end
-    if res == nil then return nil end
-    return tostring(res)
+    if res ~= nil then res = tostring(res) end
+    if kept then
+        local k = kept[field]
+        if not k then
+            k = {}
+            kept[field] = k
+        end
+        k.at, k.gen, k.typed, k.entity, k.value = GetGameTimer(), entry.textGen, ctx.typed, ctx.entity, res
+    end
+    return res
 end
 
 local function checkCallbacks(entry, o, ctx)
@@ -428,30 +489,297 @@ local function condCtx(entry, o)
     return o._ctx
 end
 
---- Give a fresh ctx the verbs that speak through a world prompt.
-local function promptVerbs(ctx, pid)
-    ctx.flash = function(r, g, b) if pid then Interactions.flash(pid, r, g, b) end end
-    ctx.status = function(text, ms) if pid then Interactions.setStatus(pid, tostring(text or ''), ms) end end
-    ctx.refuse = function(why)
-        if not pid then return end
-        Interactions.flash(pid, 255, 170, 60)
-        if why then Interactions.setStatus(pid, tostring(why), 2500) end
+--- The id an option is mounted as where the engine needs one of its own: the action's key, and the option's id when
+--- it has several.
+local function engineId(entry, o)
+    if #entry.opts > 1 then return ('act:%s#%s'):format(entry.key, tostring(o.id)) end
+    return 'act:' .. entry.key
+end
+
+--- An option's id on a world prompt: its own at the top; down a menu, the ids from the top with '/' between
+--- ('pay/cash'), so options on different levels never share one and what one down a menu does shows on the menu once the
+--- prompt folds back to it (client/interact.lua).
+---@return string
+local function pathOf(o)
+    local p = o._path
+    if p then return p end
+    p = o._up and (pathOf(o._up) .. '/' .. tostring(o.id)) or tostring(o.id)
+    o._path = p
+    return p
+end
+
+--- The id an option of this action has among its prompt's options: on a car part its engine id, on another prompt's
+--- list that with its owner (client/interact.lua withAddOns); everywhere else its own, or its path down a menu.
+local function promptOptionId(entry, o)
+    local m = mounted[entry.key]
+    local kind = m and m.kind
+    if kind == 'part' then return engineId(entry, o) end
+    if kind == 'list' then return ('+%s:%s'):format(entry.owner, engineId(entry, o)) end
+    return pathOf(o)
+end
+
+-- Work: a run is one onSelect, at work from `working` or ctx.working until it returns or says how it went. The work is
+-- the chosen option's: the prompt's other options can still be scrolled to and used, except the ones its `blocks` names.
+-- On a prompt the engine keeps the state (Interactions.setWorking: the ring, the text, the presses kept back). The wheel
+-- has no circle, so its runs are kept here, [entry key .. '#' .. option id] = run, and choosing one kept back says what
+-- it waits for.
+local wheelRuns = {}
+
+local WORKING_TEXT = 'In progress'
+local CANCELLING_TEXT = 'Cancelling'
+local CANCELLED_TEXT = 'Cancelled'
+
+-- How it went: the colour the prompt flashes and how long what it says stays. Green and red are the ATM's; amber is a
+-- refusal's.
+local GOOD_R, GOOD_G, GOOD_B = 60, 220, 90
+local WARN_R, WARN_G, WARN_B = 255, 170, 60
+local BAD_R, BAD_G, BAD_B = 230, 70, 70
+local OUTCOME_MS = 2500
+
+--- Put a run at work, or change what its work says. Nothing once its onSelect has returned.
+local function workOn(run, text)
+    if run.done then return end
+    local was = run.text
+    run.text = tostring(text)
+    if run.pid then
+        -- Cancelled once, it cannot be cancelled again.
+        Interactions.setWorking(run.pid, run.opt, run.text, run, run.owner, run.blocks,
+            (run.onCancel ~= nil and not run.cancelled) and run.cancel or nil)
+        -- ...and on the games of the players near it (client/prompt_share.lua).
+        if run.share then PromptShare.work(run.share, run.text, run.blocks) end
+    else
+        wheelRuns[run.key] = run
+        if not was then UI.Notify(run.text, 'info', OUTCOME_MS) end
     end
+end
+
+--- The player cancelled a run's work (E held on it, or its wheel entry chosen again): it says so until onSelect returns,
+--- ctx.isCancelled() answers true, and onCancel runs in its own thread. Once.
+local function cancelRun(run)
+    if run.done or run.cancelled or not run.text or run.onCancel == nil then return end
+    run.cancelled = true
+    -- (An outcome verb from here on is how it went; none, and it ends saying it was cancelled.)
+    run.told = false
+    workOn(run, CANCELLING_TEXT)
+    local fn, ctx = run.onCancel, run.ctx
+    CreateThread(function()
+        local ok, err = pcall(fn, ctx)
+        if not ok then report(run.entry, 'onCancel', err) end
+    end)
+end
+
+--- End a run's work. Answers whether it was at work.
+---@return boolean
+local function workOff(run)
+    if not run.text then return false end
+    run.text = nil
+    if run.pid then
+        Interactions.endWorking(run.pid, run.opt, run)
+        if run.share then PromptShare.stop(run.share) end
+    elseif wheelRuns[run.key] == run then
+        wheelRuns[run.key] = nil
+    end
+    return true
+end
+
+--- What an option's `working` says (its own, else the menus' it is under, else the action's): text, true
+--- (WORKING_TEXT), or a function asked with onSelect's ctx. nil when it has none, or says nothing.
+---@return string|nil
+local function workingText(entry, o, ctx)
+    local v = o.working
+    local up = o._up
+    while v == nil and up do
+        v = up.working
+        up = up._up
+    end
+    if v == nil then v = entry.def.working end
+    if v == nil or v == false then return nil end
+    if v == true then return WORKING_TEXT end
+    local text = resolveText(entry, o, 'working', ctx)
+    if text == nil or text == '' then return nil end
+    return text
+end
+
+--- What an option keeps back while it is at work (its own `blocks`, else the menus' it is under, else the action's),
+--- by the ids its prompt knows them by: true for every other option, a set ([id] = true), or nil for none.
+---@return true|table|nil
+local function blocksOf(entry, o)
+    local v = o.blocks
+    local up = o._up
+    while v == nil and up do
+        v = up.blocks
+        up = up._up
+    end
+    if v == nil then v = entry.def.blocks end
+    if v == true then return true end
+    if type(v) == 'string' then v = { v } end
+    if type(v) ~= 'table' then return nil end
+    local set = {}
+    for _, id in ipairs(v) do set[promptOptionId(entry, { id = id })] = true end
+    return next(set) ~= nil and set or nil
+end
+
+--- Is what happens on this option shown to the players near its prompt (client/prompt_share.lua)? Yes, unless it, a menu
+--- it is under (nearest first) or the action says `shared = false`.
+---@return boolean
+local function sharedOf(entry, o)
+    local v = o.shared
+    local up = o._up
+    while v == nil and up do
+        v = up.shared
+        up = up._up
+    end
+    if v == nil then v = entry.def.shared end
+    return v ~= false
+end
+
+--- An option's onCancel (its own, else the menus' it is under, else the action's), or nil: its work cannot be cancelled.
+local function onCancelOf(entry, o)
+    local fn = o.onCancel
+    local up = o._up
+    while fn == nil and up do
+        fn = up.onCancel
+        up = up._up
+    end
+    if fn == nil then fn = entry.def.onCancel end
+    return fn
+end
+
+--- May another player near the prompt cancel this option's work (its own `anyoneCancels`, else the menus' it is under,
+--- else the action's)? Only with an onCancel to run.
+---@return boolean
+local function anyoneCancelsOf(entry, o)
+    local v = o.anyoneCancels
+    local up = o._up
+    while v == nil and up do
+        v = up.anyoneCancels
+        up = up._up
+    end
+    if v == nil then v = entry.def.anyoneCancels end
+    return v == true and onCancelOf(entry, o) ~= nil
+end
+
+--- ctx.working: text (or true, WORKING_TEXT) puts the run at work; false or nil ends it.
+local function workVerb(run)
+    return function(text)
+        if text == nil or text == false then
+            workOff(run)
+        else
+            workOn(run, text == true and WORKING_TEXT or text)
+        end
+    end
+end
+
+--- ctx.progress: how far the work has got, 0..1, putting the run at work first if it was not (saying its `working`, else
+--- WORKING_TEXT); nil: back to the ring running round. A prompt's ring shows it; the wheel has none.
+local function progressVerb(run)
+    return function(p)
+        if run.done then return end
+        p = tonumber(p)
+        if p ~= nil and not run.text then workOn(run, run.workText or WORKING_TEXT) end
+        if run.pid and run.text then
+            Interactions.setWorkProgress(run.pid, run.opt, p, run)
+            if run.share then PromptShare.progress(run.share, p) end
+        end
+    end
+end
+
+--- The verbs every place shares: at work, how far, cancelled.
+local function workVerbs(ctx, run)
+    ctx.working = workVerb(run)
+    ctx.progress = progressVerb(run)
+    ctx.isCancelled = function() return run.cancelled == true end
+end
+
+--- Give a fresh ctx the verbs that speak through a world prompt. Each speaks for the option chosen (run.opt): its circle
+--- alone flashes, and what it says shows while that option is the one selected. What they show is shown on the games of
+--- the players near the prompt too (run.share, client/prompt_share.lua), but for ctx.refuse: why THIS player could not.
+local function promptVerbs(ctx, pid, run)
+    local opt = run.opt
+    local function flash(r, g, b, personal)
+        if not pid then return end
+        Interactions.flash(pid, r, g, b, opt)
+        if run.share and not personal then PromptShare.flash(run.share, r, g, b) end
+    end
+    local function say(text, ms, personal)
+        if not pid then return end
+        Interactions.setStatus(pid, text, ms, opt)
+        if run.share and not personal then PromptShare.status(run.share, text, ms) end
+    end
+    ctx.flash = function(r, g, b) flash(r, g, b) end
+    ctx.status = function(text, ms) say(tostring(text or ''), ms) end
+    -- How it went ('good', 'warn' or 'bad'): the work ends first, so the ring stops as the colour comes; then the flash
+    -- and what it says. `personal`: to this player alone.
+    local function went(how, text, personal)
+        run.told = true
+        workOff(run)
+        if how == 'good' then flash(GOOD_R, GOOD_G, GOOD_B, personal)
+        elseif how == 'bad' then flash(BAD_R, BAD_G, BAD_B, personal)
+        else flash(WARN_R, WARN_G, WARN_B, personal) end
+        if text then say(tostring(text), OUTCOME_MS, personal) end
+    end
+    run.went = went
+    run.flash = flash
+    -- Why this player could not: theirs alone. The work it ends still ends for everyone.
+    ctx.refuse = function(why) went('warn', why, true) end
+    ctx.warn = function(text) went('warn', text) end
+    ctx.succeed = function(text) went('good', text) end
+    ctx.fail = function(text) went('bad', text) end
+    workVerbs(ctx, run)
     ctx.beginInput = function(opts) if pid then return Interactions.beginInput(pid, opts) end return false end
     ctx.cancelInput = function() if pid then Interactions.cancelInput(pid) end end
     ctx.inputText = function() if pid then return Interactions.inputText(pid) end return nil end
     ctx.typed = pid and Interactions.inputDisplay(pid) or false   -- a value, as in condCtx
 end
 
---- ...and the ones for the wheel, which has no circle to flash.
-local function menuVerbs(ctx)
+-- How it went, as the wheel's notification kind.
+local NOTIFY_KIND = { good = 'success', warn = 'warning', bad = 'error' }
+
+--- ...and the ones for the wheel, which has no circle to flash: what it says is a notification.
+local function menuVerbs(ctx, run)
+    local function went(how, text)
+        run.told = true
+        workOff(run)
+        if text then UI.Notify(tostring(text), NOTIFY_KIND[how] or 'warning', 3000) end
+    end
+    run.went = went
     ctx.flash = function() end
     ctx.status = function(text, ms) if text then UI.Notify(tostring(text), 'info', ms or 2500) end end
-    ctx.refuse = function(why) if why then UI.Notify(tostring(why), 'error', 3000) end end
+    -- A refusal on the wheel is said as an error, as it always was.
+    ctx.refuse = function(why)
+        run.told = true
+        workOff(run)
+        if why then UI.Notify(tostring(why), 'error', 3000) end
+    end
+    ctx.warn = function(text) went('warn', text) end
+    ctx.succeed = function(text) went('good', text) end
+    ctx.fail = function(text) went('bad', text) end
+    workVerbs(ctx, run)
     ctx.beginInput = function() return false end
     ctx.cancelInput = function() end
     ctx.inputText = function() return nil end
     ctx.typed = false
+end
+
+--- Another player's work on this option, cancelled from here (`anyoneCancels`: E held on it, client/interact.lua): its
+--- onCancel runs on this game, in its own thread, with a ctx of this player's (ctx.worker: the server id of the player at
+--- work). What its verbs say is this player's alone, and it puts nothing at work here.
+---@param extra table|nil  entity, coords, player, as a press here would have
+---@param worker number|nil
+local function cancelOthers(entry, o, pid, extra, worker)
+    local fn = onCancelOf(entry, o)
+    if fn == nil then return end
+    -- done from the start: its working and progress do nothing, and nothing it says is shared (no run.share)
+    local run = { pid = pid, opt = promptOptionId(entry, o), entry = entry.key, owner = entry.owner, done = true }
+    local ctx = { id = entry.id, owner = entry.owner, option = o.id, under = o._up and o._up.id or nil,
+                  worker = worker }
+    if extra then for k, v in pairs(extra) do ctx[k] = v end end
+    promptVerbs(ctx, pid, run)
+    ctx.isCancelled = function() return true end
+    CreateThread(function()
+        local ok, err = pcall(fn, ctx)
+        if not ok then report(entry.key, 'onCancel', err) end
+    end)
 end
 
 --- x, y, z of a vector3, a vector4 or a table ({ x, y, z } or { 1, 2, 3 }); nil when it is none of them.
@@ -520,11 +848,46 @@ end
 ---@param handless boolean|nil  the F1 wheel: `press` is not read there (shared/interact_spec.lua)
 ---@param after function|nil  called once onSelect has finished (a `stay` option's menu filled again)
 local function fire(entry, o, pid, extra, here, handless, after)
+    -- On the wheel, an entry at work, or one another of the action's entries keeps back while at work, is not started:
+    -- it says what that work says. Its own work that can be cancelled is cancelled instead. (On a prompt the engine keeps
+    -- the press back itself, and E held cancels.)
+    local key = pid == nil and (entry.key .. '#' .. tostring(o.id)) or nil
+    if key then
+        local busy = wheelRuns[key]
+        if busy and busy.onCancel ~= nil and not busy.cancelled then
+            cancelRun(busy)
+            UI.Notify(CANCELLING_TEXT, 'info', OUTCOME_MS)
+            return
+        end
+        if not busy then
+            for _, r in pairs(wheelRuns) do
+                if r.entry == entry.key and (r.blocks == true or (r.blocks and r.blocks[o.id])) then
+                    busy = r
+                    break
+                end
+            end
+        end
+        if busy then
+            UI.Notify(busy.text or WORKING_TEXT, 'info', OUTCOME_MS)
+            return
+        end
+    end
+
+    local run = { pid = pid, opt = promptOptionId(entry, o), key = key, entry = entry.key, owner = entry.owner,
+                  blocks = blocksOf(entry, o), onCancel = onCancelOf(entry, o) }
+    -- What the engine calls when E held on the option cancels its work: made once, so every setWorking hands the same.
+    if run.onCancel ~= nil then run.cancel = function() cancelRun(run) end end
+    -- Shown to the players near the prompt too, unless the option says `shared = false` or its prompt is on something
+    -- only this game has (client/prompt_share.lua). Not the wheel's.
+    if pid and sharedOf(entry, o) then run.share = PromptShare.begin(pid, run.opt, entry.owner) end
     local ctx = { id = entry.id, owner = entry.owner, option = o.id }
     if extra then for k, v in pairs(extra) do ctx[k] = v end end
-    if pid then promptVerbs(ctx, pid) else menuVerbs(ctx) end
+    if pid then promptVerbs(ctx, pid, run) else menuVerbs(ctx, run) end
+    run.ctx = ctx
 
     if not check(entry, o, ctx) then return end
+    -- What a press changes shows at once: another resource's labels are asked again (resolveText).
+    entry.textGen = (entry.textGen or 0) + 1
 
     -- The option's own, else the menus it is under (nearest first), else the action's. ctx.under: the menu it is in.
     local fn = o.onSelect
@@ -558,19 +921,29 @@ local function fire(entry, o, pid, extra, here, handless, after)
         end
     end
 
+    -- `working`: at work from here, before onSelect's thread starts, so a press meanwhile is already dropped.
+    local text = workingText(entry, o, ctx)
+    run.workText = text
+    if text then workOn(run, text) end
+
     CreateThread(function()
         local ok, err = pcall(fn, ctx)
         if not ok then report(entry.key, 'onSelect', err) end
+        -- The work ends with onSelect, whatever it said; one that threw ends red, and one cancelled with nothing said
+        -- after ends amber, saying so.
+        run.done = true
+        local wasAtWork = workOff(run)
+        if wasAtWork and not ok and run.flash then
+            run.flash(BAD_R, BAD_G, BAD_B)
+        elseif ok and run.cancelled and not run.told then
+            run.went('warn', CANCELLED_TEXT)
+        end
+        entry.textGen = (entry.textGen or 0) + 1
         if after then after() end
     end)
 end
 
 -- Mounting into the engines
-
-local function engineId(entry, o)
-    if #entry.opts > 1 then return ('act:%s#%s'):format(entry.key, tostring(o.id)) end
-    return 'act:' .. entry.key
-end
 
 local xyz = PromptOffset.xyz
 
@@ -844,9 +1217,13 @@ local function promptOptions(entry, pid, entityNow, whereNow, about, gate)
         local menu = isMenu(o)
         local displayCache = { ctx = {} }
         options[#options + 1] = {
-            id        = o.id,
+            -- Down a menu, its path: 'pay/cash' (pathOf).
+            id        = pathOf(o),
             -- Hold to use: the option's own, else the action's. A menu entry is always a press.
             holdMs    = not menu and not o._quiet and (o.holdMs or def.holdMs) or nil,
+            -- Another player's work on it may be cancelled from here (anyoneCancels): E held on it calls this.
+            anyoneCancels = not menu and not o._quiet and anyoneCancelsOf(entry, o)
+                and function(worker) cancelOthers(entry, o, pid, extraNow(), worker) end or nil,
             label     = function()
                 local text = resolveText(entry, o, 'label', current())
                 if menu then return (text or o.id) .. '  ›' end
@@ -876,13 +1253,17 @@ local function promptOptions(entry, pid, entityNow, whereNow, about, gate)
                     if m == nil or m ~= o._up or Interactions.inputActive(pid) then return end
                     local function again()
                         show()
-                        Interactions.setSelection(pid, o.id)
+                        Interactions.setSelection(pid, pathOf(o))
                     end
                     if fills(m) then fill(entry, pid, m, extra, again, true) else again() end
                 end or nil)
+                -- Back to the top, on the menu it was chosen down: where its work and what it says show.
                 if menuAt[pid] and not stay then
+                    local top = o
+                    while top._up do top = top._up end
                     atTop(pid)
                     show()
+                    Interactions.setSelection(pid, pathOf(top))
                 end
             end,
         }
@@ -995,7 +1376,8 @@ local function mountPrompt(entry)
         live = true
     end
 
-    mounted[entry.key] = { kind = 'prompt', ids = { pid }, reg = reg }
+    -- `ent`: the thing it rides, for sharing what happens on it (Actions.promptPlace).
+    mounted[entry.key] = { kind = 'prompt', ids = { pid }, reg = reg, ent = rides and entityNow or nil }
     if rides then
         riding[entry.key] = { key = entry.key, pid = pid, at = at, owner = entry.owner, id = entry.id,
                               def = def, live = live, placement = placement }
@@ -1367,6 +1749,10 @@ local function unmount(key)
         -- Every prop's prompt goes with its kind, and its watch (onLost is told for each found prop)
         PropFinder.undefine(m.propKind)
         if m.watched then PropFinder.unwatch(m.propKind) end
+    end
+    -- A wheel entry's runs go with it: its owner may have stopped mid-run, and one added again starts afresh.
+    for k, r in pairs(wheelRuns) do
+        if r.entry == key then wheelRuns[k] = nil end
     end
     mounted[key] = nil
     forgetReports(key)
@@ -1875,6 +2261,40 @@ function Actions.get(owner, id)
                                           offered = ok, why = why }
     end
     return out
+end
+
+--- Select one of `owner`'s action's options on its world prompt, as scrolling to it would (by its id on the prompt:
+--- down a menu, its path). Only an action at one spot (at.coords, at.entity, at.netId) has one prompt to select on.
+---@return boolean ok
+function Actions.select(owner, id, optionId)
+    local m = mounted[reg:keyOf(owner, tostring(id))]
+    if not m or m.kind ~= 'prompt' or not m.ids[1] then return false end
+    Interactions.setSelection(m.ids[1], optionId)
+    return true
+end
+
+--- What one of the actions' prompts is on, for sharing what happens on it (client/prompt_share.lua): 'place' for one at a
+--- spot or on a prop of a model (a prop's prompt is known by where the prop stands, so it has the same id on every game),
+--- or 'entity' and the thing it rides now (nil while that is not here). nil for a prompt that is no action's, or one that
+--- is never shared: an aimed-at prompt (each player aims at their own thing), the wheel.
+---@param pid string
+---@return 'place'|'entity'|nil kind
+---@return number|nil entity
+function Actions.promptPlace(pid)
+    if type(pid) ~= 'string' or pid:sub(1, 4) ~= 'act:' then return nil end
+    local key = pid:sub(5)
+    local m = mounted[key]
+    if m then
+        if m.kind ~= 'prompt' then return nil end
+        if m.ent then return 'entity', m.ent() end
+        return 'place', nil
+    end
+    -- A prop's prompt: its kind ('act:' .. the action's key), then where the prop stands and, with two faces, which
+    -- (client/prop_finder.lua idFor).
+    local base = key:match('^(.+)_%-?%d+_%-?%d+_%-?%d+$') or key:match('^(.+)_%-?%d+_%-?%d+_%-?%d+_[ab]$')
+    local pm = base and mounted[base]
+    if pm and pm.kind == 'props' then return 'place', nil end
+    return nil
 end
 
 -- The API for other resources: each reads its caller first (Registry.caller), before anything can yield,
