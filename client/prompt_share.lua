@@ -14,9 +14,10 @@
 -- differ; a car part's by the part and the car's netId ('veh_<part>@<netId>'). A prompt on a thing only this game has (a
 -- local prop), or an aimed-at one, is not shared.
 --
--- Another player's work shows as this game's own does (its ring, its text, how far, what it greys out), but it cannot be
--- cancelled here and a press on it says what is going on (Interactions.setRemoteWorking). This game's own work on an
--- option always stands over another player's.
+-- Another player's work shows as this game's own does (its ring, its text, how far, what it greys out), and a press on it
+-- says what is going on (Interactions.setRemoteWorking). It is cancelled here only when its option lets other players
+-- (`othersCancel`): then its onCancel runs on this game, which asks its own server; nothing of it is sent from here. This
+-- game's own work on an option always stands over another player's.
 
 PromptShare = {}
 

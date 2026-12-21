@@ -41,6 +41,8 @@ local working = {}
 -- What the label says while E is held to cancel an option's work (Interactions.setWorking's `cancel`), and how long.
 local CANCEL_TEXT = 'Cancel'
 local CANCEL_HOLD_MS = 800
+-- What another player's work says here once cancelled from here, until that player says something new.
+local CANCELLING_TEXT = 'Cancelling'
 
 -- Forward-declared: unregister() and setOptions() have to be able to kill a live input.
 local endInput
@@ -265,6 +267,8 @@ local function buildOptions(data, promptId, group)
                 callback  = o.callback,
                 -- Hold to use, in ms; nil inherits the prompt's.
                 holdMs    = tonumber(o.holdMs),
+                -- Called by E held on another player's work on it (client/actions.lua's othersCancel); nil: never.
+                othersCancel = o.othersCancel,
             }
         end
         return withAddOns(out, promptId, group)
@@ -1025,9 +1029,11 @@ function Interactions.setWorking(id, optionId, text, by, owner, blocks, cancel)
 end
 
 --- Another player's work on one option of this prompt (client/prompt_share.lua): drawn as this game's own is, and it keeps
---- back what its `blocks` names, but it cannot be cancelled here and a press on it says what it says. This game's own
---- work on that option stands: another player's never replaces it. The same `by` again changes the text, what it keeps
---- back and how far it has got. Ended by Interactions.endWorking with the same `by`. Answers whether it was put on.
+--- back what its `blocks` names, and a press on it says what it says. It is cancelled here only when the option lets
+--- other players (its `othersCancel`, client/actions.lua): E held on it calls that, and it says Cancelling until that
+--- player says something new, then it may be cancelled again. This game's own work on that option stands: another
+--- player's never replaces it. The same `by` again changes the text, what it keeps back and how far it has got. Ended
+--- by Interactions.endWorking with the same `by`. Answers whether it was put on.
 ---@param id string
 ---@param optionId string
 ---@param text string
@@ -1044,7 +1050,12 @@ function Interactions.setRemoteWorking(id, optionId, text, by, owner, blocks, p)
     p = tonumber(p)
     if p ~= nil then p = (p == p) and math.max(0.0, math.min(1.0, p)) or nil end
     if w and w.by == by then
-        w.text, w.blocks, w.p = tostring(text), blocks, p
+        local said = tostring(text)
+        -- Cancelled from here: Cancelling, until that player says something new
+        if w.cancelledAs == nil or said ~= w.cancelledAs then
+            w.text, w.cancelledAs, w.cancelSent = said, nil, nil
+        end
+        w.blocks, w.p = blocks, p
         return true
     end
     if not list then
@@ -1054,6 +1065,18 @@ function Interactions.setRemoteWorking(id, optionId, text, by, owner, blocks, p)
     list[optionId] = { text = tostring(text), at = GetGameTimer(), by = by, owner = owner, blocks = blocks, p = p,
                        remote = true }
     return true
+end
+
+--- What E held on another player's work calls, when its option lets other players cancel it: the option's othersCancel,
+--- told who is at work ('remote:<server id>'). Here it says Cancelling until that player says something new.
+---@param w table          the work, as setRemoteWorking keeps it
+---@param fn function      the option's othersCancel
+---@return function
+local function remoteCancel(w, fn)
+    return function()
+        w.cancelSent, w.cancelledAs, w.text = true, w.text, CANCELLING_TEXT
+        fn(tonumber(tostring(w.by):match('(%d+)$')))
+    end
 end
 
 --- How far an option's work has got, 0..1: its ring fills that far instead of running round. nil: back to running round.
@@ -2437,6 +2460,11 @@ CreateThread(function()
             if data and opt then
                 local list = working[data.id]
                 mine = list and list[opt.id] or nil
+            end
+            -- Another player's work, on an option that lets other players cancel it (othersCancel): E held cancels it
+            -- here too, once until that player says something new.
+            if opt and mine and mine.remote and not mine.cancel and not mine.cancelSent and opt.othersCancel then
+                mine.cancel = remoteCancel(mine, opt.othersCancel)
             end
             if data and opt and mine and mine.cancel then
                 pressHold = { id = currentFocusId, sel = data._sel, start = now, ms = CANCEL_HOLD_MS, cancel = mine }
