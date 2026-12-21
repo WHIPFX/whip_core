@@ -3080,7 +3080,7 @@ end)</code></pre>
 <div class="export-card" data-search="entercharacter login play character select welcome screen test tool devlink afk">
 <div class="export-header"><span class="export-name">EnterCharacter(opts?)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
-  <p>For tools and tests: enters a character with nobody at the game, arriving where they left. Waits up to 90 s for the load.</p>
+  <p>For tools and tests: enters a character with nobody at the game, arriving where they left. Waits up to 90 s for the load. With <a href="#server-dev-mode">Fast load-in</a> on, the server picks the character: this returns <code>true</code> once they're in, or <code>false</code> when you asked for another <code>charId</code>.</p>
   <table class="param-table"><tr><th>opts</th><th>Type</th><th>Description</th></tr>
   <tr><td>charId</td><td>number?</td><td>The character, by id</td></tr>
   <tr><td>slot</td><td>number?</td><td>Or its card's place on the character screen; default the first card</td></tr></table>
@@ -6775,6 +6775,24 @@ exports.whip_core:DeleteGarage('impound')</code></pre>
 if not ok then return false, why end
 exports.whip_core:SetVehicleGarage(vehicleId, garageKey)</code></pre>
 </div></div>
+
+<h3>A bay of your own</h3>
+
+<div class="export-card" id="showgroundbay" data-search="showgroundbay hidegroundbay ground bay floor marker spot drive in workshop wash icon wrench decal">
+<div class="export-header"><span class="export-name">ShowGroundBay(id, opts) · HideGroundBay(id)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+  <p>Marks a place a car is driven to, such as a workshop floor or a wash, with a garage's <a href="#garages-helper">bay outline</a> and an icon. Drivers see it within <code>Config.GaragePositionHelper.showRange</code>, people on foot within <code>onFootRange</code>, and it lights once the car is in it and straight. Any car counts, and the garage switches (<code>enabled</code>, <code>requireStorable</code>) don't apply. The same id again moves it; it's removed when your resource stops.</p>
+  <table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+  <tr><td>id</td><td>string</td><td>Your name for the bay</td></tr>
+  <tr><td>opts.coords</td><td>vector3</td><td>Its middle, on the ground or up to 2 m above it (where you stand, from <em>Here</em>): it's laid on the ground under it</td></tr>
+  <tr><td>opts.heading</td><td>number?</td><td>The way a car in it faces, either way round. Default <code>coords.w</code>, else 0</td></tr>
+  <tr><td>opts.icon</td><td>string?</td><td><code>'garage'</code> (default) or <code>'wrench'</code></td></tr>
+  <tr><td>opts.radius</td><td>number?</td><td>Metres from its middle that count as in it, 0.5 to 10. Default <code>Config.GarageSpotRadius</code></td></tr></table>
+  <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, why</code>. <code>HideGroundBay</code> of one not shown answers <code>true</code>. Does not wait.</div>
+<pre><code class="lang-lua">Whip.register(function()
+    Whip.core:ShowGroundBay('floor', { coords = vector3(-336.2, -116.7, 38.7), heading = 272.0, icon = 'wrench', radius = 3.0 })
+end)</code></pre>
+</div></div>
 <h2 id="guide-jobs">Jobs</h2>
 <p class="lede">A job is a business with ranks, staff and a bank account. Players clock on and off; your resource declares the job and checks duty and permissions.</p>
 
@@ -8420,7 +8438,7 @@ end)</code></pre>
 
 <h3>AddAction</h3>
 
-<div class="export-card" data-search="addaction action interaction prompt aim target radial wheel vehicle part register e key ekey">
+<div class="export-card" data-search="addaction action interaction prompt aim target radial wheel vehicle part register e key ekey working in progress busy blocks cancel progress shared share private refuse nearby other players anyonecancels emergency stop">
 <div class="export-header"><span class="export-name">AddAction(def)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
 <p>Puts an action in the world. <code>at</code> says where; every other field reads the same wherever that is. "World prompts" below means every <code>at</code> but the wheel and car parts.</p>
@@ -8443,6 +8461,11 @@ end)</code></pre>
 <tr><td>onBlur</td><td>function?</td><td>World prompts: called when it stops being the one <kbd>E</kbd> acts on, to fold an opened menu</td></tr>
 <tr><td>style</td><td>string | table?</td><td>World prompts: see <a href="#interactions-style">Styles</a></td></tr>
 <tr><td>holdMs</td><td>number?</td><td>World prompts: hold <kbd>E</kbd> (A on a pad) this long instead of a press (<code>1500</code> to plant a charge); letting go, looking away or scrolling cancels. Per option too (<code>0</code> is a press). Your server still checks it like any press</td></tr>
+<tr><td>working</td><td>string | true | function(ctx)?</td><td>For an <code>onSelect</code> that takes a while: from the press until it returns, that option is at work. Selected, it says this (<code>'Tying down'</code>; <code>true</code>: <code>'In progress'</code>) with a ring round the circle (<code>ctx.progress</code> fills it instead); with another selected, its circle in the stack has the ring. Chosen down a <a href="#interactions-menus">menu</a>, the menu's circle shows it once the prompt folds back. A press on it is dropped, so it can't be started twice; the prompt's other options still work (see <code>blocks</code>). End it with how it went: <code>ctx.succeed</code>, <code>warn</code> or <code>fail</code> (see <a href="#interactions-ctx">ctx</a>). A function is asked on the press and mustn't wait. On the wheel, choosing it again meanwhile shows the text. Per option too</td></tr>
+<tr><td>blocks</td><td>true | string | table?</td><td>While an option is at work, the other options it keeps back: their ids (<code>{ 'run', 'tune' }</code>; one down a menu by its own id, or <code>'menu/option'</code>), or <code>true</code> for all of them. They're greyed out, and pressing one flashes amber with the work's text. Put it where the work is: on the option, or on the action for all its options</td></tr>
+<tr><td>onCancel</td><td>function(ctx)?</td><td>Lets the player cancel the work: holding <kbd>E</kbd> on the option at work fills its ring in amber, saying Cancel, then this runs in its own thread with <code>onSelect</code>'s ctx. Stop what you started here, or watch <code>ctx.isCancelled()</code> in <code>onSelect</code>. It says Cancelling until <code>onSelect</code> returns, and Cancelled if nothing else is said. On the wheel, choosing the entry again cancels it. Per option too</td></tr>
+<tr><td>anyoneCancels</td><td>boolean?</td><td>World prompts: <code>true</code> lets any player near the prompt cancel the work, not just the one who started it (an emergency stop). Holding <kbd>E</kbd> on it runs <code>onCancel</code> on <em>their</em> game, with a ctx of their own (<code>ctx.worker</code> is the server id of the player at work), so send your server an event there and have it tell the game at work. Needs <code>onCancel</code>. Per option too</td></tr>
+<tr><td>shared</td><td>boolean?</td><td>You don't need it: what happens on a prompt (the ring and its text, the progress, how it went, <code>ctx.flash</code> and <code>ctx.status</code>) shows on the game of every player near it, and to anyone who walks up while it's going. <code>false</code> keeps it to the player who used it, for something private (a bank balance). <code>ctx.refuse</code> is never shared. Not shared either: the wheel, an <code>aimBox</code> prompt, and a prompt on a prop only one game has (spawn it networked, or put the prompt at <code>coords</code>). Per option too</td></tr>
 <tr><td>press</td><td>boolean | vector3 | table?</td><td>World prompts and car parts: the hand reaches towards <code>true</code> (the prompt's point), a point, or <code>{ coords | offset, normal }</code>, for looks only; <code>onSelect</code> runs at once. Too far, seated or no clips installed: a plain press. Per option too (<code>false</code> for one with its own animation). See <a href="#interactions-press"><code>PlayPress</code></a></td></tr>
 <tr><td>first</td><td>boolean?</td><td><code>vehiclePart</code>: above the part's own options (Open Door, Lock), so <kbd>E</kbd> does it while <code>canInteract</code> says yes. Per option too</td></tr>
 <tr><td>onGone</td><td>function(ctx)?</td><td><code>entity</code>: called once the entity and the action have gone (<code>ctx.id</code>, <code>ctx.owner</code>); add it again from here</td></tr>
@@ -8450,7 +8473,7 @@ end)</code></pre>
 <tr><td>group</td><td>string?</td><td>For <code>RemoveActionGroup</code></td></tr>
 <tr><td>enabled</td><td>boolean?</td><td><code>false</code> hides it</td></tr>
 </table>
-<div class="return-info"><strong>Returns: </strong><code>id, false, warnings</code>, or <code>false, reason, warnings</code> (no <code>at</code>, an <code>at</code> naming nothing, no <code>onSelect</code>, a wheel entry with no label, an unknown <code>require</code> word). <code>warnings</code> lists what was wrong but not refused, or is <code>nil</code>; the <code>false</code> on success carries it through the export.</div>
+<div class="return-info"><strong>Returns: </strong><code>id, false, warnings</code>, or <code>false, reason, warnings</code> (no <code>at</code>, an <code>at</code> naming nothing, no <code>onSelect</code>, a wheel entry with no label, an unknown <code>require</code> word). <code>warnings</code> lists what was wrong but not refused, or is <code>nil</code>; the <code>false</code> on success carries it through the export, so test the first answer (<code>if not id then</code>), not the second.</div>
 <pre><code class="lang-lua">exports.whip_core:AddAction({
     id = 'bench',
     at = { coords = vector3(12.1, -1105.3, 29.8), heading = 90.0 },
@@ -8511,14 +8534,20 @@ end)</code></pre>
 <div class="info-box tip"><strong><code>require</code> is free; <code>canInteract</code> isn't.</strong> World prompts cache <code>canInteract</code> results for 500 ms while the context stays the same. A different entity or other context change rechecks immediately, and selection always checks again. Custom conditions can take up to half a second to show or hide a prompt; drawing and built-in requirements continue updating. Say what you can with <code>require</code>, checked first, and for a state only you know, add the action while it holds and remove it after.</div>
 
 <h3 id="interactions-ctx">ctx: what your functions get</h3>
-<p><code>label</code>, <code>canInteract</code> and <code>onSelect</code> get one table; only <code>onSelect</code>'s has the functions.</p>
+<p><code>label</code>, <code>canInteract</code> and <code>onSelect</code> get one table; only <code>onSelect</code>'s has the functions. A <code>label</code> function is asked many times a second while it shows (its answer is kept for a quarter of a second, and asked again after a press): keep it to reading what you already know. The functions are WHIP's, so to your resource they're not <code>type() == 'function'</code>: just call them.</p>
 <table class="event-table"><tr><th>Field</th><th>Description</th></tr>
 <tr><td><code>id</code>, <code>owner</code>, <code>option</code></td><td>Your action's id, your resource, and which <a href="#interactions-options">option</a></td></tr>
 <tr><td><code>under</code></td><td>In a <a href="#interactions-menus">menu</a>: the option it was chosen under (<code>'repair'</code>); <code>nil</code> at the top</td></tr>
 <tr><td><code>entity</code>, <code>coords</code></td><td>The entity aimed at, ridden or the part's car (<code>nil</code> for <code>aimBox = 'world'</code>), and the prompt's point</td></tr>
 <tr><td><code>model</code>, <code>face</code>, <code>prop</code></td><td><code>at = { model }</code>: model name, face (1, or 2), and the prop's id</td></tr>
 <tr><td><code>player</code></td><td>On a person who is a real player: <code>{ serverId, playerIdx, activeJob, isDead }</code>; <code>nil</code> for an NPC. Name: <code>GetPlayerFullName(ctx.player.serverId)</code></td></tr>
-<tr><td><code>flash(r, g, b)</code>, <code>status(text, ms)</code>, <code>refuse(why)</code></td><td>Tint the prompt, say something on it, or flash amber with a reason (a notification off world prompts)</td></tr>
+<tr><td><code>succeed(text)</code>, <code>warn(text)</code>, <code>fail(text)</code></td><td>How it went: a green, amber or red flash of this option's circle and the text for a moment (a notification off world prompts). Only the option chosen changes: what it says shows while it's selected. Players near the prompt see it too. Each ends the work first</td></tr>
+<tr><td><code>refuse(why)</code></td><td>Why <em>this player</em> couldn't ("You need a lockpick"): amber like <code>warn</code>, but only they see it (an error notification on the wheel). Use <code>warn</code> for news about the thing itself</td></tr>
+<tr><td><code>working(text)</code></td><td>This option at work from now, as the <code>working</code> field does (<code>true</code>: <code>'In progress'</code>), keeping back what its <code>blocks</code> names; again to change the text, <code>false</code> to end it. Use it to start the ring only once quick checks have passed, or for one branch of an option (Stop, not Start). It ends by itself when <code>onSelect</code> returns; a red flash if it threw</td></tr>
+<tr><td><code>progress(p)</code></td><td>How far the work has got, <code>0</code> to <code>1</code>: the ring fills that far instead of running round (at work from now if it wasn't); <code>nil</code> goes back to running round. A few times a second is plenty</td></tr>
+<tr><td><code>isCancelled()</code></td><td><code>true</code> once the player has cancelled the work (<code>onCancel</code>)</td></tr>
+<tr><td><code>worker</code></td><td>In <code>onCancel</code> for another player's work (<code>anyoneCancels</code>): that player's server id</td></tr>
+<tr><td><code>status(text, ms)</code>, <code>flash(r, g, b)</code></td><td>Say something in this option's label, or tint its circle a colour of your own (world prompts). For how it went, <code>succeed</code>, <code>warn</code> and <code>fail</code> keep every prompt's colours the same</td></tr>
 <tr><td><code>beginInput(opts)</code>, <code>cancelInput()</code>, <code>inputText()</code></td><td>See <a href="#interactions-input">typing into a prompt</a></td></tr>
 <tr><td><code>typed</code></td><td>What's typed so far with a caret, or <code>false</code>, for your label</td></tr>
 </table>
@@ -8527,6 +8556,17 @@ end)</code></pre>
     require = { job = 'police', onDuty = true },
     canInteract = function(ctx) return ctx.player ~= nil and not ctx.player.isDead end,
     onSelect = function(ctx) TriggerServerEvent('police:frisk', ctx.player.serverId) end,
+})</code></pre>
+<p>Something that takes a while shows it's at work, then how it went, and can be cancelled:</p>
+<pre><code class="lang-lua">exports.whip_core:AddAction({
+    id = 'winch', at = { coords = vector3(812.4, -952.1, 25.9) }, label = 'Winch the car on', icon = 'car',
+    working = 'Winching',
+    onCancel = function() TriggerServerEvent('mytow:stopWinch') end,   -- E held on it while it winches
+    onSelect = function(ctx)
+        local ok, why = exports.whip_core:Callback('mytow:winch')   -- waits for the server
+        if ctx.isCancelled() then return end                         -- it says Cancelled by itself
+        if ok then ctx.succeed('On the bed') else ctx.warn(why) end
+    end,
 })</code></pre>
 
 <h3 id="interactions-options">options: several choices on one action</h3>
@@ -8716,7 +8756,7 @@ style = { base = 'subtle', badgeScale = 1.3, tint = '#ffc850', fadeMs = 250 }</c
 <h3 id="interactions-runtime">Points from the server: AddPoint</h3>
 <p>A prompt your <strong>server</strong> adds while it runs (a Talk on an NPC, a hand-in spot), for everyone or named players. Pressing it runs <code>onUse</code> on the server after WHIP checks distance, audience and requirements. It's gone when your resource stops, and isn't saved.</p>
 
-<div class="export-card" data-search="addpoint updatepoint removepoint getpoints runtime point interaction server npc talk audience tag menu submenu nested back vehicle car ground pile container">
+<div class="export-card" data-search="addpoint updatepoint removepoint getpoints runtime point interaction server npc talk audience tag menu submenu nested back vehicle car ground pile container working in progress busy blocks">
 <div class="export-header"><span class="export-name">AddPoint(def)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
 <p>Adds a prompt from the server.</p>
@@ -8727,10 +8767,12 @@ style = { base = 'subtle', badgeScale = 1.3, tint = '#ffc850', fadeMs = 250 }</c
 <tr><td>require</td><td>table?</td><td><code>AddAction</code>'s words, checked again on the server. An unknown word is refused; a zone must be a saved one</td></tr>
 <tr><td>audience</td><td>table|'everyone'?</td><td><code>{ people = { serverId | { charId = n } } }</code>: only they see and use it. Default <code>'everyone'</code></td></tr>
 <tr><td>reach, seeFrom, focusMode, enabled, style, holdMs, scale</td><td>?</td><td>As <code>AddAction</code>'s (<code>scale</code>: its size, 0.25–4); <code>false</code> clears <code>style</code>, <code>holdMs</code> or <code>scale</code>. In a menu only leaves are held. A hold is the player's game asking: <code>onUse</code> is still the check</td></tr>
+<tr><td>working, blocks</td><td>?</td><td>As <code>AddAction</code>'s, on the point or an option: the option pressed is at work on the player's prompt until <code>onUse</code> returns, and what <code>blocks</code> names (<code>'menu/option'</code> down a menu, or its own id) is greyed out and kept back meanwhile. Then the prompt says how it went: <code>onUse</code>'s <code>true, 'Handed over'</code> green, <code>false, 'why'</code> amber. <code>false</code> clears them. It can't be cancelled from the prompt. Players near the point who can see it see the work and a green ending too; a refusal only the player who pressed sees</td></tr>
+<tr><td>shared</td><td>boolean?</td><td>As <code>AddAction</code>'s: <code>false</code> keeps the work and how it went to the player who pressed. On the point or an option</td></tr>
 <tr><td>talk</td><td>boolean?</td><td>A Talk on its NPC (icon <code>talk</code>). While the NPC talks to someone else it shows <code>Config.Conversations.speakingText</code>; while disabled, <code>busyText</code>. Pressing it then only says so again</td></tr>
 <tr><td>quietFor</td><td>audience?</td><td>With <code>talk</code>: who sees nothing, not "busy", while it's disabled</td></tr>
 <tr><td>tag</td><td>string?</td><td>Your run tag (<code>ReleaseTag</code>)</td></tr>
-<tr><td>onUse</td><td>function(source, use)</td><td><code>use = { pointId, option, path, useId, coords, netId }</code>. Return <code>false, 'why'</code> to refuse; the player is told why. Keep it quick: start a thread for slow work</td></tr></table>
+<tr><td>onUse</td><td>function(source, use)</td><td><code>use = { pointId, option, path, useId, coords, netId }</code>. Return <code>false, 'why'</code> to refuse; the player is told why. Keep it quick: start a thread for slow work, unless the point has <code>working</code>: then the prompt shows it at work while <code>onUse</code> waits</td></tr></table>
 <div class="return-info"><strong>Returns: </strong><code>pointId, false, warnings</code>, or <code>false, reason, warnings</code>: <code>warnings</code> lists unknown fields (<code>onSelect</code>, <code>lable</code>) and a clamped <code>reach</code> or <code>seeFrom</code>, also in the server console; a wrong value is refused. Also <code>UpdatePoint(pointId, patch)</code> (<code>false</code> clears a field; the tag stays), <code>RemovePoint(pointId)</code>, <code>GetPoints({ tag })</code>.</div>
 <pre><code class="lang-lua">local pointId = exports.whip_core:AddPoint({
     at = { netId = npcNetId, offset = vector3(0.0, 0.0, 0.3) },
@@ -9048,8 +9090,11 @@ end)</code></pre>
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>at</td><td>table?</td><td><code>{ x, y, z, w? }</code>: the point as it is; its heading is kept. It always starts on the surface the camera looks at (left out, facing the player)</td></tr>
   <tr><td>model</td><td>string?</td><td>The ghost: a prop, or a ped with <code>ped = true</code> (it stands and turns). Default a small marker</td></tr>
+  <tr><td>parts</td><td>table?</td><td>Props that go with a prop ghost, for something made of several: <code>{ { model = 'my_ramp', x = 0, y = -2.4, z = 0, h = 0 }, … }</code>, each in the ghost's own space. One not on the server is left out. A part with <code>own = true</code>, an <code>id</code> and a <code>label</code> is placed apart: it starts where it belongs and stays put when the ghost moves; Tab (Y on a pad) moves the markers to it. The answer's <code>parts</code> holds where each stands, by id</td></tr>
+  <tr><td>partsAt</td><td>table?</td><td><code>{ [id] = { x, y, z, w } }</code>: where a part placed apart already stands</td></tr>
+  <tr><td>fly</td><td>boolean?</td><td>Placed from a free camera, as in noclip: the right mouse button held flies (WASD) and looks, and the cursor drags the markers the rest of the time. On a pad the sticks fly, X brings the ghost to where the camera looks, and the D-pad turns, raises and lowers it. The player stays where they stood</td></tr>
   <tr><td>label</td><td>string?</td><td>The bar's name for it</td></tr></table>
-  <div class="return-info"><strong>Returns: </strong><code>{ x, y, z, w }</code> (<code>w</code> its heading), or <code>false, why</code>: <code>'cancelled'</code>, <code>'busy'</code> or <code>'model'</code></div>
+  <div class="return-info"><strong>Returns: </strong><code>{ x, y, z, w, parts? }</code> (<code>w</code> its heading; <code>parts</code> the parts placed apart), or <code>false, why</code>: <code>'cancelled'</code>, <code>'busy'</code> or <code>'model'</code></div>
 <pre><code class="lang-lua">local spot = Whip.core:PlacePoint({ model = 's_f_y_shop_mid', ped = true, label = 'Shopkeeper' })
 if spot then TriggerServerEvent('mystore:server:clerk', spot.x, spot.y, spot.z, spot.w) end</code></pre>
 </div></div>
@@ -9775,7 +9820,8 @@ end</code></pre>
   <table class="param-table"><tr><th>Field</th><th>Type</th><th>Description</th></tr>
   <tr><td>label</td><td>string</td><td>The page's name in Settings</td></tr>
   <tr><td>settings</td><td>table</td><td>The <a href="#registersettings">entries</a>, in order; each <code>key</code> a path such as <code>'Tuning.EngineSwapPrice'</code></td></tr>
-  <tr><td>groups</td><td>table|nil</td><td>Instead of <code>settings</code>, for a long page: <code>{ { label = 'Prices', settings = { … } }, … }</code>, each a group on the left</td></tr>
+  <tr><td>groups</td><td>table|nil</td><td>Instead of <code>settings</code>, for a long page: <code>{ { label = 'Prices', settings = { … } }, … }</code>, each a group on the left. <code>preview = false</code> on a group shows its settings without the preview beside them</td></tr>
+  <tr><td>preview</td><td>string|nil</td><td>A page of your resource's own, such as <code>'html/settings.html'</code>, shown beside the settings while the page is open and told every value as it's edited. The groups become tabs along the top (<a href="#settings-preview">The preview</a>). List the file in your manifest's <code>files</code></td></tr>
   <tr><td>config</td><td>table|nil</td><td>The table the keys are in. Default <code>Config</code></td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>boolean</code>: <code>false</code> when <code>def</code> isn't a page (printed). whip_core's own refusal is printed when the page is declared</div>
 <pre><code class="lang-lua">-- settings.lua (shared_script, after config.lua)
@@ -9826,13 +9872,28 @@ end)</code></pre>
   <tr><td>sides</td><td>string|nil</td><td><code>'both'</code> (default), or <code>'server'</code>: never sent to players, for a key or password. Admins still see it</td></tr>
   <tr><td>cross</td><td>function|nil</td><td><code>function(get)</code>, run on the server when this setting is in a save; <code>get(key)</code> returns any setting as it will be saved. Return <code>true</code>, or <code>false, 'why'</code> to refuse. Give both entries of a two-setting rule the check</td></tr>
   <tr><td>here / limits</td><td>boolean / table</td><td><code>vec3</code>, <code>vec4</code>: a <em>Use where I stand</em> button, and <code>{ x = { min, max }, … }</code> per ranged axis</td></tr>
-  <tr><td>place</td><td>boolean / table</td><td><code>vec3</code>, <code>vec4</code>: a <em>Place</em> button: the panel steps aside and the point is placed in the world (<a href="#ui-placepoint"><code>PlacePoint</code></a>). <code>{ model = 's_f_y_shop_mid', ped = true }</code> picks the ghost</td></tr>
+  <tr><td>place</td><td>boolean / table</td><td><code>vec3</code>, <code>vec4</code>: a <em>Place</em> button: the panel steps aside and the point is placed in the world (<a href="#ui-placepoint"><code>PlacePoint</code></a>). <code>{ model = 's_f_y_shop_mid', ped = true }</code> picks the ghost; <code>parts</code> and <code>fly</code> as <code>PlacePoint</code> takes them. In a <code>records</code> row, a part placed apart goes into the row's field its <code>field</code> names (a nullable <code>vec4</code>; empty, the part stands where it belongs)</td></tr>
   <tr><td>item</td><td>table</td><td><code>list</code>: every entry's shape, as an entry with no <code>key</code>: <code>{ type = 'int', min = 1, max = 9 }</code>. <code>int</code>, <code>number</code>, <code>string</code> or <code>enum</code>, edited as one comma-separated line. For positions, use <code>records</code> with a <code>vec3</code> field</td></tr>
   <tr><td>fields</td><td>table</td><td><code>records</code>, a <code>map</code> of rows, or <code>record</code>: the fields, each an entry with a <code>key</code></td></tr>
-  <tr><td>widget / marker</td><td>string / table</td><td><code>widget = 'mapPoints'</code>: <code>records</code> with a <code>vec3</code> and a <code>string</code> field show as map icons, dragged to move, clicked to rename or remove, added where the admin stands. <code>marker = { sprite = 361, colour = 1, name = 'Gas Station' }</code>: the blip and a new row's name</td></tr>
+  <tr><td>widget / marker</td><td>string / table</td><td><code>widget = 'mapPoints'</code>: <code>records</code> with a <code>vec3</code> and a <code>string</code> field show as map icons, dragged to move, clicked to rename or remove, added where the admin stands. <code>marker = { sprite = 361, colour = 1, name = 'Gas Station' }</code>: the blip and a new row's name. <code>widget = 'checklist'</code>: a <code>list</code> shown as ticks (below)</td></tr>
+  <tr><td>listed / options / choices</td><td>string / table / function</td><td><code>widget = 'checklist'</code>: <code>listed = 'off'</code> (default) means a value in the list is unticked, <code>'on'</code> ticked. What can be ticked is <code>options</code>, <code>{ { value = 'adder', label = 'Adder', group = 7, note = '512 hp' }, … }</code>, or a <code>choices</code> function the server calls each time the page opens, returning the same, for a list your resource knows only then. Long lists get a search</td></tr>
+  <tr><td>choiceGroups / groupSwitch / groupMark</td><td>table / string / table</td><td><code>widget = 'checklist'</code>: <code>{ { value = 7, label = 'Super' }, … }</code> orders and names the groups a choice's <code>group</code> puts it in. <code>groupSwitch</code> is the key of another <code>list</code> setting on the page, of the groups switched off as a whole; <code>groupMark = { path = 'key', label = 'Sound only' }</code> another, of the groups marked with that label. Both are drawn in the checklist's row</td></tr>
+  <tr><td>pair / pairLabel / endOf / neutral</td><td>string / string / string / number</td><td>The fields of a <code>record</code> that are a slider's ends: each pair is one line, lowest to highest, with a bar between <code>min</code> and <code>max</code>. <code>pair</code> names the slider, <code>endOf</code> is <code>'min'</code> or <code>'max'</code>, <code>step</code> its step and <code>neutral</code> its no-change value, marked on the bar. Check the pair with <code>cross</code></td></tr>
   <tr><td>each</td><td>table</td><td><code>map</code> of single values: each value's shape, e.g. <code>{ type = 'string', maxLen = 20 }</code></td></tr>
   <tr><td>minItems / maxItems / unique</td><td>number / string</td><td>How many entries or rows (a <code>map</code> takes <code>maxItems</code> only), and for <code>records</code> a field no two rows share. Set them equal to fix a table's rows</td></tr>
+  <tr><td>rowLabel / rowName / addLabel / addPlaces</td><td>string / string / string / boolean</td><td><code>records</code>: <code>rowLabel = 'Dyno'</code> names each row by its place in the list (Dyno 1, Dyno 2); <code>rowName = 'name'</code> names it by that key of the row, shown and not edited (a price list's parts); <code>addLabel</code> is the Add button's words, and <code>addPlaces = true</code> places a new row in the world straight away, by its first field with <code>place</code>: the row goes again if that is cancelled</td></tr>
   <tr><td>keyKind / keyPattern / keyWhy</td><td>string|nil</td><td><code>map</code>: <code>keyKind = 'hash'</code> takes a model name and keeps its hash (as <code>GetEntityModel</code> returns). <code>'number'</code> keeps a digits-only key as a number (a mod slot, a wheel type). Name keys are checked against <code>keyPattern</code></td></tr></table>
+
+<h3 id="settings-preview">The preview</h3>
+<p>With <code>preview</code>, your page shows a screen of your own beside its settings, drawn at 1920×1080 and scaled down, while the page is open. It gets every value as the admin edits it, saved or not, so the screen shows a change before Apply. It's made when the page opens and removed when it closes.</p>
+<p>When your page has loaded, the panel posts it <code>{ whipSettings: 'port' }</code> with a <code>MessagePort</code> in the message's <code>ports</code>. Everything after goes over that port: listen with <code>port.onmessage</code>, and answer with <code>port.postMessage(msg)</code>. A port posted again (your page loaded again) replaces the old one.</p>
+  <table class="param-table"><tr><th>Message</th><th>Way</th><th>Description</th></tr>
+  <tr><td><code>{ whipSettings: 'ready' }</code></td><td>to the panel</td><td>Send once you listen on the port. Nothing is sent to you before it</td></tr>
+  <tr><td><code>{ whipSettings: 'values', values, choices }</code></td><td>from the panel</td><td><code>values</code>: every setting of the page by key, as it stands now. <code>choices</code> (with the first only): each <code>choices</code> setting's list, by key</td></tr>
+  <tr><td><code>{ whipSettings: 'at', path, row, group }</code></td><td>from the panel</td><td>The admin is pointing at that setting (and that row of a table, from 0): show where it is. A group just opened comes as its <code>group</code> id with no <code>path</code>: give your groups an <code>id</code> to know them by</td></tr>
+  <tr><td><code>{ whipSettings: 'place', text }</code></td><td>to the panel</td><td>Words for where your screen is now, shown under it</td></tr>
+  <tr><td><code>{ whipSettings: 'show', path, row }</code></td><td>to the panel</td><td>The admin clicked something of yours: its setting's group comes up, the row lit</td></tr></table>
+<div class="info-box tip"><strong>Your screen in preview mode.</strong> Reuse your real page by loading it through a file of its own that catches its <code>fetch</code> calls to your resource before your scripts run, and feeds it sample data built from the values. whip_autos's <code>html/settings.html</code> does this with its shop.</div>
 
 <h3 id="player-settings">Each player's own settings</h3>
 <p>A choice each player makes for their own screen (volume, units, shown or hidden) goes on the pause menu's <strong>Server Settings</strong> page, as a row of yours. Your resource stores the value (its own KVP, on the player's PC); the page calls your <code>get</code> and <code>set</code>. The row goes when your resource stops and comes back when whip_core restarts.</p>
@@ -10785,9 +10846,9 @@ end</code></pre>
 <h3>A settings page, and what's worked out from it</h3>
 <p><code>shared/settings.lua</code> puts the prices, power and slider ranges on a page in /whip (<a href="#config-page"><code>Whip.configPage</code></a>), written into <code>Config</code> when saved. A lookup built from <code>Config</code> is rebuilt in place with <code>Whip.onConfigChanged</code>, so every file holding it sees the change.</p>
 <pre><code class="lang-lua">-- shared/shop.lua
-local function buildServices() refill(SHOP_SERVICES, Config.Services, function(t, _, x) t[x.id] = true end) end
-buildServices()
-Whip.onConfigChanged('Services', buildServices)</code></pre>
+local function buildPaintProps() refill(SHOP_PAINT_PROP, Config.PaintTargets, function(t, _, x) t[x.id] = x.prop end) end
+buildPaintProps()
+Whip.onConfigChanged('PaintTargets', buildPaintProps)</code></pre>
 
 <h3>A page of its own</h3>
 <p>The shop is whip_autos' own NUI page. <code>nui_callback_strict_mode 'true'</code> lets only that page call its callbacks (the purchase spends money), and every callback replies, even on an error, or the page's fetch hangs (<code>cb</code>, <code>client/ui.lua</code>). <a href="#whip-padscreen"><code>Whip.padScreen</code></a> gives it a controller and cursor, and <code>SetScreenOpen</code> stands WHIP's HUD down while it's up.</p>
@@ -12139,7 +12200,7 @@ if update and update.newer then
 end</code></pre>
 </div></div>
 <h2 id="configuration">Configuration</h2>
-<p class="lede">whip_core's settings live in its <code>config.lua</code>, read by server and client. The ones an owner changes are also in <code>/whip</code> → <strong>Settings</strong> → <strong>Config</strong>; timings, reaches and fine tuning are <code>config.lua</code> only.</p>
+<p class="lede">whip_core's settings live in its <code>config.lua</code>, read by server and client. The ones an owner changes are also in <code>/whip</code> → <strong>Settings</strong> → <strong>Config</strong> (<a href="#server-dev-mode">Server Dev Mode</a> has its own tab there); timings, reaches and fine tuning are <code>config.lua</code> only.</p>
 <p>Most settings apply at once for every player; those marked <em>Next restart</em> wait for whip_core's next start. Another resource can't read whip_core's <code>Config</code>: use the export for the value, such as <code>GetPockets()</code>.</p>
 
 <h3 id="config-panel">Changing a setting in game</h3>
@@ -12152,6 +12213,21 @@ end</code></pre>
 </ul>
 <p><strong>A saved value wins over <code>config.lua</code></strong> until you press Reset. Saved values live in <code>whip_settings</code> (history in <code>whip_settings_log</code>) and are copied to <code>settings.json</code> (read by players' games) and <code>server_settings.json</code> (never downloaded). Don't edit either: WHIP rewrites them from the database at every start.</p>
 <p>Items are edited in <a href="#items-devtool">/whip → Economy → Items</a>. Resources add their own pages beside Config: <a href="#resource-settings">Settings pages for your resource</a>.</p>
+
+<h3 id="server-dev-mode">Server Dev Mode</h3>
+<p>Shortcuts for a server you're building on: <code>/whip</code> → <strong>Settings</strong> → <strong>Server Dev Mode</strong>, or <code>Config.ServerDev</code>. Leave it off on a server people play on.</p>
+<table class="event-table">
+<tr><th>Setting</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>enabled</code></td><td><code>false</code></td><td>The switch for all of it: while off, the rows below do nothing (and the panel hides them)</td></tr>
+<tr><td><code>autoDevMode</code></td><td><code>true</code></td><td><strong>Auto Player Dev Mode.</strong> Anyone with <code>whip.devtools</code> is in <a href="#guide-devtools">developer mode</a> as soon as they join, and after a whip_core restart. Turned off in <code>/w</code>, it stays off until they next join</td></tr>
+<tr><td><code>fastLoad</code></td><td><code>true</code></td><td><strong>Fast load-in.</strong> Everyone joins straight into a character, where they left it: no welcome screen, character screen, map or arrival scene</td></tr>
+</table>
+<ul>
+<li><strong>Which character.</strong> The one that player was in when whip_core stopped, else the one the account last played, else its first. One already in the game is skipped, so two game clients on one account get one each.</li>
+<li><strong>When it can't.</strong> With no character, or one that can't load, they get the character screen. <code>/logout</code> always does: use it to swap character or make one.</li>
+<li><strong>After a whip_core restart</strong> the screen stays black with the loading logo until the server has finished starting. Anyone who was in a car waits until it's back too (8 s at most), then is <a href="#arrival-scenes">in their seat</a>.</li>
+<li>The setup report (<code>whipsetup</code> in the server console) says when it's on.</li>
+</ul>
 
 <h3>Characters and money</h3>
 <table class="event-table">
@@ -12174,10 +12250,10 @@ end</code></pre>
 <tr><td><code>Creator</code></td><td>table</td><td>Where a new character is made (<code>spawn</code>), <code>look</code>, fades and holds; saving sends them to <code>DefaultSpawn</code>. <code>maxOutfits</code> (20, up to 100): saved outfits per character (clothes and accessories only)</td></tr>
 <tr><td><code>ArrivalScenes</code></td><td>table</td><td>A GTA character-switch scene as the picture returns after picking a character. <code>enabled = false</code>: a plain fade</td></tr>
 </table>
-<details class="more"><summary>ArrivalScenes in full</summary>
+<details class="more" id="arrival-scenes"><summary>ArrivalScenes in full</summary>
 <ul>
 <li><code>onFoot</code>: one at random, skipping any whose walk hits a wall. Indoors, only lines marked <code>indoors</code>.</li>
-<li><code>inVehicle</code>: left in a car still within <code>vehicleRange</code> (400 m), they wake up in it (their seat or the first free). No scene on a bicycle, boat or aircraft.</li>
+<li><code>inVehicle</code>: left in a car still within <code>vehicleRange</code> (400 m), by leaving the server, <code>/logout</code> or a whip_core restart, they wake up in their seat, or beside the car when it's locked or the seat is taken. A street car isn't remembered across a restart: on foot. No scene on a bicycle, boat or aircraft.</li>
 <li><code>onBike</code>: the motorbike is stood up and they arrive beside it. <code>nearCar</code>: a car of theirs within <code>nearCarRange</code> (25 m), they arrive at it.</li>
 <li>Line fields: <code>from</code> / <code>to</code> (0-1), <code>vehicleClip</code> (lined up with a real vehicle), <code>getsIn</code> (ends in the seat), <code>prop</code> (else the game's own).</li>
 <li>Config → Joining lists each scene; <strong>Add scenes</strong> picks from every switch scene (<code>client/arrival_list.lua</code>) and <strong>Watch</strong> plays one where you stand.</li>
@@ -12410,7 +12486,7 @@ end</code></pre>
 <p><code>whip.devtools</code> alone isn't enough: <code>/w</code> opens to one switch, and until it's on the account is treated as an ordinary player everywhere (<code>/whip</code>, dev commands, admin-only doors, zones and every resource that asks <code>HasDevTools</code>).</p>
 <ul>
 <li><strong>Visible and logged.</strong> The HUD shows <strong>Developer Access Enabled</strong>. Each switch is printed in the console and logged (<code>dev_mode_on</code> / <code>dev_mode_off</code>, with position).</li>
-<li><strong>Off turns everything off.</strong> God Mode, Invisible, Noclip, overlays, open editors and <code>/whip</code> close with it. It's off at every join and after a whip_core restart; swapping character keeps it.</li>
+<li><strong>Off turns everything off.</strong> God Mode, Invisible, Noclip, overlays, open editors and <code>/whip</code> close with it. It's off at every join and after a whip_core restart, unless <a href="#server-dev-mode">Server Dev Mode</a> turns it on; swapping character keeps it.</li>
 <li><strong>Ask <code>HasDevTools</code>.</strong> A resource checking <code>IsPlayerAceAllowed(src, 'whip.devtools')</code> itself skips developer mode: use <code>exports.whip_core:HasDevTools(source)</code>.</li>
 <li><strong>Remote tools.</strong> <code>exports.whip_core:SetDeveloperMode(source, on)</code> (server) works as the switch: only for an account with dev tools, and logged with the resource that asked.</li>
 </ul>
@@ -12539,6 +12615,7 @@ end</code></pre>
 <tr><td><strong>Lore characters</strong></td><td>Director</td><td>The story's named people: look, bank name, picture, voice lines</td></tr>
 <tr><td><strong>Monitor</strong></td><td>System</td><td>Every SecureEvent and SecureCallback call live, refusals, and the Sentinel's catches. Recorded while closed</td></tr>
 <tr><td><strong>UI Library</strong></td><td>System</td><td>Runs every UI component live</td></tr>
+<tr><td><strong>Server Dev Mode</strong></td><td>Settings</td><td><a href="#server-dev-mode">Shortcuts for a server you're building on</a>. Permanent admins only</td></tr>
 <tr><td><strong>Config</strong></td><td>Settings</td><td><a href="#config-panel">Changing a setting in game</a>. Permanent admins only</td></tr>
 <tr><td><strong>A resource's page</strong></td><td>Settings</td><td><a href="#resource-settings">Settings pages for your resource</a></td></tr>
 </table>
@@ -12786,7 +12863,7 @@ end)</code></pre>
 <tr><td>whip_core:player:revived</td><td><code>{ how }</code></td><td><code>'revived'</code> (where they lay) or <code>'respawned'</code> (at a hospital)</td></tr>
 <tr><td>whip_core:player:logout</td><td><code>{ charId }</code></td><td>Logging out to character select</td></tr>
 <tr><td>whip_core:appearance:modelChanged</td><td><code>{}</code></td><td>The ped was rebuilt with a new model (the load, <code>/charedit</code>). It starts with the default walk, clipset and face: put yours back here</td></tr>
-<tr><td>whip_core:devtools:modeChanged</td><td><code>{ on }</code></td><td>Developer mode on or off. Off at every join; <code>HasDevTools()</code> says where it is. For what only developers see; the server checks again</td></tr>
+<tr><td>whip_core:devtools:modeChanged</td><td><code>{ on }</code></td><td>Developer mode on or off. Off at every join, unless <a href="#server-dev-mode">Server Dev Mode</a> turns it on (this can fire before they have a character); <code>HasDevTools()</code> says where it is. For what only developers see; the server checks again</td></tr>
 <tr><td>whip_core:permission:changed</td><td><code>{ permission, granted }</code></td><td>This account gained or lost a <a href="#permissions">permission</a>. WHIP shows nothing: tell them yourself</td></tr>
 </table>
 

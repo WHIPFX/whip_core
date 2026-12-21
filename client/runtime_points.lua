@@ -8,7 +8,8 @@
 --
 -- A menu (an option with options of its own) is walked here: choosing it puts its options on the same prompt
 -- with a Back first; looking away or pressing one folds it back to the top. Only the press goes to the server,
--- as the path of ids from the top ('tools/hack/firewall').
+-- as the path of ids from the top ('tools/hack/firewall'). A press on an option at work (`working`) is a callback
+-- (whip_core:server:useWorkingPoint): the option stays at work until onUse is done, and the prompt says how it went.
 
 local CORE = GetCurrentResourceName()
 
@@ -119,10 +120,32 @@ local function remount(pointId)
 end
 
 --- Back to the top of a point's menu, a moment later: onBlur runs inside the prompt engine's pass, which must not be changed under it.
-local function foldUp(pointId)
+--- `top`: the menu at the top to land on (the one a press was down), so its work and what it says show there.
+local function foldUp(pointId, top)
     if not level[pointId] then return end
     level[pointId] = nil
-    CreateThread(function() remount(pointId) end)
+    CreateThread(function()
+        remount(pointId)
+        if top then Actions.select(CORE, actionId(pointId), top) end
+    end)
+end
+
+--- A pressed option's `working` or `blocks` (WORK, server/runtime_points.lua): its own, else the nearest menu's above it
+--- (`path` from the top), else the point's.
+local function workField(p, path, o, field)
+    if o[field] ~= nil then return o[field] end
+    local found, list = nil, p.options or {}
+    for _, id in ipairs(path) do
+        local menu
+        for _, x in ipairs(list) do
+            if x.id == id then menu = x break end
+        end
+        if not menu then break end
+        if menu[field] ~= nil then found = menu[field] end
+        list = type(menu.options) == 'table' and menu.options or {}
+    end
+    if found ~= nil then return found end
+    return p[field]
 end
 
 --- Put a point in the world: at its spot, riding `ent`, or at `spot`. Answers whether it mounted.
@@ -163,28 +186,46 @@ function mount(pointId, p, ent, spot)
     end
     for _, o in ipairs(list) do
         local oid = o.id
-        local entry = { id = oid, label = o.label, icon = o.icon, require = withUp(up, o.requires) }
+        -- Its id on the prompt is its path from the top ('tools/hack'), as down an AddAction menu (client/actions.lua
+        -- pathOf): what a press down a menu does shows on the menu once the prompt folds back to it.
+        local full = {}
+        for i, id in ipairs(path) do full[i] = id end
+        full[#full + 1] = oid
+        local named = table.concat(full, '/')
+        local entry = { id = named, label = o.label, icon = o.icon, require = withUp(up, o.requires) }
         local r = tonumber(o.reach) or levelReach
         if r and r < promptReach - 0.01 then entry.canInteract = within(r, at) end
         if type(o.options) == 'table' and #o.options > 0 then
             -- A menu: named with a mark that says there is more behind it.
             entry.label = (type(o.label) == 'string' and o.label ~= '' and o.label or oid) .. '  ›'
             entry.onSelect = function()
-                local down = {}
-                for i, id in ipairs(path) do down[i] = id end
-                down[#down + 1] = oid
-                level[pointId] = down
+                level[pointId] = full
                 remount(pointId)
             end
         else
-            -- The server decides distance, audience, requirements and the outcome.
-            local full = {}
-            for i, id in ipairs(path) do full[i] = id end
-            full[#full + 1] = oid
-            local named = table.concat(full, '/')
-            entry.onSelect = function()
-                TriggerServerEvent('whip_core:server:useRuntimePoint', pointId, named)
-                foldUp(pointId)
+            -- The server decides distance, audience, requirements and the outcome. At work (WORK), the press waits for
+            -- onUse and the prompt says how it went; else it is sent and forgotten.
+            local work = workField(p, path, o, 'working')
+            if work then
+                entry.working = work
+                entry.blocks = workField(p, path, o, 'blocks')
+                -- Shown to the players near it too, unless it, a menu above it or the point says false.
+                entry.shared = workField(p, path, o, 'shared')
+                entry.onSelect = function(ctx)
+                    foldUp(pointId, full[1])
+                    local ok, said = Callback('whip_core:server:useWorkingPoint', pointId, named)
+                    if ok == false then
+                        -- A refusal: why this player could not, said to them alone (ctx.refuse).
+                        ctx.refuse(type(said) == 'string' and said ~= '' and said or nil)
+                    elseif type(said) == 'string' and said ~= '' then
+                        ctx.succeed(said)
+                    end
+                end
+            else
+                entry.onSelect = function()
+                    TriggerServerEvent('whip_core:server:useRuntimePoint', pointId, named)
+                    foldUp(pointId, full[1])
+                end
             end
             -- Held to use (the point's holdMs): only what asks the server is held; Back and a menu entry stay a press.
             entry.holdMs = p.holdMs

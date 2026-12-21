@@ -563,6 +563,30 @@ local function drawQuad(txd, tex, cx, cy, cz, rx, ry, rz, ux, uy, uz, w, h, u0, 
     return quadDraw(txd, tex, cx, cy, cz, rx, ry, rz, ux, uy, uz, w, h, u0, v0, u1, v1, a, tr, tg, tb)
 end
 
+--- A quad by its four corners (top left, top right, bottom left, bottom right; WorldQuad.draw's winding), for a piece that
+--- is not a rectangle: a ring's, cut square across its path at each end. While a wrapping prompt draws, a piece past
+--- the side's edges has each corner laid round the box, as foldQuad lays a slanted piece.
+local function drawCorners(txd, tex, tlx, tly, tlz, trx, try_, trz, blx, bly, blz, brx, bry, brz, u0, v0, u1, v1, a, tr, tg, tb)
+    if CleanScreen and CleanScreen.world then return end
+    local W = wrapNow
+    if W then
+        local s1 = (tlx - W.ox) * W.ax + (tly - W.oy) * W.ay
+        local s2 = (trx - W.ox) * W.ax + (try_ - W.oy) * W.ay
+        local s3 = (blx - W.ox) * W.ax + (bly - W.oy) * W.ay
+        local s4 = (brx - W.ox) * W.ax + (bry - W.oy) * W.ay
+        if math.min(s1, s2, s3, s4) < W.lo or math.max(s1, s2, s3, s4) > W.hi then
+            tlx, tly = unroll(W, s1)
+            trx, try_ = unroll(W, s2)
+            blx, bly = unroll(W, s3)
+            brx, bry = unroll(W, s4)
+        end
+    end
+    DrawTexturedPoly(tlx, tly, tlz, blx, bly, blz, trx, try_, trz, tr, tg, tb, a, txd, tex,
+        u0, v0, 0.0, u0, v1, 0.0, u1, v0, 0.0)
+    DrawTexturedPoly(trx, try_, trz, blx, bly, blz, brx, bry, brz, tr, tg, tb, a, txd, tex,
+        u1, v0, 0.0, u0, v1, 0.0, u1, v1, 0.0)
+end
+
 --- The opacity ladder from the prompt's style; 'default' is 0.35 / 0.85 / 1.0, as the NUI prompt.
 ---@return number 0..1
 local function targetAlpha(st, focused, active)
@@ -609,14 +633,14 @@ local function flashAmount(curve, k)
     return 0.0
 end
 
---- The badge's tint: the style's own, unless a flash is running (Interactions.flash).
+--- A circle's tint: the style's own, unless a flash that began `at` in colour (fr, fg, fb) is running.
 ---@return number r, number g, number b
-local function flashTint(e, st)
+local function tintAt(st, at, fr, fg, fb)
     local br, bg, bb = st.tintR, st.tintG, st.tintB
-    if not e.flashAt then return br, bg, bb end
+    if not at then return br, bg, bb end
 
     local dur = st.flashMs
-    local age = GetGameTimer() - e.flashAt
+    local age = GetGameTimer() - at
     if age < 0 or age >= dur then return br, bg, bb end
 
     local amt = flashAmount(st.flash == 'fade' and FLASH_FADE or FLASH_CURVE, age / dur)
@@ -624,11 +648,26 @@ local function flashTint(e, st)
 
     -- Toward the style's tint by (1 - amt). The dark glyph is unaffected, so it stays readable through the flash.
     local inv = 1.0 - amt
-    local fr, fg, fb = e.flashR or br, e.flashG or bg, e.flashB or bb
+    fr, fg, fb = fr or br, fg or bg, fb or bb
     local r = fr + (br - fr) * inv
     local g = fg + (bg - fg) * inv
     local b = fb + (bb - fb) * inv
     return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
+end
+
+--- The big circle's tint: the newer of the prompt's flash and the selected option's own (Interactions.flash).
+---@return number r, number g, number b
+local function flashTint(e, st)
+    local own = e.selFlash
+    if own and (not e.flashAt or own.at >= e.flashAt) then return tintAt(st, own.at, own.r, own.g, own.b) end
+    return tintAt(st, e.flashAt, e.flashR, e.flashG, e.flashB)
+end
+
+--- A stack circle's tint: the newer of the prompt's flash and that option's own (`own`, or false).
+---@return number r, number g, number b
+local function stackTint(e, st, own)
+    if own and (not e.flashAt or own.at >= e.flashAt) then return tintAt(st, own.at, own.r, own.g, own.b) end
+    return tintAt(st, e.flashAt, e.flashR, e.flashG, e.flashB)
 end
 
 -- Animation: every transition is a number advanced by hand (no CSS). Four things move separately:
@@ -702,6 +741,26 @@ end
 local TAU = math.pi * 2.0
 
 local K_HOLD = { 'holdA', 'holdFrom', 'holdTo', 'holdT' }
+local K_WORK = { 'workA', 'workFrom', 'workTo', 'workT' }
+local K_BACK = { 'backA', 'backFrom', 'backTo', 'backT' }
+
+-- An option another option's work keeps back (Interactions.setWorking's `blocks`) is greyed out: its circle and words
+-- tinted this much of their colour (white to grey), at this much of their opacity.
+local KEPT_BACK_TINT = 0.42
+local KEPT_BACK_A = 0.7
+
+--- A colour greyed out `k` of the way (0..1) as a kept-back option is.
+---@return number r, number g, number b
+local function keptBack(r, g, b, k)
+    local m = 1.0 - (1.0 - KEPT_BACK_TINT) * k
+    return math.floor(r * m + 0.5), math.floor(g * m + 0.5), math.floor(b * m + 0.5)
+end
+
+-- A hold to cancel work (Interactions.cancelWork) fills its ring in amber, a refusal's colour.
+local CANCEL_R, CANCEL_G, CANCEL_B = 255, 170, 60
+
+-- How quickly a work ring's fill (Interactions.setWorkProgress) catches up with a new amount, in seconds.
+local WORK_FILL_S = 0.25
 
 -- The ring a hold to use fills (holdMs): geometry, short quads round the prompt sampling the atlas's white cell
 -- (column '__white'), painted by the colour argument (black track, the style's tint for the fill). It follows the prompt's
@@ -714,7 +773,7 @@ local RING_SEGS = 48
 ---@return number x, number y, number dx, number dy
 local function ringPoint(t, half, corner)
     if not corner then
-        local ang = t * TAU
+        local ang = (t % 1.0) * TAU     -- (all the way round is the top exactly, where the first piece starts)
         local s, c = math.sin(ang), math.cos(ang)
         return s * half, c * half, c, -s
     end
@@ -746,18 +805,48 @@ local function ringPoint(t, half, corner)
     return 0.0, half, 1.0, 0.0
 end
 
---- One piece of the ring: from `from` to `to` of the way round.
-local function ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, to,
-                       u0, v0, u1, v1, a, r, g, b)
-    local px, py, dx, dy = ringPoint((from + to) * 0.5, half, corner)
-    -- Along the path (clockwise), and out from it (a quarter turn).
-    local tx, ty, tz = rx * dx + ux * dy, ry * dx + uy * dy, rz * dx + uz * dy
-    local ox, oy, oz = -rx * dy + ux * dx, -ry * dy + uy * dx, -rz * dy + uz * dx
-    -- A little long, so neighbours meet.
-    local len = (to - from) * perimeter * 1.12
-    drawQuad(TXD_BADGE, TEX_BADGE,
-             cx + rx * px + ux * py, cy + ry * px + uy * py, cz + rz * px + uz * py,
-             tx, ty, tz, ox, oy, oz, len, thick, u0, v0, u1, v1, a, r, g, b)
+--- One piece of the ring: from `from` to `to` of the way round, each end cut square across the path there. Neighbours
+--- share their ends exactly: no gap round a curve, and no overlap, which would show as a darker line across the
+--- see-through track wherever two pieces meet.
+local function ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, from, to, u0, v0, u1, v1, a, r, g, b)
+    local h = thick * 0.5
+    local ax, ay, adx, ady = ringPoint(from, half, corner)
+    local bx, by, bdx, bdy = ringPoint(to, half, corner)
+    -- Out from the path at each end (a quarter turn from along it), half the ring's weight.
+    local aox, aoy = -ady * h, adx * h
+    local box, boy = -bdy * h, bdx * h
+    -- The outer edge is the quad's top, `from` its left: the badge's plane (across, up), then the world.
+    local tlx, tly = ax + aox, ay + aoy
+    local trx, try_ = bx + box, by + boy
+    local blx, bly = ax - aox, ay - aoy
+    local brx, bry = bx - box, by - boy
+    drawCorners(TXD_BADGE, TEX_BADGE,
+                cx + rx * tlx + ux * tly, cy + ry * tlx + uy * tly, cz + rz * tlx + uz * tly,
+                cx + rx * trx + ux * try_, cy + ry * trx + uy * try_, cz + rz * trx + uz * try_,
+                cx + rx * blx + ux * bly, cy + ry * blx + uy * bly, cz + rz * blx + uz * bly,
+                cx + rx * brx + ux * bry, cy + ry * brx + uy * bry, cz + rz * brx + uz * bry,
+                u0, v0, u1, v1, a, r, g, b)
+end
+
+--- The stretch of the ring from `from` to `to` (0..1 of the way round, clockwise from the top; `to` may pass 1), in
+--- pieces that never cross a segment's end, so a curve stays as round as the whole ring.
+local function ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, from, to, u0, v0, u1, v1, a, r, g, b)
+    local seg = 1.0 / RING_SEGS
+    local s = from
+    while to - s > 0.0001 do
+        local e = math.min(to, (math.floor(s / seg + 0.0001) + 1) * seg)
+        ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, s, e, u0, v0, u1, v1, a, r, g, b)
+        s = e
+    end
+end
+
+--- The dark track all the way round (white when `dark`: colours swapped as the prompt's are).
+local function ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, u0, v0, u1, v1, a, dark)
+    local trackA = math.floor(a * 0.55 + 0.5)
+    if trackA < 1 then return end
+    local track = dark and 255 or 0
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, 0.0, 1.0,
+             u0, v0, u1, v1, trackA, track, track, track)
 end
 
 --- The whole ring: a dark track all the way round, and over it the part filled so far (`p`, 0..1), clockwise from the top.
@@ -765,20 +854,66 @@ end
 local function drawHoldRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, p, a, r, g, b, dark)
     local col = columnForKey('__white')
     local u0, v0, u1, v1 = badgeUV(col, 0, 1, 0.3)
-    local perimeter = corner and (8.0 * (half - corner) + 2.0 * math.pi * corner) or (TAU * half)
-    local trackA = math.floor(a * 0.55 + 0.5)
-    local track = dark and 255 or 0
-    local seg = 1.0 / RING_SEGS
-    for i = 0, RING_SEGS - 1 do
-        local from = i * seg
-        if trackA >= 1 then
-            ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, from + seg,
-                    u0, v0, u1, v1, trackA, track, track, track)
-        end
-        if p > from then
-            ringArc(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, perimeter, thick, from, math.min(p, from + seg),
-                    u0, v0, u1, v1, a, r, g, b)
-        end
+    ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, u0, v0, u1, v1, a, dark)
+    if p > 0.0 then
+        ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, 0.0, math.min(p, 1.0),
+                 u0, v0, u1, v1, a, r, g, b)
+    end
+end
+
+-- The ring of a prompt at work (Interactions.setWorking): the garage bay's ring (html/interact3d/garagebay.html) on the
+-- hold ring's track. Two strokes, from the top and the bottom, each draw half the way round, fast and settling, so they
+-- meet; it holds, fades, and starts again, the fade hiding the jump back. Its times are the bay's, shares of one loop.
+local WORK_LOOP_MS = 2800.0
+local WORK_DRAWN = 0.46      -- drawn on by here
+local WORK_FADE = 0.72       -- held until here, then fading
+local WORK_GONE = 0.90       -- faded by here, and nothing until the loop starts again
+
+--- How far each stroke has drawn (0..1 of its half) and how much of it shows (0..1), `ms` into the work.
+---@return number drawn, number shown
+local function workRingAt(ms)
+    local t = (ms % WORK_LOOP_MS) / WORK_LOOP_MS
+    if t < WORK_DRAWN then
+        -- Fast out, settling in (the bay's cubic-bezier(0.16, 1, 0.3, 1), near enough).
+        local q = 1.0 - t / WORK_DRAWN
+        return 1.0 - q * q * q * q, 1.0
+    end
+    if t < WORK_FADE then return 1.0, 1.0 end
+    if t < WORK_GONE then
+        local p = (t - WORK_FADE) / (WORK_GONE - WORK_FADE)
+        return 1.0, 1.0 - p * p
+    end
+    return 1.0, 0.0
+end
+
+--- The ring of a prompt at work, `ms` into its work: the track, and over it the two strokes.
+local function drawWorkRing(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, dark)
+    local col = columnForKey('__white')
+    local u0, v0, u1, v1 = badgeUV(col, 0, 1, 0.3)
+    ringTrack(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, u0, v0, u1, v1, a, dark)
+    local drawn, shown = workRingAt(ms)
+    local sa = math.floor(a * shown + 0.5)
+    if sa < 1 or drawn <= 0.0 then return end
+    local len = 0.5 * drawn
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, 0.0, len,
+             u0, v0, u1, v1, sa, r, g, b)
+    ringSpan(cx, cy, cz, rx, ry, rz, ux, uy, uz, half, corner, thick, 0.5, 0.5 + len,
+             u0, v0, u1, v1, sa, r, g, b)
+end
+
+--- The work ring round a circle drawn `size` across (its resting size `rest` sets the ring's weight), in the prompt's
+--- style: where the hold ring sits, in its colours (dark on a dark prompt). With `p` (how far the work has got, 0..1) it
+--- fills that far as the hold ring does, rather than running round.
+local function workRingRound(px, py, pz, rx, ry, rz, ux, uy, uz, rest, size, st, ms, a, r, g, b, p)
+    local thick = rest * 0.07
+    local half = size * BADGE_DISC_FRAC * 0.5 + thick * 0.9
+    -- The square prompt's corners: badge.html's 26% of the disc, grown by the gap.
+    local corner = (st.theme == 'keycap') and (size * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
+    if st.darkShape then r, g, b = 10, 12, 18 end
+    if p then
+        drawHoldRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, p, a, r, g, b, st.darkShape)
+    else
+        drawWorkRing(px, py, pz, rx, ry, rz, ux, uy, uz, half, corner, thick, ms, a, r, g, b, st.darkShape)
     end
 end
 
@@ -876,7 +1011,7 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             -- Arriving: starts invisible so it fades up. `bornAt` starts a style's appear animation; `phase` offsets an idle
             -- one by position so a row of bobbing prompts does not move as one.
             f = { a = 0.0, state = stateOf(e.focused, e.active), prev = nil, blend = 1.0,
-                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, slide = e.sel or 1,
+                  labelA = 0.0, stackA = 0.0, imageA = 0.0, holdA = 0.0, workA = 0.0, backA = 0.0, slide = e.sel or 1,
                   bornAt = now, phase = ((e.x or 0.0) * 1.7 + (e.y or 0.0)) % TAU }
             fx[id] = f
             arriving = true
@@ -895,12 +1030,32 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         -- A hold to use (holdMs): how far through it is, and when one last finished.
         f.holdP, f.holdDoneAt = e.holdP, e.holdDoneAt
         if e.holdP then f.holdShown = e.holdP end
+        -- E held to cancel work: the hold ring in amber.
+        f.holdCancel = e.holdCancel
+        -- Work: the ring round the circle while the selected option is at work, or, not the focused prompt, while any
+        -- option is. When it began and how far it has got (nil: running round); both kept after it ends, so the ring
+        -- keeps moving as it fades out.
+        if e.workingAt then
+            f.workingAt, f.workP = e.workingAt, e.workP
+        elseif not e.focused and e.anyWorkAt then
+            f.workingAt, f.workP = e.anyWorkAt, e.anyWorkP
+        else
+            f.workingAt = nil
+        end
+        if f.workingAt then
+            -- Other work than the ring showed: its fill starts where it is, not where the last one was.
+            if f.workingAt ~= f.workShownAt then f.workPShown = nil end
+            f.workShownAt = f.workingAt
+        end
+        -- Another option's work keeps the selected one back: greyed out.
+        f.selBack = e.selBack
 
         -- Sized at the range the prompt is read from: badgeM is derived for Config.InteractActiveRange and pxToMetres is linear in
         -- range, so the ratio keeps every prompt badgePx tall when it becomes usable. sizeRange, not activeRange (setRange can widen
         -- it). `scale` makes a family of prompts bigger.
         f.sizeScale = ((e.sizeRange or defaultActive) / defaultActive) * (e.scale or 1.0)
         f.flashAt, f.flashR, f.flashG, f.flashB = e.flashAt, e.flashR, e.flashG, e.flashB
+        f.selFlash = e.selFlash   -- the selected option's own flash, for the big circle
         f.image = e.image
         -- A picture only for the focused prompt: there is one preview browser.
         f.wantImage = (e.focused and e.image and e.image ~= '') and true or false
@@ -915,6 +1070,10 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         f.sel       = e.sel or 1
         f.optIcons  = e.optIcons
         f.optLabels = e.optLabels
+        f.optWork   = e.optWork
+        f.optWorkP  = e.optWorkP
+        f.optBack   = e.optBack
+        f.optFlash  = e.optFlash
 
         -- Which row the label quad samples, chosen every frame (rows are allocated on score frames): the selected option's
         -- slot in the window (ensureRow), (n - 1) % slots + 1. A UV change, so instant.
@@ -987,8 +1146,23 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
         tween(e, K_LABEL, (e.alive and e.wantLabel) and 1.0 or 0.0, dt, fade, fe)
         tween(e, K_IMAGE, (e.alive and e.wantImage) and 1.0 or 0.0, dt, fade, fe)
         tween(e, K_STACK, (e.alive and e.wantStack) and 1.0 or 0.0, dt, fade, fe)
-        -- The hold ring comes in with a hold and goes when it ends.
+        -- The hold ring comes in with a hold and goes when it ends; the work ring likewise with the work.
         tween(e, K_HOLD, (e.alive and e.holdP) and 1.0 or 0.0, dt, fade, fe)
+        tween(e, K_WORK, (e.alive and e.workingAt) and 1.0 or 0.0, dt, fade, fe)
+        -- Kept back: greyed out, and back as it is freed. Another option selected shows as the stack showed it, at
+        -- once; only a change to the same option fades.
+        local backTo = (e.alive and e.selBack) and 1.0 or 0.0
+        if e.backSel ~= e.sel then
+            e.backSel = e.sel
+            e.backA, e.backFrom, e.backTo = backTo, backTo, backTo
+        end
+        tween(e, K_BACK, backTo, dt, fade, fe)
+        -- The work ring's fill eases to a new amount; with none it runs round, and it starts full where it is.
+        if e.workP then
+            e.workPShown = e.workPShown and approach(e.workPShown, e.workP, dt, WORK_FILL_S) or e.workP
+        elseif e.workingAt then
+            e.workPShown = nil
+        end
 
         -- The slide, seeded to the current selection so a prompt arriving on its second option does not slide in from the top.
         if not e.slide then e.slide = e.sel or 1 end
@@ -1140,12 +1314,19 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
 
             -- Mid-crossfade both cells are drawn, coplanar (no z-fighting). Written out twice to avoid a closure per prompt per frame.
             --
-            -- (Held under 255: a 'back' crossfade overshoots 1.)
-            local outA = (e.prev and e.blend < 1.0) and math.floor(a * (1.0 - e.blend) + 0.5) or 0
-            local inA  = (e.prev and e.blend < 1.0) and math.min(255, math.floor(a * e.blend + 0.5)) or a
+            -- (Held under 255: a 'back' crossfade overshoots 1.) An option kept back by another's work is greyed out,
+            -- circle and words (`back`: how far; `selA`: the prompt's opacity with that).
+            local back = e.backA or 0.0
+            if back < 0.004 then back = 0.0 end
+            local selA = a
+            if back > 0.0 then selA = math.floor(a * (1.0 - (1.0 - KEPT_BACK_A) * back) + 0.5) end
+            local outA = (e.prev and e.blend < 1.0) and math.floor(selA * (1.0 - e.blend) + 0.5) or 0
+            local inA  = (e.prev and e.blend < 1.0) and math.min(255, math.floor(selA * e.blend + 0.5)) or selA
 
             -- The flash tints the badge only; the label keeps its own colour (a green word is harder to read).
             local tr, tg, tb = flashTint(e, st)
+            local br, bg, bb = tr, tg, tb
+            if back > 0.0 then br, bg, bb = keptBack(tr, tg, tb, back) end
 
             -- At bDraw (the circle's size with animation); everything around it keeps the resting size (bMs). From the style's atlas (themeTxd).
             local btxd = themeTxd(st.look)
@@ -1153,18 +1334,20 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                 local s = e.prev
                 local u0, v0, u1, v1 = badgeUV(col, s, s + 1)
                 drawQuad(btxd, TEX_BADGE, pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bDraw, bDraw,
-                         u0, v0, u1, v1, outA, tr, tg, tb)
+                         u0, v0, u1, v1, outA, br, bg, bb)
             end
             if inA >= 1 then
                 local s = e.state
                 local u0, v0, u1, v1 = badgeUV(col, s, s + 1)
                 drawQuad(btxd, TEX_BADGE, pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bDraw, bDraw,
-                         u0, v0, u1, v1, inA, tr, tg, tb)
+                         u0, v0, u1, v1, inA, br, bg, bb)
             end
 
             -- The hold ring (holdMs): just outside the disc, in the cell's margin, so it reads as the rim filling. In the style's
             -- tint; on a dark prompt black over a white track.
-            if (e.holdA or 0.0) > 0.004 and e.holdShown then
+            -- A hold that ends in work hands its ring straight to the work ring below. A hold on work to cancel it is drawn
+            -- over the work, in amber, in place of the work's ring.
+            if (e.holdA or 0.0) > 0.004 and e.holdShown and (not e.workingAt or e.holdP) then
                 local ra = math.min(255, math.floor(a * e.holdA + 0.5))
                 if ra >= 1 then
                     local thick = bMs * 0.07
@@ -1172,9 +1355,20 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                     -- The square prompt's corners: badge.html's 26% of the disc, grown by the gap.
                     local corner = (st.theme == 'keycap') and (bDraw * BADGE_DISC_FRAC * 0.26 + thick * 0.9) or nil
                     local hr, hg, hb = tr, tg, tb
-                    if st.darkShape then hr, hg, hb = 10, 12, 18 end
+                    if e.holdCancel then hr, hg, hb = CANCEL_R, CANCEL_G, CANCEL_B
+                    elseif st.darkShape then hr, hg, hb = 10, 12, 18 end
                     drawHoldRing(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, half, corner, thick,
                                  e.holdShown, ra, hr, hg, hb, st.darkShape)
+                end
+            end
+
+            -- The work ring (Interactions.setWorking): where the hold ring sits and in its colours, running from when the
+            -- work began until it ends, or filled as far as it has got (Interactions.setWorkProgress).
+            if (e.workA or 0.0) > 0.004 and e.workShownAt and not (e.workingAt and e.holdP) then
+                local ra = math.min(255, math.floor(a * e.workA + 0.5))
+                if ra >= 1 then
+                    workRingRound(pcx, pcy, pcz, rx, ry, rz, ux, uy, uz, bMs, bDraw, st, now - e.workShownAt, ra, tr, tg, tb,
+                                  e.workPShown)
                 end
             end
 
@@ -1195,16 +1389,29 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
                                 local past = math.max(rowsUp - fit.above, -fit.below - rowsUp, 0.0)
                                 ka = math.floor(sa * math.max(0.0, 1.0 - past * 2.0) + 0.5)
                             end
+                            -- Kept back by another option's work: greyed out.
+                            local kBack = e.optBack and e.optBack[k]
+                            if kBack then ka = math.floor(ka * KEPT_BACK_A + 0.5) end
                             if ka >= 1 then
                                 local kicon = e.optIcons[k]
                                 if kicon == 'E' or kicon == nil then kicon = liveE end
                                 local kcol = columnForKey(kicon)
                                 local ku0, kv0, ku1, kv1 = badgeUV(kcol, 2, 3)
+                                -- Its own tint: a flash for one option colours that option's circle alone.
+                                local kr, kg, kb = stackTint(e, st, e.optFlash and e.optFlash[k])
+                                if kBack then kr, kg, kb = keptBack(kr, kg, kb, 1.0) end
                                 drawQuad(btxd, TEX_BADGE,
                                          cx + ux * koff, cy + uy * koff, cz + uz * koff,
                                          rx, ry, rz, ux, uy, uz, bMs, bMs,
                                          ku0, kv0, ku1, kv1,
-                                         ka, tr, tg, tb)
+                                         ka, kr, kg, kb)
+                                -- An option at work rings its own circle, so it shows while another is selected.
+                                local kw = e.optWork and e.optWork[k]
+                                if kw then
+                                    local kp = e.optWorkP and e.optWorkP[k]
+                                    workRingRound(cx + ux * koff, cy + uy * koff, cz + uz * koff, rx, ry, rz, ux, uy, uz,
+                                                  bMs, bMs, st, now - kw, ka, kr, kg, kb, kp or nil)
+                                end
                             end
                         end
                     end
@@ -1214,17 +1421,20 @@ function R.frame(visible, _, _, isScoreFrame, camPos, cfx, cfy, cfz, passNow)
             -- Label, offset along `right` to hang off the badge's edge (the badge stays on the world point). Hung off the
             -- selected badge (pcx) so it rides the slide. Its own alpha (focus) times the prompt's.
             if e._row and e.labelA > 0.004 then
-                local la = math.min(255, math.floor(a * e.labelA + 0.5))
+                local la = math.min(255, math.floor(selA * e.labelA + 0.5))
                 if la >= 1 then
                     local lw, lh = labelWs * wordSize, labelHs * wordSize
                     local offset = (bMs * 0.5) + gapMs + (lw * 0.5)
                     local lv0 = (e._row - 1) / #rows
                     local lv1 = e._row / #rows
-                    -- The style's label colour (the text is drawn white, so it multiplies straight through).
+                    -- The style's label colour (the text is drawn white, so it multiplies straight through), greyed as
+                    -- its circle is.
+                    local lr, lg, lb = st.labelR, st.labelG, st.labelB
+                    if back > 0.0 then lr, lg, lb = keptBack(lr, lg, lb, back) end
                     drawQuad(TXD_LABEL, TEX_LABEL,
                              pcx + rx * offset, pcy + ry * offset, pcz + rz * offset,
                              rx, ry, rz, ux, uy, uz, lw, lh,
-                             0.0, lv0, 1.0, lv1, la, st.labelR, st.labelG, st.labelB)
+                             0.0, lv0, 1.0, lv1, la, lr, lg, lb)
                 end
             end
 

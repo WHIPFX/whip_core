@@ -19,6 +19,7 @@ shared_script 'shared/config_guard.lua'
 -- /whip settings over config.lua's defaults: before every file that reads a setting as it loads
 shared_script 'shared/config_schema.lua'
 shared_script 'shared/settings.lua'
+shared_script 'shared/server_dev.lua'
 shared_script 'shared/inventory_shape.lua'
 
 shared_script 'shared/statebags.lua'
@@ -166,6 +167,8 @@ server_scripts {
     'server/themes.lua',
     'server/requirements.lua',
     'server/runtime_points.lua',
+    -- what happens on a prompt, told to the players near it: after secure.lua, lifecycle.lua and helpers.lua
+    'server/prompt_share.lua',
     'server/conversations.lua',
     'server/player_text.lua',
     'server/blips.lua',
@@ -237,6 +240,7 @@ server_scripts {
     'server/systems/cards_make.lua',
     'server/systems/main.lua',
     'server/systems/hub.lua',
+    'server/server_dev.lua',
     'server/player_lifecycle.lua',
     'server/satellites_back.lua',
     'server/events_inventory.lua',
@@ -278,6 +282,8 @@ client_scripts {
     'client/item_settings.lua',
     -- players' own settings: before every file below that adds one as it loads
     'client/player_prefs.lua',
+    -- the commands' help in the chat: before every file below that adds some
+    'client/chat_help.lua',
     -- the black screen, used by player.lua, spawn.lua and charselect.lua
     'client/curtain.lua',
     -- used by every screen below
@@ -391,6 +397,8 @@ client_scripts {
     'client/interact_press.lua',
     -- after interact.lua, vehicle_prompts.lua, radial.lua and the helpers it reads
     'client/actions.lua',
+    -- what happens on a prompt, shown on the games of the players near it: after interact.lua and actions.lua
+    'client/prompt_share.lua',
     'client/runtime_points.lua',
     'client/conversations.lua',
     'client/director.lua',

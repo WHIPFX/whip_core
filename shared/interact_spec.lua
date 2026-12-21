@@ -47,6 +47,18 @@ InteractSpec.ACTION = {
     holdMs      = { kind = 'number', min = 0, max = 10000, on = { prompt = true } },
     -- Hand press: true, a point, or { coords?, offset?, normal? } (client/interact_press.lua)
     press       = { kind = 'any', on = { prompt = true, part = true } },
+    -- At work while onSelect runs: text, true ('In progress'), or a function(ctx) answering text (client/actions.lua)
+    working     = { kind = 'any' },
+    -- What else it keeps back while at work: option ids (a list, or one), or true for every other option
+    blocks      = { kind = 'any' },
+    -- The player may cancel the work (E held on it, or the wheel entry chosen again): called in its own thread with
+    -- onSelect's ctx
+    onCancel    = { kind = 'function' },
+    -- true: another player near it may cancel the work too (E held on it), and onCancel runs on their game, with a ctx
+    -- of theirs (an emergency stop). Needs onCancel; a world prompt's alone.
+    anyoneCancels = { kind = 'boolean', on = { prompt = true } },
+    -- false: what happens on it shows to the player who used it alone, not to the players near it (client/prompt_share.lua)
+    shared      = { kind = 'boolean', on = { prompt = true, part = true } },
     -- With at.entity: called when the entity is gone and the action with it.
     onGone      = { kind = 'function', on = { prompt = true } },
     -- With at.model: called as each prop comes into range and as it goes.
@@ -126,6 +138,16 @@ InteractSpec.ACTION_OPTION = {
     press       = { kind = 'any' },
     options     = { kind = 'any' },
     first       = { kind = 'boolean' },
+    -- At work while its onSelect runs, what else it keeps back meanwhile, and how the player cancels it, each falling
+    -- back to the menus above it, then the action's.
+    working     = { kind = 'any' },
+    blocks      = { kind = 'any' },
+    onCancel    = { kind = 'function' },
+    -- true: another player near it may cancel the work too, falling back to the menus above it, then the action's.
+    anyoneCancels = { kind = 'boolean' },
+    -- false: what happens on it shows to the player who used it alone, falling back to the menus above it, then the
+    -- action's.
+    shared      = { kind = 'boolean' },
     -- Down a menu: after its onSelect the prompt stays on this menu (filled again, if it is filled) instead of
     -- going back to the top.
     stay        = { kind = 'boolean' },
@@ -158,7 +180,8 @@ InteractSpec.ACTION_AT = {
 InteractSpec.POINT = {
     at = true, label = true, icon = true, options = true, require = true, audience = true,
     talk = true, quietFor = true, tag = true, reach = true, seeFrom = true, focusMode = true,
-    enabled = true, onUse = true, style = true, holdMs = true, scale = true,
+    enabled = true, onUse = true, style = true, holdMs = true, scale = true, working = true, blocks = true,
+    shared = true,
 }
 
 --- A point's `at`.
@@ -168,7 +191,10 @@ InteractSpec.POINT_AT = {
 }
 
 --- One of a point's options (and of a menu's, any level down).
-InteractSpec.POINT_OPTION = { id = true, label = true, icon = true, require = true, options = true, reach = true }
+InteractSpec.POINT_OPTION = {
+    id = true, label = true, icon = true, require = true, options = true, reach = true, working = true, blocks = true,
+    shared = true,
+}
 
 --- The words a `require` may use, on an action and on a point.
 InteractSpec.REQUIRE = {
@@ -205,6 +231,15 @@ local ACTION_HINT = {
     hold = "'holdMs' (how long, in milliseconds)", holdTime = "'holdMs'", holdDuration = "'holdMs'",
     touch = "'press' (used with the hand)", pressAnim = "'press'", handPress = "'press'",
     duration = "'holdMs' (to hold E) or 'style = { fadeMs = ... }'",
+    busy = "'working'", inProgress = "'working'", progress = "'working'", pending = "'working'",
+    loading = "'working'", workingText = "'working'", busyText = "'working'",
+    block = "'blocks'", locks = "'blocks'", exclusive = "'blocks = true'",
+    cancel = "'onCancel'", onAbort = "'onCancel'", onStop = "'onCancel'", cancellable = "'onCancel'",
+    canCancel = "'onCancel'", onInterrupt = "'onCancel'",
+    othersCancel = "'anyoneCancels'", anyoneCancel = "'anyoneCancels'", cancelByOthers = "'anyoneCancels'",
+    othersCanCancel = "'anyoneCancels'", emergencyStop = "'anyoneCancels' (with onCancel)",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
+    personal = "'shared = false'", localOnly = "'shared = false'", broadcast = "nothing — it is shared by itself",
 }
 
 local AT_HINT = {
@@ -223,6 +258,11 @@ local POINT_HINT = {
     coords = "'at = { coords = ... }'", netId = "'at = { netId = ... }'",
     job = "'require = { job = ... }'", item = "'require = { item = ... }'",
     scale = "'style = { badgeScale = ..., labelScale = ... }'",
+    busy = "'working'", inProgress = "'working'", progress = "'working'", pending = "'working'",
+    block = "'blocks'", exclusive = "'blocks = true'",
+    onCancel = "nothing — a point's work runs on the server, in onUse, and cannot be cancelled from the prompt",
+    anyoneCancels = "nothing — a point's work cannot be cancelled from the prompt",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
 }
 
 local STYLE_HINT = {
@@ -256,6 +296,8 @@ local POINT_OPTION_HINT = {
     onUse = "nothing — an option has no onUse of its own: the point's onUse gets use.option",
     onSelect = "nothing — an option has no onSelect of its own: the point's onUse gets use.option",
     requires = "'require'",
+    busy = "'working'", inProgress = "'working'", block = "'blocks'", exclusive = "'blocks = true'",
+    share = "'shared = false' (it is shared unless it says so)", private = "'shared = false'",
 }
 
 --- Words people copy into a `require`.
