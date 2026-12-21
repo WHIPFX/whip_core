@@ -8440,7 +8440,7 @@ end)</code></pre>
 
 <h3>AddAction</h3>
 
-<div class="export-card" data-search="addaction action interaction prompt aim target radial wheel vehicle part register e key ekey">
+<div class="export-card" data-search="addaction action interaction prompt aim target radial wheel vehicle part register e key ekey working in progress busy blocks cancel progress shared share private refuse nearby other players anyonecancels emergency stop">
 <div class="export-header"><span class="export-name">AddAction(def)</span><span class="export-side side-client">CLIENT</span></div>
 <div class="export-body">
 <p>Puts an action in the world. <code>at</code> says where; every other field reads the same wherever that is. "World prompts" below means every <code>at</code> but the wheel and car parts.</p>
@@ -8463,6 +8463,11 @@ end)</code></pre>
 <tr><td>onBlur</td><td>function?</td><td>World prompts: called when it stops being the one <kbd>E</kbd> acts on, to fold an opened menu</td></tr>
 <tr><td>style</td><td>string | table?</td><td>World prompts: see <a href="#interactions-style">Styles</a></td></tr>
 <tr><td>holdMs</td><td>number?</td><td>World prompts: hold <kbd>E</kbd> (A on a pad) this long instead of a press (<code>1500</code> to plant a charge); letting go, looking away or scrolling cancels. Per option too (<code>0</code> is a press). Your server still checks it like any press</td></tr>
+<tr><td>working</td><td>string | true | function(ctx)?</td><td>For an <code>onSelect</code> that takes a while: from the press until it returns, that option is at work. Selected, it says this (<code>'Tying down'</code>; <code>true</code>: <code>'In progress'</code>) with a ring round the circle (<code>ctx.progress</code> fills it instead); with another selected, its circle in the stack has the ring. Chosen down a <a href="#interactions-menus">menu</a>, the menu's circle shows it once the prompt folds back. A press on it is dropped, so it can't be started twice; the prompt's other options still work (see <code>blocks</code>). End it with how it went: <code>ctx.succeed</code>, <code>warn</code> or <code>fail</code> (see <a href="#interactions-ctx">ctx</a>). A function is asked on the press and mustn't wait. On the wheel, choosing it again meanwhile shows the text. Per option too</td></tr>
+<tr><td>blocks</td><td>true | string | table?</td><td>While an option is at work, the other options it keeps back: their ids (<code>{ 'run', 'tune' }</code>; one down a menu by its own id, or <code>'menu/option'</code>), or <code>true</code> for all of them. They're greyed out, and pressing one flashes amber with the work's text. Put it where the work is: on the option, or on the action for all its options</td></tr>
+<tr><td>onCancel</td><td>function(ctx)?</td><td>Lets the player cancel the work: holding <kbd>E</kbd> on the option at work fills its ring in amber, saying Cancel, then this runs in its own thread with <code>onSelect</code>'s ctx. Stop what you started here, or watch <code>ctx.isCancelled()</code> in <code>onSelect</code>. It says Cancelling until <code>onSelect</code> returns, and Cancelled if nothing else is said. On the wheel, choosing the entry again cancels it. Per option too</td></tr>
+<tr><td>anyoneCancels</td><td>boolean?</td><td>World prompts: <code>true</code> lets any player near the prompt cancel the work, not just the one who started it (an emergency stop). Holding <kbd>E</kbd> on it runs <code>onCancel</code> on <em>their</em> game, with a ctx of their own (<code>ctx.worker</code> is the server id of the player at work), so send your server an event there and have it tell the game at work. Needs <code>onCancel</code>. Per option too</td></tr>
+<tr><td>shared</td><td>boolean?</td><td>You don't need it: what happens on a prompt (the ring and its text, the progress, how it went, <code>ctx.flash</code> and <code>ctx.status</code>) shows on the game of every player near it, and to anyone who walks up while it's going. <code>false</code> keeps it to the player who used it, for something private (a bank balance). <code>ctx.refuse</code> is never shared. Not shared either: the wheel, an <code>aimBox</code> prompt, and a prompt on a prop only one game has (spawn it networked, or put the prompt at <code>coords</code>). Per option too</td></tr>
 <tr><td>press</td><td>boolean | vector3 | table?</td><td>World prompts and car parts: the hand reaches towards <code>true</code> (the prompt's point), a point, or <code>{ coords | offset, normal }</code>, for looks only; <code>onSelect</code> runs at once. Too far, seated or no clips installed: a plain press. Per option too (<code>false</code> for one with its own animation). See <a href="#interactions-press"><code>PlayPress</code></a></td></tr>
 <tr><td>first</td><td>boolean?</td><td><code>vehiclePart</code>: above the part's own options (Open Door, Lock), so <kbd>E</kbd> does it while <code>canInteract</code> says yes. Per option too</td></tr>
 <tr><td>onGone</td><td>function(ctx)?</td><td><code>entity</code>: called once the entity and the action have gone (<code>ctx.id</code>, <code>ctx.owner</code>); add it again from here</td></tr>
@@ -8470,7 +8475,7 @@ end)</code></pre>
 <tr><td>group</td><td>string?</td><td>For <code>RemoveActionGroup</code></td></tr>
 <tr><td>enabled</td><td>boolean?</td><td><code>false</code> hides it</td></tr>
 </table>
-<div class="return-info"><strong>Returns: </strong><code>id, false, warnings</code>, or <code>false, reason, warnings</code> (no <code>at</code>, an <code>at</code> naming nothing, no <code>onSelect</code>, a wheel entry with no label, an unknown <code>require</code> word). <code>warnings</code> lists what was wrong but not refused, or is <code>nil</code>; the <code>false</code> on success carries it through the export.</div>
+<div class="return-info"><strong>Returns: </strong><code>id, false, warnings</code>, or <code>false, reason, warnings</code> (no <code>at</code>, an <code>at</code> naming nothing, no <code>onSelect</code>, a wheel entry with no label, an unknown <code>require</code> word). <code>warnings</code> lists what was wrong but not refused, or is <code>nil</code>; the <code>false</code> on success carries it through the export, so test the first answer (<code>if not id then</code>), not the second.</div>
 <pre><code class="lang-lua">exports.whip_core:AddAction({
     id = 'bench',
     at = { coords = vector3(12.1, -1105.3, 29.8), heading = 90.0 },
@@ -8531,14 +8536,20 @@ end)</code></pre>
 <div class="info-box tip"><strong><code>require</code> is free; <code>canInteract</code> isn't.</strong> World prompts cache <code>canInteract</code> results for 500 ms while the context stays the same. A different entity or other context change rechecks immediately, and selection always checks again. Custom conditions can take up to half a second to show or hide a prompt; drawing and built-in requirements continue updating. Say what you can with <code>require</code>, checked first, and for a state only you know, add the action while it holds and remove it after.</div>
 
 <h3 id="interactions-ctx">ctx: what your functions get</h3>
-<p><code>label</code>, <code>canInteract</code> and <code>onSelect</code> get one table; only <code>onSelect</code>'s has the functions.</p>
+<p><code>label</code>, <code>canInteract</code> and <code>onSelect</code> get one table; only <code>onSelect</code>'s has the functions. A <code>label</code> function is asked many times a second while it shows (its answer is kept for a quarter of a second, and asked again after a press): keep it to reading what you already know. The functions are WHIP's, so to your resource they're not <code>type() == 'function'</code>: just call them.</p>
 <table class="event-table"><tr><th>Field</th><th>Description</th></tr>
 <tr><td><code>id</code>, <code>owner</code>, <code>option</code></td><td>Your action's id, your resource, and which <a href="#interactions-options">option</a></td></tr>
 <tr><td><code>under</code></td><td>In a <a href="#interactions-menus">menu</a>: the option it was chosen under (<code>'repair'</code>); <code>nil</code> at the top</td></tr>
 <tr><td><code>entity</code>, <code>coords</code></td><td>The entity aimed at, ridden or the part's car (<code>nil</code> for <code>aimBox = 'world'</code>), and the prompt's point</td></tr>
 <tr><td><code>model</code>, <code>face</code>, <code>prop</code></td><td><code>at = { model }</code>: model name, face (1, or 2), and the prop's id</td></tr>
 <tr><td><code>player</code></td><td>On a person who is a real player: <code>{ serverId, playerIdx, activeJob, isDead }</code>; <code>nil</code> for an NPC. Name: <code>GetPlayerFullName(ctx.player.serverId)</code></td></tr>
-<tr><td><code>flash(r, g, b)</code>, <code>status(text, ms)</code>, <code>refuse(why)</code></td><td>Tint the prompt, say something on it, or flash amber with a reason (a notification off world prompts)</td></tr>
+<tr><td><code>succeed(text)</code>, <code>warn(text)</code>, <code>fail(text)</code></td><td>How it went: a green, amber or red flash of this option's circle and the text for a moment (a notification off world prompts). Only the option chosen changes: what it says shows while it's selected. Players near the prompt see it too. Each ends the work first</td></tr>
+<tr><td><code>refuse(why)</code></td><td>Why <em>this player</em> couldn't ("You need a lockpick"): amber like <code>warn</code>, but only they see it (an error notification on the wheel). Use <code>warn</code> for news about the thing itself</td></tr>
+<tr><td><code>working(text)</code></td><td>This option at work from now, as the <code>working</code> field does (<code>true</code>: <code>'In progress'</code>), keeping back what its <code>blocks</code> names; again to change the text, <code>false</code> to end it. Use it to start the ring only once quick checks have passed, or for one branch of an option (Stop, not Start). It ends by itself when <code>onSelect</code> returns; a red flash if it threw</td></tr>
+<tr><td><code>progress(p)</code></td><td>How far the work has got, <code>0</code> to <code>1</code>: the ring fills that far instead of running round (at work from now if it wasn't); <code>nil</code> goes back to running round. A few times a second is plenty</td></tr>
+<tr><td><code>isCancelled()</code></td><td><code>true</code> once the player has cancelled the work (<code>onCancel</code>)</td></tr>
+<tr><td><code>worker</code></td><td>In <code>onCancel</code> for another player's work (<code>anyoneCancels</code>): that player's server id</td></tr>
+<tr><td><code>status(text, ms)</code>, <code>flash(r, g, b)</code></td><td>Say something in this option's label, or tint its circle a colour of your own (world prompts). For how it went, <code>succeed</code>, <code>warn</code> and <code>fail</code> keep every prompt's colours the same</td></tr>
 <tr><td><code>beginInput(opts)</code>, <code>cancelInput()</code>, <code>inputText()</code></td><td>See <a href="#interactions-input">typing into a prompt</a></td></tr>
 <tr><td><code>typed</code></td><td>What's typed so far with a caret, or <code>false</code>, for your label</td></tr>
 </table>
@@ -8547,6 +8558,17 @@ end)</code></pre>
     require = { job = 'police', onDuty = true },
     canInteract = function(ctx) return ctx.player ~= nil and not ctx.player.isDead end,
     onSelect = function(ctx) TriggerServerEvent('police:frisk', ctx.player.serverId) end,
+})</code></pre>
+<p>Something that takes a while shows it's at work, then how it went, and can be cancelled:</p>
+<pre><code class="lang-lua">exports.whip_core:AddAction({
+    id = 'winch', at = { coords = vector3(812.4, -952.1, 25.9) }, label = 'Winch the car on', icon = 'car',
+    working = 'Winching',
+    onCancel = function() TriggerServerEvent('mytow:stopWinch') end,   -- E held on it while it winches
+    onSelect = function(ctx)
+        local ok, why = exports.whip_core:Callback('mytow:winch')   -- waits for the server
+        if ctx.isCancelled() then return end                         -- it says Cancelled by itself
+        if ok then ctx.succeed('On the bed') else ctx.warn(why) end
+    end,
 })</code></pre>
 
 <h3 id="interactions-options">options: several choices on one action</h3>
@@ -8736,7 +8758,7 @@ style = { base = 'subtle', badgeScale = 1.3, tint = '#ffc850', fadeMs = 250 }</c
 <h3 id="interactions-runtime">Points from the server: AddPoint</h3>
 <p>A prompt your <strong>server</strong> adds while it runs (a Talk on an NPC, a hand-in spot), for everyone or named players. Pressing it runs <code>onUse</code> on the server after WHIP checks distance, audience and requirements. It's gone when your resource stops, and isn't saved.</p>
 
-<div class="export-card" data-search="addpoint updatepoint removepoint getpoints runtime point interaction server npc talk audience tag menu submenu nested back vehicle car ground pile container">
+<div class="export-card" data-search="addpoint updatepoint removepoint getpoints runtime point interaction server npc talk audience tag menu submenu nested back vehicle car ground pile container working in progress busy blocks">
 <div class="export-header"><span class="export-name">AddPoint(def)</span><span class="export-side side-server">SERVER</span></div>
 <div class="export-body">
 <p>Adds a prompt from the server.</p>
@@ -8747,10 +8769,12 @@ style = { base = 'subtle', badgeScale = 1.3, tint = '#ffc850', fadeMs = 250 }</c
 <tr><td>require</td><td>table?</td><td><code>AddAction</code>'s words, checked again on the server. An unknown word is refused; a zone must be a saved one</td></tr>
 <tr><td>audience</td><td>table|'everyone'?</td><td><code>{ people = { serverId | { charId = n } } }</code>: only they see and use it. Default <code>'everyone'</code></td></tr>
 <tr><td>reach, seeFrom, focusMode, enabled, style, holdMs, scale</td><td>?</td><td>As <code>AddAction</code>'s (<code>scale</code>: its size, 0.25–4); <code>false</code> clears <code>style</code>, <code>holdMs</code> or <code>scale</code>. In a menu only leaves are held. A hold is the player's game asking: <code>onUse</code> is still the check</td></tr>
+<tr><td>working, blocks</td><td>?</td><td>As <code>AddAction</code>'s, on the point or an option: the option pressed is at work on the player's prompt until <code>onUse</code> returns, and what <code>blocks</code> names (<code>'menu/option'</code> down a menu, or its own id) is greyed out and kept back meanwhile. Then the prompt says how it went: <code>onUse</code>'s <code>true, 'Handed over'</code> green, <code>false, 'why'</code> amber. <code>false</code> clears them. It can't be cancelled from the prompt. Players near the point who can see it see the work and a green ending too; a refusal only the player who pressed sees</td></tr>
+<tr><td>shared</td><td>boolean?</td><td>As <code>AddAction</code>'s: <code>false</code> keeps the work and how it went to the player who pressed. On the point or an option</td></tr>
 <tr><td>talk</td><td>boolean?</td><td>A Talk on its NPC (icon <code>talk</code>). While the NPC talks to someone else it shows <code>Config.Conversations.speakingText</code>; while disabled, <code>busyText</code>. Pressing it then only says so again</td></tr>
 <tr><td>quietFor</td><td>audience?</td><td>With <code>talk</code>: who sees nothing, not "busy", while it's disabled</td></tr>
 <tr><td>tag</td><td>string?</td><td>Your run tag (<code>ReleaseTag</code>)</td></tr>
-<tr><td>onUse</td><td>function(source, use)</td><td><code>use = { pointId, option, path, useId, coords, netId }</code>. Return <code>false, 'why'</code> to refuse; the player is told why. Keep it quick: start a thread for slow work</td></tr></table>
+<tr><td>onUse</td><td>function(source, use)</td><td><code>use = { pointId, option, path, useId, coords, netId }</code>. Return <code>false, 'why'</code> to refuse; the player is told why. Keep it quick: start a thread for slow work, unless the point has <code>working</code>: then the prompt shows it at work while <code>onUse</code> waits</td></tr></table>
 <div class="return-info"><strong>Returns: </strong><code>pointId, false, warnings</code>, or <code>false, reason, warnings</code>: <code>warnings</code> lists unknown fields (<code>onSelect</code>, <code>lable</code>) and a clamped <code>reach</code> or <code>seeFrom</code>, also in the server console; a wrong value is refused. Also <code>UpdatePoint(pointId, patch)</code> (<code>false</code> clears a field; the tag stays), <code>RemovePoint(pointId)</code>, <code>GetPoints({ tag })</code>.</div>
 <pre><code class="lang-lua">local pointId = exports.whip_core:AddPoint({
     at = { netId = npcNetId, offset = vector3(0.0, 0.0, 0.3) },
