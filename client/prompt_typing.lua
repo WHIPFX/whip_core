@@ -80,9 +80,16 @@ local NAMED = {
 local s = nil     -- the session, or nil
 local gen = 0     -- a new number each session: a late answer for an old one is dropped
 
+local stateOf     -- below: what the page shows for a session
+
+-- The page draws nothing until told what to show, and a browser made as typing begins may not be listening yet for
+-- the first message: the box would stay empty (the prompt stepped aside, nothing in its place) until the next
+-- change. So what it shows now is its setup, sent again a moment after it is up, as the prompts' own pages are.
 local page = DuiPage.new({
     name = 'typing', url = 'interact3d/typing.html', width = PAGE_W, height = PAGE_H, txd = TXD, tex = TEX,
     idleMs = 60000, without = 'typing into a prompt draws nothing (the keys still work)',
+    setup = function() return s and stateOf(s) or { look = 'off' } end,
+    again = { 500, 1500 },
 })
 
 -- ---- text ----
@@ -214,7 +221,8 @@ local PAD_HINTS_SYMBOLS = { { 'a', 'Type' }, { 'x', 'Delete' }, { 'y', 'Space' }
 local PAD_HINTS_NUMBER = { { 'a', 'Type' }, { 'x', 'Delete' }, { 'rb', 'Done' }, { 'b', 'Cancel' } }
 
 --- What the page shows, all of it.
-local function paint(sess)
+---@return table
+function stateOf(sess)
     local msg = {
         look = sess.look, title = sess.title, icon = sess.icon, prefix = sess.prefix, text = sess.text,
         placeholder = sess.placeholder, commas = sess.commas, max = sess.max,
@@ -231,7 +239,12 @@ local function paint(sess)
         msg.circle = { x = sess.cx, y = sess.cy }
         msg.hints = sess.numeric and PAD_HINTS_NUMBER or (sess.symbols and PAD_HINTS_SYMBOLS or PAD_HINTS_TEXT)
     end
-    page:send(msg, 'state')
+    return msg
+end
+
+--- Show it on the page.
+local function paint(sess)
+    page:send(stateOf(sess), 'state')
 end
 
 --- The circle and the highlight only (sent as the circle moves).
