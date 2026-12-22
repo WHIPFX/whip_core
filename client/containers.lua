@@ -456,6 +456,7 @@ RegisterNUICallback('cmTeleport', function(data, cb)
     local x = tonumber(data.x) or 0
     local y = tonumber(data.y) or 0
     local z = tonumber(data.z) or 0
+    ReportStaffTeleport('panel')
     SetEntityCoords(PlayerPedId(), x, y, z, false, false, false, false)
     cb('ok')
 end)

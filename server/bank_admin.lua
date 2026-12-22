@@ -722,6 +722,9 @@ local function logged(player, account, detail, amount)
     if account.ownerCharId and account.ownerCharId ~= player.charId then
         Log.write(account.ownerCharId, 'bank_admin', { amount = amount, detail = line })
     end
+    local owner = account.ownerCharId and PlayersByCharId[account.ownerCharId]
+    DevTools.announce(player.source, owner and owner.source, 'bank',
+        { charId = account.ownerCharId, accountId = account.accountId, amount = amount, detail = detail })
 end
 
 --- An account by the number an admin typed, open. nil and why.

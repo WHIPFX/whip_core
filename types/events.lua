@@ -108,6 +108,30 @@
 ---@field how 'revived'|'respawned' Where they lay, or at a hospital
 ---@field reason string 'revive', 'respawn', 'revive:admin' or 'revive:self'
 
+--- S  whip_core:player:staffAction — a staff tool acted on a player or a car, or is about to (a move, a kick, a ban).
+--- action: 'teleport' (how), 'revive', 'heal', 'armour', 'kill', 'restore', 'fire', 'frozen' (on), 'noCombat' (on),
+--- 'stat' (stat, value), 'kick' (reason), 'ban' (reason, duration), 'unban' (banId), 'permission' (name, on),
+--- 'devtools' (on), 'devmode' (on), 'rename', 'screenshot', 'car' (model), 'bank' (accountId, amount, detail), and the object viewer's other actions on
+--- a player ('escort', 'creator', 'model', 'walk', 'emote', 'hunt') or a car ('veh.fix', 'veh.remove', ...).
+---@class WhipEvtStaffAction
+---@field action string
+---@field source number|nil  the player acted on; nil for a car, or a player who is offline
+---@field charId number|nil
+---@field userId number|nil  their account
+---@field by number|nil      the staff member's charId; nil for the console
+---@field how 'coords'|'player'|'waypoint'|'back'|'panel'|'vehicle'|'bring'|'escort'|'drag'|nil  teleport
+---@field on boolean|nil     frozen, noCombat, permission, devtools, devmode, and the object viewer's holds
+---@field stat string|nil
+---@field value number|nil
+---@field name string|nil    permission
+---@field reason string|nil  kick, ban
+---@field duration number|nil  ban: seconds, 0 for permanent
+---@field banId number|nil
+---@field model string|nil
+---@field accountId number|nil  bank: the account changed (charId is its owner)
+---@field amount number|nil  bank: the money moved, when some was
+---@field detail string|nil  bank: what was done, in words
+
 --- C  whip_core:appearance:modelChanged — the player's ped was rebuilt with a new model (login,
 --- /charedit). The new ped starts with the game's default walk and face. New, no fields.
 ---@class WhipEvtAppearanceModelChanged
@@ -162,6 +186,7 @@
 ---@field item string
 ---@field slot WhipInventorySlot The slot's data
 ---@field addr WhipStoreAddr
+---@field consumed number How many the use took: 1 when one was used up, 0 when it was kept
 
 --- S  whip_core:item:given — one player gave another an item.
 ---@class WhipEvtItemGiven

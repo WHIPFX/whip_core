@@ -11,6 +11,7 @@ RegisterNUICallback('zmTeleportToZone', function(data, cb)
     local allZones = GetAllZonesForTool()
     for _, z in ipairs(allZones) do
         if z.id == data.id and z.pos then
+            ReportStaffTeleport('panel')
             SetEntityCoords(PlayerPedId(), z.pos.x, z.pos.y, z.pos.z, false, false, false, false)
             break
         end
@@ -1528,7 +1529,10 @@ end)
 --- To the shape being drawn (the wizard's own, which may not be saved yet).
 RegisterNUICallback('zwTeleport', function(data, cb)
     local x, y, z = tonumber(data and data.x), tonumber(data and data.y), tonumber(data and data.z)
-    if x and y and z then SetEntityCoords(PlayerPedId(), x, y, z, false, false, false, false) end
+    if x and y and z then
+        ReportStaffTeleport('panel')
+        SetEntityCoords(PlayerPedId(), x, y, z, false, false, false, false)
+    end
     cb('ok')
 end)
 
@@ -2287,7 +2291,10 @@ end)
 --- To a leaf the wizard has (not saved yet, so not dmTeleport's).
 RegisterNUICallback('dwTeleport', function(data, cb)
     local x, y, z = tonumber(data and data.x), tonumber(data and data.y), tonumber(data and data.z)
-    if x and y and z then SetEntityCoords(PlayerPedId(), x + 0.0, y + 0.0, z + 0.0, false, false, false, false) end
+    if x and y and z then
+        ReportStaffTeleport('panel')
+        SetEntityCoords(PlayerPedId(), x + 0.0, y + 0.0, z + 0.0, false, false, false, false)
+    end
     cb('ok')
 end)
 
@@ -2306,6 +2313,7 @@ RegisterNUICallback('dmTeleport', function(data, cb)
     local allDoors = GetAllDoorsForTool()
     for _, d in ipairs(allDoors) do
         if d.doorId == data.doorId then
+            ReportStaffTeleport('panel')
             SetEntityCoords(PlayerPedId(), d.x, d.y, d.z, false, false, false, false)
             break
         end
