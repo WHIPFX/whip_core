@@ -775,6 +775,8 @@ define({
         ctx:call(function()
             local player = ctx:source(me) and Players[src]
             if not player or not player.inventory then return 'cantPay' end
+            -- Keep the original session identity: src can be reassigned after a disconnect.
+            local session = player.session
             local short = cannotPay(src, player, price, method)
             if short then ctx:log('Sell refused: %s', short) return 'cantPay' end
             if not ctx:source(me) or Players[src] ~= player then return 'cantPay' end   -- the bank read waited
@@ -787,8 +789,23 @@ define({
             end
             --- Not paid after all: the item comes back out.
             local function takeBack(what)
+                -- src may have been reassigned while the payment was in progress. Never take
+                -- the item from whoever happens to own that server ID now.
+                local current = Players[src]
+                if current ~= player or current.session ~= session then
+                    local detail = ('Sell card by %s: %s, but the original player session left; the item was not taken back')
+                        :format(tostring(owner), what)
+                    print(('[whip_core:systems] could not take back %dx %s from charId %s (%s)')
+                        :format(amount, tostring(item), tostring(player.charId), what))
+                    Log.write(player.charId, 'payment_unpaid', {
+                        itemKey = item, amount = amount,
+                        detail = detail,
+                    })
+                    return false
+                end
+
                 -- evenFrozen: a take-back, whatever else holds the pockets (Inventory.take)
-                if Inventory.take(src, item, amount, logWhy .. ' (' .. what .. ': taken back)', nil, true) then return end
+                if Inventory.take(src, item, amount, logWhy .. ' (' .. what .. ': taken back)', nil, true) then return true end
                 -- Moved on in the moment the payment was out: said, and on their record.
                 print(('[whip_core:systems] a Sell card could not take back %dx %s from charId %s (%s)')
                     :format(amount, tostring(item), tostring(player.charId), what))
@@ -796,6 +813,7 @@ define({
                     itemKey = item, amount = amount,
                     detail = ('Sell card by %s: %s, and the item could not be taken back'):format(tostring(owner), what),
                 })
+                return false
             end
             local pockets = Stores.player(src, 'player')
             -- A bank payment waits on the database: the pockets hold still meanwhile (Stores.freeze, as the ATM),
