@@ -174,6 +174,9 @@
 ---@class WhipEvtBankAccountChanged
 ---@field accountId number
 ---@field what string 'label' | 'type' | 'owner' | 'frozen' | 'main' | 'closed' | 'access'
+---@field value any|nil     label, type, owner (charId), frozen: what it is now
+---@field was any|nil       the same, before (nil when it could not be read)
+---@field resource string|nil the resource whose export made the change; nil when whip_core did it itself
 
 --- S  whip_core:bank:balanceChanged — any deposit, withdrawal or transfer.
 ---@class WhipEvtBankChanged
@@ -183,13 +186,15 @@
 ---@field actorCharId number|nil
 ---@field newBalance number|nil
 ---@field message string|nil
----@field ownerCharId number|nil      deposit: whose account it is
----@field accountType string|nil      deposit: 'personal' | 'savings' | 'shared' | 'business'
----@field label string|nil            deposit: the account's name
+---@field ownerCharId number|nil      deposit and withdraw: whose account it is
+---@field accountType string|nil      deposit and withdraw: 'personal' | 'savings' | 'shared' | 'business'
+---@field label string|nil            deposit and withdraw: the account's name
 ---@field fromAccountId number|nil    transfer (and fromBalance, toBalance)
 ---@field toAccountId number|nil      transfer
 ---@field fromOwnerCharId number|nil  transfer: also fromAccountType, fromLabel
 ---@field toOwnerCharId number|nil    transfer: also toAccountType, toLabel
+---@field resource string|nil       the resource whose export moved the money (BankDeposit, ChargePlayer, PayPlayer...);
+---                                 nil when whip_core did it itself (an ATM, a shop, wages)
 
 -- ============================================
 -- Shops
