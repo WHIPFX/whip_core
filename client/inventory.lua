@@ -1073,6 +1073,17 @@ RegisterNetEvent('whip_core:client:dbHealth', function(up)
     end
 end)
 
+-- What whip draws behind the inventory (the blur, the dim, the menu ped), unless the custom renderer seated draws
+-- the world or the player's ped itself (`backdrop: false`). A shop it leaves to whip's own screen (no `drawsShop`)
+-- keeps it. Told by html/js/renderer-loader.js.
+local rendererBackdrop, rendererDrawsShop = true, false
+RegisterNUICallback('inventoryRendererBackdrop', function(data, cb)
+    data = type(data) == 'table' and data or {}
+    rendererBackdrop = data.backdrop ~= false
+    rendererDrawsShop = data.drawsShop == true
+    cb({})
+end)
+
 --- Open the inventory UI with a NUI action + data, setting context. False if any UI is open (caller aborts) or items are locked.
 ---@param action string   NUI action name
 ---@param data table      NUI payload
@@ -1089,11 +1100,12 @@ function Inventory.openUI(action, data, context)
         return false
     end
     if IsAnyUIOpen() then return false end
+    local backdrop = rendererBackdrop or (context ~= nil and context.shopId ~= nil and not rendererDrawsShop)
 
     invOpen = true
     if data and data.inventory then _cachedInventory = data.inventory end
     if data then UpdateItemFlags(data) end
-    TriggerScreenblurFadeIn(200)
+    if backdrop then TriggerScreenblurFadeIn(200) end
     Focus.take('inventory')
 
     -- A panel in the context means the panel brought this screen up (see panelDrivenOpen).
@@ -1111,10 +1123,12 @@ function Inventory.openUI(action, data, context)
     SendNUIMessage({ action = action, data = Inventory.withoutHeldItemDefs(data) })
     startGateLoop()   -- which options with a `require` the player meets, while it is open
     -- The preview path waits so it needs a thread; the preview-off path runs now so a close in this frame cannot land before it.
-    if not MENU_PED_ENABLED then
-        showMenuPed()
-    else
-        Citizen.CreateThread(showMenuPed)
+    if backdrop then
+        if not MENU_PED_ENABLED then
+            showMenuPed()
+        else
+            Citizen.CreateThread(showMenuPed)
+        end
     end
 
     return true
