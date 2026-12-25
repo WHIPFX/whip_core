@@ -374,6 +374,11 @@ end
 --- rest, done = { [vehicleId] = true } once its turn has been }. nil once every car has had its turn.
 ---@type { first: number[], done: table<number, boolean> }|nil
 local _restoring = nil
+local _restoredAt = nil ---@type number|nil  GetGameTimer() once they all were
+
+--- How many cars are put back at once after a start: under the database's pool of connections, so players loading
+--- meanwhile still get one.
+local RESTORE_WORKERS = 5
 
 --- A car that is still to be put back after a start: have it put back next, and wait until it has had its turn (it may
 --- fail: a model that is gone), or `maxMs`. Returns at once when there is nothing to wait for.
@@ -524,18 +529,6 @@ function Vehicles.loadAll()
         -- doesn't build second copies.
         Vehicles.reconcileWorld()
 
-        -- A car out in the world, locked, with its own key in the ignition (the server went down with its driver in
-        -- it, so nothing took the key out): unlocked, as a garage retrieve does, or its owner is locked out of it.
-        -- Every other car keeps the lock it was left with (audit 20, VEH-4).
-        local lockedOut = {}
-        for vehicleId, def in pairs(Vehicles._records) do
-            if def.state == 'out' and not def.session and def.locked then lockedOut[#lockedOut + 1] = vehicleId end
-        end
-        for _, vehicleId in ipairs(lockedOut) do
-            local asked, inside = pcall(Vehicles.hasKeyInIgnition, vehicleId)
-            if asked and inside then Vehicles.setLocked(vehicleId, false) end
-        end
-
         -- Snapshot the ids before the first yield: spawn yields, and new street cars add keys to
         -- _records meanwhile (adding keys during pairs() is undefined). Session vehicles are GTA's
         -- own street cars: nothing to rebuild.
@@ -547,22 +540,51 @@ function Vehicles.loadAll()
         end
 
         local restored, failed = 0, 0
+        local taken = {}   -- [vehicleId] = true once a worker has it
         local function putBack(vehicleId)
-            if restoring.done[vehicleId] then return end
+            -- A car out in the world, locked, with its own key in the ignition (the server went down with its driver
+            -- in it, so nothing took the key out): unlocked, as a garage retrieve does, or its owner is locked out of
+            -- it. Every other car keeps the lock it was left with (audit 20, VEH-4).
+            local def = Vehicles._records[vehicleId]
+            if def and def.state == 'out' and not def.session and def.locked then
+                local asked, inside = pcall(Vehicles.hasKeyInIgnition, vehicleId)
+                if asked and inside then Vehicles.setLocked(vehicleId, false) end
+            end
             -- Re-check: a minute is a long time in a startup, and something may have garaged or
             -- deleted this vehicle while we were writing the last one.
-            local def = Vehicles._records[vehicleId]
+            def = Vehicles._records[vehicleId]
             if def and def.state == 'out' and not def.session and not Vehicles.getEntity(vehicleId) then
                 local entity = Vehicles.spawn(vehicleId, def.x, def.y, def.z, def.heading)
                 if entity then restored = restored + 1 else failed = failed + 1 end
             end
-            restoring.done[vehicleId] = true
         end
-        for _, vehicleId in ipairs(ids) do
-            while restoring.first[1] do putBack(table.remove(restoring.first, 1)) end
-            putBack(vehicleId)
+
+        -- Each car waits on the database, so RESTORE_WORKERS go at once. A car somebody is waiting for is next.
+        local at, working = 0, RESTORE_WORKERS
+        local function work()
+            while true do
+                local vehicleId = table.remove(restoring.first, 1)
+                if not vehicleId then
+                    at = at + 1
+                    vehicleId = ids[at]
+                end
+                if not vehicleId then break end
+                if not taken[vehicleId] then
+                    taken[vehicleId] = true
+                    local ran, why = pcall(putBack, vehicleId)
+                    if not ran then
+                        failed = failed + 1
+                        print(('[whip_core:vehicle] restore #%s errored: %s'):format(tostring(vehicleId), tostring(why)))
+                    end
+                    restoring.done[vehicleId] = true
+                end
+            end
+            working = working - 1
         end
+        for _ = 1, RESTORE_WORKERS do CreateThread(work) end
+        while working > 0 do Wait(50) end
         _restoring = nil
+        _restoredAt = GetGameTimer()
 
         if restored > 0 or failed > 0 then
             print(('[whip_core:vehicle] restored %d vehicles to the world%s')
@@ -1389,6 +1411,27 @@ function Vehicles.getAll()
     return Vehicles._records
 end
 
+--- Run `fn(vehicleId, def)` for every vehicle on record, WALK_SLICE a tick, so a table of tens of thousands never
+--- holds the server for one long frame. The cars in the world come first. `fn` answers false to stop. A car deleted
+--- meanwhile is left out, and so is one made after the walk began.
+---@async
+---@param fn fun(vehicleId: number, def: table): boolean|nil
+function Vehicles.walkAll(fn)
+    local WALK_SLICE = 200
+    local ids, rest = {}, {}
+    for vehicleId in pairs(Vehicles._records) do
+        local list = Vehicles._entities[vehicleId] and ids or rest
+        list[#list + 1] = vehicleId
+    end
+    table.move(rest, 1, #rest, #ids + 1, ids)
+
+    for i, vehicleId in ipairs(ids) do
+        local def = Vehicles._records[vehicleId]
+        if def and fn(vehicleId, def) == false then return end
+        if i % WALK_SLICE == 0 then Wait(0) end
+    end
+end
+
 -- The plate and owner indexes: find a car by plate, or list a character's, without walking every record. One
 -- writer, Vehicles.reindex, called wherever a record comes, goes, or changes plate or owner. A hit is checked
 -- against its record before it is believed.
@@ -1796,17 +1839,22 @@ local function positionMoved(vehicleId, entity, epsilon)
 end
 
 do
+    -- In SLICES turns, each a share of the cars by id, so a server with thousands out reads a few at a time. Each car
+    -- still comes up once every VehiclePositionSaveInterval.
+    local SLICES = 10
+    local slice = 0
+
     -- Both read at each pass, so a change in /whip → Settings takes effect from the next one.
     local function everyMs() return math.max(5000, (Config.VehiclePositionSaveInterval or 30) * 1000) end
 
     -- Every (lifecycle.lua): one error can't end position saving for the session.
-    Every('vehicle position sweep', everyMs, function()
+    Every('vehicle position sweep', function() return everyMs() // SLICES end, function()
+        slice = (slice + 1) % SLICES
         local epsilon = Config.VehiclePositionEpsilon or 2.0
-        -- _entities (whip's own cars, tens of entries), not GetAllVehicles. Each through getEntity:
-        -- a reused handle is a stranger's car. (getEntity may clear an entry during pairs; Lua
-        -- allows that.)
+        -- _entities (whip's own cars), not GetAllVehicles. Each through getEntity: a reused handle is a
+        -- stranger's car. (getEntity may clear an entry during pairs; Lua allows that.)
         for vehicleId in pairs(Vehicles._entities) do
-            local def = Vehicles._records[vehicleId]
+            local def = vehicleId % SLICES == slice and Vehicles._records[vehicleId]
             local entity = def and not def.session and def.state == 'out' and Vehicles.getEntity(vehicleId)
             if entity then
                 if positionMoved(vehicleId, entity, epsilon) then
@@ -2690,7 +2738,17 @@ function Vehicles.spotBlocked(x, y, z, opts)
     local bayHeading = tonumber(opts.heading)
     local bucket = tonumber(opts.bucket) or 0
 
-    for _, veh in ipairs(GetAllVehicles() --[[@as integer[] ]]) do   -- the server native: a list
+    -- Only the vehicles near it: reading every one on a full server, twice a garage retrieve, adds up. The furthest
+    -- one that can count is a large car touching a bay's corner. (A server without the native reads them all.)
+    local reach = radius
+    if bayHeading then
+        local hl, hw = GarageBay.halfSize()
+        reach = #vector3(hl, hw, 0.0) + #vector3(GarageBay.CAR_HALF_LENGTH, GarageBay.CAR_HALF_WIDTH, 0.0) + 3.0
+    end
+    local found, vehicles = pcall(GetEntitiesInRadius, centre.x, centre.y, centre.z, reach + 0.0, 2, false, {})
+    if not found or type(vehicles) ~= 'table' then vehicles = GetAllVehicles() --[[@as integer[] ]] end
+
+    for _, veh in ipairs(vehicles) do
         if veh ~= opts.exceptEntity and DoesEntityExist(veh) and GetEntityRoutingBucket(veh) == bucket then
             local c = GetEntityCoords(veh)
             local inIt
@@ -3705,6 +3763,76 @@ Every('session-car release sweep', 60000, function()
         end
     end
 end)
+
+-- Owned cars whose owners have stopped playing: they stay where they were left, and every one of them is a car the
+-- server keeps in the world and puts back at each start. Past Config.VehiclesLeftOutLimit of them, those whose owners
+-- have been gone longest go to their garage, as Store puts a car away.
+local AWAY_GRACE = 10 * 60   -- seconds an owner is given to come back (a crash, a server restart)
+local AWAY_NEAR  = 100.0     -- metres: a car somebody is this close to is left alone
+local AWAY_BATCH = 20        -- the most put away a pass
+
+--- Is this car out with nobody to come back to it just now? Not a car without an owner (the server's own), nor one in
+--- custody.
+---@param vehicleId number
+---@return boolean
+local function leftOut(vehicleId)
+    local def = Vehicles._records[vehicleId]
+    local owner = def and not def.session and def.state == 'out' and tonumber(def.ownerCharId) or 0
+    return owner > 0 and not PlayersByCharId[owner] and not LoadingCharIds[owner] and not heldBy(def)
+end
+
+--- One pass over the cars left out. Answers how many it put away.
+---@async
+---@return number
+function Vehicles.putAwayLeftOut()
+    local limit = tonumber(Config.VehiclesLeftOutLimit) or 0
+    if limit <= 0 or not _restoredAt or GetGameTimer() - _restoredAt < AWAY_GRACE * 1000 then return 0 end
+
+    local over = -limit
+    for vehicleId in pairs(Vehicles._entities) do
+        if leftOut(vehicleId) then over = over + 1 end
+    end
+    if over <= 0 then return 0 end
+
+    -- `lastPlayed` is written with every save of the character, the last as they leave.
+    local ok, rows = pcall(MySQL.query.await, [[
+        SELECT v.`vehicleId` FROM `vehicles` v JOIN `characters` c ON c.`charId` = v.`ownerCharId`
+         WHERE v.`state` = 'out' AND c.`lastPlayed` < CURRENT_TIMESTAMP - INTERVAL ? SECOND
+         ORDER BY c.`lastPlayed`, v.`vehicleId`]], { AWAY_GRACE })
+    if not ok or not rows then
+        print(('[whip_core:vehicle] could not read whose cars are left out: %s'):format(tostring(rows)))
+        return 0
+    end
+
+    local playerAt = {}
+    for _, s in ipairs(GetPlayers()) do
+        local ped = GetPlayerPed(s)
+        if ped and ped ~= 0 then playerAt[#playerAt + 1] = GetEntityCoords(ped) end
+    end
+
+    local stored = 0
+    for _, row in ipairs(rows) do
+        if stored >= math.min(over, AWAY_BATCH) then break end
+        -- Asked for each car: a store waits on the database, and an owner may have come back meanwhile
+        local entity = leftOut(row.vehicleId) and Vehicles.getEntity(row.vehicleId)
+        if entity then
+            local c, near = GetEntityCoords(entity), false
+            for i = 1, #playerAt do
+                if #(playerAt[i] - c) < AWAY_NEAR then near = true break end
+            end
+            -- (store refuses a car with somebody in it)
+            if not near and Vehicles.store(row.vehicleId) then stored = stored + 1 end
+        end
+    end
+    if stored > 0 then
+        print(('[whip_core:vehicle] %d cars went to their garages: more than %d were left out by players who are gone (Config.VehiclesLeftOutLimit)')
+            :format(stored, limit))
+        DevTools.refresh('gm')
+    end
+    return stored
+end
+
+Every('left-out cars sweep', 60000, function() Vehicles.putAwayLeftOut() end)
 
 --- Adopt this street car, the entity in hand (never "the first car wearing its plate"), for a server path that
 --- already holds the entity.
