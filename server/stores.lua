@@ -3299,8 +3299,115 @@ local function sortOrdered(stores)
     for j, i in ipairs(at) do stores[i] = list[j] end
 end
 
---- Flush every dirty unit in one transaction (both sides of a move land or neither); the failure path isolates a
---- poisoned row.
+--- How many units one transaction of a flush pass takes, a group never split (it may take more). oxmysql sends a
+--- transaction's statements one after another, and every unit in it is claimed until the last one lands: one
+--- transaction for a full server had a logout or a purchase waiting on everyone's rows, and one bad row undoing them all.
+local FLUSH_BATCH = 25
+
+--- A pass's units as batches of whole groups, each batch one transaction. Every group with a `writeOrder` unit goes in
+--- the first, however many: the activity log's rows take their ids in the order they are written (sortOrdered), which
+--- holds inside one transaction only.
+---@param stores table[]  expanded to whole groups
+---@return table[] batches  { { group, ... }, ... }, a group being { [unit] = true }
+local function batchesOf(stores)
+    local groups, byGroup = {}, {}
+    for _, s in ipairs(stores) do
+        local id = Stores._linked[s.unit] or s.unit   -- a number for a group, a unit's own name for one alone
+        local group = byGroup[id]
+        if not group then
+            group = { units = {}, n = 0 }
+            byGroup[id] = group
+            groups[#groups + 1] = group
+        end
+        group.units[s.unit] = true
+        group.n = group.n + 1
+        if s.kind.writeOrder then group.ordered = true end
+    end
+
+    local batches, batch, n = {}, {}, 0
+    local function add(group)
+        batch[#batch + 1] = group.units
+        n = n + group.n
+    end
+    for _, group in ipairs(groups) do
+        if group.ordered then add(group) end
+    end
+    for _, group in ipairs(groups) do
+        if not group.ordered then
+            if n > 0 and n + group.n > FLUSH_BATCH then
+                batches[#batches + 1] = batch
+                batch, n = {}, 0
+            end
+            add(group)
+        end
+    end
+    if n > 0 then batches[#batches + 1] = batch end
+    return batches
+end
+
+--- A batch failed: written again as transaction groups (never single units) to find the poisoned one. A failed group
+--- is quarantined but stays linked, so the next attempt gathers it whole.
+---@param pending table[]  the batch's stores
+---@param units table      their units, in the same order
+---@param faultMode string|nil
+---@return number failed  groups that did not land
+local function retryByGroup(pending, units, faultMode)
+    local batches, byGroup, seen = {}, {}, {}
+    for i, store in ipairs(pending) do
+        local unit = units[i]
+        if not seen[unit] then
+            seen[unit] = true
+            local gid = Stores._linked[unit]
+            if gid then
+                local batch = byGroup[gid]
+                if not batch then
+                    batch = { stores = {}, units = {} }
+                    byGroup[gid] = batch
+                    batches[#batches + 1] = batch
+                end
+                batch.stores[#batch.stores + 1] = store
+                batch.units[#batch.units + 1] = unit
+            else
+                batches[#batches + 1] = { stores = { store }, units = { unit } }
+            end
+        end
+    end
+
+    local failed = 0
+    for _, batch in ipairs(batches) do
+        -- Re-expanded now: a move during the failed commit's yield may have linked a new member.
+        local stores = expandToGroups(batch.stores)
+        local batchUnits = {}
+        for i, s in ipairs(stores) do batchUnits[i] = s.unit end
+
+        -- A pulled-in unit may have a commit in flight: skip, and the next pass gathers the group.
+        if not claimInflight(batchUnits) then
+            goto nextBatch
+        end
+
+        -- About to be written, so out of _dirty.
+        for _, u in ipairs(batchUnits) do Stores._dirty[u] = nil end
+
+        local groupOk, groupErr = safeCommit(stores, faultMode)
+        releaseInflight(batchUnits)
+
+        if groupOk then
+            releaseCommitted(batchUnits)
+        else
+            failed = failed + 1
+            for i, unit in ipairs(batchUnits) do
+                -- quarantine re-marks the unit dirty itself, with its backoff.
+                quarantine(unit, stores[i], groupErr)
+            end
+        end
+
+        ::nextBatch::
+    end
+    return failed
+end
+
+--- Flush every dirty unit, FLUSH_BATCH or so to a transaction (both sides of a move land or neither: a group is never
+--- split); the failure path isolates a poisoned row.
 ---@param opts table|nil
 ---   opts.background  the timer thread: suppresses fault injection so it can't steal a test's fault
 ---   opts.force       ignore the quarantine backoff (teardown and tests)
@@ -3374,86 +3481,61 @@ function Stores.flushAll(opts)
     if #pending == 0 then return skipped == 0 end
 
     -- The whole group, on the first attempt too: a linked partner that isn't dirty (abandoned)
-    -- still owes its half. (No expanded unit can be in flight: readyToWrite held those back.)
-    pending = expandToGroups(pending)
-    sortOrdered(pending)
-    units = {}
-    for i, s in ipairs(pending) do units[i] = s.unit end
-
-    -- Claimed as one batch, so no other commit starts on these while this one runs.
-    claimInflight(units)
-
-    for _, unit in ipairs(units) do
-        Stores._dirty[unit] = nil
-    end
-
-    local faultMode = opts.background and 'backgroundFlush' or nil
-    local batchOk, batchErr = safeCommit(pending, faultMode)
-    releaseInflight(units)
-
-    if batchOk then
-        releaseCommitted(units)
-        return skipped == 0
-    end
-
-    -- A single pending unit: nothing to isolate, so no retry.
-    if #pending == 1 then
-        quarantine(units[1], pending[1], batchErr)
-        return false
-    end
-
-    -- The batch failed: retry as transaction groups (never single units) to find the poisoned one. A failed group
-    -- is quarantined but stays linked, so the next attempt gathers it whole.
-    local batches, byGroup, seen = {}, {}, {}
-    for i, store in ipairs(pending) do
-        local unit = units[i]
-        if not seen[unit] then
-            seen[unit] = true
-            local gid = Stores._linked[unit]
-            if gid then
-                local batch = byGroup[gid]
-                if not batch then
-                    batch = { stores = {}, units = {} }
-                    byGroup[gid] = batch
-                    batches[#batches + 1] = batch
-                end
-                batch.stores[#batch.stores + 1] = store
-                batch.units[#batch.units + 1] = unit
-            else
-                batches[#batches + 1] = { stores = { store }, units = { unit } }
-            end
-        end
-    end
-
+    -- still owes its half.
     local failed = 0
-    for _, batch in ipairs(batches) do
-        -- Re-expanded now: a move during the failed commit's yield may have linked a new member.
-        local stores = expandToGroups(batch.stores)
-        local batchUnits = {}
-        for i, s in ipairs(stores) do batchUnits[i] = s.unit end
+    local faultMode = opts.background and 'backgroundFlush' or nil
 
-        -- A pulled-in unit may have a commit in flight: skip, and the next pass gathers the group.
-        if not claimInflight(batchUnits) then
-            goto nextBatch
-        end
-
-        -- About to be written, so out of _dirty.
-        for _, u in ipairs(batchUnits) do Stores._dirty[u] = nil end
-
-        local groupOk, groupErr = safeCommit(stores, faultMode)
-        releaseInflight(batchUnits)
-
-        if groupOk then
-            releaseCommitted(batchUnits)
-        else
-            failed = failed + 1
-            for i, unit in ipairs(batchUnits) do
-                -- quarantine re-marks the unit dirty itself, with its backoff.
-                quarantine(unit, stores[i], groupErr)
+    --- One of the pass's groups as it is now: the stores still owed, or none. Each batch before this one waited on the
+    --- database, so another save may have written the group, be writing it, or an action may have it again. One that has
+    --- taken on a unit this pass did not have waits for the next, with it (a log row in it must not go before an older one).
+    ---@param group table  { [unit] = true }
+    ---@return table[] stores
+    local function stillOwed(group)
+        local stores = {}
+        for unit in pairs(group) do
+            local store = Stores._dirty[unit]
+            if store then stores[#stores + 1] = store end   -- as it is owed now: a relog has a new handle
+            local wait = Stores._inflight[unit] or (store and not readyToWrite(unit))
+            for member in pairs(groupOf(unit)) do
+                if not group[member] then wait = true end
+            end
+            if wait then
+                skipped = skipped + 1
+                return {}
             end
         end
+        return stores
+    end
 
-        ::nextBatch::
+    for _, groups in ipairs(batchesOf(expandToGroups(pending))) do
+        local stores = {}
+        for _, group in ipairs(groups) do
+            for _, s in ipairs(stillOwed(group)) do stores[#stores + 1] = s end
+        end
+        stores = expandToGroups(stores)
+        sortOrdered(stores)
+        units = {}
+        for i, s in ipairs(stores) do units[i] = s.unit end
+
+        -- Claimed as one, so no other commit starts on these while this one runs.
+        if not claimInflight(units) then
+            skipped = skipped + 1
+        elseif #stores > 0 then
+            for _, unit in ipairs(units) do Stores._dirty[unit] = nil end
+
+            local batchOk, batchErr = safeCommit(stores, faultMode)
+            releaseInflight(units)
+
+            if batchOk then
+                releaseCommitted(units)
+            elseif #stores == 1 then
+                -- A single unit: nothing to isolate, so no retry.
+                quarantine(units[1], stores[1], batchErr)
+                failed = failed + 1
+            else
+                failed = failed + retryByGroup(stores, units, faultMode)
+            end
+        end
     end
 
     -- Whether everything ultimately landed, not whether the first attempt did.
@@ -3651,8 +3733,8 @@ function Stores.dispatchGroup(store)
     return true
 end
 
---- The flush thread: every Config.FlushInterval, every dirty unit of a 'writeBehind' kind goes to the database in
---- one transaction. Stores._flushPaused (set only by tests) suspends the timer; explicit flushes still work.
+--- The flush thread: every Config.FlushInterval, every dirty unit of a 'writeBehind' kind goes to the database
+--- (Stores.flushAll). Stores._flushPaused (set only by tests) suspends the timer; explicit flushes still work.
 Stores._flushPaused = false
 
 --- Is the flush thread paused (by a test)? The character-row flush thread in player.lua holds
