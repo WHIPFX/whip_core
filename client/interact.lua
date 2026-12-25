@@ -441,9 +441,10 @@ function Interactions.register(data)
 
     registry[id] = {
         id        = id,
-        x         = data.x,
-        y         = data.y,
-        z         = data.z,
+        -- Floats: a whole number (822) arrives from the server as an integer, which a native reads as another place.
+        x         = data.x + 0.0,
+        y         = data.y + 0.0,
+        z         = data.z + 0.0,
         label     = data.label or 'Interact',
         icon      = data.icon or 'E',
         -- Numbers go through tonumber so a satellite passing '2.0' cannot throw in the loop.
@@ -632,9 +633,7 @@ end
 function Interactions.updatePosition(id, x, y, z)
     local data = registry[id]
     if data then
-        data.x = x
-        data.y = y
-        data.z = z
+        data.x, data.y, data.z = x + 0.0, y + 0.0, z + 0.0   -- floats, as in register
         if gridCellKey(x, y) ~= data._cell then
             gridRemove(id, data)
             gridInsert(id, data)
@@ -1765,6 +1764,7 @@ CreateThread(function()
         local ok, fx_, fy_, fz_, fh, fpull, fwrap, fcentre, ftilt, ffit = pcall(data.follow)
         if not ok then reportThrow(data.id, 'follow', fx_) end
         if ok and fx_ then
+            fx_, fy_, fz_ = fx_ + 0.0, fy_ + 0.0, fz_ + 0.0   -- floats, as in register
             -- Standing still (the same place and heading as last time, to a few millimetres): counted, so the
             -- frames between score passes can leave it be (refreshEntry). Anything moving is followed every frame.
             local ox, oy, oz, oh = data.x, data.y, data.z, data.heading
