@@ -161,6 +161,22 @@ check(H.call(Vehicles.putAwayLeftOut) == 0, 'at the limit nothing goes')
 world()
 for i = 1, 100 do out(i) end
 check(H.call(Vehicles.putAwayLeftOut) == 20, 'twenty a pass')
+-- Somebody who drives up to a car while the ones before it are put away keeps it
+world()
+for i = 1, 30 do out(i) end
+H.player(1, 1, -5000.0, 0.0)
+CreateThread(function() Wait(150); H.players[1].at = vector3(15 * 50.0, 0.0, 0.0) end)
+H.call(Vehicles.putAwayLeftOut)
+check(stateOf({ 14, 15, 16 }) == 'out out out' and stateOf({ 2, 3 }) == 'garaged garaged', 'a car somebody has just driven up to stays')
+
+-- Cars nobody may put away are looked at over several ticks
+world()
+for i = 1, 500 do out(i) end
+H.player(1, 1, 0.0, 0.0)
+for i = 1, 500 do Vehicles._records[i].x = 0.0; H.cars[Vehicles._entities[i]].at = vector3(0.0, 0.0, 0.0) end
+t0 = H.now
+check(H.call(Vehicles.putAwayLeftOut) == 0 and H.now - t0 >= 80, ('500 cars with somebody near take several ticks (%d ms)'):format(H.now - t0))
+
 Config.VehiclesLeftOutLimit = 0
 check(H.call(Vehicles.putAwayLeftOut) == 0, '0 is no limit')
 

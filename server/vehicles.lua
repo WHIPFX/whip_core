@@ -3770,6 +3770,7 @@ end)
 local AWAY_GRACE = 10 * 60   -- seconds an owner is given to come back (a crash, a server restart)
 local AWAY_NEAR  = 100.0     -- metres: a car somebody is this close to is left alone
 local AWAY_BATCH = 20        -- the most put away a pass
+local AWAY_SLICE = 50        -- the most looked at a tick
 
 --- Is this car out with nobody to come back to it just now? Not a car without an owner (the server's own), nor one in
 --- custody.
@@ -3804,24 +3805,33 @@ function Vehicles.putAwayLeftOut()
         return 0
     end
 
-    local playerAt = {}
-    for _, s in ipairs(GetPlayers()) do
-        local ped = GetPlayerPed(s)
-        if ped and ped ~= 0 then playerAt[#playerAt + 1] = GetEntityCoords(ped) end
-    end
-
     local stored = 0
-    for _, row in ipairs(rows) do
+    local playerAt = nil   -- where the players are: read again after every wait, as they drive on meanwhile
+    for i, row in ipairs(rows) do
         if stored >= math.min(over, AWAY_BATCH) then break end
         -- Asked for each car: a store waits on the database, and an owner may have come back meanwhile
         local entity = leftOut(row.vehicleId) and Vehicles.getEntity(row.vehicleId)
         if entity then
-            local c, near = GetEntityCoords(entity), false
-            for i = 1, #playerAt do
-                if #(playerAt[i] - c) < AWAY_NEAR then near = true break end
+            if not playerAt then
+                playerAt = {}
+                for _, s in ipairs(GetPlayers()) do
+                    local ped = GetPlayerPed(s)
+                    if ped and ped ~= 0 then playerAt[#playerAt + 1] = GetEntityCoords(ped) end
+                end
             end
-            -- (store refuses a car with somebody in it)
-            if not near and Vehicles.store(row.vehicleId) then stored = stored + 1 end
+            local c, near = GetEntityCoords(entity), false
+            for _, at in ipairs(playerAt) do
+                if #(at - c) < AWAY_NEAR then near = true break end
+            end
+            if not near then
+                -- (store refuses a car with somebody in it)
+                if Vehicles.store(row.vehicleId) then stored = stored + 1 end
+                playerAt = nil
+            end
+        end
+        if i % AWAY_SLICE == 0 then
+            Wait(0)
+            playerAt = nil
         end
     end
     if stored > 0 then
