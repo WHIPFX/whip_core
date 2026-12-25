@@ -660,6 +660,11 @@ Config.VehicleStatsSaveInterval  = 15   -- Seconds between saving changed stats 
 Config.VehiclePositionSaveInterval = 30   -- Seconds
 Config.VehiclePositionEpsilon      = 2.0  -- Metres of movement before a write is worth doing
 
+-- The most cars left out in the world whose owners are not playing. A car stays where it was left and comes back
+-- there after a restart; past this many, the ones whose owners have been gone longest go to their garages (never within
+-- ten minutes of leaving, nor with somebody near the car). Every car left out costs a big server time. 0: no limit.
+Config.VehiclesLeftOutLimit = 200
+
 -- An owned car remembers the damage it took (engine and body health, torn-off doors, burst tyres) and gets it back
 -- when it leaves a garage or after a restart. Dents are not kept. Health is GTA's 0 to 1000 scale: below 400 the
 -- engine smokes, at 0 it is dead. Every repair whip has clears it.

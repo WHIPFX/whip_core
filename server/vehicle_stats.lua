@@ -1936,8 +1936,8 @@ end)
 ---   * `table = true` — the callback gets ONE table instead of positional arguments, with the
 ---     same field names on both sides (each side fills in what it knows: `cleared` and `source`
 ---     here, `entity` on the client).
----   * `now = true` — also called once straight away for every vehicle that already carries this
----     stat (`source = 'now'`), so there is no separate "read everything first" step.
+---   * `now = true` — also called once for every vehicle that already carries this stat, over the
+---     next few ticks (`source = 'now'`), so there is no separate "read everything first" step.
 ---     `now = 'all'` (a named stat, server): every vehicle whip has, with the value it reads as, its
 ---     default included (one that only has the default does not carry the stat). Registering again
 ---     with it after the stat's default changed visits them all again.
@@ -1994,16 +1994,17 @@ exports('OnVehicleStatChanged', function(name, callback, id, opts)
             -- `now = 'all'` (one named stat): every car whip has, with the value it reads as, its default included (a
             -- listener that decides something from the value: a car with only the default must be decided too).
             if opts.now == 'all' and not wildcard then
-                for vehicleId in pairs(Vehicles.getAll()) do
-                    if list[key] ~= reg then break end
+                Vehicles.walkAll(function(vehicleId)
+                    if list[key] ~= reg then return false end
                     local v = VehicleStats.get(vehicleId, name)
                     if v ~= nil then tell(vehicleId, name, v) end
-                end
+                end)
                 return
             end
-            for vehicleId, def in pairs(Vehicles.getAll()) do
+            Vehicles.walkAll(function(vehicleId, def)
+                if list[key] ~= reg then return false end
                 local stats = type(def.vehStats) == 'table' and def.vehStats or nil
-                if stats and list[key] == reg then
+                if stats then
                     if wildcard then
                         for statName, raw in pairs(stats) do
                             local v = tonumber(raw)
@@ -2014,7 +2015,7 @@ exports('OnVehicleStatChanged', function(name, callback, id, opts)
                         if v ~= nil then tell(vehicleId, name, v) end
                     end
                 end
-            end
+            end)
         end)
     end
 
