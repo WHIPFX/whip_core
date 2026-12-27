@@ -1781,7 +1781,8 @@ end)
 ---
 --- As it landed: a throw that came to rest sends the prop's own pose (`posed`, with tilt rx, ry and yaw
 --- heading), and the row is born placed. Without `posed` (the prop timed out still moving, or never
---- existed) it is snapped upright.
+--- existed) it is snapped upright. `dropped`: let go by hand (client/inventory_gestures.lua), so it is said and
+--- logged as a drop.
 SecureEvent('whip_core:server:throwItemLanded', {
     rateLimit = 200,
     params = {
@@ -1795,8 +1796,9 @@ SecureEvent('whip_core:server:throwItemLanded', {
         {'rx', 'number', -180, 180, 0.0},
         {'ry', 'number', -180, 180, 0.0},
         {'posed', 'bool', false},
+        {'dropped', 'bool', false},
     },
-}, function(source, player, container, slot, amount, x, y, z, heading, rx, ry, posed)
+}, function(source, player, container, slot, amount, x, y, z, heading, rx, ry, posed, dropped)
     local EVENT = 'whip_core:server:throwItemLanded'
     if not player.inventory then return end
     local saved, why = pocketsSaved(source, player)
@@ -1862,9 +1864,9 @@ SecureEvent('whip_core:server:throwItemLanded', {
     local def = Config.Items[itemKey]
     local defName = def and def.name or itemKey
     ShowSuccess(source,
-        'Threw ' .. defName .. ' x' .. amount)
+        (dropped and 'Dropped ' or 'Threw ') .. defName .. ' x' .. amount)
 
-    Log.item(player.charId, 'threw', groundItem,
+    Log.item(player.charId, dropped and 'dropped' or 'threw', groundItem,
         { x = groundItem.x, y = groundItem.y, z = groundItem.z })
 end)
 
@@ -1876,7 +1878,8 @@ end)
 -- moves the pile there; clients draw it in place before the flying object is deleted. A thrower who
 -- never says (a crash, a disconnect) is the watchdog's, in server/ground.lua. How far a throw may
 -- carry is GroundItems.withinThrow's (ground.lua), here as at throwItemLanded; once it flies,
--- GroundItems.flightReaches, which follows a script's throw along its own path.
+-- GroundItems.flightReaches, which follows a script's throw along its own path. A drop by hand falls the
+-- same way (client/inventory_gestures.lua): `dropped`, so it is said and logged as a drop.
 
 -- Finding the thrown object and checking it is the item (GroundItems.awaitEntity, isItemObject) are
 -- ground.lua's, shared with a script's throw (ThrowGroundItem).
@@ -1888,8 +1891,9 @@ SecureEvent('whip_core:server:throwLaunched', {
         {'slot', 'id', 1, POCKET_SLOT_MAX},
         {'amount', 'int', 1, 999999},
         {'netId', 'id'},
+        {'dropped', 'bool', false},
     },
-}, function(source, player, container, slot, amount, netId)
+}, function(source, player, container, slot, amount, netId, dropped)
     local EVENT = 'whip_core:server:throwLaunched'
     -- Every refusal also tells the thrower's game to drop its flying object: the item never left.
     local function refuse(why, recorded)
@@ -1954,8 +1958,8 @@ SecureEvent('whip_core:server:throwLaunched', {
     if not Inventory.syncAndFlush(source, player) then Inventory.syncToClient(source, player) end
     TriggerClientEvent('whip_core:client:throwAccepted', source, netId, groundItem.id)
 
-    ShowSuccess(source, 'Threw ' .. ((def and def.name) or itemKey) .. ' x' .. amount)
-    Log.item(player.charId, 'threw', groundItem, { x = groundItem.x, y = groundItem.y, z = groundItem.z })
+    ShowSuccess(source, (dropped and 'Dropped ' or 'Threw ') .. ((def and def.name) or itemKey) .. ' x' .. amount)
+    Log.item(player.charId, dropped and 'dropped' or 'threw', groundItem, { x = groundItem.x, y = groundItem.y, z = groundItem.z })
 end)
 
 --- The thrower's game saw its throw come to rest: `posed` with the way it lies (yaw as heading, rx

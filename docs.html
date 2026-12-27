@@ -4678,6 +4678,30 @@ end)</code></pre>
 <div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, reason</code></div>
 </div></div>
 
+<div class="export-card" id="blockinventorygesture" data-search="blockinventorygesture unblockinventorygesture inventory gesture block drag drop out body ring equip cell jail cuffed zone litter">
+<div class="export-header"><span class="export-name">BlockInventoryGesture(id, [gesture], [label]) / UnblockInventoryGesture(id)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+<p>Switches off a drag gesture of the inventory for a while: onto the player's character (use or equip), out of the inventory (drop), or both. Clicking Use, the use keys, a drag onto Nearby and shift-click keep working. A block that lands mid-drag takes the ring away. Yours go when your resource stops. To switch one off for good, use <code>Config.InventoryDragToBody</code> and <code>Config.InventoryDragOutDrops</code> (<a href="#configuration">Configuration</a>).</p>
+<table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+<tr><td>id</td><td>string</td><td>Your name for it; the same id replaces</td></tr>
+<tr><td>gesture</td><td>string?</td><td><code>'body'</code> (onto the character) or <code>'dropOut'</code> (out of the inventory). <code>nil</code>: both</td></tr>
+<tr><td>label</td><td>string?</td><td>What a player who tries the drop is told, 120 characters at most. <code>nil</code>: nothing</td></tr></table>
+<div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, reason</code> (no id, a bad gesture or label; <code>UnblockInventoryGesture</code>: none of yours by that id)</div>
+<pre><code class="lang-lua">exports.whip_core:BlockInventoryGesture('cell', 'dropOut', 'You cannot drop things in here')
+exports.whip_core:UnblockInventoryGesture('cell')</code></pre>
+</div></div>
+
+<div class="export-card" data-search="inventorygestureallowed inventory gesture allowed blocked check drag drop body renderer">
+<div class="export-header"><span class="export-name">InventoryGestureAllowed(gesture)</span><span class="export-side side-client">CLIENT</span></div>
+<div class="export-body">
+<p>Whether the player may use a drag gesture now, by the settings and every block. For an <a href="#inventory-renderer">inventory UI</a> with gestures of its own.</p>
+<table class="param-table"><tr><th>Param</th><th>Type</th><th>Description</th></tr>
+<tr><td>gesture</td><td>string</td><td><code>'body'</code> or <code>'dropOut'</code></td></tr></table>
+<div class="return-info"><strong>Returns: </strong><code>true</code>, or <code>false, label</code>: the block's words, <code>nil</code> when it has none or a setting has the gesture off</div>
+<pre><code class="lang-lua">local allowed, why = exports.whip_core:InventoryGestureAllowed('dropOut')
+if not allowed and why then exports.whip_core:Notify(why, 'error') end</code></pre>
+</div></div>
+
 <h3 id="item-flags">Item flags</h3>
 <p>A flag says whether the player carries an item, read from a cache kept up to date on every inventory change. Use one in <code>canInteract</code> when the rule is about metadata (a charged battery, a key for <em>this</em> car); for a plain "carries one", <code>require = { item = 'crowbar' }</code> is enough.</p>
 
@@ -12278,6 +12302,10 @@ end</code></pre>
 <tr><td><code>DependentResources</code></td><td><code>{}</code></td><td>Resources to restart with whip_core. Leave empty; use <a href="#quickstart-satellite"><code>Whip.register</code></a></td></tr>
 <tr><td><code>PlaceItemRange</code></td><td><code>10.5</code></td><td>Metres from the camera an item can be set down</td></tr>
 <tr><td><code>ItemNotices</code></td><td><code>{ enabled = true, removed = true }</code></td><td>The item's picture and "Burger x2" for two seconds in the hint capsule when a player gets (green) or loses (red) an item, any way. Several take turns. <code>removed = false</code>: only what they get</td></tr>
+<tr><td><code>InventoryDragToBody</code></td><td><code>true</code></td><td>While an item from the pockets is dragged, a ring shows over the player's own character; letting go on it uses or equips the item. <code>false</code>: no ring</td></tr>
+<tr><td><code>InventoryDragOutDrops</code></td><td><code>true</code></td><td>Letting go of an item outside the inventory drops the stack from the hand: put down on foot, tossed out of the window in a vehicle. <code>false</code>: letting go there does nothing. A script can block either gesture for a while: <a href="#blockinventorygesture"><code>BlockInventoryGesture</code></a></td></tr>
+<tr><td><code>InventoryDragOutInVehicle</code></td><td><code>true</code></td><td><code>false</code>: dragging out drops on foot only</td></tr>
+<tr><td><code>InventoryDragOutAnimated</code></td><td><code>true</code></td><td><code>false</code>: no put-down or toss; it lands on a clear spot at once</td></tr>
 <tr><td><code>GiveModeStyle</code></td><td><code>{ walk = 'trash', speed = 'jog' }</code></td><td>Movement while holding an item out: <code>walk</code> (a /walk name; nil: own), <code>speed</code> (<code>'jog'</code>, <code>'walk'</code> or nil). <a href="#client-inventory"><code>SetGiveModeStyle</code></a> overrides it</td></tr>
 <tr><td><code>ThrowKnockdown.Enabled</code></td><td><code>true</code></td><td>A thrown item that hits hard enough knocks a person down and bounces off. Never in a no-PvP zone or on god mode</td></tr>
 <tr><td><code>ThrowKnockdown.MinSpeed</code></td><td><code>8.0</code></td><td>m/s the item must still be flying at (a throw starts at 18)</td></tr>
