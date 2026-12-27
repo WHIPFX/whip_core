@@ -1326,14 +1326,14 @@ Config.PropSetMaxProps = 256
 -- these is accepted, and every player's game loads the picture from that site, so keep it to an image host you
 -- trust. To accept only your own account's pictures, use your account's address, such as
 -- 'https://r2.fivemanage.com/abc123/'.
-Config.LorePictureLinks = { 'https://r2.fivemanage.com/' }
+Config.LorePictureLinks = { 'https://r2.fivemanage.com/', 'https://files.arksercdn.com/' }
 
 -- A lore character can speak out loud in the world from its NPC (Director > Lore characters > Voice lines: a
 -- recording's link, an .mp3, for each line). It is heard like a player's voice by the players near it. Needs
 -- whip_voice and its voice bot running. Only links starting with one of Links are taken.
 Config.LoreVoice = {
     Enabled = true,
-    Links = { 'https://r2.fivemanage.com/' },
+    Links = { 'https://r2.fivemanage.com/', 'https://files.arksercdn.com/' },
     Range = 15,              -- metres its voice carries
     GreetRange = 4,          -- a player walking this close hears its Hello line
     ByeRange = 10,           -- a player it said hello to walking this far away hears its Goodbye line
