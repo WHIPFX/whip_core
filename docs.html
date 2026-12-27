@@ -4157,7 +4157,7 @@ local capacity = exports.whip_core:GetItemSetting('my_guns_mag', 'capacity')   -
 <ul>
 <li><strong>What it is</strong>, with <strong>Give to me</strong> and <strong>Edit hand position</strong>: how it's held out to give or throw, pose by pose (<kbd>H</kbd> next pose, <kbd>R</kbd> move or turn), plus <code>playerWalk</code> and <code>grab</code>.</li>
 <li><strong>Its settings</strong>: name, description, weight (for <code>config.lua</code>'s items also stacking, cooldown and kind) and its own, each with <strong>Reset</strong>. <strong>Apply</strong> saves for everyone (<a href="#config-panel">as Config does</a>); only a permanent admin can.</li>
-<li><strong>What players see</strong>: its pictures and what shows each (<a href="#item-images">pictures that change</a>). <strong>Add picture</strong> takes a link from a site in <em>Picture links accepted</em> (Fivemanage by default).</li>
+<li><strong>What players see</strong>: its pictures and what shows each (<a href="#item-images">pictures that change</a>). <strong>Add picture</strong> takes a link from a site in <em>Picture links accepted</em> (Fivemanage and Arkser by default).</li>
 </ul>
 
 <h3 id="item-schema">Item definition</h3>
@@ -11417,7 +11417,7 @@ whip_director_scenario 'scenarios/drug_run.json'</code></pre>
 <tr><td>Player Uses Animated Prop</td><td>The player walks up to an animated prop (placed from the world builder's Places, Animated props) and plays GTA's own animation with it: an ATM, a bench or barber chair, chin-up bars, a cash trolley, a casino keypad, a safe, a fridge. Their controls are held while it plays, and <em>Scene camera</em> shows the camera move GTA made for it where it has one (a vault drill, a painting cut). Not on its spot within its <em>Lines up within</em>, they are put there. <em>Done</em> once it ends, <em>Failed</em> if they die or leave. NPCs use the same props with their Use Animated Prop task. In the world builder, a placed animated prop has <em>Preview animation</em>, <em>Place interaction point</em>, <em>Loop</em> (<em>Standard</em>, <em>Timer</em>, or <em>Until a Stop Animated Prop Loop card</em>) and <em>Reset after animation completes</em> (runs only). <em>Preview animation</em> plays the Loop too; <em>Until</em> loops until you press <em>Stop animation</em>. <em>Place interaction point</em> puts an ordinary interaction point where a player starts using the prop; with one, the card waits for a player to press it, and whoever presses it uses the prop. Without one, the card's player uses it at once. The prop's page warns when no card uses it, or when players have no interaction point for it</td></tr>
 <tr><td>Stop Animated Prop Loop</td><td>Ends an animated prop's loop: it finishes the round, then plays its way out</td></tr>
 <tr><td>Fire Weapon</td><td>Remote Control Firearms (firearms placed from the world builder's Places, a rifle until you change its Gun) fire real shots that hurt, every one picked at once, in a Test too</td></tr>
-<tr><td>Play on Speakers · Stop Speakers</td><td>Props play a song from a Fivemanage link, in step, heard through walls like a voice, until stopped or the run ends (<a href="#voice-speakers">Speakers</a>)</td></tr>
+<tr><td>Play on Speakers · Stop Speakers</td><td>Props play a song from an accepted link, in step, heard through walls like a voice, until stopped or the run ends (<a href="#voice-speakers">Speakers</a>)</td></tr>
 <tr><td>Send Signal · Wait for Script Event</td><td>Talk to your scripts (<a href="#director-api">For other resources</a>)</td></tr>
 <tr><td>Phone Call · Lore Says</td><td>A lore character phones a player or speaks (<a href="#voice-lore-calls">Lore phone calls</a>, <a href="#voice-lore-lines">Lore characters speak</a>)</td></tr>
 </table>
@@ -11890,7 +11890,7 @@ Whip.weapons({
 <tr><td><code>Config.MaxVoices</code></td><td>100</td><td>The most voices one player is connected to at once (the nearest)</td></tr>
 <tr><td><code>Config.Megaphone.rangeMultiplier</code></td><td>6</td><td>How many times further a megaphone voice carries</td></tr>
 <tr><td><code>Config.Megaphone.carMuffle</code></td><td>4</td><td>dB a closed car takes off a megaphone voice (a normal voice: <code>Config.Muffle.car</code>, 9)</td></tr>
-<tr><td><code>Config.Speaker</code></td><td>Fivemanage links, 100 %, 30 m (up to 300), 3 each, seen from 300 m</td><td>The speaker item: the links it plays, a new one's volume and range, the furthest a player may set it, how many one character may have out (64 on the server), and how far away it's seen (<code>drawDistance</code>)</td></tr>
+<tr><td><code>Config.Speaker</code></td><td>Fivemanage and Arkser links, 100 %, 30 m (up to 300), 3 each, seen from 300 m</td><td>The speaker item: the links it plays, a new one's volume and range, the furthest a player may set it, how many one character may have out (64 on the server), and how far away it's seen (<code>drawDistance</code>)</td></tr>
 <tr><td><code>Config.Radio</code></td><td>Caps Lock, 500 / 1500 m, 100-999</td><td>The radio's key, how far it's clear, how far it reaches, its frequencies</td></tr>
 <tr><td><code>Config.Radio.staticVolume</code></td><td>0.06</td><td>Static in the gaps of a weak radio voice (0 none, 1 very loud)</td></tr>
 <tr><td><code>Config.Radio.distortion</code></td><td>1.0</td><td>How garbled a weak radio voice gets (0 clean, 1.5 the most)</td></tr>
@@ -11941,6 +11941,7 @@ set whip_voice_api    "https://your-project.livekit.cloud"   # where this FiveM 
 <table class="event-table">
 <tr><th>Where</th><th>How</th><th>Name it as</th></tr>
 <tr><td>Fivemanage</td><td>Dashboard → <em>Storage</em> → <em>Upload</em>. Tick <strong>Retention Exempt</strong> (else Fivemanage can delete it after a set time), upload, and copy the file's link. Anyone with the link can listen</td><td><code>https://r2.fivemanage.com/abc123/irwin-intro.mp3</code></td></tr>
+<tr><td>Arkser</td><td>Upload the recording and copy its direct file link</td><td><code>https://files.arksercdn.com/abc123/irwin-intro.mp3</code></td></tr>
 <tr><td>A resource of yours</td><td>Put the file in it and <code>ensure</code> the resource. Don't list it in <code>files {}</code>: the voice bot reads it on the server, and players never download it. This is how a story ships its voice lines</td><td><code>@my_story/audio/irwin_intro.ogg</code></td></tr>
 </table>
 
@@ -11961,12 +11962,12 @@ set whip_voice_api    "https://your-project.livekit.cloud"   # where this FiveM 
 <tr><td>Didn't work</td><td>It couldn't ring at all; the run's log says why</td></tr>
 </table>
 <p>Several players each get their own call, and the card goes on by the best outcome. In a <em>Test</em> it runs for real, but rings only you.</p>
-<p><strong>The caller's picture.</strong> In Lore characters, press <em>Edit picture</em>, paste a Fivemanage picture link, frame it and <em>Save</em>. It shows on the call screen and in Contacts, Messages and Recents. Accepted sites are <em>Picture links accepted</em> in <code>/whip</code> → Settings → Config → Server.</p>
+<p><strong>The caller's picture.</strong> In Lore characters, press <em>Edit picture</em>, paste a Fivemanage or Arkser picture link, frame it and <em>Save</em>. It shows on the call screen and in Contacts, Messages and Recents. Accepted sites are <em>Picture links accepted</em> in <code>/whip</code> → Settings → Config → Server.</p>
 
 <h3>When it doesn't play</h3>
 <table class="event-table">
 <tr><th>It says</th><th>Do</th></tr>
-<tr><td>only links starting with https://r2.fivemanage.com/ are accepted</td><td>Use a Fivemanage link or an <code>@</code> name. For another site, add its start to <code>Config.VoiceBot.audioLinks</code> in whip_voice's <code>config.lua</code> (with <a href="#voice-setup-own">your own voice server</a>, the bot's <code>config.json</code>)</td></tr>
+<tr><td>only links starting with ... are accepted</td><td>Use a Fivemanage or Arkser link or an <code>@</code> name. For another site, add its start to <code>Config.VoiceBot.audioLinks</code> in whip_voice's <code>config.lua</code> (with <a href="#voice-setup-own">your own voice server</a>, the bot's <code>config.json</code>)</td></tr>
 <tr><td>the recording is over 120 seconds · over 15 MB</td><td>Shorten it, or save it as mp3</td></tr>
 <tr><td>there is no irwin_intro.ogg · the resource my_story is not started</td><td>Check the path inside the resource, and that the resource is ensured</td></tr>
 <tr><td>You need a phone with a SIM on you</td><td>The call rings the phone you carry</td></tr>
@@ -12000,7 +12001,7 @@ set whip_voice_api    "https://your-project.livekit.cloud"   # where this FiveM 
 </ul>
 
 <h3>3. The settings<span class="owner-tag">Server owners</span></h3>
-<p><code>/whip</code> → Settings → Config → Emotes, /me and talk has <em>Lore characters speak</em> (on/off) and <em>Voice line links accepted</em> (Fivemanage by default). The voice range (15 m) and the Hello, Goodbye and reaction timings are <code>Config.LoreVoice</code> in config.lua.</p>
+<p><code>/whip</code> → Settings → Config → Emotes, /me and talk has <em>Lore characters speak</em> (on/off) and <em>Voice line links accepted</em> (Fivemanage and Arkser by default). The voice range (15 m) and the Hello, Goodbye and reaction timings are <code>Config.LoreVoice</code> in config.lua.</p>
 
 <h3>4. From your own resource</h3>
 <div class="export-card" data-search="loresay lore character say voice line speak npc">
@@ -12025,11 +12026,11 @@ set whip_voice_api    "https://your-project.livekit.cloud"   # where this FiveM 
 <p>Any prop placed on the World tab (<strong>+ Prop</strong>) can be one: <code>prop_speaker_06</code>, a boombox, a radio on a shelf. Give the ones that play together the same <strong>Group</strong>, and one card can name them all. A speaker attached to a car or an NPC plays from it as it moves.</p>
 
 <h3>2. Play a song<span class="owner-tag">Server owners</span></h3>
-<p>Upload the song to Fivemanage, as for a <a href="#voice-lore-calls">lore phone call</a>, and add a <strong>Play on Speakers</strong> card (the <em>World</em> group):</p>
+<p>Upload the song to Fivemanage or Arkser, as for a <a href="#voice-lore-calls">lore phone call</a>, and add a <strong>Play on Speakers</strong> card (the <em>World</em> group):</p>
 <table class="event-table">
 <tr><th>Setting</th><th>Does</th></tr>
 <tr><td>Speakers</td><td>The props that play it, or a group (up to 32)</td></tr>
-<tr><td>Song link</td><td>Its Fivemanage link: mp3, ogg or wav, up to 10 minutes. The play button beside it plays it to you</td></tr>
+<tr><td>Song link</td><td>Its direct link: mp3, ogg or wav, up to 10 minutes. The play button beside it plays it to you</td></tr>
 <tr><td>Loop</td><td>On: over and over until Stop Speakers or the run's end. Off: once</td></tr>
 <tr><td>Volume</td><td>0 to 200 %</td></tr>
 <tr><td>Heard up to</td><td>How far from each speaker it carries (5 to 300 m)</td></tr>
@@ -12432,7 +12433,7 @@ end</code></pre>
 <tr><td><code>FurnishPlaceRange</code></td><td><code>8.0</code></td><td>A picked prop lands on what you look at within this; further, 3 m ahead</td></tr>
 <tr><td><code>FurnishMoveSteps</code> / <code>FurnishTurnSteps</code></td><td><code>{ 0.05, 0.25, 1.0 }</code> / <code>{ 15.0, 45.0, 1.0 }</code></td><td><kbd>Shift</kbd>-drag snaps (metres / degrees); <kbd>G</kbd> cycles</td></tr>
 <tr><td><code>PropSetMaxProps</code></td><td><code>256</code></td><td>Most props in a set (<a href="#showpropset"><code>ShowPropSet</code></a>); about 100 bytes each to every player</td></tr>
-<tr><td><code>LorePictureLinks</code></td><td><code>{ 'https://r2.fivemanage.com/' }</code></td><td>Allowed picture link prefixes (lore characters, phone cards). Every player loads them: use a host you trust</td></tr>
+<tr><td><code>LorePictureLinks</code></td><td><code>{ 'https://r2.fivemanage.com/', 'https://files.arksercdn.com/' }</code></td><td>Allowed picture link prefixes (lore characters, phone cards). Every player loads them: use a host you trust</td></tr>
 <tr><td><code>LoreVoice</code></td><td>table</td><td>Lore NPCs speaking (needs whip_voice's bot): <code>Enabled</code>, <code>Links</code>, <code>Range</code> (15 m), <code>GreetRange</code> (4 m), <code>ByeRange</code> (10 m), <code>GreetAgainMinutes</code> (3), <code>ReactAgainSeconds</code> (6), <code>Gestures</code></td></tr>
 <tr><td><code>PropertySignPosts</code></td><td>2 boards</td><td>For Sale boards: <code>model</code>, <code>label</code>, <code>panel</code> (<code>w</code>, <code>h</code>), <code>ink</code>, <code>accent</code>, <code>back</code>. <code>config.lua</code> only</td></tr>
 <tr><td><code>PropClusters</code> / <code>PropCategories</code></td><td>7 / 35</td><td>The furnisher's groups and categories, each with a glyph</td></tr>

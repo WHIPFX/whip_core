@@ -3,7 +3,7 @@
 -- ============================================
 --
 -- A SPEAKER is any prop placed on the World tab (a speaker model, a boombox, a radio on a shelf). Play on Speakers plays
--- a song (a Fivemanage link) from every speaker it names at once, in step: a gang's hideout full of speakers on the
+-- a song (an accepted audio link) from every speaker it names at once, in step: a gang's hideout full of speakers on the
 -- walls, a stage's stacks. It is ONE sound, heard from each speaker by each player's own distance to it, through walls
 -- and doorways as a voice is (whip_voice world voices: one voice, several places). The voice bot fetches and plays the
 -- song; players never download it.
