@@ -1183,6 +1183,7 @@ end
 local function statsTickMs() return (Config.StatsTickInterval or 1) * 1000 end
 Every('stats tick', statsTickMs, function()
     if not Config.Stats then return end
+    local cost = WhipCost.start()
     local tickMs = statsTickMs()
     local now = GetGameTimer()
 
@@ -1208,6 +1209,7 @@ Every('stats tick', statsTickMs, function()
             end
         end
     end
+    WhipCost.stop('player stats: tick (needs, breath, effects)', cost)
 end)
 
 -- ============================================
@@ -1293,11 +1295,13 @@ end
 -- player loaded. On Every (lifecycle.lua).
 Every('stats sync', function() return (Config.StatsSyncInterval or 5) * 1000 end, function()
     if not Config.Stats then return end
+    local cost = WhipCost.start()
     for source, _ in pairs(Stats._cache) do
         if Players[source] then
             Stats.syncAll(source)
         end
     end
+    WhipCost.stop('player stats: full sync to players', cost)
 end)
 
 -- ============================================

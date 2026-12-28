@@ -355,62 +355,69 @@ local function clampColumn(player, name, value, max)
     return math.max(0, math.min(max, v))
 end
 
---- The row's UPDATE from live state. Metadata only when asked: it carries the appearance, so it is not
---- encoded on every vitals tick. Raises on a value json cannot encode.
+--- The row's part of the UPDATE, from live state: { set, values, charId } (updateOf makes the query). Metadata only
+--- when asked: it carries the appearance, so it is not encoded on every vitals tick. Raises on a value json cannot
+--- encode.
 local function buildRow(player, withMeta)
     local saveData = Stats.getForSave(player.source)
     local health = clampColumn(player, 'health', saveData.health, 32767)
     local armour = clampColumn(player, 'armour', saveData.armour, 127)
-    local q
+    local part = {
+        set    = '`health`=?, `armour`=?, `isDead`=?, `statuses`=?, `lastPlayed`=CURRENT_TIMESTAMP',
+        values = { health, armour, player.isDead and 1 or 0, json.encode(saveData.statuses) },
+        charId = player.charId,
+    }
     if withMeta then
-        q = {
-            query = 'UPDATE `characters` SET `health`=?, `armour`=?, `isDead`=?, `statuses`=?,'
-                .. ' `metadata`=?, `lastPlayed`=CURRENT_TIMESTAMP WHERE `charId`=?',
-            values = { health, armour, player.isDead and 1 or 0, json.encode(saveData.statuses),
-                       json.encode(player.metadata), player.charId },
-        }
-    else
-        q = {
-            query = 'UPDATE `characters` SET `health`=?, `armour`=?, `isDead`=?, `statuses`=?,'
-                .. ' `lastPlayed`=CURRENT_TIMESTAMP WHERE `charId`=?',
-            values = { health, armour, player.isDead and 1 or 0, json.encode(saveData.statuses), player.charId },
-        }
+        part.set = part.set .. ', `metadata`=?'
+        part.values[#part.values + 1] = json.encode(player.metadata)
     end
     player.health = saveData.health
     player.armour = saveData.armour
-    return q
+    return part
 end
 
-local function positionQuery(pos, charId)
-    return {
-        query  = 'UPDATE `characters` SET `x`=?,`y`=?,`z`=?,`heading`=? WHERE `charId`=?',
-        values = { pos.x, pos.y, pos.z, pos.heading, charId },
-    }
+--- The position's part, the same shape.
+local function positionPart(pos, charId)
+    return { set = '`x`=?, `y`=?, `z`=?, `heading`=?', values = { pos.x, pos.y, pos.z, pos.heading }, charId = charId }
 end
 
---- What this character's row owes, for their unit's save: the row and the position, and a confirm
---- that clears only what this write carried. A session still in the game builds from live state; one
---- being torn down writes what PlayerRows.freeze captured (its stats are gone, and its source may be
---- someone else's, by the time a failed write is retried).
+--- One UPDATE of a character's row from one part or more, all of the same character. The parts are only read: a
+--- teardown's are kept until they land, and built from again on a retry.
+---@param parts table[]
+---@return table query
+local function updateOf(parts)
+    local sets, values = {}, {}
+    for _, part in ipairs(parts) do
+        sets[#sets + 1] = part.set
+        for _, v in ipairs(part.values) do values[#values + 1] = v end
+    end
+    values[#values + 1] = parts[1].charId
+    return { query = 'UPDATE `characters` SET ' .. table.concat(sets, ', ') .. ' WHERE `charId`=?', values = values }
+end
+
+--- What this character's row owes, for their unit's save: the row and the position in one UPDATE (the sweep makes
+--- both owed at once, for everyone), and a confirm that clears only what this write carried. A session still in the
+--- game builds from live state; one being torn down writes what PlayerRows.freeze captured (its stats are gone, and
+--- its source may be someone else's, by the time a failed write is retried).
 ---@param player table
 ---@return table[] queries
 ---@return function|nil confirm
 function PlayerRows.pending(player)
-    local queries, done = {}, {}
-    if not player or player.phantom or not player.charId then return queries end
+    local parts, done = {}, {}
+    if not player or player.phantom or not player.charId then return {} end
     local source = player.source
     local live = Players[source] == player
 
     if player._finalRow then
-        local q = player._finalRow
-        queries[#queries + 1] = q
-        done[#done + 1] = function() if player._finalRow == q then player._finalRow = nil end end
+        local part = player._finalRow
+        parts[#parts + 1] = part
+        done[#done + 1] = function() if player._finalRow == part then player._finalRow = nil end end
     elseif live and PlayerRows._dirty[source] then
         local ticket, metaTicket = PlayerRows._dirty[source], player._metadataDirty
-        local built, q = pcall(buildRow, player, metaTicket ~= nil)
+        local built, part = pcall(buildRow, player, metaTicket ~= nil)
         if built then
             player._rowBuildSaid = nil
-            queries[#queries + 1] = q
+            parts[#parts + 1] = part
             done[#done + 1] = function()
                 if PlayerRows._dirty[source] == ticket then PlayerRows._dirty[source] = nil end
                 if metaTicket ~= nil and player._metadataDirty == metaTicket then player._metadataDirty = nil end
@@ -419,19 +426,19 @@ function PlayerRows.pending(player)
             -- json.encode throws on a vector3, a function, NaN in metadata. Kept owed; the pockets save.
             player._rowBuildSaid = true
             print(('[whip_core] character row for %s [%d] could not be built — kept owed: %s')
-                :format(tostring(player.fullName), source, tostring(q)))
+                :format(tostring(player.fullName), source, tostring(part)))
         end
     end
 
     if player._finalPos then
-        local q = player._finalPos
-        queries[#queries + 1] = q
-        done[#done + 1] = function() if player._finalPos == q then player._finalPos = nil end end
+        local part = player._finalPos
+        parts[#parts + 1] = part
+        done[#done + 1] = function() if player._finalPos == part then player._finalPos = nil end end
     elseif live then
         -- `charId` rides with a mark: another character on this source is not the one who stood there.
         local pos = PlayerRows._dirtyPos[source]
         if pos and (pos.charId == nil or pos.charId == player.charId) then
-            queries[#queries + 1] = positionQuery(pos, player.charId)
+            parts[#parts + 1] = positionPart(pos, player.charId)
             done[#done + 1] = function()
                 if PlayerRows._dirtyPos[source] == pos then PlayerRows._dirtyPos[source] = nil end
                 PlayerRows._lastPos[source] = pos   -- what is on disk now; the sweep measures from it
@@ -439,7 +446,14 @@ function PlayerRows.pending(player)
         end
     end
 
-    if #done == 0 then return queries end
+    if #parts == 0 then return {} end
+    -- One statement, unless the parts name two characters (a frozen row of one, a mark of another): each its own then.
+    local queries = {}
+    if #parts == 2 and parts[1].charId ~= parts[2].charId then
+        queries[1], queries[2] = updateOf({ parts[1] }), updateOf({ parts[2] })
+    else
+        queries[1] = updateOf(parts)
+    end
     return queries, function() for _, f in ipairs(done) do f() end end
 end
 
@@ -460,7 +474,7 @@ function PlayerRows.freeze(player)
     end
     local ok, c = pcall(function() return player:getCoords() end)
     if ok and c then
-        player._finalPos = positionQuery({ x = c.x, y = c.y, z = c.z, heading = c.w }, player.charId)
+        player._finalPos = positionPart({ x = c.x, y = c.y, z = c.z, heading = c.w }, player.charId)
         PlayerRows._dirtyPos[player.source] = nil
     end
 end
@@ -561,24 +575,32 @@ local function playerMoved(source, player, epsilon)
     return #(vector3(c.x, c.y, c.z) - vector3(last.x, last.y, last.z)) > epsilon
 end
 
--- The position sweep: the same shape and defaults as the vehicle one in vehicles.lua. On Every, so
--- one error in a pass doesn't end it.
+-- The position sweep: the same defaults as the vehicle one in vehicles.lua. On Every, so one error in a pass doesn't
+-- end it. In SLICES turns, each a share of the players by source, so a full server's rows are owed a few at a time and
+-- not all in the same second (hunger and thirst make everyone's owed every round); each player still comes up once
+-- every PlayerPositionSaveInterval.
 do
+    local SLICES = 10
+    local slice = 0
+
     -- Both read at each pass, so a change in /whip → Settings takes effect from the next one.
     local function everyMs() return math.max(5000, (Config.PlayerPositionSaveInterval or 30) * 1000) end
 
-    Every('player position sweep', everyMs, function()
+    Every('player position sweep', function() return everyMs() // SLICES end, function()
+        slice = (slice + 1) % SLICES
         local epsilon = Config.PlayerPositionEpsilon or 2.0
         for source, player in pairs(Players) do
-            if not player.phantom and playerMoved(source, player, epsilon) then
+            if source % SLICES == slice and not player.phantom and playerMoved(source, player, epsilon) then
                 PlayerRows.markPosition(source)
             end
         end
-        -- Needs and custom stats that moved since the last sweep (PlayerRows.markSoon): written with the position
+        -- Needs and custom stats that moved since their last turn (PlayerRows.markSoon): written with the position
         for source in pairs(PlayerRows._soon) do
-            PlayerRows._soon[source] = nil
-            local player = Players[source]
-            if player and not player.phantom then PlayerRows.markDirty(source) end
+            if source % SLICES == slice then
+                PlayerRows._soon[source] = nil
+                local player = Players[source]
+                if player and not player.phantom then PlayerRows.markDirty(source) end
+            end
         end
 
         -- Marked, not flushed: the sweep decides WHO has moved; the save engine decides WHEN anything

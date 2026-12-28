@@ -1168,12 +1168,14 @@ end)
 --- [vehicleId] = { [stat] = the product of every ask }; no entry is 1.
 local useRates = {}
 
-local function recomputeRate(vehicleId, name, reg)
+--- [vehicleId] = { [registry key] = ask }: the registry's asks by car, kept by onAdd / onRemove, so one ask costs
+--- that car's few and not every tuned car's (whip_autos asks for each of them as it starts).
+local asksOf = {}
+
+local function recomputeRate(vehicleId, name)
     local product, any = 1.0, false
-    for key, ask in pairs(reg.entries) do
-        if ask.vehicleId == vehicleId and ask.name == name and reg.owners[key] then
-            product, any = product * ask.multiplier, true
-        end
+    for _, ask in pairs(asksOf[vehicleId] or {}) do
+        if ask.name == name then product, any = product * ask.multiplier, true end
     end
     local byVeh = useRates[vehicleId]
     if any then
@@ -1185,13 +1187,22 @@ local function recomputeRate(vehicleId, name, reg)
     end
 end
 
-local rateReg
-rateReg = Registry.new('statUseRate', {
+local rateReg = Registry.new('statUseRate', {
     label    = 'stat use rate',
     scoped   = true,   -- '<owner>:<vehicleId>:<stat>': each resource asks for itself
-    onAdd    = function(_, ask) recomputeRate(ask.vehicleId, ask.name, rateReg) end,
-    -- (the registry has taken the ask out before this: it is not counted)
-    onRemove = function(_, ask) recomputeRate(ask.vehicleId, ask.name, rateReg) end,
+    onAdd    = function(key, ask)
+        asksOf[ask.vehicleId] = asksOf[ask.vehicleId] or {}
+        asksOf[ask.vehicleId][key] = ask
+        recomputeRate(ask.vehicleId, ask.name)
+    end,
+    onRemove = function(key, ask)
+        local asks = asksOf[ask.vehicleId]
+        if asks then
+            asks[key] = nil
+            if next(asks) == nil then asksOf[ask.vehicleId] = nil end
+        end
+        recomputeRate(ask.vehicleId, ask.name)
+    end,
 })
 
 --- The rate a car uses a stat at: the product of every ask, 1 with none.
@@ -1232,8 +1243,8 @@ end
 --- Every ask on a car, dropped (its record went) or moved to another id (it was claimed).
 local function moveAsks(from, to)
     local moving = {}
-    for key, ask in pairs(rateReg.entries) do
-        if ask.vehicleId == from then moving[#moving + 1] = { key = key, ask = ask, owner = rateReg.owners[key] } end
+    for key, ask in pairs(asksOf[from] or {}) do
+        moving[#moving + 1] = { ask = ask, owner = rateReg.owners[key] }
     end
     for _, m in ipairs(moving) do
         rateReg:remove(m.owner, from .. ':' .. m.ask.name)
