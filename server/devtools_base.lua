@@ -142,6 +142,24 @@ local function standing(source)
     return GetEntityCoords(ped)
 end
 
+--- whip_core:player:staffAction: what a staff tool did, or is about to do, for a resource that watches players
+--- (an anti-cheat, analytics, a log). A move, a kick and a ban are sent first, so a listener has it before it lands.
+---@param admin number|nil  server id of the staff member (0: the console, nil: nobody)
+---@param target number|nil  server id of the player acted on (nil: no player, or one who is offline)
+---@param action string
+---@param extra table|nil  that action's own fields
+function DevTools.announce(admin, target, action, extra)
+    local staff = admin and Players[admin]
+    local player = target and (Players[target] or PendingPlayers[target])
+    local payload = extra or {}
+    payload.action = action
+    payload.source = target
+    payload.charId = payload.charId or (player and player.charId)
+    payload.userId = payload.userId or (player and player.userId)
+    payload.by = staff and staff.charId
+    WhipEmit('whip_core:player:staffAction', payload)
+end
+
 --- Turn developer mode on or off. `why` is said in the log ('switch', 'taken back', 'dropped',
 --- 'Server Dev Mode').
 ---@param source number
@@ -161,6 +179,7 @@ function DevTools.setMode(source, on, why)
     -- The HUD's mark. A player on the character screen has no stats; Character 'loaded' puts it on.
     Stats.showDeveloper(source, on)
     TriggerClientEvent('whip_core:client:devMode', source, on)
+    DevTools.announce(why == 'switch' and source or nil, source, 'devmode', { on = on })
     for _, fn in ipairs(_modeHooks) do
         local ok, err = pcall(fn, source, on)
         if not ok then print(('[whip_core:dev] a developer mode hook failed: %s'):format(tostring(err))) end

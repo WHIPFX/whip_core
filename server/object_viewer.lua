@@ -1161,6 +1161,11 @@ SecureCallback('whip_core:ov:act', {
     -- (A refusal that says how things stand now, Key settings after a cut that failed, goes back with it: ov_panel.lua.)
     if not ok and extra ~= nil then return { ok = false, text = msg or 'That did not work', extra = extra } end
     if not ok then return false, msg or 'That did not work' end
+    if sid or action:sub(1, 4) == 'veh.' then
+        local sent = { on = extra and extra.on }
+        if sid and action == 'ply.stat' then sent.stat, sent.value = arg.stat, Stats.get(sid, arg.stat) end
+        DevTools.announce(source, sid, (action:gsub('^ply%.', '')), sent)
+    end
     if DirectorLive then
         DirectorLive.log(source, ('used %s on %s%s'):format(action, what, msg and (': ' .. msg) or ''),
             { x = at.x, y = at.y, z = at.z }, charId)
@@ -1177,6 +1182,8 @@ end)
 
 local movedSaid = {}   -- ['src:sid'] = when a move of theirs was last logged (a drag sends ten a second)
 local MOVE_LOG_MS = 10000
+local dragSaid = {}    -- ['src:sid'] = when a drag of theirs last sent staffAction
+local DRAG_SAY_MS = 1000
 
 SecureEvent('whip_core:server:ovMovePlayer', {
     permission = LIVE,
@@ -1189,9 +1196,13 @@ SecureEvent('whip_core:server:ovMovePlayer', {
     if not Players[sid] then return false, 'They are not loaded in' end
     local ped = GetPlayerPed(sid)
     if not ped or ped == 0 then return false, 'They are not in the world' end
+    local key, now = source .. ':' .. sid, GetGameTimer()
+    if now - (dragSaid[key] or -DRAG_SAY_MS) >= DRAG_SAY_MS then
+        dragSaid[key] = now
+        DevTools.announce(source, sid, 'teleport', { how = 'drag' })
+    end
     SetEntityCoords(ped, x, y, z, false, false, false, false)
     SetEntityHeading(ped, heading % 360.0)
-    local key, now = source .. ':' .. sid, GetGameTimer()
     if DirectorLive and now - (movedSaid[key] or -MOVE_LOG_MS) >= MOVE_LOG_MS then
         movedSaid[key] = now
         local what, charId = logName(ped, sid)
@@ -1200,8 +1211,10 @@ SecureEvent('whip_core:server:ovMovePlayer', {
 end)
 AddEventHandler('playerDropped', function()
     local src = source
-    for key in pairs(movedSaid) do
-        local a, b = key:match('^(%d+):(%d+)$')
-        if tonumber(a) == src or tonumber(b) == src then movedSaid[key] = nil end
+    for _, said in ipairs({ movedSaid, dragSaid }) do
+        for key in pairs(said) do
+            local a, b = key:match('^(%d+):(%d+)$')
+            if tonumber(a) == src or tonumber(b) == src then said[key] = nil end
+        end
     end
 end)

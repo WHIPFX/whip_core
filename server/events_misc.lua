@@ -445,6 +445,7 @@ function ForceEscort(holderSource, targetSid)
     if not tgtPed or tgtPed == 0 or not myPed or myPed == 0 then return false, 'They are not in the world' end
     if GetVehiclePedIsIn(tgtPed, false) ~= 0 then ClearPedTasksImmediately(tgtPed) end
     local at = GetEntityCoords(myPed)
+    DevTools.announce(holderSource, targetSid, 'teleport', { how = 'escort' })
     TriggerClientEvent('whip_core:client:pmTeleport', targetSid, at.x, at.y, at.z)
     beginEscort(holderSource, targetSid, target)
     return true

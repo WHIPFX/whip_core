@@ -338,6 +338,7 @@ SecureEvent('whip_core:server:vmTeleportTo', {
         return false, 'That vehicle has no position — it is in a garage'
     end
 
+    DevTools.announce(source, source, 'teleport', { how = 'vehicle' })
     TriggerClientEvent('whip_core:client:vmTeleportTo', source, v.coords, v.heading)
 end)
 
@@ -410,6 +411,7 @@ SecureEvent('whip_core:server:vmActOn', {
     local coords, heading = GetEntityCoords(entity), GetEntityHeading(entity)
 
     if action == 'tpPlayer' then
+        DevTools.announce(source, target.source, 'teleport', { how = 'vehicle' })
         TriggerClientEvent('whip_core:client:vmTeleportTo', target.source, coords, heading)
         return vmResult(source, vehicleId, true, nil, ('%s is beside vehicle #%d'):format(who, vehicleId))
     end
@@ -421,6 +423,7 @@ SecureEvent('whip_core:server:vmActOn', {
         if sat then NotifyPlayer(sid, 'An admin put you in a vehicle', 'info')
         else NotifyPlayer(sid, ('An admin tried to put you in a vehicle: %s'):format(tostring(failed)), 'info') end
     end
+    DevTools.announce(source, sid, 'teleport', { how = 'vehicle' })
     local ok, err = Seats.put(CORE, sid, { entity = entity }, 'any', { how = 'warp', force = true, onEnd = said })
     if not ok then return vmResult(source, vehicleId, false, err) end
     TriggerClientEvent('whip_core:client:vmTeleportTo', sid, coords, heading)
