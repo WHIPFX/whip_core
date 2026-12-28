@@ -5380,7 +5380,7 @@ exports.whip_core:OpenPanel(source, {
 <tr><td><code>'garaged'</code></td><td>Stored in a garage</td><td>No</td></tr>
 <tr><td><code>'impounded'</code></td><td>Seized (admin), retrievable</td><td>No</td></tr>
 </table>
-<p>Cars that are out stay in the world when their player leaves or drives off, and come back where they stood after a restart.</p>
+<p>Cars that are out stay in the world when their player leaves or drives off, and come back where they stood after a restart. Past <code>Config.VehiclesLeftOutLimit</code> (<code>200</code>) cars whose owners aren't playing, the longest gone go to their garages.</p>
 
 <h3>Keys and the ignition</h3>
 <p>A key is an item, <code>vehicle_key</code>, with metadata <code>{ vehicleId, plate, model }</code>, and a <code>token</code> when the car's locks have been changed. It doesn't stack and weighs 0.1 kg.</p>
@@ -5402,7 +5402,7 @@ exports.whip_core:OpenPanel(source, {
 <tr><td><strong>Owned</strong></td><td><code>CreateOwnedVehicle</code>, or a street car claimed with <code>ClaimVehicle</code></td><td>Yes</td><td>Database id (1, 2, 3...)</td></tr>
 <tr><td><strong>Session</strong></td><td>NPC cars, registered on first use</td><td>No</td><td>1,000,000,000 and up</td></tr>
 </table>
-<p>A street car is registered when a player takes its driver's seat, lockpicks it, opens its boot or refuels it, or a script calls <code>ResolveVehicle</code>. It then has a <code>vehicleId</code>, boot, glovebox, ignition, lock and fuel; if its engine was running, a key is put in its ignition.</p>
+<p>A street car is registered when a player takes its driver's seat, lockpicks it, opens its boot or refuels it, or a script calls <code>ResolveVehicle</code>. It then has a <code>vehicleId</code>, boot, glovebox, ignition, lock and fuel; if its engine was running, a key is put in its ignition. A player holds up to 20; past that, their oldest empty one with nobody near is let go.</p>
 <p>Street cars stay locked until lockpicked, then stay unlocked. The rule's range is <code>Config.NpcVehicleLockRange</code> (10 m); <code>0</code> turns it off. A resource's local, non-networked car is left alone: its prompts work on that one game and it has no boot.</p>
 
 <h3>Seats</h3>
@@ -6467,7 +6467,7 @@ exports.whip_core:AddVehicleStat(vehicleId, 'nos', -10, 'mynos:boost')</code></p
   <tr><td>name</td><td>string</td><td>A stat's name, or <code>'*'</code> for every stat (server only, and the costly one)</td></tr>
   <tr><td>callback</td><td>function</td><td><code>(vehicleId, value, previous, cleared, source)</code>; for <code>'*'</code>, <code>(vehicleId, name, value, previous, cleared, source)</code>; or one table with <code>table = true</code> (<code>change.key</code> is the stat)</td></tr>
   <tr><td>id</td><td>any?</td><td>Only for two listeners on one stat; the same id replaces</td></tr>
-  <tr><td>opts</td><td>table?</td><td><code>{ table = true, now = true }</code>; may go third. <code>now</code> reports every car carrying the stat at once, with <code>source = 'now'</code>. <code>now = 'all'</code> (named stat) visits every car WHIP has, defaults included, for decisions from the value (an engine hold); registering again after the default changed visits them again</td></tr></table>
+  <tr><td>opts</td><td>table?</td><td><code>{ table = true, now = true }</code>; may go third. <code>now</code> reports every car carrying the stat, over the next few ticks, with <code>source = 'now'</code>. <code>now = 'all'</code> (named stat) visits every car WHIP has, defaults included, for decisions from the value (an engine hold); registering again after the default changed visits them again</td></tr></table>
   <div class="return-info"><strong>Returns: </strong><code>boolean</code> registered</div>
 <pre><code class="lang-lua">exports.whip_core:OnVehicleStatChanged('fuel', function(change)
     -- change.vehicleId, change.key, change.value, change.old, change.cleared, change.source
@@ -12378,6 +12378,7 @@ end</code></pre>
 <tr><td><code>VehicleHud</code></td><td>table</td><td>The rev dial (flight instruments in aircraft, power on boats). Below</td></tr>
 <tr><td><code>VehicleStatsTickInterval</code></td><td><code>1</code></td><td>Seconds between checks of stats with a <code>decay</code>. <em>Next restart</em></td></tr>
 <tr><td><code>VehiclePositionSaveInterval</code> / <code>VehiclePositionEpsilon</code></td><td><code>30</code> / <code>2.0</code></td><td>Seconds between car position saves; metres moved to save</td></tr>
+<tr><td><code>VehiclesLeftOutLimit</code></td><td><code>200</code></td><td>The most cars left out by players who aren't playing. Past it, those whose owners have been gone longest go to their garages. <code>0</code>: no limit</td></tr>
 <tr><td><code>VehicleStorageKeepRange</code></td><td><code>5.5</code></td><td>How far a player can stray with the boot open. No effect below <code>VehicleTrunkRange</code> + 3.0</td></tr>
 <tr><td><code>DrivingCamera</code></td><td><code>{ Enabled = true, Default = false, Shake = 1.0 }</code></td><td>The <a href="#driving-camera">driving camera</a> in Server Settings → Vehicles: <code>Enabled</code> (offered at all), <code>Default</code> (on for a player who never chose), <code>Shake</code> (0 to 3; 1 as made)</td></tr>
 <tr><td><code>BikeAutoHelmet</code></td><td><code>false</code></td><td><code>true</code>: GTA's helmet on a motorbike</td></tr>

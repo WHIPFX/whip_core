@@ -79,3 +79,17 @@ function SetTimeout(msec, callback) end
 --- Cancel a SetTimeout that has not run yet, by the id SetTimeout returned. The extension declares SetTimeout only.
 ---@param id integer
 function ClearTimeout(id) end
+
+-- ============================================
+-- Server natives the extension does not list
+-- ============================================
+
+---@param x number
+---@param y number
+---@param z number
+---@param radius number
+---@param entityType integer  1 peds, 2 vehicles, 3 objects
+---@param sortByDistance boolean
+---@param models integer[]  only these models; {} for any
+---@return integer[]
+function GetEntitiesInRadius(x, y, z, radius, entityType, sortByDistance, models) end

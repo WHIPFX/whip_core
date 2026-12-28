@@ -678,13 +678,14 @@ exports('OnVehicleDataChanged', function(key, callback, id, opts)
     -- `now`: every car carrying it, once, after the registration has returned.
     if opts.now then
         CreateThread(function()
-            for vehicleId in pairs(Vehicles.getAll()) do
-                local value = VehicleData.get(vehicleId, key)
+            Vehicles.walkAll(function(vehicleId)
                 local list = _dataListeners[key]
-                if value ~= nil and list and list[regKey] == reg then
+                if not list or list[regKey] ~= reg then return false end
+                local value = VehicleData.get(vehicleId, key)
+                if value ~= nil then
                     callDataListener(reg, key, { vehicleId = vehicleId, value = value, cleared = false })
                 end
-            end
+            end)
         end)
     end
 

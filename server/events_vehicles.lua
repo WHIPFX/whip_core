@@ -610,7 +610,8 @@ end
 
 --- How many street cars one player may hold under whip's tracking at once. An adopted car is pinned
 --- (KeepEntity) until nobody has been within 300m for ten minutes, so uncapped, a modified client
---- could keep any number alive. Twenty is far more than anyone drives in ten minutes.
+--- could keep any number alive. In a busy city somebody is always near, so a player at the cap gives up their oldest
+--- one that nobody is using (freeStreetCar) rather than being refused the next.
 local SESSION_ADOPT_CAP = 20
 
 --- Street cars this player brought into tracking that are still held.
@@ -622,6 +623,50 @@ local function adoptedBy(source)
         if def.session and def.adoptedBy == source then n = n + 1 end
     end
     return n
+end
+
+--- Metres: a street car with nobody this close, and nothing in it, is one nobody is using.
+local STREET_CAR_UNUSED = 100.0
+
+--- Let go of the oldest street car counted against this player that nobody is using: nobody near it, and nothing in its
+--- boot or glovebox (they go with the record). Answers whether one went.
+---@param source number
+---@return boolean
+local function freeStreetCar(source)
+    local ids = {}
+    for id, def in pairs(Vehicles.getAll()) do
+        if def.session and not def.temp and def.adoptedBy == source then ids[#ids + 1] = id end
+    end
+    table.sort(ids)   -- session ids count up: the oldest first
+
+    local playerAt = {}
+    for _, s in ipairs(GetPlayers()) do
+        local ped = GetPlayerPed(s)
+        if ped and ped ~= 0 then playerAt[#playerAt + 1] = GetEntityCoords(ped) end
+    end
+
+    local function unused(id, entity)
+        for _, storage in ipairs({ 'trunk', 'glovebox' }) do
+            for _, slot in pairs((Vehicles.invCache[id] or {})[storage] or {}) do
+                if type(slot) == 'table' and slot.item then return false end
+            end
+            if Stores.viewerCount(('vehicle:%s:%s'):format(id, storage)) > 0 then return false end
+        end
+        local c = GetEntityCoords(entity)
+        for i = 1, #playerAt do
+            if #(playerAt[i] - c) < STREET_CAR_UNUSED then return false end
+        end
+        return true
+    end
+
+    for _, id in ipairs(ids) do
+        local entity = Vehicles.getEntity(id)
+        if not entity or unused(id, entity) then
+            Vehicles.cleanupSessionVehicle(id, entity and 'idle' or 'gone')
+            return true
+        end
+    end
+    return false
 end
 
 --- Tell the players near a car that its lock changed — for the honk, the flash and the door state.
@@ -832,12 +877,12 @@ for _, kind in ipairs({ 'deleted', 'released' }) do
     end)
 end
 
---- May this player bring one more street car into tracking? Asked by every path that adopts one:
---- the two events below, and the fuel pump.
+--- May this player bring one more street car into tracking? Asked by every path that adopts one, right before it does:
+--- the two events below, and the fuel pump. At the cap it makes room if it can (freeStreetCar).
 ---@param source number
 ---@return boolean
 function Vehicles.mayAdoptStreetCar(source)
-    return adoptedBy(source) < SESSION_ADOPT_CAP
+    return adoptedBy(source) < SESSION_ADOPT_CAP or freeStreetCar(source)
 end
 
 --- Count a street car this player just brought into tracking against their cap.
@@ -943,7 +988,7 @@ SecureEvent('whip_core:server:registerSessionVehicle', {
 
     -- A live record, not any record: a street car whose car has gone is replaced by a new record,
     -- which must count against the cap.
-    if not Vehicles.getLiveByPlate(plate) and adoptedBy(source) >= SESSION_ADOPT_CAP then
+    if not Vehicles.getLiveByPlate(plate) and not Vehicles.mayAdoptStreetCar(source) then
         RecordEventRejection('whip_core:server:registerSessionVehicle', source,
             ('already holding %d street cars'):format(SESSION_ADOPT_CAP))
         return
@@ -1014,7 +1059,7 @@ SecureCallback('whip_core:resolveVehicle', {
 
     -- The same per-player cap as registerSessionVehicle, for a car whip is not tracking yet — a LIVE
     -- record, and counted by what the call says it made (see the event above).
-    if not Vehicles.getLiveByPlate(plate) and adoptedBy(source) >= SESSION_ADOPT_CAP then
+    if not Vehicles.getLiveByPlate(plate) and not Vehicles.mayAdoptStreetCar(source) then
         RecordEventRejection('whip_core:resolveVehicle', source, ('already holding %d street cars'):format(SESSION_ADOPT_CAP))
         return false, ('You already hold %d street cars'):format(SESSION_ADOPT_CAP)
     end
